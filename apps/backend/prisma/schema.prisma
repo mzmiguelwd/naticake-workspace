@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ------------------------------------------------------
+// 1. GESTIÓN DE EQUIPO INTERNO (Naticake Staff)
+// ------------------------------------------------------
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String   // Contraseña encriptada
+  role      Role     @default(STAFF)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  
+  // Pedidos que este empleado ha registrado manualmente
+  ordersRegistered Order[] 
+}
+
+enum Role {
+  ADMIN // Natalia (acceso total a métricas, configuración y finanzas)
+  STAFF // Empleados (solo pueden registrar ventas, ver cocina o actualizar estados)
+}
+
+// ------------------------------------------------------
+// 2. GESTIÓN DE CLIENTES EXTERNOS
+// ------------------------------------------------------
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  whatsapp  String   @unique
+  createdAt DateTime @default(now())
+  
+  orders    Order[]
+}
+
+// ------------------------------------------------------
+// 3. CATÁLOGO DE PRODUCTOS
+// ------------------------------------------------------
+model Product {
+  id          String      @id @default(uuid())
+  name        String
+  description String?
+  price       Decimal     @db.Decimal(10, 2)
+  isActive    Boolean     @default(true)
+  
+  orderItems  OrderItem[]
+}
+
+// ------------------------------------------------------
+// 4. FLUJO DE VENTAS Y PEDIDOS
+// ------------------------------------------------------
+model Order {
+  id             String      @id @default(uuid())
+  customerId     String
+  status         OrderStatus @default(PENDING)
+  totalAmount    Decimal     @db.Decimal(10, 2)
+  
+  // Auditoría: ¿Quién registró este pedido?
+  // Es opcional (?) porque si entra por el bot de WhatsApp, será null
+  registeredById String?     
+  
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  // Relaciones
+  customer       Customer    @relation(fields: [customerId], references: [id])
+  registeredBy   User?       @relation(fields: [registeredById], references: [id])
+  items          OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Decimal @db.Decimal(10, 2) // Precio histórico congelado
+
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PREPARING
+  DELIVERED
+  CANCELLED
+}
