@@ -13,7 +13,10 @@ const prisma = new PrismaClient();
 app.disable("x-powered-by");
 
 const corsOptions = {
-  origin: "http://localhost:5173",
+  origin: [
+    "http://localhost:5173",
+    "https://naticake-workspace-frontend-three.vercel.app",
+  ],
   methods: ["GET", "POST", "PUT", "DELETE"],
   credentials: true,
 };
