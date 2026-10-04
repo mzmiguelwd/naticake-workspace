@@ -38,6 +38,10 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Servidor de Naticake inicializado en el puerto ${PORT}`);
-});
+if (process.env.NODE_ENV !== "production") {
+  app.listen(PORT, () => {
+    console.log(`Servidor de Naticake inicializado en el puerto ${PORT}`);
+  });
+}
+
+export default app;
