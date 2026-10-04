@@ -17,7 +17,7 @@ const corsOptions = {
     "http://localhost:5173",
     "https://naticake-workspace-frontend-three.vercel.app",
   ],
-  methods: ["GET", "POST", "PUT", "DELETE"],
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   credentials: true,
 };
 app.use(cors(corsOptions));
