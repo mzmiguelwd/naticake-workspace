@@ -1,1 +1,52 @@
 @import "tailwindcss";
+
+@theme {
+  /* Paleta de Colores de Naticake */
+  --color-primary: #98443e;
+  --color-primary-container: #d9776e;
+  --color-on-primary: #ffffff;
+  --color-secondary: #8f4b45;
+  --color-secondary-container: #ffa79f;
+  --color-tertiary: #006d40;
+  --color-tertiary-container: #36a66c;
+  --color-on-tertiary: #ffffff;
+
+  --color-surface: #fff8f6;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fff1ed;
+  --color-surface-container-high: #f7e4df;
+  --color-on-surface: #231917;
+  --color-on-surface-variant: #554240;
+  --color-outline: #887270;
+
+  /* Espaciados Personalizados */
+  --spacing-gutter-mobile: 0.75rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2rem;
+
+  /* Tipografía */
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-heading: "Outfit", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    width: 100vw;
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none;
+    font-family: var(--font-body);
+    background-color: var(--color-surface);
+  }
+
+  /* Utilidades para PWA (Notch de celulares) */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
