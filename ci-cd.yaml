@@ -1,0 +1,54 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Lint, test y build
+    runs-on: ubuntu-latest
+    env:
+      # Valor ficticio: prisma generate lo necesita para cargar prisma.config.ts
+      NODE_ENV: test
+      PORT: "3000"
+      DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      DIRECT_URL: postgresql://user:pass@localhost:5432/db
+      JWT_SECRET: ci-only-secret-with-at-least-32-characters
+      CORS_ORIGINS: http://localhost:5173
+      LOG_LEVEL: error
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --include=dev
+
+      - name: Lint
+        run: npm run lint --workspace=@naticake/backend --if-present
+
+      - name: Tests
+        run: npm test --workspace=@naticake/backend --if-present
+
+      - name: Build
+        run: npm run build --workspace=@naticake/backend
+
+  deploy:
+    name: Deploy a Render (staging)
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar Deploy Hook
+        env:
+          HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$HOOK_URL" > /dev/null
