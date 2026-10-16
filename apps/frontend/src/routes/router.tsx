@@ -1,20 +1,20 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 // Guards
-import { PublicRoute } from "./PublicRoute";
-import { ProtectedRoute } from "./ProtectedRoute";
+import { PublicRoute } from './PublicRoute';
+import { ProtectedRoute } from './ProtectedRoute';
 
 // Layouts
-import { PublicLayout } from "../components/layout/public/PublicLayout";
-import { AppLayout } from "../components/layout/app/AppLayout";
+import { PublicLayout } from '../components/layout/public/PublicLayout';
+import { AppLayout } from '../components/layout/app/AppLayout';
 
 // Vistas
-import { LoginView } from "../features/auth/views/LoginView";
-import { PosView } from "../features/pos/views/PosView";
-import { KitchenView } from "../features/kitchen/views/KitchenView";
-import { SalesRegisterView } from "../features/sales/views/SalesRegisterView";
-import { DashboardView } from "../features/dashboard/views/DashboardView";
-import { NotFoundView } from "../features/error/views/NotFoundView";
+import { LoginView } from '../features/auth/views/LoginView';
+import { ApiStatus } from '../features/pos/views/PosView';
+import { KitchenView } from '../features/kitchen/views/KitchenView';
+import { SalesRegisterView } from '../features/sales/views/SalesRegisterView';
+import { DashboardView } from '../features/dashboard/views/DashboardView';
+import { NotFoundView } from '../features/error/views/NotFoundView';
 
 export const router = createBrowserRouter([
   // ==================================================
@@ -26,8 +26,8 @@ export const router = createBrowserRouter([
       {
         element: <PublicLayout />,
         children: [
-          { path: "/login", element: <LoginView /> },
-          { path: "/", element: <Navigate to="/login" replace /> },
+          { path: '/login', element: <LoginView /> },
+          { path: '/', element: <Navigate to="/login" replace /> },
         ],
       },
     ],
@@ -40,18 +40,18 @@ export const router = createBrowserRouter([
     element: <ProtectedRoute />,
     children: [
       {
-        path: "/",
+        path: '/',
         element: <AppLayout />,
         children: [
           { index: true, element: <Navigate to="pos" replace /> },
-          { path: "pos", element: <PosView /> },
-          { path: "caja", element: <SalesRegisterView /> },
+          { path: 'pos', element: <ApiStatus /> },
+          { path: 'caja', element: <SalesRegisterView /> },
           {
-            path: "cocina",
+            path: 'cocina',
             element: <KitchenView />,
           },
           {
-            path: "dashboard",
+            path: 'dashboard',
             element: <DashboardView />,
           },
         ],
@@ -63,7 +63,7 @@ export const router = createBrowserRouter([
   // Fallback 404
   // ==================================================
   {
-    path: "*",
+    path: '*',
     element: <NotFoundView />,
   },
 ]);
