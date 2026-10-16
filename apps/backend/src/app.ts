@@ -20,11 +20,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use(requestContext(deps.logger));
   app.use(express.json({ limit: '1mb' }));
 
-  app.use(
-    cors({
-      origin: env.FRONTEND_URL.split(',').map((u) => u.trim()),
-    }),
-  );
+  app.use(cors({ origin: env.CORS_ORIGINS }));
 
   app.use('/health', createHealthRouter(deps.checkDatabase));
 

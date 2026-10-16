@@ -10,10 +10,10 @@ const envSchema = z.object({
   CORS_ORIGINS: z
     .string()
     .min(1)
-    .transform((value) =>
-      value
+    .transform((v) =>
+      v
         .split(',')
-        .map((origin) => origin.trim())
+        .map((o) => o.trim())
         .filter(Boolean),
     ),
 });
