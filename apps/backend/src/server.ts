@@ -1,4 +1,4 @@
-import { env } from '../config/index.js';
+import { env } from './config/index.js';
 import { createApp } from './app.js';
 import { prisma } from './core/db/prisma.js';
 import { pingDatabase } from './core/db/raw/health.js';

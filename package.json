@@ -1,0 +1,8 @@
+{
+  "name": "naticake-workspace",
+  "private": true,
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend"
+  ]
+}
