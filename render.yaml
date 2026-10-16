@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+#
+# Naticake — Blueprint de Render (HT-04)
+# Los despliegues NO se disparan por commit: los ejecuta GitHub Actions
+# (.github/workflows/ci-cd.yml) después de pasar las pruebas y aplicar las migraciones.
+
+services:
+  # ---------- AMBIENTE EN LÍNEA ACTUAL ----------
+  # Plan Free: se duerme a los 15 min sin tráfico (el primer request tarda ~1 min).
+  # Al operar con clientes reales, cambiar "plan: free" por "plan: starter" ($7/mes, nunca se duerme)
+  # o pasar a producción con el bloque de abajo.
+  - type: web
+    name: naticake-api-staging
+    runtime: node
+    plan: free
+    region: ohio # Cerca de Supabase (us-east-2, Ohio)
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build --workspace=@naticake/backend
+    startCommand: npm run start --workspace=@naticake/backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: debug
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL # Supabase: Session pooler (5432)
+        sync: false
+      - key: DIRECT_URL # Misma cadena que DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS # URL del frontend en Vercel
+        sync: false
+
+  # ---------- PRODUCCIÓN (FUTURO) ----------
+  # Descomentar solo cuando exista un segundo proyecto de Supabase para producción.
+  # Crearlo activa el cobro de $7/mes.
+  #
+  # - type: web
+  #   name: naticake-api-production
+  #   runtime: node
+  #   plan: starter
+  #   region: ohio
+  #   branch: main
+  #   autoDeployTrigger: "off"
+  #   buildCommand: npm ci --include=dev && npm run build --workspace=@naticake/backend
+  #   startCommand: npm run start --workspace=@naticake/backend
+  #   healthCheckPath: /health
+  #   envVars:
+  #     - key: NODE_VERSION
+  #       value: "22"
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: LOG_LEVEL
+  #       value: info
+  #     - key: JWT_SECRET
+  #       generateValue: true
+  #     - key: DATABASE_URL
+  #       sync: false
+  #     - key: DIRECT_URL
+  #       sync: false
+  #     - key: CORS_ORIGINS
+  #       sync: false
