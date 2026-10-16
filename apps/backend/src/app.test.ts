@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
-import { createLogger } from './core/logger/logger.js';
+import { createLogger } from './shared/logger/logger.js';
 
 const logger = createLogger({ level: 'silent' });
 

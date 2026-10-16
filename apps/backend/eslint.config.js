@@ -1,13 +1,6 @@
-import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
+import base from '../../eslint.config.base.js';
 
 export default [
   { ignores: ['dist/**', 'node_modules/**', 'src/generated/**', 'prisma/migrations/**'] },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
-  {
-    rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-    },
-  },
+  ...base,
 ];

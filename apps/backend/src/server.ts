@@ -1,8 +1,8 @@
 import { env } from './config/index.js';
 import { createApp } from './app.js';
-import { prisma } from './core/db/prisma.js';
-import { pingDatabase } from './core/db/raw/health.js';
-import { logger } from './core/logger/index.js';
+import { prisma } from './shared/db/prisma.js';
+import { pingDatabase } from './shared/db/raw/health.js';
+import { logger } from './shared/logger/index.js';
 
 const app = createApp({ checkDatabase: pingDatabase, logger });
 
