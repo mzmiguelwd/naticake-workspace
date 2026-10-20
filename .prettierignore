@@ -1,0 +1,15 @@
+# Dependencies and build output
+node_modules
+dist
+dist-ssr
+build
+coverage
+.vercel
+
+# Generated code
+**/src/generated
+
+# Applied Prisma migrations must never be reformatted
+**/prisma/migrations
+
+package-lock.json

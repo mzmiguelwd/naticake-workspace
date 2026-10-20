@@ -1,0 +1,123 @@
+# Continuous integration and deployment for Naticake.
+#
+# - Every PR and every push to main: format, lint, typecheck, tests and build (job "ci").
+# - Push to main only: after a green "ci", apply database migrations and trigger
+#   the Render deploy hook (job "deploy"), then check that the API is healthy.
+#
+# Render auto-deploy is disabled on purpose (see render.yaml): deploys happen here.
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# PRs cancel superseded runs; pushes to main never cancel each other.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    # Do not rename: this is the required status check in branch protection.
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Dummy values: prisma generate and the env schema need them to load.
+      # No real database is used in CI.
+      NODE_ENV: test
+      PORT: '3000'
+      DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      DIRECT_URL: postgresql://user:pass@localhost:5432/db
+      JWT_SECRET: ci-only-secret-with-at-least-32-characters
+      LOG_LEVEL: error
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc # single source of truth for the Node version
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      # Keeps CI equivalent to "npm run check" (vitest does not type-check).
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  deploy:
+    name: Deploy to Render
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Secrets DIRECT_URL and RENDER_DEPLOY_HOOK_URL live in this environment.
+    environment: production
+    # Never run two deploys at once: migrations must not overlap.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      # Migrations run BEFORE the new code goes live.
+      # Rule: every migration must stay compatible with the previous version of the
+      # code (add before you remove), because the old code keeps running until the
+      # Render deploy finishes.
+      - name: Apply database migrations
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: npm run db:migrate:deploy --workspace=@naticake/backend
+
+      - name: Trigger Render deploy hook
+        env:
+          HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$HOOK_URL" > /dev/null
+
+      # The hook only starts the deploy. Poll /health until it reports the commit
+      # that was just merged, which proves the NEW version is live (not the old one).
+      # If the Render build fails, the old version keeps answering with a different
+      # SHA, so this step keeps failing the check for about 10 minutes (40 attempts,
+      # 15s apart). The 20-minute job timeout is the hard limit if requests hang.
+      - name: Wait for the new version to be live
+        env:
+          EXPECTED_VERSION: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 40); do
+            live=$(curl -fsS --max-time 30 https://naticake-backend.onrender.com/health \
+              | jq -r '.version // empty' || true)
+            if [ "$live" = "$EXPECTED_VERSION" ]; then
+              echo "Version $EXPECTED_VERSION is live (attempt $attempt)"
+              exit 0
+            fi
+            echo "Live version: ${live:-unreachable} (attempt $attempt), expected $EXPECTED_VERSION. Retrying in 15s..."
+            sleep 15
+          done
+          echo "The new version did not go live in time. Check the Render Events tab." >&2
+          exit 1

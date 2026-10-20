@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { parseEnv } from './env.js';
+
+const valid = {
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/naticake',
+  DIRECT_URL: 'postgresql://user:pass@localhost:5432/naticake',
+  JWT_SECRET: 'x'.repeat(32),
+};
+
+describe('parseEnv', () => {
+  it('accepts a valid configuration and applies defaults', () => {
+    const env = parseEnv(valid);
+    expect(env.PORT).toBe(3000);
+    expect(env.NODE_ENV).toBe('development');
+    expect(env.LOG_LEVEL).toBe('info');
+  });
+
+  it('treats RENDER_GIT_COMMIT as optional', () => {
+    expect(parseEnv(valid).RENDER_GIT_COMMIT).toBeUndefined();
+    expect(parseEnv({ ...valid, RENDER_GIT_COMMIT: 'abc123' }).RENDER_GIT_COMMIT).toBe('abc123');
+  });
+
+  it('rejects a configuration without DATABASE_URL and names the variable', () => {
+    expect(() => parseEnv({ ...valid, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
+  });
+
+  it('rejects a configuration without DIRECT_URL and names the variable', () => {
+    expect(() => parseEnv({ ...valid, DIRECT_URL: undefined })).toThrow(/DIRECT_URL/);
+  });
+
+  it('rejects a configuration without JWT_SECRET and names the variable', () => {
+    expect(() => parseEnv({ ...valid, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
+  });
+
+  it('rejects a JWT_SECRET shorter than 32 characters', () => {
+    expect(() => parseEnv({ ...valid, JWT_SECRET: 'too-short' })).toThrow(/JWT_SECRET/);
+  });
+
+  it('rejects a PORT that is not numeric', () => {
+    expect(() => parseEnv({ ...valid, PORT: 'abc' })).toThrow(/PORT/);
+  });
+
+  it('rejects an unknown LOG_LEVEL', () => {
+    expect(() => parseEnv({ ...valid, LOG_LEVEL: 'verbose' })).toThrow(/LOG_LEVEL/);
+  });
+
+  it('does not treat an empty LOG_LEVEL as unset', () => {
+    expect(() => parseEnv({ ...valid, LOG_LEVEL: '' })).toThrow(/LOG_LEVEL/);
+  });
+
+  it('never includes variable values in the error message', () => {
+    const secret = 'short-secret-value';
+    let message = '';
+    try {
+      parseEnv({ ...valid, JWT_SECRET: secret });
+    } catch (error) {
+      message = error instanceof Error ? error.message : '';
+    }
+    expect(message).toContain('JWT_SECRET');
+    expect(message).not.toContain(secret);
+  });
+});

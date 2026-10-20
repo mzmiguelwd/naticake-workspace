@@ -1,0 +1,34 @@
+import base from '../../eslint.config.base.js';
+
+// Backend ESLint config: shared base + backend-specific rules.
+// No type-aware linting on purpose, so no parserOptions.project is needed.
+export default [
+  // Applied migrations are generated SQL, never lint them.
+  { ignores: ['prisma/migrations/**'] },
+  ...base,
+  {
+    // Architecture rule: only *.repository.ts files (and shared/db) may touch Prisma.
+    // Services and controllers must go through a repository.
+    files: ['src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/*', '**/generated/**', '**/shared/db/prisma.js'],
+              message: 'Only *.repository.ts files may import Prisma. Call a repository instead.',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Allowed to import Prisma: repositories, shared/db and the composition root (server.ts),
+    // which owns the process lifecycle (connect/disconnect on shutdown).
+    files: ['src/**/*.repository.ts', 'src/shared/db/**/*.ts', 'src/server.ts'],
+    rules: { '@typescript-eslint/no-restricted-imports': 'off' },
+  },
+];

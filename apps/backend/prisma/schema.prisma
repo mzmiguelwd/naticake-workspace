@@ -1,0 +1,401 @@
+// Naticake data model. Prisma ORM 7 · PostgreSQL (Supabase).
+//
+// The connection is NOT declared here: it lives in prisma.config.ts (Prisma 7).
+// Rules Prisma cannot express (CHECK constraints, trigger, partial index, RLS)
+// live in the init migration, at the end of its migration.sql.
+// Every new table must also enable Row Level Security in its migration.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+// Roles with special logic in the code. Other positions (Cashier, Kitchen...)
+// are regular rows of the roles table.
+enum SystemRole {
+  ADMIN // Bypasses all permissions. Cannot be edited or deleted.
+  DEV // Technical support: operates only in the sandbox (isTest = true).
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // Waiting for payment (NOT visible in the KDS)
+  PAID // Payment confirmed (enters the KDS)
+  IN_PREPARATION // Being prepared (~40 min)
+  READY // Ready (customer notified by WhatsApp)
+  DELIVERED // Delivered or picked up
+  CANCELLED // Cancelled or refunded
+}
+
+enum DeliveryMethod {
+  PICKUP // Picked up in store
+  DELIVERY // Home delivery
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  NEQUI
+  DAVIPLATA
+  CARD // Card terminal / payment link
+  CASH // Cash paid in advance in store
+}
+
+enum PaymentStatus {
+  PENDING // Waiting for verification
+  CONFIRMED // Verified by staff or payment gateway
+  REJECTED // Invalid proof of payment
+  REFUNDED
+}
+
+enum OrderSource {
+  WHATSAPP // Created by the bot
+  POS // Created manually by staff
+}
+
+enum ChatSessionStatus {
+  ACTIVE
+  HANDOFF // A human took over (the bot is silenced)
+  CLOSED
+}
+
+enum ChatMessageRole {
+  USER // Customer
+  ASSISTANT // Bot (or staff during a handoff: see sentById)
+  SYSTEM // Internal events
+  TOOL // LLM function-calling result
+}
+
+// ============================================================
+// ACCESS AND PERMISSIONS (RBAC)
+//
+// The permission catalog lives in the CODE (prisma/seed.ts) and is synced to the
+// permissions table by the idempotent seed (npm run db:seed). The seed is run
+// manually: deploys do NOT run it yet.
+// Key format: "resource:action".
+//
+// Initial catalog:
+//   orders:view               orders:create
+//   orders:cancel             orders:advance_kitchen
+//   orders:deliver            orders:view_financials
+//   payments:confirm          products:manage
+//   customers:view            chats:view
+//   chats:handoff             reports:view
+//   users:manage              roles:manage
+//   sandbox:access
+//
+// Initial positions (seed): Admin (system), Dev (system), Cashier, Kitchen.
+// ============================================================
+
+model Role {
+  id          String      @id @default(uuid())
+  name        String      @unique // "Cashier", "Kitchen", "Courier"...
+  description String?
+  systemRole  SystemRole? @unique // null = regular, editable position
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key         String @id // "orders:view", "payments:confirm"
+  description String
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId        String
+  permissionKey String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@index([permissionKey])
+  @@map("role_permissions")
+}
+
+// ============================================================
+// STAFF
+// ============================================================
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  roleId       String
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  role Role @relation(fields: [roleId], references: [id])
+
+  ordersCreated    Order[]              @relation("OrderCreatedBy")
+  statusChanges    OrderStatusHistory[]
+  paymentsReviewed Payment[]            @relation("PaymentConfirmedBy")
+  refreshTokens    RefreshToken[]
+  chatMessagesSent ChatMessage[]        @relation("ChatMessageSentBy")
+
+  @@index([roleId])
+  @@map("users")
+}
+
+// Session renewal tokens. Only the hash is stored (HU-02).
+model RefreshToken {
+  id           String    @id @default(uuid())
+  userId       String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String? // Token that replaced it during rotation
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// ============================================================
+// SANDBOX: test phones
+// When one of these numbers writes to the bot, its Customer is
+// created with isTest = true and everything it generates is test data.
+// A test phone is never a real customer.
+// ============================================================
+
+model TestPhone {
+  phone     String   @id // E.164 without '+'
+  label     String? // "Juan's phone (dev)"
+  createdAt DateTime @default(now())
+
+  @@map("test_phones")
+}
+
+// ============================================================
+// CUSTOMERS (WhatsApp): the phone number IS the primary key
+// ============================================================
+
+model Customer {
+  phone     String   @id // E.164 without '+', e.g. "573001234567"
+  name      String?
+  isTest    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Retention metrics (denormalized; updated when an order becomes PAID)
+  firstOrderAt DateTime?
+  lastOrderAt  DateTime?
+  totalOrders  Int       @default(0)
+
+  orders       Order[]
+  chatSessions ChatSession[]
+
+  @@index([isTest])
+  @@map("customers")
+}
+
+// ============================================================
+// CATALOG (closed menu, no customizations)
+// ============================================================
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  sortOrder Int       @default(0)
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  name            String
+  description     String?
+  price           Decimal  @db.Decimal(12, 2)
+  imageUrl        String?
+  prepTimeMinutes Int      @default(40)
+  isActive        Boolean  @default(true) // Sold out / off menu without deleting it
+  // Flavor/profile tags for the bot recommendations (HU-31):
+  // lowercase, no spaces, e.g. ["chocolate", "best-seller", "vegan", "nuts"].
+  // Normalization and the maximum number of tags are validated by the service (Zod).
+  tags            String[] @default([])
+  categoryId      Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  category   Category    @relation(fields: [categoryId], references: [id])
+  orderItems OrderItem[]
+
+  @@index([categoryId, isActive])
+  @@index([tags], type: Gin)
+  @@map("products")
+}
+
+// ============================================================
+// ORDERS
+// ============================================================
+
+model Order {
+  id          String @id @default(uuid())
+  // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)
+  orderNumber Int    @unique @default(autoincrement())
+
+  customerPhone String
+  createdById   String? // null if created by the bot
+  source        OrderSource @default(WHATSAPP)
+  isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
+  chatSessionId String?
+
+  status         OrderStatus    @default(PENDING_PAYMENT)
+  deliveryMethod DeliveryMethod // Required: every order defines its logistics
+
+  // Delivery data (snapshot; address required if DELIVERY)
+  deliveryAddress String?
+  deliveryNotes   String?
+  deliveryFee     Decimal @default(0) @db.Decimal(12, 2)
+
+  // Scheduled delivery/pickup time
+  scheduledFor DateTime
+
+  // Amounts (snapshot when the order is created)
+  subtotal Decimal @db.Decimal(12, 2)
+  total    Decimal @db.Decimal(12, 2) // subtotal + deliveryFee
+
+  // Timestamps per workflow stage
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  paidAt               DateTime?
+  preparationStartedAt DateTime?
+  readyAt              DateTime?
+  deliveredAt          DateTime?
+  cancelledAt          DateTime?
+  readyNotifiedAt      DateTime? // When the "Ready" WhatsApp message was sent
+
+  customer      Customer             @relation(fields: [customerPhone], references: [phone])
+  createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
+  chatSession   ChatSession?         @relation(fields: [chatSessionId], references: [id])
+  items         OrderItem[]
+  payments      Payment[]
+  statusHistory OrderStatusHistory[]
+
+  @@index([isTest, status, scheduledFor]) // Main KDS query
+  @@index([customerPhone, createdAt])
+  @@map("orders")
+}
+
+// Explicit join table Order <-> Product (N:M) with a price snapshot
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  unitPrice Decimal @db.Decimal(12, 2) // Price at purchase time
+  lineTotal Decimal @db.Decimal(12, 2) // quantity * unitPrice
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([orderId, productId]) // One product = one line; quantity is summed
+  @@index([productId])
+  @@map("order_items")
+}
+
+// An order can have several payment attempts
+model Payment {
+  id              String        @id @default(uuid())
+  orderId         String
+  method          PaymentMethod
+  status          PaymentStatus @default(PENDING)
+  amount          Decimal       @db.Decimal(12, 2)
+  reference       String? // Transaction number / bank reference
+  proofUrl        String? // Proof received by WhatsApp (Supabase Storage)
+  rejectionReason String? // Reason when the payment is rejected (HU-16)
+  confirmedById   String?
+  confirmedAt     DateTime?
+  createdAt       DateTime      @default(now())
+
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  confirmedBy User? @relation("PaymentConfirmedBy", fields: [confirmedById], references: [id])
+
+  @@index([orderId, status])
+  @@map("payments")
+}
+
+// Audit trail of the strict status flow
+model OrderStatusHistory {
+  id          String       @id @default(uuid())
+  orderId     String
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  reason      String? // Required when cancelling (validated by the service)
+  changedById String? // null = system/bot
+  createdAt   DateTime     @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id])
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+// ============================================================
+// AI BOT: conversational context
+// (the test flag is inherited from Customer, not duplicated)
+// ============================================================
+
+model ChatSession {
+  id            String            @id @default(uuid())
+  customerPhone String
+  status        ChatSessionStatus @default(ACTIVE)
+
+  // Order draft and LLM context,
+  // e.g. { "cart": [{ "productId": "...", "qty": 2 }], "step": "ASK_DELIVERY" }
+  context Json @default("{}")
+
+  lastMessageAt DateTime  @default(now())
+  expiresAt     DateTime? // Closed by inactivity (Meta 24h window)
+  createdAt     DateTime  @default(now())
+
+  customer Customer      @relation(fields: [customerPhone], references: [phone])
+  messages ChatMessage[]
+  orders   Order[]
+
+  @@index([customerPhone, status])
+  @@index([status, lastMessageAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id          String          @id @default(uuid())
+  sessionId   String
+  role        ChatMessageRole
+  content     String
+  waMessageId String?         @unique // Idempotency against Meta webhook retries
+  tokensUsed  Int?
+  sentById    String? // Staff member who sent the message during a handoff
+  createdAt   DateTime        @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sentBy  User?       @relation("ChatMessageSentBy", fields: [sentById], references: [id])
+
+  @@index([sessionId, createdAt])
+  @@map("chat_messages")
+}

@@ -1,0 +1,39 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+build
+coverage
+*.tsbuildinfo
+
+# Generated code (Prisma client). Recreate with: npm run db:generate
+apps/backend/src/generated
+
+# Environment variables (only .env.example files are versioned)
+.env
+.env.*
+!.env.example
+*.local
+
+# Database dumps
+*.dump
+
+# Tooling caches
+.eslintcache
+.vercel
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# OS and editors (only the shared VS Code extension list is versioned)
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.sw?

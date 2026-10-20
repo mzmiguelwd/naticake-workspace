@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    // The runtime is Node 24; ES2022 is a conservative output level.
+    "target": "ES2022",
+    // Native ESM on Node: relative imports must include the .js extension.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    // Strictness.
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+
+    // Every file must transpile on its own (tsx and vitest do not type-check).
+    // Type-only imports must use `import type`.
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+
+    // This file only type-checks (npm run typecheck).
+    // The real build uses tsconfig.build.json (npm run build).
+    "noEmit": true,
+    // Only the Node globals; other @types packages are not picked up implicitly.
+    "types": ["node"]
+  },
+  // Type-check the app plus the files that live outside src.
+  // tsconfig.build.json defines its own include, so this does not affect the build output.
+  "include": ["src", "prisma", "prisma.config.ts", "vitest.config.ts"]
+}

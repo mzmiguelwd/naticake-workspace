@@ -1,0 +1,6 @@
+// Solution file: it includes no sources, it only references the real configs.
+// Do NOT point ESLint at this file. Use tsconfig.app.json or tsconfig.node.json.
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}
