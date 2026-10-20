@@ -13,7 +13,6 @@ describe('parseEnv', () => {
     const env = parseEnv(valid);
     expect(env.PORT).toBe(3000);
     expect(env.NODE_ENV).toBe('development');
-    expect(env.CORS_ORIGINS).toEqual(['http://localhost:5173', 'http://localhost:4173']);
   });
 
   it('rejects a configuration without DATABASE_URL and names the variable', () => {

@@ -1,6 +1,10 @@
-# Continuous integration for every PR and push to main.
-# On push to main, a green CI triggers the Render deploy hook (staging).
-# Render auto-deploy is disabled on purpose: see render.yaml.
+# Continuous integration and deployment for Naticake.
+#
+# - Every PR and every push to main: format, lint, tests and build (job "ci").
+# - Push to main only: after a green "ci", apply database migrations and trigger
+#   the Render deploy hook (job "deploy"), then check that the API is healthy.
+#
+# Render auto-deploy is disabled on purpose (see render.yaml): deploys happen here.
 name: CI/CD
 
 on:
@@ -19,26 +23,24 @@ concurrency:
 
 jobs:
   ci:
-    # Keep this name until branch protection is reviewed (step 4):
-    # renaming it can block PRs waiting for a check that no longer exists.
-    name: Lint, test y build
+    name: Lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Dummy values: prisma generate and env.ts need them to load, no real DB is used.
+      # Dummy values: prisma generate and the env schema need them to load.
+      # No real database is used in CI.
       NODE_ENV: test
       PORT: '3000'
       DATABASE_URL: postgresql://user:pass@localhost:5432/db
       DIRECT_URL: postgresql://user:pass@localhost:5432/db
       JWT_SECRET: ci-only-secret-with-at-least-32-characters
-      CORS_ORIGINS: http://localhost:5173
       LOG_LEVEL: error
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: .nvmrc # single source of truth for the Node version
           cache: npm
 
       - name: Install dependencies
@@ -61,7 +63,9 @@ jobs:
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    # Secrets DIRECT_URL and RENDER_DEPLOY_HOOK_URL live in this environment.
+    environment: production
     # Never run two deploys at once: migrations must not overlap.
     concurrency:
       group: deploy-production
@@ -90,3 +94,24 @@ jobs:
         env:
           HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: curl -fsS -X POST "$HOOK_URL" > /dev/null
+
+      # The hook only starts the deploy. Poll /health until it reports the commit
+      # that was just merged, which proves the NEW version is live (not the old one).
+      # If the Render build fails, the old version keeps answering with a different
+      # SHA, so this step fails after about 10 minutes.
+      - name: Wait for the new version to be live
+        env:
+          EXPECTED_VERSION: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 40); do
+            live=$(curl -fsS --max-time 30 https://naticake-backend.onrender.com/health \
+              | jq -r '.version // empty' || true)
+            if [ "$live" = "$EXPECTED_VERSION" ]; then
+              echo "Version $EXPECTED_VERSION is live (attempt $attempt)"
+              exit 0
+            fi
+            echo "Live version: ${live:-unreachable} (attempt $attempt), expected $EXPECTED_VERSION. Retrying in 15s..."
+            sleep 15
+          done
+          echo "The new version did not go live in time. Check the Render Events tab." >&2
+          exit 1

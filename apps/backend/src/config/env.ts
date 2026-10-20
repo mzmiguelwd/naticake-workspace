@@ -2,20 +2,13 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  // Commit SHA of the running build. Render sets it automatically; locally it is unset.
+  RENDER_GIT_COMMIT: z.string().optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1),
   DIRECT_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
-  CORS_ORIGINS: z
-    .string()
-    .min(1)
-    .transform((v) =>
-      v
-        .split(',')
-        .map((o) => o.trim())
-        .filter(Boolean),
-    ),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -27,14 +27,14 @@ describe('GET /health', () => {
    */
   it('responds with 200 and status "ok" when the database is responsive', async () => {
     // Arrange: Inject a mock database check that resolves successfully immediately.
-    const app = createApp({ checkDatabase: async () => undefined, logger, corsOrigins: [] });
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
 
     // Act: Perform the HTTP GET request.
     const response = await request(app).get('/health');
 
     // Assert: Verify HTTP status, payload structure, and middleware execution.
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ status: 'ok' });
+    expect(response.body).toEqual({ status: 'ok', version: 'test' });
     expect(response.headers['x-request-id']).toBeTruthy();
   });
 
@@ -50,7 +50,7 @@ describe('GET /health', () => {
         throw new Error('Database connection dropped');
       },
       logger,
-      corsOrigins: [],
+      version: 'test',
     });
 
     // Act: Perform the HTTP GET request.
@@ -58,22 +58,14 @@ describe('GET /health', () => {
 
     // Assert: Verify the system degrades gracefully with the correct HTTP status.
     expect(response.status).toBe(503);
-    expect(response.body).toEqual({ status: 'degraded' });
+    expect(response.body).toEqual({ status: 'degraded', version: 'test' });
   });
 });
 
-describe('CORS', () => {
-  it('allows only the configured origins', async () => {
-    const app = createApp({
-      checkDatabase: async () => undefined,
-      logger,
-      corsOrigins: ['http://localhost:5173'],
-    });
-
-    const allowed = await request(app).get('/health').set('Origin', 'http://localhost:5173');
-    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:5173');
-
-    const denied = await request(app).get('/health').set('Origin', 'http://evil.example');
-    expect(denied.headers['access-control-allow-origin']).toBeUndefined();
+describe('cross-origin requests', () => {
+  it('does not send CORS headers', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    const response = await request(app).get('/health').set('Origin', 'http://evil.example');
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
 });

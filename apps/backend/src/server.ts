@@ -15,9 +15,13 @@ import { logger } from './shared/logger/index.js';
  * Initialize the Express application factory by injecting infrastructure dependencies.
  * - checkDatabase: pings PostgreSQL to validate the connection health.
  * - logger: Pino instance for structured logging across the app.
- * - corsOrigins: allowed CORS origins, validated from the environment.
+ * - version: commit SHA of the running build (or "dev" locally).
  */
-const app = createApp({ checkDatabase: pingDatabase, logger, corsOrigins: env.CORS_ORIGINS });
+const app = createApp({
+  checkDatabase: pingDatabase,
+  logger,
+  version: env.RENDER_GIT_COMMIT ?? 'dev',
+});
 
 /**
  * Start the HTTP server binding to the configured port.

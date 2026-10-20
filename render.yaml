@@ -35,5 +35,3 @@ services:
         sync: false
       - key: DIRECT_URL # Same string as DATABASE_URL
         sync: false
-      - key: CORS_ORIGINS # Frontend origin on Vercel, comma separated
-        sync: false

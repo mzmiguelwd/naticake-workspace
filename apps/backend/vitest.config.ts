@@ -10,7 +10,6 @@ export default defineConfig({
       DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
       DIRECT_URL: 'postgresql://user:pass@localhost:5432/db',
       JWT_SECRET: 'test-only-secret-with-at-least-32-characters',
-      CORS_ORIGINS: 'http://localhost:5173',
       LOG_LEVEL: 'silent',
     },
   },

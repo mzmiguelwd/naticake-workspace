@@ -8,7 +8,6 @@
 import express from 'express';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
-import cors from 'cors';
 
 import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js';
 import { requestContext } from './shared/http/request-context.js';
@@ -25,13 +24,13 @@ export interface AppDependencies {
   checkDatabase: DatabaseCheck;
   /** Structured logger instance for request tracing and error logging */
   logger: Logger;
-  /** Origins allowed by CORS (from CORS_ORIGINS) */
-  corsOrigins: string[];
+  /** Version of the running build (commit SHA), returned by /health */
+  version: string;
 }
 
 /**
  * Creates and configures the Express application instance.
- * The middleware pipeline is strictly ordered: Context -> Parsing -> Security/CORS -> Routes -> Errors.
+ * The middleware pipeline is strictly ordered: Context -> Parsing -> Routes -> Errors.
  *
  * @param {AppDependencies} deps - The injected infrastructure dependencies.
  * @returns {Express} The fully configured Express application instance ready to listen.
@@ -51,14 +50,13 @@ export function createApp(deps: AppDependencies): Express {
   // Strict 1MB payload limit to mitigate Denial of Service (DoS) attacks via oversized payloads.
   app.use(express.json({ limit: '1mb' }));
 
-  // 3. Security & CORS
-  // Restrict cross-origin resource sharing strictly to the domains whitelisted in the environment.
-  app.use(cors({ origin: deps.corsOrigins }));
+  // No CORS on purpose: the browser only talks to its own origin. Vercel (production)
+  // and the Vite dev server proxy `/api` to this backend. Do not call it cross-origin.
 
-  // 4. Feature Routes
-  app.use('/health', createHealthModule(deps.checkDatabase));
+  // 3. Feature Routes
+  app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
 
-  // 5. Fallbacks & Error Handling
+  // 4. Fallbacks & Error Handling
   // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.
   app.use(notFoundHandler);
   app.use(errorHandler);
