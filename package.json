@@ -7,7 +7,7 @@
     "apps/frontend"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev:backend": "npm run dev --workspace=@naticake/backend",

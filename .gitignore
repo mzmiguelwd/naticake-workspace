@@ -33,9 +33,10 @@ logs
 *.log
 npm-debug.log*
 
-# OS and editors
+# OS and editors (only the shared VS Code extension list is versioned)
 .DS_Store
 Thumbs.db
+Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea

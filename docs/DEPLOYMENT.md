@@ -1,51 +1,72 @@
-# Despliegue de Naticake (HT-04)
+# Deployment
 
-## Ambientes
+## Environments
 
-| Ambiente            | API                                        | Base de datos                           | Cuándo se despliega             |
-| ------------------- | ------------------------------------------ | --------------------------------------- | ------------------------------- |
-| Local               | `npm run dev`                              | Postgres en Docker (`docs/LOCAL_DB.md`) | —                               |
-| En línea (hoy)      | Render `naticake-api-staging` (Free)       | Proyecto único de Supabase              | Automático al integrar a `main` |
-| Producción (futuro) | Render `naticake-api-production` (Starter) | Segundo proyecto de Supabase            | Aprobación manual               |
+| Environment | Frontend                                | API                                                                         | Database                                | When it deploys                      |
+| ----------- | --------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------ |
+| Local       | `npm run dev:frontend` (Vite)           | `npm run dev:backend`                                                       | Docker Postgres 17 (`docs/local_db.md`) | -                                    |
+| Production  | Vercel (Root Directory `apps/frontend`) | Render `naticake-backend` (Free) at `https://naticake-backend.onrender.com` | Supabase (Session pooler, port 5432)    | On push to `main`, after CI is green |
 
-Mientras no existan clientes reales, el único ambiente en línea es `staging` y todo lo que se pruebe en él se
-hace con el modo sandbox (`isTest`). El backend **no** va en Vercel: usa colas, SSE y un webhook que necesitan
-un proceso siempre encendido.
+There is no staging environment. Supabase is the real production database; test data
+is isolated with the `isTest` flag and the DEV role. Never empty it once real data exists.
 
-> Con una sola base de datos, **no se despliega un segundo servicio backend** sobre ella: ambos compartirían
-> la cola pg-boss y procesarían trabajos de forma cruzada.
+## Single `/api` path
 
-## Flujo del pipeline (`.github/workflows/ci-cd.yml`)
+The browser always calls `/api/...` (`VITE_API_URL=/api`). Locally the Vite proxy forwards it
+to the backend; in production the rewrite in `apps/frontend/vercel.json` forwards it to Render
+and strips the `/api` prefix. The backend has no CORS on purpose.
 
-1. **Pull Request** → `quality`: lint, tipos, pruebas, build, migraciones desde cero sobre un Postgres limpio,
-   verificación de las reglas de integridad y arranque de la versión compilada.
-2. **Merge a `main`** → `quality` → `deploy-staging` (migra, despliega, comprueba `/health`).
-3. `deploy-production` permanece apagado hasta que exista producción (`PRODUCTION_ENABLED = true`).
+## Pipeline (`.github/workflows/ci-cd.yaml`)
 
-Las migraciones corren **antes** de arrancar la nueva versión. Deben ser compatibles con el código anterior:
-columnas nuevas opcionales o con valor por defecto; los borrados se hacen en dos despliegues.
+1. **Pull request** -> job `ci` ("Lint, test and build", the required check): format check,
+   lint, typecheck, tests and build.
+2. **Push to `main`** -> `ci` -> job `deploy` (environment `production`):
+   1. Apply migrations with `prisma migrate deploy` (uses the `DIRECT_URL` secret).
+   2. Trigger the Render deploy hook (Render auto-deploy is off, see `render.yaml`).
+   3. Poll `/health` until its `version` equals the merged commit SHA.
 
-## Configuración inicial (una sola vez)
+Migrations run **before** the new code goes live, so each one must stay compatible with the
+previous version of the code: add before you remove, and drop things in a later deploy.
+Never rename or edit an applied migration.
+
+## One-time setup
 
 ### Render
 
-1. New → Blueprint → conectar el repositorio → Apply (lee `render.yaml`; hoy crea solo el servicio staging).
-2. Completar `DATABASE_URL`, `DIRECT_URL` (Session pooler de Supabase, puerto 5432) y `CORS_ORIGINS`.
-3. Settings → Deploy Hook → copiar la URL.
+1. New -> Blueprint -> connect the repository -> Apply (reads `render.yaml`).
+   The service name must stay `naticake-backend`; a different name creates a new, empty service.
+2. Fill in `DATABASE_URL` and `DIRECT_URL` (Supabase Session pooler, port 5432).
+3. Settings -> Deploy Hook -> copy the URL.
 
 ### GitHub
 
-1. Settings → Environments → crear `staging` con:
-   - Secret `DIRECT_URL` (cadena de Supabase)
-   - Secret `RENDER_DEPLOY_HOOK_URL`
-   - Variable `API_URL` (ej. `https://naticake-api-staging.onrender.com`)
-2. Settings → Branches → regla para `main`: exigir Pull Request y el check **Calidad**.
+1. Settings -> Environments -> create `production` with the secrets:
+   - `DIRECT_URL` (Supabase Session pooler string)
+   - `RENDER_DEPLOY_HOOK_URL`
+2. Settings -> Branches -> rule for `main`: require a pull request and the
+   `Lint, test and build` check.
 
-## Cuando llegue producción
+### Vercel
 
-1. Segundo proyecto de Supabase (o plan Pro) y descomentar el bloque `production` de `render.yaml`.
-2. Entorno `production` en GitHub (con "Required reviewers"), sus secrets/variable y `PRODUCTION_ENABLED = true`.
+1. Root Directory: `apps/frontend`.
+2. Node.js version: 24.x (same as `.nvmrc`).
+3. Environment variable: `VITE_API_URL=/api`.
 
-## Secretos
+## Free plan behavior
 
-Nunca en el repositorio. `JWT_SECRET` lo genera Render.
+Render Free sleeps after 15 minutes without traffic, and the first request can take about a
+minute. The deploy step waits for it. Move to the Starter plan when serving real customers.
+
+## Rolling back
+
+Revert the offending commit on `main`; the pipeline redeploys the previous code.
+Migrations only move forward, so a bad migration is fixed with a new incremental one.
+
+## Secrets
+
+Never commit them. `JWT_SECRET` is generated by Render.
+
+## If a second environment is ever needed
+
+It needs its own Supabase project, its own Render service and its own GitHub environment.
+Do not point two backends at the same database.

@@ -1,6 +1,6 @@
 # Continuous integration and deployment for Naticake.
 #
-# - Every PR and every push to main: format, lint, tests and build (job "ci").
+# - Every PR and every push to main: format, lint, typecheck, tests and build (job "ci").
 # - Push to main only: after a green "ci", apply database migrations and trigger
 #   the Render deploy hook (job "deploy"), then check that the API is healthy.
 #
@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   ci:
+    # Do not rename: this is the required status check in branch protection.
     name: Lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -51,6 +52,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # Keeps CI equivalent to "npm run check" (vitest does not type-check).
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Test
         run: npm test
@@ -98,7 +103,8 @@ jobs:
       # The hook only starts the deploy. Poll /health until it reports the commit
       # that was just merged, which proves the NEW version is live (not the old one).
       # If the Render build fails, the old version keeps answering with a different
-      # SHA, so this step fails after about 10 minutes.
+      # SHA, so this step keeps failing the check for about 10 minutes (40 attempts,
+      # 15s apart). The 20-minute job timeout is the hard limit if requests hang.
       - name: Wait for the new version to be live
         env:
           EXPECTED_VERSION: ${{ github.sha }}
