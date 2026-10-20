@@ -9,5 +9,5 @@ function loadEnv() {
   }
 }
 
-/** Configuración validada. Si falta algo, el proceso termina con código 1. */
+/** Validated configuration. If anything is missing, the process exits with code 1. */
 export const env = loadEnv();

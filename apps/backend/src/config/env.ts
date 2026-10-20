@@ -21,8 +21,8 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 /**
- * Valida un conjunto de variables de entorno.
- * Lanza un Error que nombra cada variable faltante o inválida.
+ * Validates a set of environment variables.
+ * Throws an Error naming every missing or invalid variable.
  */
 export function parseEnv(source: NodeJS.ProcessEnv): Env {
   const result = envSchema.safeParse(source);
@@ -30,7 +30,7 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
     const detail = result.error.issues
       .map((issue) => `  - ${issue.path.map(String).join('.')}: ${issue.message}`)
       .join('\n');
-    throw new Error(`Configuración de entorno inválida:\n${detail}`);
+    throw new Error(`Invalid environment configuration:\n${detail}`);
   }
   return result.data;
 }

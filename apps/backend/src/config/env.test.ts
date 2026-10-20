@@ -9,22 +9,22 @@ const valid = {
 };
 
 describe('parseEnv', () => {
-  it('acepta una configuración válida y aplica los valores por defecto', () => {
+  it('accepts a valid configuration and applies defaults', () => {
     const env = parseEnv(valid);
     expect(env.PORT).toBe(3000);
     expect(env.NODE_ENV).toBe('development');
     expect(env.CORS_ORIGINS).toEqual(['http://localhost:5173', 'http://localhost:4173']);
   });
 
-  it('rechaza una configuración sin DATABASE_URL y nombra la variable', () => {
-    expect(() => parseEnv({ ...valid, DATABASE_URL: undefined })).toThrowError(/DATABASE_URL/);
+  it('rejects a configuration without DATABASE_URL and names the variable', () => {
+    expect(() => parseEnv({ ...valid, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
   });
 
-  it('rechaza un JWT_SECRET de menos de 32 caracteres', () => {
-    expect(() => parseEnv({ ...valid, JWT_SECRET: 'corto' })).toThrowError(/JWT_SECRET/);
+  it('rejects a JWT_SECRET shorter than 32 characters', () => {
+    expect(() => parseEnv({ ...valid, JWT_SECRET: 'corto' })).toThrow(/JWT_SECRET/);
   });
 
-  it('rechaza un PORT que no es numérico', () => {
-    expect(() => parseEnv({ ...valid, PORT: 'abc' })).toThrowError(/PORT/);
+  it('rejects a PORT that is not numeric', () => {
+    expect(() => parseEnv({ ...valid, PORT: 'abc' })).toThrow(/PORT/);
   });
 });

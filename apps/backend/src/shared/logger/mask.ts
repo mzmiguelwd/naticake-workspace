@@ -1,4 +1,4 @@
-// Enmascara teléfonos para cumplir RNF-G5: nunca se registran completos.
+// Masks phone numbers so they are never logged in full (requirement RNF-G5).
 
 const PHONE_KEY = /phone$|^(waid|wa_id|msisdn|recipient)$/i;
 const LONG_DIGIT_RUN = /(?<!\d)\d{10,15}(?!\d)/g;
@@ -18,9 +18,9 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Recorre un valor a registrar y enmascara:
- *  - cualquier texto bajo una clave de teléfono (phone, customerPhone, wa_id...)
- *  - cualquier secuencia de 10 a 15 dígitos dentro de un texto
+ * Walks a value about to be logged and masks:
+ *  - any string under a phone-like key (phone, customerPhone, wa_id...)
+ *  - any run of 10 to 15 digits inside a string
  */
 export function sanitizeLogValue(value: unknown, key = '', depth = 0): unknown {
   if (typeof value === 'string') {

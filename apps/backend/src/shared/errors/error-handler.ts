@@ -23,6 +23,7 @@ function hasHttpStatus(err: unknown): err is HttpStatusError {
   );
 }
 
+/** Maps any thrown value to the HTTP error the client will receive. */
 function toHttpError(err: unknown): HttpErrorBody {
   if (err instanceof AppError) {
     return { status: err.status, code: err.code, message: err.message, details: err.details };
@@ -40,29 +41,37 @@ function toHttpError(err: unknown): HttpErrorBody {
     };
   }
 
-  // Errores del parser de JSON de Express y otros errores HTTP de 4xx
+  // Express JSON parser errors and other 4xx HTTP errors.
   if (hasHttpStatus(err)) {
     if (err.type === 'entity.parse.failed') {
-      return { status: 400, code: 'INVALID_JSON', message: 'El cuerpo de la solicitud no es un JSON válido' };
+      return {
+        status: 400,
+        code: 'INVALID_JSON',
+        message: 'El cuerpo de la solicitud no es un JSON válido',
+      };
     }
     if (err.type === 'entity.too.large') {
-      return { status: 413, code: 'PAYLOAD_TOO_LARGE', message: 'El cuerpo de la solicitud es demasiado grande' };
+      return {
+        status: 413,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'El cuerpo de la solicitud es demasiado grande',
+      };
     }
     if (err.status >= 400 && err.status < 500) {
       return { status: err.status, code: 'BAD_REQUEST', message: 'Solicitud inválida' };
     }
   }
 
-  // Cualquier otra cosa: error interno. Nunca se expone el detalle al cliente.
+  // Anything else is an internal error. Its details are never sent to the client.
   return { status: 500, code: 'INTERNAL_ERROR', message: 'Error interno del servidor' };
 }
 
-/** Convierte las rutas inexistentes en un AppError 404. */
+/** Turns unmatched routes into a 404 AppError. */
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {
   next(new AppError('NOT_FOUND', 404, 'Ruta no encontrada'));
 };
 
-/** Manejador global. Debe registrarse al final, después de todas las rutas. */
+/** Global error handler. Must be registered last, after all routes. */
 export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) => {
   if (res.headersSent) {
     next(err);
@@ -72,10 +81,10 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   const { status, code, message, details } = toHttpError(err);
   res.locals.errorCode = code;
 
-  // Los 5xx se registran con la traza completa (solo en el log, nunca en la respuesta).
-  // Los 4xx quedan registrados en la línea "request completed" con su errorCode.
+  // 5xx errors are logged with the full stack (in the log only, never in the response).
+  // 4xx errors appear in the "request completed" line with their errorCode.
   if (status >= 500) {
-    req.log.error({ err, code }, 'Error no controlado o fallo del servidor');
+    req.log.error({ err, code }, 'Unhandled error or server failure');
   }
 
   res.status(status).json({ error: { code, message, details, requestId: req.id } });

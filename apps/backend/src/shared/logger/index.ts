@@ -1,7 +1,7 @@
 import { env } from '../../config/index.js';
-import { createLogger } from './logger.js';
+import { createLogger } from './create-logger.js';
 
-/** Logger de la aplicación (configurado desde las variables de entorno). */
+/** Application logger, configured from environment variables. */
 export const logger = createLogger({
   level: env.LOG_LEVEL,
   pretty: env.NODE_ENV === 'development',

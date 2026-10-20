@@ -1,0 +1,38 @@
+# Local development database for Naticake.
+# Plain Postgres, same major version as the Supabase project.
+#
+# Usage (from the repo root):
+#   npm run db:up            start the database and wait until it is healthy
+#   npm run db:down          stop it (data is kept)
+#   docker compose down -v   stop it and DELETE all data
+#
+# These credentials are for local development only. Never reuse them elsewhere.
+name: naticake
+
+services:
+  db:
+    image: postgres:17 # Keep the major version equal to the Supabase project
+    container_name: naticake-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: naticake
+    ports:
+      # Host port 5433 avoids clashing with a local Postgres; bound to localhost only.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - naticake-pgdata:/var/lib/postgresql/data
+      # Init scripts run only the first time the data volume is created.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+      # Lets you run verify_init.sql from inside the container.
+      - ./apps/backend/prisma/sql:/sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d naticake']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  naticake-pgdata:

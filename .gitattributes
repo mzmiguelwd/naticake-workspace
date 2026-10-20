@@ -1,1 +1,9 @@
+# Normalize line endings to LF everywhere (matches .editorconfig and .prettierrc).
 * text=auto eol=lf
+
+# Binary assets: never normalize or diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff2 binary

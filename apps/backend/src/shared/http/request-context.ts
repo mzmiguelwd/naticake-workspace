@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Logger } from 'pino';
 
-// Solo se acepta un X-Request-Id entrante si tiene un formato seguro.
+// An incoming X-Request-Id is only accepted if it has a safe format.
 const SAFE_REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 
 /**
- * Asigna un requestId a cada solicitud, lo devuelve en la cabecera X-Request-Id,
- * crea req.log (con el requestId en cada línea) y registra la solicitud al terminar.
+ * Assigns a requestId to every request, returns it in the X-Request-Id header,
+ * creates req.log (with the requestId on every line) and logs the request when it ends.
  */
 export function requestContext(logger: Logger): RequestHandler {
   return (req, res, next) => {
@@ -22,11 +22,17 @@ export function requestContext(logger: Logger): RequestHandler {
 
     res.on('finish', () => {
       const durationMs = Math.round(Number(process.hrtime.bigint() - startedAt) / 1e6);
-      // Se omite la query string: puede contener tickets o tokens.
+      // The query string is dropped on purpose: it may contain tickets or tokens.
       const path = req.originalUrl.split('?')[0];
       const isHealthy = path === '/health' && res.statusCode < 400;
       const level =
-        res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : isHealthy ? 'debug' : 'info';
+        res.statusCode >= 500
+          ? 'error'
+          : res.statusCode >= 400
+            ? 'warn'
+            : isHealthy
+              ? 'debug'
+              : 'info';
 
       req.log[level](
         {

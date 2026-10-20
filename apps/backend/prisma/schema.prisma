@@ -1,15 +1,9 @@
-// ============================================================
-// Naticake — schema.prisma (v1.2) · Prisma ORM 7 · PostgreSQL (Supabase)
+// Naticake data model. Prisma ORM 7 · PostgreSQL (Supabase).
 //
-// Cambios respecto a v1.0 (consolidados porque se parte de cero):
-//   + RefreshToken (HU-02)            + OrderStatusHistory.reason (HT-11)
-//   + Payment.rejectionReason (HU-16) + ChatMessage.sentById (HU-27)
-// v1.2: + Product.tags con índice GIN (HU-31, cajas de galletas por perfil de sabor)
-//
-// La conexión NO se declara aquí: vive en prisma.config.ts (Prisma 7).
-// Las reglas que Prisma no puede expresar (CHECK, trigger, índice parcial,
-// RLS) están en prisma/sql/init_constraints.sql y se añaden a la migración inicial.
-// ============================================================
+// The connection is NOT declared here: it lives in prisma.config.ts (Prisma 7).
+// Rules Prisma cannot express (CHECK constraints, trigger, partial index, RLS)
+// live in the init migration, at the end of its migration.sql.
+// Every new table must also enable Row Level Security in its migration.
 
 generator client {
   provider            = "prisma-client"
@@ -26,68 +20,68 @@ datasource db {
 // ENUMS
 // ============================================================
 
-// Roles con lógica especial en el código. Los demás cargos (Cajero, Cocina...)
-// son filas normales de la tabla roles.
+// Roles with special logic in the code. Other positions (Cashier, Kitchen...)
+// are regular rows of the roles table.
 enum SystemRole {
-  ADMIN // Bypass total de permisos. No editable ni eliminable.
-  DEV   // Soporte técnico: solo opera en sandbox (isTest = true).
+  ADMIN // Bypasses all permissions. Cannot be edited or deleted.
+  DEV   // Technical support: operates only in the sandbox (isTest = true).
 }
 
 enum OrderStatus {
-  PENDING_PAYMENT // Pendiente de pago (NO visible en KDS)
-  PAID            // Pago confirmado (ingresa al KDS)
-  IN_PREPARATION  // En preparación (~40 min)
-  READY           // Listo (se notifica por WhatsApp)
-  DELIVERED       // Entregado / recogido
-  CANCELLED       // Cancelado o reembolsado
+  PENDING_PAYMENT // Waiting for payment (NOT visible in the KDS)
+  PAID            // Payment confirmed (enters the KDS)
+  IN_PREPARATION  // Being prepared (~40 min)
+  READY           // Ready (customer notified by WhatsApp)
+  DELIVERED       // Delivered or picked up
+  CANCELLED       // Cancelled or refunded
 }
 
 enum DeliveryMethod {
-  PICKUP   // Recoge en tienda
-  DELIVERY // Domicilio
+  PICKUP   // Picked up in store
+  DELIVERY // Home delivery
 }
 
 enum PaymentMethod {
   BANK_TRANSFER
   NEQUI
   DAVIPLATA
-  CARD // Datáfono / link de pago
-  CASH // Efectivo pagado por adelantado en tienda
+  CARD // Card terminal / payment link
+  CASH // Cash paid in advance in store
 }
 
 enum PaymentStatus {
-  PENDING   // Esperando verificación
-  CONFIRMED // Verificado por staff o pasarela
-  REJECTED  // Comprobante inválido
+  PENDING   // Waiting for verification
+  CONFIRMED // Verified by staff or payment gateway
+  REJECTED  // Invalid proof of payment
   REFUNDED
 }
 
 enum OrderSource {
-  WHATSAPP // Creado por el bot
-  POS      // Creado manualmente por staff
+  WHATSAPP // Created by the bot
+  POS      // Created manually by staff
 }
 
 enum ChatSessionStatus {
   ACTIVE
-  HANDOFF // Un humano tomó el control (el bot se silencia)
+  HANDOFF // A human took over (the bot is silenced)
   CLOSED
 }
 
 enum ChatMessageRole {
-  USER      // Cliente
-  ASSISTANT // Bot (o staff durante un traspaso: ver sentById)
-  SYSTEM    // Eventos internos
-  TOOL      // Resultado de function calling del LLM
+  USER      // Customer
+  ASSISTANT // Bot (or staff during a handoff: see sentById)
+  SYSTEM    // Internal events
+  TOOL      // LLM function-calling result
 }
 
 // ============================================================
-// ACCESO Y PERMISOS (RBAC)
+// ACCESS AND PERMISSIONS (RBAC)
 //
-// Catálogo de permisos: vive en el CÓDIGO y se sincroniza a la
-// tabla permissions en cada despliegue (seed idempotente).
-// Formato de la clave: "recurso:accion".
+// The permission catalog lives in the CODE and is synced to the
+// permissions table on every deploy (idempotent seed).
+// Key format: "resource:action".
 //
-// Catálogo inicial:
+// Initial catalog:
 //   orders:view               orders:create
 //   orders:cancel             orders:advance_kitchen
 //   orders:deliver            orders:view_financials
@@ -97,15 +91,14 @@ enum ChatMessageRole {
 //   users:manage              roles:manage
 //   sandbox:access
 //
-// Cargos iniciales (seed): Admin (system), Dev (system),
-// Cajero, Cocina.
+// Initial positions (seed): Admin (system), Dev (system), Cashier, Kitchen.
 // ============================================================
 
 model Role {
   id          String      @id @default(uuid())
-  name        String      @unique // "Cajero", "Cocina", "Repartidor"...
+  name        String      @unique // "Cashier", "Kitchen", "Courier"...
   description String?
-  systemRole  SystemRole? @unique // null = cargo normal editable
+  systemRole  SystemRole? @unique // null = regular, editable position
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -163,14 +156,14 @@ model User {
   @@map("users")
 }
 
-// Tokens de renovación de sesión. Se guarda solo el hash (HU-02).
+// Session renewal tokens. Only the hash is stored (HU-02).
 model RefreshToken {
   id           String    @id @default(uuid())
   userId       String
   tokenHash    String    @unique
   expiresAt    DateTime
   revokedAt    DateTime?
-  replacedById String? // Token que lo reemplazó en la rotación
+  replacedById String? // Token that replaced it during rotation
   createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -181,32 +174,32 @@ model RefreshToken {
 }
 
 // ============================================================
-// SANDBOX: teléfonos de prueba
-// Cuando uno de estos números escribe al bot, su Customer se
-// crea con isTest = true y todo lo que genere nace como prueba.
-// Un teléfono de prueba nunca es un cliente real.
+// SANDBOX: test phones
+// When one of these numbers writes to the bot, its Customer is
+// created with isTest = true and everything it generates is test data.
+// A test phone is never a real customer.
 // ============================================================
 
 model TestPhone {
-  phone     String   @id // E.164 sin '+'
-  label     String?    // "Celular de Juan (dev)"
+  phone     String   @id // E.164 without '+'
+  label     String? // "Juan's phone (dev)"
   createdAt DateTime @default(now())
 
   @@map("test_phones")
 }
 
 // ============================================================
-// CLIENTES (WhatsApp) — el teléfono ES la llave primaria
+// CUSTOMERS (WhatsApp): the phone number IS the primary key
 // ============================================================
 
 model Customer {
-  phone     String   @id // E.164 sin '+', ej: "573001234567"
+  phone     String   @id // E.164 without '+', e.g. "573001234567"
   name      String?
   isTest    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Métricas de retención (desnormalizadas; se actualizan al pasar a PAID)
+  // Retention metrics (denormalized; updated when an order becomes PAID)
   firstOrderAt DateTime?
   lastOrderAt  DateTime?
   totalOrders  Int       @default(0)
@@ -219,7 +212,7 @@ model Customer {
 }
 
 // ============================================================
-// CATÁLOGO (menú cerrado, sin personalizaciones)
+// CATALOG (closed menu, no customizations)
 // ============================================================
 
 model Category {
@@ -238,10 +231,10 @@ model Product {
   price           Decimal  @db.Decimal(12, 2)
   imageUrl        String?
   prepTimeMinutes Int      @default(40)
-  isActive        Boolean  @default(true) // Agotado / fuera de menú sin borrarlo
-  // Etiquetas de sabor/perfil para las recomendaciones del bot (HU-31):
-  // minúsculas, sin espacios, ej: ["chocolate", "best-seller", "vegano", "nueces"].
-  // La normalización y el máximo de etiquetas los valida el servicio (Zod).
+  isActive        Boolean  @default(true) // Sold out / off menu without deleting it
+  // Flavor/profile tags for the bot recommendations (HU-31):
+  // lowercase, no spaces, e.g. ["chocolate", "best-seller", "vegan", "nuts"].
+  // Normalization and the maximum number of tags are validated by the service (Zod).
   tags            String[] @default([])
   categoryId      Int
   createdAt       DateTime @default(now())
@@ -256,35 +249,36 @@ model Product {
 }
 
 // ============================================================
-// PEDIDOS
+// ORDERS
 // ============================================================
 
 model Order {
   id          String @id @default(uuid())
-  orderNumber Int    @unique @default(autoincrement()) // Legible para KDS y cliente
-                                                        // (UI: prefijo "T-" si isTest)
+  orderNumber Int    @unique @default(autoincrement()) // Human-readable for KDS and customer
+  // (UI: "T-" prefix if isTest)
 
   customerPhone String
-  createdById   String? // null si lo creó el bot
+  createdById   String? // null if created by the bot
   source        OrderSource @default(WHATSAPP)
-  isTest        Boolean     @default(false) // Debe coincidir con customer.isTest
+  isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
+  chatSessionId String?
 
   status         OrderStatus    @default(PENDING_PAYMENT)
-  deliveryMethod DeliveryMethod // Obligatorio: toda orden define logística
+  deliveryMethod DeliveryMethod // Required: every order defines its logistics
 
-  // Datos de entrega (snapshot; obligatorios si DELIVERY)
+  // Delivery data (snapshot; address required if DELIVERY)
   deliveryAddress String?
   deliveryNotes   String?
   deliveryFee     Decimal @default(0) @db.Decimal(12, 2)
 
-  // Programación de entrega/recogida
+  // Scheduled delivery/pickup time
   scheduledFor DateTime
 
-  // Montos (snapshot al crear la orden)
+  // Amounts (snapshot when the order is created)
   subtotal Decimal @db.Decimal(12, 2)
   total    Decimal @db.Decimal(12, 2) // subtotal + deliveryFee
 
-  // Marcas de tiempo por etapa del flujo
+  // Timestamps per workflow stage
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   paidAt               DateTime?
@@ -292,48 +286,47 @@ model Order {
   readyAt              DateTime?
   deliveredAt          DateTime?
   cancelledAt          DateTime?
-  readyNotifiedAt      DateTime? // Cuándo se envió el WhatsApp de "Listo"
+  readyNotifiedAt      DateTime? // When the "Ready" WhatsApp message was sent
 
   customer      Customer             @relation(fields: [customerPhone], references: [phone])
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
   chatSession   ChatSession?         @relation(fields: [chatSessionId], references: [id])
-  chatSessionId String?
   items         OrderItem[]
   payments      Payment[]
   statusHistory OrderStatusHistory[]
 
-  @@index([isTest, status, scheduledFor]) // Consulta principal del KDS
+  @@index([isTest, status, scheduledFor]) // Main KDS query
   @@index([customerPhone, createdAt])
   @@map("orders")
 }
 
-// Tabla puente explícita Order <-> Product (N:M) con snapshot de precio
+// Explicit join table Order <-> Product (N:M) with a price snapshot
 model OrderItem {
   id        String  @id @default(uuid())
   orderId   String
   productId String
   quantity  Int
-  unitPrice Decimal @db.Decimal(12, 2) // Precio al momento de la compra
+  unitPrice Decimal @db.Decimal(12, 2) // Price at purchase time
   lineTotal Decimal @db.Decimal(12, 2) // quantity * unitPrice
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id])
 
-  @@unique([orderId, productId]) // Un producto = una línea; se suma cantidad
+  @@unique([orderId, productId]) // One product = one line; quantity is summed
   @@index([productId])
   @@map("order_items")
 }
 
-// Un pedido puede tener varios intentos de pago
+// An order can have several payment attempts
 model Payment {
   id              String        @id @default(uuid())
   orderId         String
   method          PaymentMethod
   status          PaymentStatus @default(PENDING)
   amount          Decimal       @db.Decimal(12, 2)
-  reference       String?       // Nº de transacción / referencia bancaria
-  proofUrl        String?       // Comprobante recibido por WhatsApp (Supabase Storage)
-  rejectionReason String?       // Motivo cuando el pago se rechaza (HU-16)
+  reference       String? // Transaction number / bank reference
+  proofUrl        String? // Proof received by WhatsApp (Supabase Storage)
+  rejectionReason String? // Reason when the payment is rejected (HU-16)
   confirmedById   String?
   confirmedAt     DateTime?
   createdAt       DateTime      @default(now())
@@ -345,14 +338,14 @@ model Payment {
   @@map("payments")
 }
 
-// Auditoría del flujo estricto de estados
+// Audit trail of the strict status flow
 model OrderStatusHistory {
   id          String       @id @default(uuid())
   orderId     String
   fromStatus  OrderStatus?
   toStatus    OrderStatus
-  reason      String?      // Obligatorio al cancelar (lo valida el servicio)
-  changedById String?      // null = sistema/bot
+  reason      String? // Required when cancelling (validated by the service)
+  changedById String? // null = system/bot
   createdAt   DateTime     @default(now())
 
   order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -363,8 +356,8 @@ model OrderStatusHistory {
 }
 
 // ============================================================
-// BOT DE IA — contexto conversacional
-// (el flag de prueba se hereda de Customer, no se duplica)
+// AI BOT: conversational context
+// (the test flag is inherited from Customer, not duplicated)
 // ============================================================
 
 model ChatSession {
@@ -372,12 +365,12 @@ model ChatSession {
   customerPhone String
   status        ChatSessionStatus @default(ACTIVE)
 
-  // Borrador del pedido y contexto del LLM
-  // ej: { "cart": [{ "productId": "...", "qty": 2 }], "step": "ASK_DELIVERY" }
+  // Order draft and LLM context,
+  // e.g. { "cart": [{ "productId": "...", "qty": 2 }], "step": "ASK_DELIVERY" }
   context Json @default("{}")
 
   lastMessageAt DateTime  @default(now())
-  expiresAt     DateTime? // Cierre por inactividad (ventana de 24h de Meta)
+  expiresAt     DateTime? // Closed by inactivity (Meta 24h window)
   createdAt     DateTime  @default(now())
 
   customer Customer      @relation(fields: [customerPhone], references: [phone])
@@ -394,9 +387,9 @@ model ChatMessage {
   sessionId   String
   role        ChatMessageRole
   content     String
-  waMessageId String?         @unique // Idempotencia ante reintentos del webhook de Meta
+  waMessageId String?         @unique // Idempotency against Meta webhook retries
   tokensUsed  Int?
-  sentById    String? // Staff que envió el mensaje durante un traspaso
+  sentById    String? // Staff member who sent the message during a handoff
   createdAt   DateTime        @default(now())
 
   session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -405,42 +398,3 @@ model ChatMessage {
   @@index([sessionId, createdAt])
   @@map("chat_messages")
 }
-
-
-// ============================================================
-// SQL MANUAL PARA LA PRIMERA MIGRACIÓN
-// (Prisma no soporta CHECK ni índices parciales)
-// ============================================================
-//
-// 1) Pago 100% antes de la cocina:
-//    ALTER TABLE orders ADD CONSTRAINT orders_paid_requires_paidat
-//      CHECK (status IN ('PENDING_PAYMENT','CANCELLED') OR "paidAt" IS NOT NULL);
-//
-// 2) Domicilio exige dirección:
-//    ALTER TABLE orders ADD CONSTRAINT orders_delivery_requires_address
-//      CHECK ("deliveryMethod" <> 'DELIVERY' OR "deliveryAddress" IS NOT NULL);
-//
-// 3) Cantidades y montos válidos:
-//    ALTER TABLE order_items ADD CONSTRAINT order_items_qty_positive CHECK (quantity > 0);
-//    ALTER TABLE orders ADD CONSTRAINT orders_total_positive CHECK (total > 0);
-//
-// 4) Índice parcial para el KDS (solo pedidos reales y activos):
-//    CREATE INDEX orders_kds_idx ON orders ("scheduledFor")
-//      WHERE status IN ('PAID','IN_PREPARATION') AND "isTest" = false;
-//
-// 5) Coherencia isTest entre Order y Customer (trigger BEFORE INSERT/UPDATE
-//    en orders que copie/valide customers.isTest). Alternativa: validarlo
-//    en la capa de servicio.
-//
-// ============================================================
-// REGLAS A IMPLEMENTAR EN EL BACKEND (no viven en el schema)
-// ============================================================
-//  - Prisma Client Extension que inyecta isTest = false en toda consulta de
-//    Order/Customer; solo la sesión DEV con sandbox:access usa isTest = true.
-//  - Middleware requirePermission('recurso:accion') en cada ruta.
-//    SystemRole.ADMIN hace bypass; SystemRole.DEV queda limitado a isTest.
-//  - Respuestas del KDS sin totales ni pagos si falta orders:view_financials.
-//  - Impedir desactivar o cambiar de cargo al último ADMIN activo.
-//  - Transiciones de estado válidas: PENDING_PAYMENT -> PAID -> IN_PREPARATION
-//    -> READY -> DELIVERED; CANCELLED desde cualquier estado previo a DELIVERED.
-//  - Job de limpieza de registros isTest con más de N días.

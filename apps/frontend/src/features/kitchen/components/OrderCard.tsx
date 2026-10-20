@@ -4,13 +4,12 @@ import {
   Check,
   MessageCircle,
   Store,
-  Leaf,
   ChefHat,
   CheckCircle2,
   CirclePlay,
-  ConciergeBell,
-} from "lucide-react";
-import type { Order, OrderStatus } from "../../../types/index";
+} from 'lucide-react';
+
+import type { Order, OrderStatus } from '../../../types/index';
 
 interface OrderCardProps {
   order: Order;
@@ -18,34 +17,31 @@ interface OrderCardProps {
   onToggleItem: (orderId: string, itemId: string) => void;
 }
 
-export function OrderCard({
-  order,
-  onStatusChange,
-  onToggleItem,
-}: OrderCardProps) {
+export function OrderCard({ order, onStatusChange, onToggleItem }: Readonly<OrderCardProps>) {
+  // Barra superior decorativa según estado
   const getHeaderAccent = () => {
-    if (order.status === "prep") return "bg-primary-container";
-    if (order.status === "pending") return "bg-secondary-container";
-    return "bg-tertiary";
+    if (order.status === 'prep') return 'bg-primary';
+    if (order.status === 'pending') return 'bg-secondary';
+    return 'bg-tertiary';
   };
 
   const getTimeBadge = () => {
-    if (order.status === "prep")
+    if (order.status === 'prep')
       return (
-        <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold flex items-center gap-1">
+        <span className="px-2 py-1 rounded-md bg-secondary/10 text-secondary text-[10px] font-bold uppercase tracking-wide flex items-center gap-1">
           <AlertTriangle className="w-3.5 h-3.5" />
           {order.timeAgo}
         </span>
       );
-    if (order.status === "pending")
+    if (order.status === 'pending')
       return (
-        <span className="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-semibold flex items-center gap-1">
+        <span className="px-2 py-1 rounded-md bg-surface-variant/30 text-on-surface-variant text-[10px] font-bold uppercase tracking-wide flex items-center gap-1">
           <Clock className="w-3.5 h-3.5" />
           {order.timeAgo}
         </span>
       );
     return (
-      <span className="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-bold flex items-center gap-1">
+      <span className="px-2 py-1 rounded-md bg-tertiary/10 text-tertiary text-[10px] font-bold uppercase tracking-wide flex items-center gap-1">
         <Check className="w-3.5 h-3.5" />
         Listo
       </span>
@@ -53,154 +49,120 @@ export function OrderCard({
   };
 
   return (
-    <article className="flex flex-col w-full bg-surface-container-lowest rounded-xl shadow-md overflow-hidden relative">
-      <div className={`h-2 w-full ${getHeaderAccent()}`}></div>
-      <div className="p-space-md flex flex-col gap-space-md">
-        <div className="flex items-start justify-between gap-space-xs">
+    <article className="flex flex-col w-full bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-variant/20 overflow-hidden">
+      <div className={`h-1.5 w-full ${getHeaderAccent()}`}></div>
+
+      <div className="p-4 flex flex-col gap-4">
+        {/* Cabecera del Ticket */}
+        <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-space-xs flex-wrap">
-              <span className="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">
-                {order.displayId}
-              </span>
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <span className="text-base font-bold text-on-surface">{order.displayId}</span>
               {getTimeBadge()}
             </div>
-            <p className="font-body-md-bold text-body-md-bold text-on-surface truncate mt-1">
+            <p className="text-sm font-medium text-on-surface-variant truncate">
               {order.customerName}
             </p>
           </div>
           <a
-            className="min-h-[48px] px-3 rounded-xl bg-tertiary text-on-tertiary flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform flex-shrink-0"
-            href={`https://wa.me/${order.customerPhone.replace(/\s+/g, "")}`}
+            className="w-10 h-10 rounded-full bg-tertiary/10 text-tertiary flex items-center justify-center hover:bg-tertiary/20 active:scale-95 transition-all shrink-0"
+            href={`https://wa.me/${order.customerPhone.replace(/\s+/g, '')}`}
             target="_blank"
             rel="noreferrer"
+            aria-label="Contactar por WhatsApp"
           >
             <MessageCircle className="w-5 h-5 fill-current" />
-            <span className="font-label-md text-label-md font-semibold hidden xs:block">
-              {order.customerPhone}
-            </span>
           </a>
         </div>
 
-        {order.deliveryType === "pickup" && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low text-on-surface">
-            <Store className="text-primary w-5 h-5" />
-            <span className="font-label-md text-label-md font-semibold">
-              {order.deliveryDetail}
-            </span>
-          </div>
-        )}
+        {/* Detalle de Entrega */}
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-variant/20 border border-surface-variant/30">
+          <Store className="text-primary w-4 h-4 shrink-0" />
+          <span className="text-xs font-semibold text-on-surface-variant">
+            {order.deliveryDetail}
+          </span>
+        </div>
 
-        <div className="flex flex-col gap-space-xs bg-surface-container-low rounded-xl p-space-sm">
-          {order.items.map((item, index) => (
-            <div key={item.id}>
-              {order.status === "prep" ? (
-                <label className="flex items-start gap-space-sm p-space-xs rounded-lg active:bg-surface-container cursor-pointer select-none">
+        {/* Lista de Productos (Limpios, sin modificadores complejos) */}
+        <div className="flex flex-col gap-2">
+          {order.items.map((item) => (
+            <div key={item.id} className="group">
+              {order.status === 'prep' ? (
+                <label className="flex items-start gap-3 p-2 -mx-2 rounded-xl hover:bg-surface-variant/10 cursor-pointer select-none transition-colors">
                   <input
                     type="checkbox"
                     checked={item.checked || false}
                     onChange={() => onToggleItem(order.id, item.id)}
-                    className="w-6 h-6 rounded-lg text-primary accent-primary flex-shrink-0 mt-0.5 cursor-pointer"
+                    className="w-5 h-5 mt-0.5 rounded border-surface-variant/50 text-primary focus:ring-primary cursor-pointer transition-all"
                   />
                   <div className="flex flex-col min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className={`text-sm font-bold transition-all ${item.checked ? 'text-on-surface-variant/50 line-through' : 'text-on-surface'}`}
+                    >
+                      {item.quantity}x {item.name}
+                    </span>
+                    {item.details && (
                       <span
-                        className={`font-body-md-bold text-body-md-bold text-on-surface ${item.checked ? "line-through opacity-75" : ""}`}
+                        className={`text-[11px] font-medium mt-0.5 ${item.checked ? 'text-on-surface-variant/40' : 'text-on-surface-variant'}`}
                       >
-                        {item.quantity}x {item.name}
+                        Empaque: {item.details}
                       </span>
-                      {item.details && (
-                        <span className="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
-                          {item.details}
-                        </span>
-                      )}
-                    </div>
-                    {item.modifications && (
-                      <div className="mt-1 px-2.5 py-1 rounded-lg bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm flex items-start gap-1">
-                        <Leaf className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                        <span>
-                          <span className="font-bold">Modificador:</span>{" "}
-                          {item.modifications}
-                        </span>
-                      </div>
                     )}
                   </div>
                 </label>
               ) : (
-                <div className="flex items-center justify-between p-space-xs">
-                  <div className="flex items-center gap-space-xs">
-                    <span className="w-6 h-6 rounded-md bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold flex items-center justify-center">
+                <div className="flex items-start justify-between py-1">
+                  <div className="flex items-start gap-2">
+                    <span className="w-6 h-6 rounded-md bg-surface-variant/30 text-on-surface font-bold text-xs flex items-center justify-center shrink-0">
                       {item.quantity}
                     </span>
-                    <span className="font-body-md-bold text-body-md-bold text-on-surface">
-                      {item.name}
-                    </span>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-bold text-on-surface">{item.name}</span>
+                      {item.details && (
+                        <span className="text-[11px] font-medium text-on-surface-variant mt-0.5">
+                          Empaque: {item.details}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  {item.details && (
-                    <span className="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface font-medium">
-                      {item.details}
-                    </span>
-                  )}
                 </div>
-              )}
-              {index < order.items.length - 1 && (
-                <div className="h-px w-full bg-outline-variant/40 my-1"></div>
               )}
             </div>
           ))}
         </div>
 
-        {order.status === "prep" && order.deliveryType === "scheduled" && (
-          <div className="flex items-center gap-space-xs text-on-surface-variant">
-            <ConciergeBell className="w-4 h-4" /> {/* Ícono corregido aquí */}
-            <span className="font-label-sm text-label-sm">
-              {order.deliveryDetail}
-            </span>
-          </div>
-        )}
+        {/* Botón de Acción Principal Único */}
+        <div className="pt-2 border-t border-surface-variant/20 mt-1">
+          {order.status === 'pending' && (
+            <button
+              onClick={() => onStatusChange(order.id, 'prep')}
+              className="w-full h-12 rounded-xl bg-secondary/10 text-secondary hover:bg-secondary/20 text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+            >
+              <CirclePlay className="w-5 h-5" />
+              <span>Empezar Horneado</span>
+            </button>
+          )}
 
-        <div className="grid grid-cols-3 gap-1.5 bg-surface-container p-1 rounded-xl">
-          <button
-            onClick={() => onStatusChange(order.id, "pending")}
-            className={`min-h-[48px] rounded-lg font-label-sm text-label-sm flex flex-col items-center justify-center transition-colors ${order.status === "pending" ? "bg-secondary-container text-on-secondary-container font-bold shadow-sm" : "text-on-surface-variant active:bg-surface-container-highest"}`}
-          >
-            <Clock className="w-4 h-4 mb-0.5" />
-            <span>Pendiente</span>
-          </button>
-          <button
-            onClick={() => onStatusChange(order.id, "prep")}
-            className={`min-h-[48px] rounded-lg font-label-sm text-label-sm flex flex-col items-center justify-center transition-colors ${order.status === "prep" ? "bg-surface-container-lowest text-primary font-bold shadow-sm" : "text-on-surface-variant active:bg-surface-container-highest"}`}
-          >
-            <ChefHat className="w-4 h-4 mb-0.5" />
-            <span>En Horno</span>
-          </button>
-          <button
-            onClick={() => onStatusChange(order.id, "ready")}
-            className={`min-h-[48px] rounded-lg font-label-sm text-label-sm flex flex-col items-center justify-center transition-colors ${order.status === "ready" ? "bg-tertiary text-on-tertiary font-bold shadow-sm" : "text-on-surface-variant active:bg-surface-container-highest"}`}
-          >
-            <CheckCircle2 className="w-4 h-4 mb-0.5" />
-            <span>Listo</span>
-          </button>
+          {order.status === 'prep' && (
+            <button
+              onClick={() => onStatusChange(order.id, 'ready')}
+              className="w-full h-12 rounded-xl bg-primary text-on-primary text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98] transition-all"
+            >
+              <ChefHat className="w-5 h-5" />
+              <span>Terminar y Marcar Listo</span>
+            </button>
+          )}
+
+          {order.status === 'ready' && (
+            <button
+              disabled
+              className="w-full h-12 rounded-xl bg-tertiary/10 text-tertiary text-sm font-bold flex items-center justify-center gap-2 opacity-70"
+            >
+              <CheckCircle2 className="w-5 h-5" />
+              <span>Pedido en Mostrador</span>
+            </button>
+          )}
         </div>
-
-        {order.status === "pending" && (
-          <button
-            onClick={() => onStatusChange(order.id, "prep")}
-            className="w-full min-h-[56px] rounded-xl bg-primary-container text-on-primary font-headline-sm text-headline-sm font-semibold flex items-center justify-center gap-space-xs shadow-md active:scale-[0.98] transition-all"
-          >
-            <CirclePlay className="w-5 h-5" />
-            <span>Comenzar Preparación</span>
-          </button>
-        )}
-
-        {order.status === "prep" && (
-          <button
-            onClick={() => onStatusChange(order.id, "ready")}
-            className="w-full min-h-[56px] rounded-xl bg-primary text-on-primary font-headline-sm text-headline-sm font-semibold flex items-center justify-center gap-space-xs shadow-md active:scale-[0.98] transition-all"
-          >
-            <CheckCircle2 className="w-5 h-5" />
-            <span>Marcar como Listo ✓</span>
-          </button>
-        )}
       </div>
     </article>
   );

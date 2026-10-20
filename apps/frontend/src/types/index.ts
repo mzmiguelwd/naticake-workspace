@@ -1,6 +1,6 @@
 // POS
 
-export type OrderStatus = "pending" | "prep" | "ready";
+export type OrderStatus = 'pending' | 'prep' | 'ready';
 
 export interface OrderItem {
   id: string;
@@ -18,15 +18,15 @@ export interface Order {
   customerPhone: string;
   status: OrderStatus;
   timeAgo: string;
-  deliveryType: "pickup" | "table" | "scheduled";
+  deliveryType: 'pickup' | 'table' | 'scheduled';
   deliveryDetail: string;
   items: OrderItem[];
 }
 
 // SALES
 
-export type SaleMode = "single" | "batch";
-export type PaymentMethod = "cash" | "card" | "transfer";
+export type SaleMode = 'single' | 'batch';
+export type PaymentMethod = 'cash' | 'card' | 'transfer';
 
 export interface CartItem {
   id: string;
@@ -47,7 +47,7 @@ export interface QuickProduct {
 
 // DASHBOARD
 
-export type Period = "Hoy" | "Esta Semana" | "Este Mes";
+export type Period = 'Hoy' | 'Esta Semana' | 'Este Mes';
 
 export interface KPI {
   value: number;

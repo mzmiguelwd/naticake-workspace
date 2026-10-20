@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet } from 'react-router-dom';
 
 export function PublicRoute() {
   // TODO: Reemplazar estas variables con tu futuro store de Zustand

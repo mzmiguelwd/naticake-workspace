@@ -1,3 +1,6 @@
+# Continuous integration for every PR and push to main.
+# On push to main, a green CI triggers the Render deploy hook (staging).
+# Render auto-deploy is disabled on purpose: see render.yaml.
 name: CI/CD
 
 on:
@@ -6,18 +9,25 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+# PRs cancel superseded runs; pushes to main never cancel each other.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:
+    # Keep this name until branch protection is reviewed (step 4):
+    # renaming it can block PRs waiting for a check that no longer exists.
     name: Lint, test y build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      # Valor ficticio: prisma generate lo necesita para cargar prisma.config.ts
+      # Dummy values: prisma generate and env.ts need them to load, no real DB is used.
       NODE_ENV: test
-      PORT: "3000"
+      PORT: '3000'
       DATABASE_URL: postgresql://user:pass@localhost:5432/db
       DIRECT_URL: postgresql://user:pass@localhost:5432/db
       JWT_SECRET: ci-only-secret-with-at-least-32-characters
@@ -28,27 +38,55 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci --include=dev
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Check formatting
+        run: npm run format:check
 
       - name: Lint
-        run: npm run lint --workspace=@naticake/backend --if-present
+        run: npm run lint
 
-      - name: Tests
-        run: npm test --workspace=@naticake/backend --if-present
+      - name: Test
+        run: npm test
 
       - name: Build
-        run: npm run build --workspace=@naticake/backend
+        run: npm run build
 
   deploy:
-    name: Deploy a Render (staging)
+    name: Deploy to Render
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Never run two deploys at once: migrations must not overlap.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     steps:
-      - name: Disparar Deploy Hook
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      # Migrations run BEFORE the new code goes live.
+      # Rule: every migration must stay compatible with the previous version of the
+      # code (add before you remove), because the old code keeps running until the
+      # Render deploy finishes.
+      - name: Apply database migrations
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: npm run db:migrate:deploy --workspace=@naticake/backend
+
+      - name: Trigger Render deploy hook
         env:
           HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: curl -fsS -X POST "$HOOK_URL" > /dev/null

@@ -1,6 +1,9 @@
 /**
- * Error de negocio o de solicitud con código estable y status HTTP.
- * Los servicios lanzan AppError; el manejador global lo convierte en respuesta.
+ * Business or request error with a stable code and an HTTP status.
+ * Services throw AppError; the global error handler turns it into a response.
+ *
+ * `code` is a stable English identifier the frontend can rely on.
+ * `message` is user-facing text, so it stays in Spanish.
  */
 export class AppError extends Error {
   readonly code: string;
@@ -22,7 +25,7 @@ export class AppError extends Error {
   }
 }
 
-/** Atajos para los errores más comunes. */
+/** Shortcuts for the most common errors. */
 export const httpErrors = {
   badRequest: (code: string, message: string, details?: unknown) =>
     new AppError(code, 400, message, details),

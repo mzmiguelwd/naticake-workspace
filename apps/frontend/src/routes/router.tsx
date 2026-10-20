@@ -9,12 +9,13 @@ import { PublicLayout } from '../components/layout/public/PublicLayout';
 import { AppLayout } from '../components/layout/app/AppLayout';
 
 // Vistas
-import { LoginView } from '../features/auth/views/LoginView';
-import { ApiStatus } from '../features/pos/views/PosView';
-import { KitchenView } from '../features/kitchen/views/KitchenView';
-import { SalesRegisterView } from '../features/sales/views/SalesRegisterView';
-import { DashboardView } from '../features/dashboard/views/DashboardView';
-import { NotFoundView } from '../features/error/views/NotFoundView';
+import { LoginView } from '../features/auth/LoginView';
+import { PosView } from '../features/pos/PosView';
+import { KitchenView } from '../features/kitchen/KitchenView';
+import { MetricsView } from '../features/metrics/MetricsView';
+import { NotFoundView } from '../features/error/NotFoundView';
+import { ProfileView } from '../features/profile/ProfileView';
+import { CatalogView } from '../features/catalog/CatalogView';
 
 export const router = createBrowserRouter([
   // ==================================================
@@ -44,15 +45,19 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <Navigate to="pos" replace /> },
-          { path: 'pos', element: <ApiStatus /> },
-          { path: 'caja', element: <SalesRegisterView /> },
+          { path: 'pos', element: <PosView /> },
+          { path: 'catalog', element: <CatalogView /> },
           {
-            path: 'cocina',
+            path: 'kitchen',
             element: <KitchenView />,
           },
           {
-            path: 'dashboard',
-            element: <DashboardView />,
+            path: 'profile',
+            element: <ProfileView />,
+          },
+          {
+            path: 'metrics',
+            element: <MetricsView />,
           },
         ],
       },

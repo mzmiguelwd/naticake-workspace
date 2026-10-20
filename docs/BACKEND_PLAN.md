@@ -339,3 +339,12 @@ A futuro, una pasarela (p. ej. Wompi) puede ejecutar el paso 3 vía webhook sin 
 - Textos y estructura de la plantilla de "pedido listo".
 - Política de retención de datos de prueba (N días) y de conversaciones.
 - Si los precios llevan IVA y deben desglosarse.
+
+## Backend rules to implement (not enforced by the schema)
+
+- Prisma Client Extension that injects `isTest = false` in every Order/Customer query; only the DEV session with `sandbox:access` uses `isTest = true`.
+- `requirePermission('resource:action')` middleware on every route. `SystemRole.ADMIN` bypasses it; `SystemRole.DEV` is limited to `isTest`.
+- KDS responses omit totals and payments without `orders:view_financials`.
+- Prevent deactivating or changing the position of the last active ADMIN.
+- Valid status transitions: PENDING_PAYMENT -> PAID -> IN_PREPARATION -> READY -> DELIVERED; CANCELLED from any status before DELIVERED.
+- Cleanup job for `isTest` records older than N days.
