@@ -1,11 +1,15 @@
 {
+  // Production build: extends the type-check config and turns emit on.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    // rootDir "src" keeps the output flat: dist/server.js (what `npm start` runs).
     "rootDir": "src",
     "outDir": "dist",
     "sourceMap": true
   },
+  // Own include on purpose: it replaces the one in tsconfig.json.
+  // Do not add files outside src here, or rootDir will reject them.
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"]
 }

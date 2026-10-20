@@ -1,6 +1,9 @@
-import { parseEnv } from './env.js';
+import { parseEnv, type Env } from './env.js';
 
-function loadEnv() {
+// Reads process.env once, when this module is first imported.
+// The logger cannot be used here because it depends on this configuration,
+// so a failure is reported with console.error.
+function loadEnv(): Env {
   try {
     return parseEnv(process.env);
   } catch (error) {

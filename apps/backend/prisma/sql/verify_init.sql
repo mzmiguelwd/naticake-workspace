@@ -1,12 +1,21 @@
 -- ============================================================
 -- Naticake: verification of the init migration.
--- Local:    docker compose exec db psql -U postgres -d naticake -f /sql/verify_init.sql
+-- Local:    docker compose exec db psql -U postgres -d naticake -v ON_ERROR_STOP=1 -f /sql/verify_init.sql
 -- Supabase: paste into the SQL Editor after applying the migration.
 --
--- WARNING: run ONLY against an EMPTY database. It inserts temporary rows,
--- deletes customers/orders/products/categories at the end, and resets the
--- orderNumber sequence. Never run it against real data.
+-- WARNING: run ONLY against a database with NO orders. The script inserts temporary
+-- rows and deletes them again, but it also resets the orderNumber sequence, which would
+-- collide with existing orders. The guard below refuses to run when orders exist
+-- (use -v ON_ERROR_STOP=1 so psql stops at the guard), and the reset is skipped too.
+-- The script exits with an error if any check fails.
 -- ============================================================
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM orders) THEN
+    RAISE EXCEPTION 'verify_init.sql must only run against a database with no orders';
+  END IF;
+END $$;
+
 CREATE TEMP TABLE _verify (test text, result text);
 
 DO $$
@@ -45,16 +54,33 @@ BEGIN
     INSERT INTO _verify VALUES ('Valid order (control)', 'FAIL: ' || SQLERRM);
   END;
 
-  -- 4) Test order for a real customer must fail (isTest trigger)
+  -- 4) Test order for a real customer must fail (isTest trigger, on INSERT)
   BEGIN
     INSERT INTO orders (id, "customerPhone", "isTest", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
     VALUES (gen_random_uuid()::text, '570000000001', true, 'PICKUP', now() + interval '1 day', 10000, 10000, now());
-    INSERT INTO _verify VALUES ('isTest differs from customer', 'FAIL: allowed');
+    INSERT INTO _verify VALUES ('isTest differs from customer (insert)', 'FAIL: allowed');
   EXCEPTION WHEN check_violation THEN
-    INSERT INTO _verify VALUES ('isTest differs from customer', 'OK: rejected');
+    INSERT INTO _verify VALUES ('isTest differs from customer (insert)', 'OK: rejected');
   END;
 
-  -- 5) Quantity 0 must fail
+  -- 5) A total of 0 must fail
+  BEGIN
+    INSERT INTO orders (id, "customerPhone", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'PICKUP', now() + interval '1 day', 0, 0, now());
+    INSERT INTO _verify VALUES ('Total 0', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Total 0', 'OK: rejected');
+  END;
+
+  -- 6) Flipping isTest on an existing order must fail (isTest trigger, on UPDATE)
+  BEGIN
+    UPDATE orders SET "isTest" = true WHERE id = v_order_id;
+    INSERT INTO _verify VALUES ('isTest differs from customer (update)', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('isTest differs from customer (update)', 'OK: rejected');
+  END;
+
+  -- 7) Quantity 0 must fail
   INSERT INTO categories (name) VALUES ('tmp-verify') RETURNING id INTO v_cat_id;
   INSERT INTO products (id, name, price, "categoryId", "updatedAt") VALUES (v_prod_id, 'tmp', 1000, v_cat_id, now());
   BEGIN
@@ -65,7 +91,18 @@ BEGIN
     INSERT INTO _verify VALUES ('Quantity 0', 'OK: rejected');
   END;
 
-  -- Cleanup
+  -- 8) The same product twice in one order must fail (unique orderId + productId)
+  INSERT INTO order_items (id, "orderId", "productId", quantity, "unitPrice", "lineTotal")
+  VALUES (gen_random_uuid()::text, v_order_id, v_prod_id, 1, 1000, 1000);
+  BEGIN
+    INSERT INTO order_items (id, "orderId", "productId", quantity, "unitPrice", "lineTotal")
+    VALUES (gen_random_uuid()::text, v_order_id, v_prod_id, 1, 1000, 1000);
+    INSERT INTO _verify VALUES ('Duplicate product in order', 'FAIL: allowed');
+  EXCEPTION WHEN unique_violation THEN
+    INSERT INTO _verify VALUES ('Duplicate product in order', 'OK: rejected');
+  END;
+
+  -- Cleanup (only the rows created above)
   DELETE FROM order_items WHERE "orderId" = v_order_id;
   DELETE FROM orders WHERE "customerPhone" IN ('570000000001', '570000000002');
   DELETE FROM products WHERE id = v_prod_id;
@@ -82,10 +119,21 @@ FROM pg_tables WHERE schemaname = 'public';
 
 INSERT INTO _verify
 SELECT 'Partial KDS index',
-       CASE WHEN EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'orders_kds_idx')
+       CASE WHEN EXISTS (
+              SELECT 1 FROM pg_indexes
+              WHERE schemaname = 'public' AND indexname = 'orders_kds_idx' AND indexdef LIKE '%WHERE%')
             THEN 'OK' ELSE 'FAIL' END;
 
--- Reset the order numbering (the database is empty)
-SELECT setval(pg_get_serial_sequence('orders', 'orderNumber'), 1, false);
+-- Reset the order numbering, but only when there are no orders (never on real data)
+SELECT setval(pg_get_serial_sequence('orders', 'orderNumber'), 1, false)
+WHERE NOT EXISTS (SELECT 1 FROM orders);
 
 SELECT * FROM _verify;
+
+-- Make the script fail (non-zero exit with ON_ERROR_STOP) if any check failed.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM _verify WHERE result LIKE 'FAIL%') THEN
+    RAISE EXCEPTION 'verify_init: at least one check failed (see the table above)';
+  END IF;
+END $$;

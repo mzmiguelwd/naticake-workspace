@@ -1,8 +1,10 @@
 import 'dotenv/config';
 import { defineConfig, env } from 'prisma/config';
 
-// El CLI de Prisma (migrate, generate, studio) usa DIRECT_URL:
-// conexión directa o pooler en modo sesión (puerto 5432), nunca modo transacción (6543).
+// The Prisma CLI (migrate, generate, studio) reads DIRECT_URL:
+// a direct connection or the Supabase pooler in session mode (port 5432),
+// never transaction mode (port 6543). The running app uses DATABASE_URL instead.
+// env() throws if the variable is missing, and that includes `prisma generate`.
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {

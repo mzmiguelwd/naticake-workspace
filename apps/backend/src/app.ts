@@ -51,7 +51,9 @@ export function createApp(deps: AppDependencies): Express {
   app.use(express.json({ limit: '1mb' }));
 
   // No CORS on purpose: the browser only talks to its own origin. Vercel (production)
-  // and the Vite dev server proxy `/api` to this backend. Do not call it cross-origin.
+  // and the Vite dev server proxy `/api` to this backend and strip the `/api` prefix,
+  // so routes here are mounted without it (e.g. /health, not /api/health).
+  // Do not call this API cross-origin.
 
   // 3. Feature Routes
   app.use('/health', createHealthModule(deps.checkDatabase, deps.version));

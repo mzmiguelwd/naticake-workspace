@@ -42,6 +42,8 @@ describe('GET /health', () => {
    * Error Path: Validates application resilience during an infrastructure outage.
    * Ensures that a database failure does not crash the server, but instead is
    * caught gracefully and returns the appropriate 503 Service Unavailable status.
+   * The deploy workflow relies on this: it treats a non-2xx /health as "not live yet".
+   * The body must never include the error message.
    */
   it('responds with 503 and status "degraded" when the database fails', async () => {
     // Arrange: Inject a mock database check that throws an error to simulate an outage.
@@ -62,10 +64,36 @@ describe('GET /health', () => {
   });
 });
 
+describe('unknown routes', () => {
+  it('responds with 404 for a route that does not exist', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    const response = await request(app).get('/does-not-exist');
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('response headers', () => {
+  it('does not expose the Express version through x-powered-by', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    const response = await request(app).get('/health');
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+});
+
 describe('cross-origin requests', () => {
   it('does not send CORS headers', async () => {
     const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
     const response = await request(app).get('/health').set('Origin', 'http://evil.example');
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('does not answer a preflight request with CORS headers', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    const response = await request(app)
+      .options('/health')
+      .set('Origin', 'http://evil.example')
+      .set('Access-Control-Request-Method', 'GET');
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+    expect(response.headers['access-control-allow-methods']).toBeUndefined();
   });
 });

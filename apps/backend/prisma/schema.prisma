@@ -24,20 +24,20 @@ datasource db {
 // are regular rows of the roles table.
 enum SystemRole {
   ADMIN // Bypasses all permissions. Cannot be edited or deleted.
-  DEV   // Technical support: operates only in the sandbox (isTest = true).
+  DEV // Technical support: operates only in the sandbox (isTest = true).
 }
 
 enum OrderStatus {
   PENDING_PAYMENT // Waiting for payment (NOT visible in the KDS)
-  PAID            // Payment confirmed (enters the KDS)
-  IN_PREPARATION  // Being prepared (~40 min)
-  READY           // Ready (customer notified by WhatsApp)
-  DELIVERED       // Delivered or picked up
-  CANCELLED       // Cancelled or refunded
+  PAID // Payment confirmed (enters the KDS)
+  IN_PREPARATION // Being prepared (~40 min)
+  READY // Ready (customer notified by WhatsApp)
+  DELIVERED // Delivered or picked up
+  CANCELLED // Cancelled or refunded
 }
 
 enum DeliveryMethod {
-  PICKUP   // Picked up in store
+  PICKUP // Picked up in store
   DELIVERY // Home delivery
 }
 
@@ -50,15 +50,15 @@ enum PaymentMethod {
 }
 
 enum PaymentStatus {
-  PENDING   // Waiting for verification
+  PENDING // Waiting for verification
   CONFIRMED // Verified by staff or payment gateway
-  REJECTED  // Invalid proof of payment
+  REJECTED // Invalid proof of payment
   REFUNDED
 }
 
 enum OrderSource {
   WHATSAPP // Created by the bot
-  POS      // Created manually by staff
+  POS // Created manually by staff
 }
 
 enum ChatSessionStatus {
@@ -68,17 +68,18 @@ enum ChatSessionStatus {
 }
 
 enum ChatMessageRole {
-  USER      // Customer
+  USER // Customer
   ASSISTANT // Bot (or staff during a handoff: see sentById)
-  SYSTEM    // Internal events
-  TOOL      // LLM function-calling result
+  SYSTEM // Internal events
+  TOOL // LLM function-calling result
 }
 
 // ============================================================
 // ACCESS AND PERMISSIONS (RBAC)
 //
-// The permission catalog lives in the CODE and is synced to the
-// permissions table on every deploy (idempotent seed).
+// The permission catalog lives in the CODE (prisma/seed.ts) and is synced to the
+// permissions table by the idempotent seed (npm run db:seed). The seed is run
+// manually: deploys do NOT run it yet.
 // Key format: "resource:action".
 //
 // Initial catalog:
@@ -254,8 +255,8 @@ model Product {
 
 model Order {
   id          String @id @default(uuid())
-  orderNumber Int    @unique @default(autoincrement()) // Human-readable for KDS and customer
-  // (UI: "T-" prefix if isTest)
+  // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)
+  orderNumber Int    @unique @default(autoincrement())
 
   customerPhone String
   createdById   String? // null if created by the bot

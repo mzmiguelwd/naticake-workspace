@@ -3,12 +3,14 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 // Idempotent seed: safe to run any number of times, including in production.
-// - Permission catalog: always synced with this file.
-// - Roles: created once with default permissions; later edits made from the
-//   app are never overwritten.
-// Run with: npm run db:seed -w @naticake/backend
+// - Permission catalog: every permission in this file is created or updated.
+//   Permissions removed from this file are NOT deleted from the database.
+// - Roles: matched by name and created once with their default permissions.
+//   Later edits made from the app are never overwritten. Caveat: if a default
+//   role is renamed or deleted in the app, the next run creates it again.
+// Run with: npm run db:seed --workspace=@naticake/backend
 
-// Role names and permission descriptions are shown in the UI, so they stay in Spanish.
+// Role names are English identifiers. Descriptions are shown in the UI, so they stay in Spanish.
 const PERMISSIONS: Record<string, string> = {
   'orders:view': 'Ver pedidos',
   'orders:create': 'Crear pedidos',
@@ -48,7 +50,7 @@ const ROLES: RoleSeed[] = [
     permissions: ['sandbox:access'],
   },
   {
-    name: 'Cajero',
+    name: 'Cashier',
     description: 'Atiende el mostrador y confirma pagos.',
     permissions: [
       'orders:view',
@@ -62,17 +64,27 @@ const ROLES: RoleSeed[] = [
     ],
   },
   {
-    name: 'Cocina',
+    name: 'Kitchen',
     description: 'Prepara los pedidos.',
     permissions: ['orders:view', 'orders:advance_kitchen'],
   },
 ];
 
+// Fail fast: without this, the pg driver would fall back to its defaults
+// (localhost, PG* variables) and fail with a confusing error, or connect somewhere unexpected.
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is not set. Run: npm run db:seed --workspace=@naticake/backend');
+}
+
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 
 async function main(): Promise<void> {
+  // Show the target (host only, never credentials) so a wrong database is easy to spot.
+  console.log(`Seeding database at ${new URL(databaseUrl as string).host}`);
+
   for (const [key, description] of Object.entries(PERMISSIONS)) {
     await prisma.permission.upsert({
       where: { key },

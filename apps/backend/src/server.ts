@@ -25,18 +25,30 @@ const app = createApp({
 
 /**
  * Start the HTTP server binding to the configured port.
+ * Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing,
+ * so it must handle them or the process would log "listening" while not listening.
  */
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, (error?: Error) => {
+  if (error) {
+    logger.fatal({ err: error, port: env.PORT }, 'Failed to start the HTTP server');
+    process.exit(1);
+  }
   logger.info({ port: env.PORT, nodeEnv: env.NODE_ENV }, 'Naticake API is listening');
 });
+
+let shuttingDown = false;
 
 /**
  * Gracefully shuts down the server, closing active connections before exiting.
  * Includes a fail-safe timeout to force exit if processes hang.
+ * Calling it again while a shutdown is already running does nothing.
  *
  * @param {string} signal - The termination signal received (e.g., 'SIGTERM', 'SIGINT').
  */
 function shutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
   logger.info({ signal }, 'Termination signal received, shutting down server gracefully');
 
   // Stop accepting new HTTP requests.
@@ -58,7 +70,7 @@ function shutdown(signal: string): void {
   }, 30_000).unref();
 }
 
-// Attach listeners for standard termination signals (e.g., from Render, Docker, or Kubernetes).
+// Attach listeners for standard termination signals (e.g., from Render or Docker).
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 

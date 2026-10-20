@@ -11,10 +11,6 @@ coverage
 # Generated code (Prisma client). Recreate with: npm run db:generate
 apps/backend/src/generated
 
-# Stray compiled output inside backend sources (the real build goes to dist/)
-apps/backend/src/**/*.js
-apps/backend/src/**/*.js.map
-
 # Environment variables (only .env.example files are versioned)
 .env
 .env.*
