@@ -1,20 +1,22 @@
-# Render Blueprint for Naticake.
+# Render Blueprint for Naticake (backend API).
 # Deploys are NOT triggered by commits (autoDeployTrigger: "off").
 # They run from GitHub Actions (.github/workflows/ci-cd.yaml) after format, lint,
 # tests and build pass on main: first the database migrations are applied
 # (prisma migrate deploy), then the Render deploy hook is triggered.
+#
+# The service name below MUST match the service name in the Render dashboard.
+# A different name makes a Blueprint sync create a new, empty service.
 
 services:
   # ---------- LIVE ENVIRONMENT ----------
-  # The service is named "-staging" for historical reasons but serves production.
-  # Do NOT rename it: vercel.json and the deploy hook depend on it.
+  # Serves production. Test data is isolated with the isTest flag and the DEV role.
   # Free plan: sleeps after 15 min without traffic (first request takes ~1 min).
   # Switch to "plan: starter" ($7/month, never sleeps) when serving real customers.
   - type: web
-    name: naticake-api-staging
+    name: naticake-backend
     runtime: node
     plan: free
-    region: ohio # Cerca de Supabase (us-east-2, Ohio)
+    region: ohio # Close to Supabase (us-east-2, Ohio)
     branch: main
     autoDeployTrigger: 'off'
     buildCommand: npm ci --include=dev && npm run build --workspace=@naticake/backend
@@ -26,12 +28,12 @@ services:
       - key: NODE_ENV
         value: production
       - key: LOG_LEVEL
-        value: debug
+        value: info
       - key: JWT_SECRET
         generateValue: true
-      - key: DATABASE_URL # Supabase: Session pooler (5432)
+      - key: DATABASE_URL # Supabase: Session pooler (port 5432)
         sync: false
-      - key: DIRECT_URL # Misma cadena que DATABASE_URL
+      - key: DIRECT_URL # Same string as DATABASE_URL
         sync: false
-      - key: CORS_ORIGINS # URL del frontend en Vercel
+      - key: CORS_ORIGINS # Frontend origin on Vercel, comma separated
         sync: false
