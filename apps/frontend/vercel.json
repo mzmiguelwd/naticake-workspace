@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:match*",
-      "destination": "https://naticake-api-staging.onrender.com/:match*"
+      "destination": "https://naticake-backend.onrender.com/:match*"
     },
     {
       "source": "/(.*)",
