@@ -28,6 +28,40 @@ function buildApp() {
   app.get('/boom-unknown', () => {
     throw new Error('internal database secret');
   });
+  app.get('/async', async () => {
+    await Promise.resolve();
+    throw new Error('async private failure');
+  });
+  app.get('/internal', () => {
+    throw new AppError(
+      'DATABASE_UNAVAILABLE',
+      503,
+      'private server failure',
+      { secret: 'hidden' },
+      { cause: new Error('technical cause') },
+    );
+  });
+  app.get('/private-details', () => {
+    throw new AppError('INVALID_INPUT', 422, 'Datos inválidos', {
+      password: 'synthetic-secret',
+      fields: [{ field: 'password', message: 'Obligatorio' }],
+    });
+  });
+  app.get('/invalid-details', () => {
+    const details: Record<string, unknown> = { count: 1n };
+    details.self = details;
+    throw new AppError('INVALID_INPUT', 422, 'Datos inválidos', details);
+  });
+  app.get('/no-details', () => {
+    throw new AppError('CONFLICT', 409, 'Conflicto');
+  });
+  app.post('/nested', (req, res) => {
+    z.object({
+      customer: z.object({ name: z.string().min(1) }),
+      items: z.array(z.object({ quantity: z.number().positive() })),
+    }).parse(req.body);
+    res.json({ ok: true });
+  });
   app.post('/validate', (req, res) => {
     z.object({ quantity: z.number().int().min(1) }).parse(req.body);
     res.json({ ok: true });
@@ -91,11 +125,11 @@ describe('error handling', () => {
     expect(response.body.error.code).toBe('INVALID_JSON');
   });
 
-  it('reuses a valid X-Request-Id and replaces an unsafe one', async () => {
+  it('replaces every client X-Request-Id', async () => {
     const { app } = buildApp();
 
     const valid = await request(app).get('/does-not-exist').set('X-Request-Id', 'req-abc12345');
-    expect(valid.headers['x-request-id']).toBe('req-abc12345');
+    expect(valid.headers['x-request-id']).not.toBe('req-abc12345');
 
     const unsafe = await request(app)
       .get('/does-not-exist')
@@ -103,4 +137,67 @@ describe('error handling', () => {
     expect(unsafe.headers['x-request-id']).not.toBe('not valid <script>');
     expect(unsafe.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
   });
+});
+
+describe('additional HT-03 contracts', () => {
+  it('hides internal AppError content while preserving its cause in logs', async () => {
+    const { app, lines } = buildApp();
+    const response = await request(app).get('/internal');
+    expect(response.status).toBe(503);
+    expect(response.body.error).toEqual({
+      code: 'INTERNAL_ERROR',
+      message: 'Error interno del servidor',
+      requestId: response.headers['x-request-id'],
+    });
+    expect(JSON.stringify(response.body)).not.toContain('private');
+    expect(lines.join('')).toContain('technical cause');
+  });
+  it('handles async rejections without leaking the exception', async () => {
+    const { app } = buildApp();
+    const response = await request(app).get('/async');
+    expect(response.status).toBe(500);
+    expect(response.body.error.message).toBe('Error interno del servidor');
+    expect(JSON.stringify(response.body)).not.toContain('async private failure');
+  });
+  it('keeps details optional', async () => {
+    const { app } = buildApp();
+    const response = await request(app).get('/no-details');
+    expect(response.status).toBe(409);
+    expect(response.body.error).not.toHaveProperty('details');
+    expect(response.body.error.message).toBe('Conflicto');
+  });
+  it('reports multiple nested validation fields', async () => {
+    const { app } = buildApp();
+    const response = await request(app)
+      .post('/nested')
+      .send({ customer: { name: '' }, items: [{ quantity: 0 }] });
+    expect(response.status).toBe(422);
+    expect(response.body.error.details.map((issue: { field: string }) => issue.field)).toEqual([
+      'customer.name',
+      'items.0.quantity',
+    ]);
+  });
+});
+
+it('returns safe JSON when controlled error details are not serializable', async () => {
+  const { app } = buildApp();
+  const response = await request(app).get('/invalid-details');
+  expect(response.status).toBe(422);
+  expect(response.headers['content-type']).toContain('application/json');
+  expect(response.body.error).toEqual({
+    code: 'INVALID_INPUT',
+    message: 'Datos inválidos',
+    requestId: response.headers['x-request-id'],
+  });
+});
+
+it('redacts sensitive public details while retaining validation diagnostics over HTTP', async () => {
+  const { app } = buildApp();
+  const response = await request(app).get('/private-details');
+  expect(response.status).toBe(422);
+  expect(response.body.error.details).toEqual({
+    password: '[REDACTED]',
+    fields: [{ field: 'password', message: 'Obligatorio' }],
+  });
+  expect(JSON.stringify(response.body)).not.toContain('synthetic-secret');
 });

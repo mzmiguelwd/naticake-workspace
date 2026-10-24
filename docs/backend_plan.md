@@ -348,3 +348,40 @@ A futuro, una pasarela (p. ej. Wompi) puede ejecutar el paso 3 vía webhook sin 
 - Prevent deactivating or changing the position of the last active ADMIN.
 - Valid status transitions: PENDING_PAYMENT -> PAID -> IN_PREPARATION -> READY -> DELIVERED; CANCELLED from any status before DELIVERED.
 - Cleanup job for `isTest` records older than N days.
+
+## HT-03 — Contratos implementados de errores y logging
+
+- Cada petición recibe un UUID interno, devuelto en `X-Request-Id`, incluido en
+  `error.requestId` y en los logs asociados mediante `req.log`. No se reutiliza
+  ni registra el identificador enviado por el cliente. Los eventos del proceso
+  sin petición usan el logger compartido y no requieren un ID HTTP.
+- Los errores HTTP usan `{ error: { code, message, details?, requestId } }`.
+  Los códigos de `AppError` usan mayúsculas, números y guiones bajos, empezando
+  por letra; los estados admitidos son enteros entre 400 y 599.
+- `message` y `details` de errores 4xx son públicos: el llamador debe seleccionar
+  exclusivamente información apropiada para el cliente. Los detalles se copian
+  como datos JSON planos; valores incompatibles, ciclos o profundidad excesiva
+  hacen que se omitan. Las claves sensibles conocidas (contraseñas, tokens,
+  cookies, secretos y conexiones) se redactan también en detalles anidados, sin
+  alterar nombres de campo ni mensajes de validación. Esto no detecta secretos
+  arbitrarios en texto libre. La causa técnica se pasa mediante `options.cause`.
+- Los 5xx, incluidos `AppError`, conservan el estado pero exponen únicamente
+  `INTERNAL_ERROR` y un mensaje genérico, sin detalles internos. La causa y el
+  stack permanecen en los logs, saneados.
+- `/health` es una excepción deliberada: conserva exactamente `{ status, version }`
+  tanto en 200 como en 503 para las comprobaciones de despliegue. El ID sigue en
+  la cabecera y sus errores técnicos se registran con el mismo contexto.
+- Pino sanea el registro JSON final antes de escribirlo, incluidos mensajes
+  interpolados, excepciones, causas y bindings de loggers hijos. Los teléfonos
+  se enmascaran según el contexto: en campos de teléfono se usa su semántica;
+  en texto libre se reconocen formatos internacionales con `+` o prefijo `57`
+  seguido de diez dígitos, admitiendo separadores. Las secuencias ambiguas sin
+  ese contexto, fechas y UUID se preservan. Un identificador técnico que coincida
+  con el formato telefónico admitido sigue siendo ambiguo: usar campos mínimos
+  y explícitos. Las entradas con claves dinámicas de apariencia telefónica se
+  omiten para no exponerlas ni crear colisiones al renombrarlas. Las claves sensibles se redactan a cualquier profundidad
+  admitida y los subárboles excesivos se truncan sin volcar contenido original.
+- Usar mensajes estáticos y contexto estructurado mínimo. No registrar cuerpos
+  completos, conversaciones, credenciales ni conexiones. La redacción por claves
+  y el reconocimiento de teléfonos no identifican secretos arbitrarios en prosa.
+  No pasar datos sensibles a mensajes ni a claves dinámicas de objetos.

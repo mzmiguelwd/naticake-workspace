@@ -97,3 +97,48 @@ describe('cross-origin requests', () => {
     expect(response.headers['access-control-allow-methods']).toBeUndefined();
   });
 });
+
+describe('HT-03 application regressions', () => {
+  it('returns correlated JSON errors for malformed and oversized bodies', async () => {
+    const app = createApp({ checkDatabase: async () => {}, logger, version: 'test' });
+    const oversized = await request(app)
+      .post('/unknown')
+      .send({ value: 'x'.repeat(1024 * 1024) });
+    expect(oversized.status).toBe(413);
+    expect(oversized.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(oversized.body.error.requestId).toBe(oversized.headers['x-request-id']);
+    const invalid = await request(app)
+      .post('/unknown')
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).toBe('INVALID_JSON');
+    expect(invalid.body.error.requestId).toBe(invalid.headers['x-request-id']);
+  });
+  it('preserves health availability contract and sanitizes correlated technical logs', async () => {
+    const lines: string[] = [];
+    const healthLogger = createLogger({
+      level: 'debug',
+      destination: {
+        write: (line: string) => {
+          lines.push(line);
+        },
+      },
+    });
+    const app = createApp({
+      checkDatabase: async () => {
+        throw new Error('database phone 573001234567');
+      },
+      logger: healthLogger,
+      version: 'commit-test',
+    });
+    const response = await request(app).get('/health');
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ status: 'degraded', version: 'commit-test' });
+    const records = lines.map((line) => JSON.parse(line));
+    expect(records).toHaveLength(2);
+    for (const record of records) expect(record.requestId).toBe(response.headers['x-request-id']);
+    expect(records[0].err.stack).toBeTruthy();
+    expect(lines.join('')).not.toContain('573001234567');
+  });
+});
