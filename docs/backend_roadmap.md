@@ -82,7 +82,8 @@ Update this file in the same pull request that completes a task.
 - Strict or permissive Prisma type imports (`allowTypeImports` in `apps/backend/eslint.config.js`).
 - Should `DIRECT_URL` stay required at runtime? Only the Prisma CLI needs it.
 - Mask phone numbers inside `err.message` with a custom error serializer?
-- Logger `service` field (`naticake-api`) vs. the Render service name (`naticake-backend`).
+- Logger: serializar `err` antes de sanitizar (un `Error` hoy pasa sin tocar por `sanitizeLogValue`, así que un teléfono o una URL de conexión en `err.message` saldría sin enmascarar). Enmascarar también URLs de conexión (`postgresql://usuario:clave@host`) y añadir un test que loguee `new Error('... 573001234567 ...')` y compruebe la salida.
+- `shared/db`: configurar el pool de `pg` (tamaño máximo y timeouts de conexión) y manejar los errores del pool. Relevante con el plan Free de Render y el Session pooler de Supabase.
 - LLM provider (OpenAI or Gemini) and model, by cost and latency.
 - Text and structure of the "order ready" template.
 - Retention policy for test data (N days) and conversations.

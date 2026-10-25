@@ -53,7 +53,7 @@ apps/backend/
    │  └─ ...                  # planned: auth, users, roles, catalog, customers, orders,
    │                          #          payments, kds, reports, bot
    ├─ shared/
-   │  ├─ db/                  # Prisma client (the only place that builds it)
+   │  ├─ db/                  # Prisma client for the app (the seed builds its own)
    │  ├─ errors/              # AppError + global error handler
    │  ├─ http/                # requestContext middleware
    │  └─ logger/              # pino factory, phone masking

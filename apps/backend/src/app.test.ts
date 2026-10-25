@@ -7,7 +7,7 @@
  */
 
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from './app.js';
 import { createLogger } from './shared/logger/create-logger.js';
@@ -18,6 +18,10 @@ import { createLogger } from './shared/logger/create-logger.js';
  * cluttering the console output during test execution.
  */
 const logger = createLogger({ level: 'silent' });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('GET /health', () => {
   /**
@@ -59,6 +63,42 @@ describe('GET /health', () => {
     const response = await request(app).get('/health');
 
     // Assert: Verify the system degrades gracefully with the correct HTTP status.
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ status: 'degraded', version: 'test' });
+    // Explicit check of RF-HT01-5: the reason for the failure never reaches the client.
+    expect(JSON.stringify(response.body)).not.toContain('Database connection dropped');
+  });
+
+  /**
+   * Timeout Path: the database accepts the query but never answers (hung connection).
+   * /health must still answer 503 once the 3 s limit passes, instead of hanging.
+   * Only setTimeout/clearTimeout are faked so the real HTTP I/O keeps working.
+   */
+  it('responds with 503 when the database does not answer within 3 seconds', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    // Resolves once the handler has called the check, so the 3 s timer is already registered.
+    let markCalled!: () => void;
+    const checkStarted = new Promise<void>((resolve) => {
+      markCalled = resolve;
+    });
+    const app = createApp({
+      checkDatabase: () => {
+        markCalled();
+        return new Promise<void>(() => {});
+      },
+      logger,
+      version: 'test',
+    });
+
+    // `.then` sends the request without awaiting its response yet.
+    const pending = request(app)
+      .get('/health')
+      .then((response) => response);
+    await checkStarted;
+    await vi.advanceTimersByTimeAsync(3_000);
+    const response = await pending;
+
     expect(response.status).toBe(503);
     expect(response.body).toEqual({ status: 'degraded', version: 'test' });
   });

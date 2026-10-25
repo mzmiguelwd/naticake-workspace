@@ -20,6 +20,10 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...valid, RENDER_GIT_COMMIT: 'abc123' }).RENDER_GIT_COMMIT).toBe('abc123');
   });
 
+  it('rejects an empty RENDER_GIT_COMMIT', () => {
+    expect(() => parseEnv({ ...valid, RENDER_GIT_COMMIT: '' })).toThrow(/RENDER_GIT_COMMIT/);
+  });
+
   it('rejects a configuration without DATABASE_URL and names the variable', () => {
     expect(() => parseEnv({ ...valid, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
   });
@@ -44,9 +48,17 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, LOG_LEVEL: 'verbose' })).toThrow(/LOG_LEVEL/);
   });
 
-  it('does not treat an empty LOG_LEVEL as unset', () => {
-    expect(() => parseEnv({ ...valid, LOG_LEVEL: '' })).toThrow(/LOG_LEVEL/);
+  it('rejects an unknown NODE_ENV', () => {
+    expect(() => parseEnv({ ...valid, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
   });
+
+  // RF-HT01-2: an empty value counts as invalid, not as absent.
+  it.each(['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET', 'PORT', 'LOG_LEVEL', 'NODE_ENV'])(
+    'does not treat an empty %s as unset',
+    (name) => {
+      expect(() => parseEnv({ ...valid, [name]: '' })).toThrow(new RegExp(name));
+    },
+  );
 
   it('never includes variable values in the error message', () => {
     const secret = 'short-secret-value';

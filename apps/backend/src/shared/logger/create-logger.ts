@@ -39,7 +39,7 @@ const REDACT_PATHS = [
 export function createLogger({ level, pretty = false, destination }: CreateLoggerOptions): Logger {
   const options: LoggerOptions = {
     level,
-    base: { service: 'naticake-api' },
+    base: { service: 'naticake-backend' },
     timestamp: pino.stdTimeFunctions.isoTime,
     redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
     formatters: {

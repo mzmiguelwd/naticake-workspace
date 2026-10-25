@@ -233,7 +233,7 @@ Cada historia referencia estos estados por código y puede especificar valores p
 **Requisitos (IEEE 830)**
 
 - **RF-HT01-1** El sistema deberá estar escrito en TypeScript con `strict: true`.
-- **RF-HT01-2** El sistema deberá validar con Zod, al arrancar, todas las variables de entorno requeridas (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `NODE_ENV`, `PORT`, `LOG_LEVEL`, y las de WhatsApp y LLM cuando existan) y terminar el proceso con código de salida distinto de 0 si falta o es inválida alguna. Un valor vacío cuenta como inválido, no como ausente.
+- **RF-HT01-2** El sistema deberá validar con Zod, al arrancar, todas las variables de entorno requeridas (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` de al menos 32 caracteres, `NODE_ENV`, `PORT`, `LOG_LEVEL`, y las de WhatsApp y LLM cuando existan) y terminar el proceso con código de salida distinto de 0 si falta o es inválida alguna. `RENDER_GIT_COMMIT` es opcional, pero si está definida no puede estar vacía. Un valor vacío cuenta como inválido, no como ausente.
 - **RF-HT01-3** El sistema deberá organizar el código según la estructura de carpetas definida en `docs/backend_architecture.md` §3.
 - **RF-HT01-4** El sistema deberá exponer los scripts `dev`, `build`, `start`, `lint`, `typecheck` y `test`.
 - **RF-HT01-5** El sistema deberá exponer `GET /health` que responda `200` con `{ "status": "ok", "version": "<sha>" }` si la base de datos responde en menos de 3 s, o `503` con `{ "status": "degraded", "version": "<sha>" }` si no. La respuesta nunca incluirá el motivo del fallo.
