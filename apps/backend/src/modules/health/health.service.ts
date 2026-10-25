@@ -7,6 +7,8 @@ export interface HealthService {
   check(): Promise<HealthReport>;
 }
 
+// Upper bound for the database check, so /health always answers quickly.
+// The query itself is not cancelled when the timeout wins; it just stops being awaited.
 const DB_TIMEOUT_MS = 3_000;
 
 async function withTimeout(promise: Promise<void>, ms: number): Promise<void> {

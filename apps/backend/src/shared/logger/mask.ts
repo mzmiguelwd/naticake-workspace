@@ -1,4 +1,7 @@
 // Masks phone numbers so they are never logged in full (requirement RNF-G5).
+// Known limits: only strings are masked (not numbers), Error instances are returned
+// untouched (so err.message can still contain a phone), and formatted numbers in free
+// text ("300 123 4567") or runs of 16+ digits are not detected.
 
 const PHONE_KEY = /phone$|^(waid|wa_id|msisdn|recipient)$/i;
 const LONG_DIGIT_RUN = /(?<!\d)\d{10,15}(?!\d)/g;

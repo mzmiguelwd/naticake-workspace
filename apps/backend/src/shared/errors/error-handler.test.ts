@@ -7,7 +7,7 @@ import { createLogger } from '../logger/create-logger.js';
 import { AppError } from './app-error.js';
 import { errorHandler, notFoundHandler } from './error-handler.js';
 
-function buildApp() {
+function buildApp(jsonLimit = '100kb') {
   const lines: string[] = [];
   const logger = createLogger({
     level: 'info',
@@ -20,13 +20,20 @@ function buildApp() {
 
   const app = express();
   app.use(requestContext(logger));
-  app.use(express.json());
+  app.use(express.json({ limit: jsonLimit }));
 
   app.get('/boom-app', () => {
     throw new AppError('PRODUCT_UNAVAILABLE', 422, 'Producto no disponible', { productId: 'p-1' });
   });
   app.get('/boom-unknown', () => {
     throw new Error('internal database secret');
+  });
+  app.get('/boom-415', () => {
+    throw Object.assign(new Error('unsupported media type'), { status: 415 });
+  });
+  app.get('/boom-after-headers', (_req, res) => {
+    res.status(200).write('partial');
+    throw new Error('failure after the response started');
   });
   app.post('/validate', (req, res) => {
     z.object({ quantity: z.number().int().min(1) }).parse(req.body);
@@ -60,6 +67,7 @@ describe('error handling', () => {
 
     const requestId = response.headers['x-request-id'];
     const errorLog = lines.map((l) => JSON.parse(l)).find((l) => l.level === 50 && l.err);
+    expect(errorLog, 'expected an error-level log with an err field').toBeDefined();
     expect(errorLog.requestId).toBe(requestId);
     expect(errorLog.err.message).toContain('internal database secret');
     expect(errorLog.err.stack).toBeTruthy();
@@ -81,6 +89,13 @@ describe('error handling', () => {
     expect(response.body.error.code).toBe('NOT_FOUND');
   });
 
+  it('does not log a 4xx as an error-level line', async () => {
+    const { app, lines } = buildApp();
+    await request(app).get('/does-not-exist');
+    const errorLogs = lines.map((l) => JSON.parse(l)).filter((l) => l.level >= 50);
+    expect(errorLogs).toHaveLength(0);
+  });
+
   it('answers 400 on invalid JSON', async () => {
     const { app } = buildApp();
     const response = await request(app)
@@ -89,6 +104,34 @@ describe('error handling', () => {
       .send('{ this is not json');
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('INVALID_JSON');
+  });
+
+  it('answers 413 when the JSON body exceeds the limit', async () => {
+    const { app } = buildApp('1kb');
+    const response = await request(app)
+      .post('/validate')
+      .send({ quantity: 1, padding: 'x'.repeat(5_000) });
+    expect(response.status).toBe(413);
+    expect(response.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
+  it('keeps the status of other 4xx errors and flattens the code to BAD_REQUEST', async () => {
+    const { app } = buildApp();
+    const response = await request(app).get('/boom-415');
+    expect(response.status).toBe(415);
+    expect(response.body.error.code).toBe('BAD_REQUEST');
+  });
+
+  it('does not try to write a second response when headers were already sent', async () => {
+    const { app } = buildApp();
+    // The response was already started with a 200, so the error must not change it.
+    const response = await request(app)
+      .get('/boom-after-headers')
+      .catch((error: unknown) => error);
+    const status = (response as { status?: number }).status;
+    // Either the client sees the original 200, or the aborted connection rejects.
+    // In no case may the error handler turn it into a 500 body.
+    expect(status === undefined || status === 200).toBe(true);
   });
 
   it('reuses a valid X-Request-Id and replaces an unsafe one', async () => {

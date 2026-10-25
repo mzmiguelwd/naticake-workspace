@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { createLogger } from './create-logger.js';
-import { maskPhone } from './mask.js';
 
 function capture(level = 'info') {
   const lines: string[] = [];
@@ -15,13 +14,6 @@ function capture(level = 'info') {
   });
   return { logger, output: () => lines.join('') };
 }
-
-describe('maskPhone', () => {
-  it('keeps only the last 4 digits visible', () => {
-    expect(maskPhone('573001234567')).toBe('********4567');
-    expect(maskPhone('+57 300 123 4567')).toBe('********4567');
-  });
-});
 
 describe('createLogger', () => {
   it('masks phone numbers in known fields, including nested ones', () => {
@@ -54,12 +46,27 @@ describe('createLogger', () => {
   it('redacts credentials', () => {
     const { logger, output } = capture();
     logger.info(
-      { req: { headers: { authorization: 'Bearer abc.def.ghi' } }, password: 'secret' },
+      { req: { headers: { authorization: 'Bearer abc.def.ghi' } }, password: 'hunter2-value' },
       'x',
     );
     expect(output()).not.toContain('Bearer abc.def.ghi');
-    expect(output()).not.toContain('secret');
+    expect(output()).not.toContain('hunter2-value');
     expect(output()).toContain('[REDACTED]');
+  });
+
+  it('redacts cookies and tokens, including one nesting level', () => {
+    const { logger, output } = capture();
+    logger.info(
+      {
+        req: { headers: { cookie: 'refresh=cookie-secret-1' } },
+        refreshToken: 'refresh-secret-2',
+        session: { accessToken: 'access-secret-3' },
+      },
+      'x',
+    );
+    expect(output()).not.toContain('cookie-secret-1');
+    expect(output()).not.toContain('refresh-secret-2');
+    expect(output()).not.toContain('access-secret-3');
   });
 
   it('respects the configured level', () => {

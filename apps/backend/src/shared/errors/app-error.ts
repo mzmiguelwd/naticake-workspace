@@ -4,6 +4,8 @@
  *
  * `code` is a stable English identifier the frontend can rely on.
  * `message` is user-facing text, so it stays in Spanish.
+ * `details` may be sent to the client (e.g. validation issues): never put
+ * internal data or secrets in it. Use `options.cause` for the original error.
  */
 export class AppError extends Error {
   readonly code: string;

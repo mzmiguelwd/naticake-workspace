@@ -65,10 +65,13 @@ describe('GET /health', () => {
 });
 
 describe('unknown routes', () => {
-  it('responds with 404 for a route that does not exist', async () => {
+  it('responds with 404 and the stable NOT_FOUND error body', async () => {
     const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
     const response = await request(app).get('/does-not-exist');
     expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('NOT_FOUND');
+    expect(response.body.error.message).toBe('Ruta no encontrada');
+    expect(response.body.error.requestId).toBeTruthy();
   });
 });
 

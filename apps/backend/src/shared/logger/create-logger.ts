@@ -12,6 +12,8 @@ export interface CreateLoggerOptions {
 }
 
 // Fields whose value is replaced by "[REDACTED]" in every log line.
+// Limitation: "*." covers a single nesting level only. Never log whole request,
+// user or customer objects; pick the fields you need.
 const REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
