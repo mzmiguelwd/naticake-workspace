@@ -389,7 +389,7 @@ Escenario: Enmascaramiento de teléfonos en logs
 - **RF-HT04-5** El despliegue deberá ejecutar `prisma migrate deploy` antes de disparar el hook y abortar si falla. Toda migración deberá ser compatible con la versión anterior del código.
 - **RF-HT04-6** El despliegue deberá esperar a que `GET /health` reporte el SHA del commit integrado, y fallar si no ocurre en unos 10 minutos.
 - **RF-HT04-7** Los secretos deberán gestionarse como variables del proveedor o secretos del environment, nunca en el repositorio.
-- **RF-HT04-8** _(Pendiente)_ El pipeline deberá aplicar las migraciones y ejecutar `verify_init.sql` sobre un Postgres limpio en cada Pull Request.
+- **RF-HT04-8** El pipeline deberá aplicar las migraciones y ejecutar `verify_init.sql` sobre un Postgres limpio en cada Pull Request.
 
 **Criterios de aceptación**
 
