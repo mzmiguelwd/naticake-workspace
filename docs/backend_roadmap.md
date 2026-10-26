@@ -88,3 +88,10 @@ Update this file in the same pull request that completes a task.
 - Text and structure of the "order ready" template.
 - Retention policy for test data (N days) and conversations.
 - Whether prices include VAT and must be itemized.
+- DB: CHECK de importes no negativos o positivos (`order_items.lineTotal`, `order_items.unitPrice`, `payments.amount`, `orders.deliveryFee`, `orders.subtotal`). La init solo valida `total > 0` y `quantity > 0`.
+- DB: si cambia `customers.isTest` después de crear pedidos, los pedidos existentes quedan incoherentes. El trigger solo está en `orders`.
+- DB: `orders_isTest_status_scheduledFor_idx` puede quedar redundante frente a `orders_kds_idx`; decidir con las consultas reales del KDS.
+- DB: sin CHECK de formato E.164 en `customers.phone` y `test_phones.phone`.
+- Verificación: un `verify` de solo lectura (estructura, RLS, índices, trigger) para producción cuando haya pedidos reales, porque `verify_init.sql` se niega a correr con pedidos.
+- Verificación: cada prueba de `verify_init.sql` captura solo `check_violation`; capturar también otros errores para marcar `FAIL` con diagnóstico en lugar de abortar.
+- CI: levantar un servicio `postgres:17` en el job `ci`, aplicar `prisma migrate deploy` y ejecutar `verify_init.sql` para detectar migraciones rotas antes de llegar a producción. No renombrar el job `Lint, test and build`.
