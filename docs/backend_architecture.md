@@ -121,8 +121,7 @@ use the typed Prisma client.
   - Use static messages and minimal structured context. Never log whole request, user or customer
     objects, bodies, conversations, credentials or connection strings, and never put sensitive data in
     messages or dynamic object keys.
-  - Not verified: that sanitization also applies with the `pino-pretty` transport (`pretty: true`).
-    There is no test for it yet.
+    - Sanitization also applies with the `pino-pretty` transport (`pretty: true`); checked manually, not covered by an automated test.
 - **Configuration:** environment variables are validated at startup (`config/env.ts`). If one is
   missing or invalid the process exits with code 1. `.env.example` and `render.yaml` list the same variables.
 - **Routes have no `/api` prefix.** The browser calls `/api/...`; the Vite proxy (local) and the
