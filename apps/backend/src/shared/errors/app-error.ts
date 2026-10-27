@@ -1,6 +1,4 @@
-// Public responses use a conservative denylist, independent of log formatting.
-const PRIVATE_DETAIL_KEY =
-  /^(password|passwordHash|token|refreshToken|accessToken|authorization|cookie|setCookie|secret|jwtSecret|apiKey|databaseUrl|directUrl|connectionString|body)$/i;
+import { isCredentialKey, isPersonalDataKey } from '../sensitive-keys.js';
 
 /** Public details must be deliberately selected; JSON compatibility is not a privacy guarantee. */
 export type PublicErrorDetails =
@@ -36,9 +34,10 @@ function publicDetails(
       if (Array.isArray(value) && key === 'length') continue;
       if (!descriptor.enumerable) continue;
       if (!('value' in descriptor)) return undefined;
-      const item = PRIVATE_DETAIL_KEY.test(key.replace(/[-_]/g, ''))
-        ? '[REDACTED]'
-        : publicDetails(descriptor.value, ancestors, depth + 1);
+      const item =
+        isCredentialKey(key) || isPersonalDataKey(key)
+          ? '[REDACTED]'
+          : publicDetails(descriptor.value, ancestors, depth + 1);
       if (item === undefined) return undefined;
       if (Array.isArray(value)) array.push(item);
       else Object.defineProperty(result, key, { value: item, enumerable: true });
@@ -55,8 +54,6 @@ function publicDetails(
  *
  * `code` is a stable English identifier the frontend can rely on.
  * `message` is user-facing text, so it stays in Spanish.
- * `details` may be sent to the client (e.g. validation issues): never put
- * internal data or secrets in it. Use `options.cause` for the original error.
  */
 export class AppError extends Error {
   readonly code: string;

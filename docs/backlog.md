@@ -335,10 +335,10 @@ Escenario: Migración sobre base vacía
 **Requisitos (IEEE 830)**
 
 - **RF-HT03-1** El sistema deberá definir una clase `AppError` con `code` (cadena en mayúsculas), `status` HTTP, `message` y `details` opcional.
-- **RF-HT03-2** El sistema deberá responder todo error con `{ "error": { "code", "message", "details", "requestId" } }`.
+- **RF-HT03-2** El sistema deberá responder todo error con `{ "error": { "code", "message", "details", "requestId" } }`, donde `details` es opcional y se omite cuando no hay. Excepción: `/health` responde `{ status, version }`.
 - **RF-HT03-3** El sistema deberá responder los errores no controlados con `500`, mensaje genérico y sin traza de pila.
 - **RF-HT03-4** El sistema deberá asignar un `requestId` único a cada solicitud, incluirlo en la respuesta (cabecera `X-Request-Id`) y en cada línea de log.
-- **RF-HT03-5** El sistema deberá registrar logs estructurados con `pino` y enmascarar los teléfonos (RNF-G5). Límite conocido: el enmascarado actúa sobre cadenas y no sobre el `message` de los errores (decisión abierta en el roadmap).
+- **RF-HT03-5** El sistema deberá registrar logs estructurados con pino y enmascarar los teléfonos (RNF-G5). El enmascarado actúa sobre el registro ya serializado, incluido el `message` de los errores: por campo cuando la clave es de teléfono y, en texto libre, para formatos con `+`, prefijo `57` o celular colombiano de 10 dígitos que empieza por 3.
 - **RF-HT03-6** El sistema deberá responder los errores de validación Zod con `422` y `details` por campo.
 
 **Criterios de aceptación**

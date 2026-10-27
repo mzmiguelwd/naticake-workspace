@@ -74,18 +74,20 @@ describe('phone recognition policy', () => {
     'order 123456789012',
     'id b31f63b2-44ec-4f18-a282-123456789012',
     'id b31f63b2-44ec-4f18-a282-573001234567',
-    'local 3001234567',
     '1234567890',
     '1234567890123456',
   ])('preserves ambiguous or technical text: %s', (text) => {
     expect(sanitizeLogValue(text)).toBe(text);
   });
-  it.each(['Call +57 300 123 4567', 'Call 57 300 123 4567', 'Call 573001234567'])(
-    'masks supported international phones: %s',
-    (text) => {
-      expect(sanitizeLogValue(text)).toBe('Call ********4567');
-    },
-  );
+  it.each([
+    'Call +57 300 123 4567',
+    'Call 57 300 123 4567',
+    'Call 573001234567',
+    'Call 3001234567',
+    'Call 300 123 4567',
+  ])('masks supported phones: %s', (text) => {
+    expect(sanitizeLogValue(text)).toMatch(/^Call \*+4567$/);
+  });
   it('uses field semantics for ambiguous and numeric phones', () => {
     expect(sanitizeLogValue({ phone: '123456789012', customerPhone: 573001234567 })).toEqual({
       phone: '********9012',

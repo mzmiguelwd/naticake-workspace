@@ -101,6 +101,7 @@ use the typed Prisma client.
   JSON (a `Date`, a Prisma `Decimal`, a `Map`, a `BigInt`), or there is a cycle, an accessor or excessive
   depth, **all** of `details` is dropped and the error is still sent: convert such values first. Known
   sensitive keys (passwords, tokens, cookies, secrets, connection strings) are redacted at any depth.
+  Keys that look like a phone or an email are also redacted there. Both lists live in shared/sensitive-keys.ts.
   Arbitrary secrets in free text are not detected. Pass the technical cause through `options.cause`; it
   is logged and never sent.
 - **Request context:** `requestContext` must be the first middleware. Every request gets an internal
@@ -112,8 +113,8 @@ use the typed Prisma client.
   interpolated messages, `err`, causes and child bindings.
   - A field whose key looks like a phone (`phone`, `customerPhone`, `wa_id`...) is always masked,
     keeping the last four digits (`********4567`). In free text, only international formats with `+` or
-    the `57` country prefix are masked, with separators allowed. Dates, UUIDs and other ambiguous digit
-    sequences are preserved.
+    the `57` country prefix, and Colombian mobile numbers (10 digits starting with 3, optionally grouped
+    as `300 123 4567`), are masked. Dates, UUIDs and other ambiguous digit sequences are preserved.
   - Keys such as `password`, `token`, `authorization`, `cookie` and `body` are redacted at any depth.
   - Object keys that look like phone numbers are omitted, not renamed. Subtrees deeper than the limit
     are truncated. If sanitization fails, a generic record is written instead of the original.

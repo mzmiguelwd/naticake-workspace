@@ -80,3 +80,18 @@ it('redacts known sensitive keys without losing validation field names or messag
   });
   expect(JSON.stringify(error.details)).not.toContain('synthetic-');
 });
+
+it('redacts credentials and personal data keys in public details', () => {
+  const error = new AppError('INVALID_INPUT', 422, 'Datos inválidos', {
+    refresh_token_hash: 'synthetic-hash',
+    phone: '573001234567',
+    contactEmail: 'someone@example.com',
+    productId: 'p-1',
+  });
+  expect(error.details).toEqual({
+    refresh_token_hash: '[REDACTED]',
+    phone: '[REDACTED]',
+    contactEmail: '[REDACTED]',
+    productId: 'p-1',
+  });
+});
