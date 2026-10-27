@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AppError } from './app-error.js';
+import { AppError, httpErrors } from './app-error.js';
 
 describe('AppError public contract', () => {
   it('preserves public JSON details and a separate technical cause', () => {
@@ -102,4 +102,50 @@ it('drops all details when any value is not plain JSON (for example a Date)', ()
     scheduledFor: new Date(),
   });
   expect(error.details).toBeUndefined();
+});
+
+describe('httpErrors shortcuts', () => {
+  it.each([
+    ['unauthorized', httpErrors.unauthorized(), 401, 'UNAUTHORIZED', 'No autenticado'],
+    [
+      'forbidden',
+      httpErrors.forbidden(),
+      403,
+      'FORBIDDEN',
+      'No tienes permiso para realizar esta acción',
+    ],
+    ['notFound', httpErrors.notFound(), 404, 'NOT_FOUND', 'Recurso no encontrado'],
+    [
+      'tooManyRequests',
+      httpErrors.tooManyRequests(),
+      429,
+      'TOO_MANY_REQUESTS',
+      'Demasiadas solicitudes',
+    ],
+  ])('%s uses its default status, code and message', (_name, error, status, code, message) => {
+    expect(error).toBeInstanceOf(AppError);
+    expect(error.status).toBe(status);
+    expect(error.code).toBe(code);
+    expect(error.message).toBe(message);
+  });
+
+  it('allows overriding the default message and code', () => {
+    const error = httpErrors.notFound('Producto no encontrado', 'PRODUCT_NOT_FOUND');
+    expect(error.status).toBe(404);
+    expect(error.code).toBe('PRODUCT_NOT_FOUND');
+    expect(error.message).toBe('Producto no encontrado');
+  });
+
+  it.each([
+    ['badRequest', httpErrors.badRequest('BAD_INPUT', 'Entrada inválida', { field: 'x' }), 400],
+    ['conflict', httpErrors.conflict('ALREADY_EXISTS', 'Ya existe', { field: 'x' }), 409],
+    [
+      'unprocessable',
+      httpErrors.unprocessable('PRODUCT_UNAVAILABLE', 'No disponible', { field: 'x' }),
+      422,
+    ],
+  ])('%s keeps the given code, message and details', (_name, error, status) => {
+    expect(error.status).toBe(status);
+    expect(error.details).toEqual({ field: 'x' });
+  });
 });
