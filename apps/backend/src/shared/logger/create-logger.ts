@@ -11,25 +11,13 @@ export interface CreateLoggerOptions {
   destination?: DestinationStream;
 }
 
-// Fields whose value is replaced by "[REDACTED]" in every log line.
-// Limitation: "*." covers a single nesting level only. Never log whole request,
-// user or customer objects; pick the fields you need.
-const REDACT_PATHS = [
-  'req.headers.authorization',
-  'req.headers.cookie',
-  'headers.authorization',
-  'headers.cookie',
-  'password',
-  'passwordHash',
-  'token',
-  'refreshToken',
-  'accessToken',
-  '*.password',
-  '*.passwordHash',
-  '*.token',
-  '*.refreshToken',
-  '*.accessToken',
-];
+export interface CreateLoggerOptions {
+  level: string;
+  /** Human-readable output for development (requires pino-pretty). */
+  pretty?: boolean;
+  /** Custom destination (used in tests to capture the output). */
+  destination?: DestinationStream;
+}
 
 /**
  * Builds a pino logger that redacts credentials and masks phone numbers.
@@ -41,9 +29,17 @@ export function createLogger({ level, pretty = false, destination }: CreateLogge
     level,
     base: { service: 'naticake-backend' },
     timestamp: pino.stdTimeFunctions.isoTime,
-    redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
-    formatters: {
-      log: (object) => sanitizeLogValue(object) as Record<string, unknown>,
+    // Sanitize the final record: Pino has already serialized errors, causes,
+    // interpolation and child bindings. This also runs before pretty transport.
+    hooks: {
+      streamWrite: (line) => {
+        try {
+          return JSON.stringify(sanitizeLogValue(JSON.parse(line))) + '\n';
+        } catch {
+          // Never fall back to emitting a record that could contain secrets.
+          return JSON.stringify({ level: 50, msg: 'Log record could not be sanitized' }) + '\n';
+        }
+      },
     },
   };
 

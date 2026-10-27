@@ -1,40 +1,44 @@
-// Masks phone numbers so they are never logged in full (requirement RNF-G5).
-// Known limits: only strings are masked (not numbers), Error instances are returned
-// untouched (so err.message can still contain a phone), and formatted numbers in free
-// text ("300 123 4567") or runs of 16+ digits are not detected.
-
+// Logs are diagnostic records, never a copy of request bodies or credentials.
 const PHONE_KEY = /phone$|^(waid|wa_id|msisdn|recipient)$/i;
-const LONG_DIGIT_RUN = /(?<!\d)\d{10,15}(?!\d)/g;
-const MAX_DEPTH = 8;
+const SENSITIVE_KEY =
+  /^(password|passwordHash|token|refreshToken|accessToken|authorization|cookie|setCookie|secret|jwtSecret|apiKey|databaseUrl|directUrl|connectionString|body)$/i;
+// In free text, require an explicit international '+' or the project's E.164
+// country prefix (57). Bare arbitrary digits may be technical identifiers.
+// Hyphen boundaries prevent matching a numeric suffix inside a UUID.
+const PHONE_TEXT = /(?<![\w+-])(?:\+\d(?:[ ()-]?\d){9,14}|57(?:[ ()-]?\d){10})(?![\w-])/g;
+const PHONE_PROPERTY = /^(?:\+?\d[ ()-]*){10,15}$/;
 
-/** "573001234567" -> "********4567" */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_DEPTH = 16;
+
+/** Keep only the last four digits of a phone number. */
 export function maskPhone(value: string): string {
   const digits = value.replace(/\D/g, '');
-  if (digits.length === 0) return '****';
-  return '*'.repeat(Math.max(digits.length - 4, 0)) + digits.slice(-4);
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
+  return '*'.repeat(Math.max(digits.length - 4, 4)) + digits.slice(-4);
 }
 
 /**
- * Walks a value about to be logged and masks:
- *  - any string under a phone-like key (phone, customerPhone, wa_id...)
- *  - any run of 10 to 15 digits inside a string
+ * Sanitize serialized diagnostic records. Messages must be static templates:
+ * arbitrary secrets in prose cannot be identified reliably. Pass context as
+ * named fields; never log whole bodies, credentials or connection strings.
  */
 export function sanitizeLogValue(value: unknown, key = '', depth = 0): unknown {
+  const normalizedKey = key.replace(/[-_]/g, '');
+  if (SENSITIVE_KEY.test(normalizedKey)) return '[REDACTED]';
+  if (PHONE_KEY.test(normalizedKey) && typeof value === 'number') return maskPhone(String(value));
   if (typeof value === 'string') {
-    return PHONE_KEY.test(key) ? maskPhone(value) : value.replace(LONG_DIGIT_RUN, maskPhone);
+    if (normalizedKey === 'requestId' && UUID.test(value)) return value;
+    return PHONE_KEY.test(normalizedKey) ? maskPhone(value) : value.replace(PHONE_TEXT, maskPhone);
   }
-  if (depth >= MAX_DEPTH) return value;
+  if (value === null || typeof value !== 'object') return value;
+  // Truncate instead of returning an unsanitized subtree, including cycles.
+  if (depth >= MAX_DEPTH) return '[TRUNCATED]';
   if (Array.isArray(value)) return value.map((item) => sanitizeLogValue(item, key, depth + 1));
-  if (isPlainObject(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, sanitizeLogValue(v, k, depth + 1)]),
-    );
-  }
-  return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      // Dynamic phone-like keys are not a supported schema: omit the entry,
+      // rather than rename it and risk collisions with legitimate properties.
+      .filter(([k]) => !PHONE_PROPERTY.test(k) && k.replace(PHONE_TEXT, '') === k)
+      .map(([k, v]) => [k, sanitizeLogValue(v, k, depth + 1)]),
+  );
 }

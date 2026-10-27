@@ -81,16 +81,47 @@ use the typed Prisma client.
 
 ## 4. Cross-cutting conventions
 
-- **Errors:** services throw `AppError(code, status, message, details?)`. The global handler answers
-  `{ "error": { "code", "message", "details", "requestId" } }`.
-  - `code` is a stable English identifier (`SCREAMING_SNAKE_CASE`) the frontend can rely on.
+- **Errors:** services throw `AppError(code, status, message, details?, { cause }?)`. The global handler
+  answers `{ "error": { "code", "message", "details?", "requestId" } }`. `details` is optional and is
+  omitted when there is none.
+  - `code` is a stable English identifier the frontend can rely on: uppercase letters, digits and
+    underscores, starting with a letter. `status` is an integer between 400 and 599. Invalid values
+    throw a `TypeError`.
   - `message` is user-facing Spanish text.
-  - `details` may reach the client: never put internal data in it.
-  - Unknown errors become a generic 500; the real error goes only to the log.
-  - Zod errors become 422 `VALIDATION_ERROR` with per-field details.
-- **Logging:** `requestContext` must be the first middleware. It sets `req.id` (also returned as
-  `X-Request-Id`), `req.log` and one `request completed` line per request. Healthy `/health` calls log
-  at `debug`. Never log whole request, user or customer objects.
+  - Zod errors become 422 `VALIDATION_ERROR` with `details` as a list of `{ field, message }`.
+  - Malformed JSON becomes 400 `INVALID_JSON`, an oversized body 413 `PAYLOAD_TOO_LARGE`, any other
+    framework 4xx keeps its status with the code `BAD_REQUEST`, and unknown routes 404 `NOT_FOUND`.
+  - Any 5xx (including an `AppError` with a 5xx status) and any unexpected exception answers
+    `INTERNAL_ERROR` with a generic message. The cause and stack go only to the log, under the same
+    `requestId`.
+  - **Exception:** `/health` does not use the envelope. It answers exactly `{ status, version }` with
+    200 or 503, because the deploy workflow depends on that shape.
+- **Public details:** `message` and `details` of 4xx errors reach the client, so the caller must select
+  only information suitable for it. `details` is copied as plain JSON data. If any value is not plain
+  JSON (a `Date`, a Prisma `Decimal`, a `Map`, a `BigInt`), or there is a cycle, an accessor or excessive
+  depth, **all** of `details` is dropped and the error is still sent: convert such values first. Known
+  sensitive keys (passwords, tokens, cookies, secrets, connection strings) are redacted at any depth.
+  Arbitrary secrets in free text are not detected. Pass the technical cause through `options.cause`; it
+  is logged and never sent.
+- **Request context:** `requestContext` must be the first middleware. Every request gets an internal
+  UUID, set as `req.id`, returned in `X-Request-Id`, included in `error.requestId` and attached to every
+  log line through `req.log`. An identifier sent by the client is never reused or logged. It also logs
+  one `request completed` line per request: `error` for 5xx, `warn` for 4xx, `debug` for a healthy
+  `/health` and `info` otherwise. The query string is dropped from the logged path.
+- **Logging:** structured JSON with pino. The final record is sanitized before it is written, including
+  interpolated messages, `err`, causes and child bindings.
+  - A field whose key looks like a phone (`phone`, `customerPhone`, `wa_id`...) is always masked,
+    keeping the last four digits (`********4567`). In free text, only international formats with `+` or
+    the `57` country prefix are masked, with separators allowed. Dates, UUIDs and other ambiguous digit
+    sequences are preserved.
+  - Keys such as `password`, `token`, `authorization`, `cookie` and `body` are redacted at any depth.
+  - Object keys that look like phone numbers are omitted, not renamed. Subtrees deeper than the limit
+    are truncated. If sanitization fails, a generic record is written instead of the original.
+  - Use static messages and minimal structured context. Never log whole request, user or customer
+    objects, bodies, conversations, credentials or connection strings, and never put sensitive data in
+    messages or dynamic object keys.
+  - Not verified: that sanitization also applies with the `pino-pretty` transport (`pretty: true`).
+    There is no test for it yet.
 - **Configuration:** environment variables are validated at startup (`config/env.ts`). If one is
   missing or invalid the process exits with code 1. `.env.example` and `render.yaml` list the same variables.
 - **Routes have no `/api` prefix.** The browser calls `/api/...`; the Vite proxy (local) and the

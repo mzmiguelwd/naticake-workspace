@@ -4,6 +4,7 @@ import type { HealthService } from './health.service.js';
 
 export function createHealthController(service: HealthService, version: string) {
   return {
+    // Deliberate exception to the error envelope: deployment probes require status/version.
     /** GET /health: 200 when the database answers, 503 otherwise. Always reports the version. */
     async check(req: Request, res: Response): Promise<void> {
       const report = await service.check();
