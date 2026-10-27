@@ -95,3 +95,11 @@ it('redacts credentials and personal data keys in public details', () => {
     productId: 'p-1',
   });
 });
+
+it('drops all details when any value is not plain JSON (for example a Date)', () => {
+  const error = new AppError('INVALID_INPUT', 422, 'Datos inválidos', {
+    productId: 'p-1',
+    scheduledFor: new Date(),
+  });
+  expect(error.details).toBeUndefined();
+});

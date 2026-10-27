@@ -54,6 +54,12 @@ function publicDetails(
  *
  * `code` is a stable English identifier the frontend can rely on.
  * `message` is user-facing text, so it stays in Spanish.
+ *
+ * `details` is copied as plain JSON data and reaches the client for 4xx errors.
+ * If ANY value inside it is not plain JSON (a Date, a Prisma Decimal, a Map, a BigInt),
+ * or there is a cycle, an accessor or excessive depth, ALL of `details` is dropped
+ * (`undefined`) and the error is still sent. Convert such values before passing them.
+ * Keys that look like credentials, phones or emails are redacted.
  */
 export class AppError extends Error {
   readonly code: string;
