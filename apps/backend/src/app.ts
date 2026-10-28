@@ -7,6 +7,8 @@
 
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
 
@@ -53,6 +55,31 @@ export function createApp(deps: AppDependencies): Express {
   // Injected first so that all subsequent middleware (including the JSON parser)
   // and route handlers have access to the requestId and context-aware logger.
   app.use(requestContext(deps.logger));
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], frameAncestors: ["'self'" ] } },
+    }),
+  );
+
+  app.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: 100,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      keyGenerator: (req) => ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown'),
+      handler: (req, res) => {
+        res.status(429).json({
+          error: {
+            code: 'TOO_MANY_REQUESTS',
+            message: 'Demasiadas solicitudes',
+            requestId: req.id,
+          },
+        });
+      },
+    }),
+  );
 
   // 2. Body Parsing
   // Strict 1MB payload limit to mitigate Denial of Service (DoS) attacks via oversized payloads.

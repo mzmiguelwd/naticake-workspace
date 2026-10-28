@@ -97,6 +97,13 @@ describe('response headers', () => {
     const response = await request(app).get('/health');
     expect(response.headers['x-powered-by']).toBeUndefined();
   });
+
+  it('applies helmet secure headers with the default safe configuration', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    const response = await request(app).get('/health');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-frame-options']).toBe('SAMEORIGIN');
+  });
 });
 
 describe('cross-origin requests', () => {
