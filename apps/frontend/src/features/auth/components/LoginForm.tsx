@@ -1,23 +1,28 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
+
+import { AuthApiError } from '../auth.api';
+import { getLandingRoute, useAuthStore, authStore } from '../auth.store';
 
 export function LoginForm() {
   const navigate = useNavigate();
+  const { isLoading, error } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus('loading');
+  const handleLogin = async (event?: React.FormEvent) => {
+    event?.preventDefault();
 
-    // Simulación: Redirige automáticamente al POS después de 1 segundo sin validar
-    setTimeout(() => {
-      setStatus('success');
-      setTimeout(() => navigate('/pos'), 500); // Redirección real
-    }, 1000);
+    try {
+      const user = await authStore.login(email, password);
+      navigate(getLandingRoute(user), { replace: true });
+    } catch (loginError) {
+      if (loginError instanceof AuthApiError && loginError.status === 401) {
+        setPassword('');
+      }
+    }
   };
 
   return (
@@ -35,10 +40,15 @@ export function LoginForm() {
             id="email"
             type="email"
             className="w-full h-12 pl-11 pr-4 rounded-xl bg-surface-container-low text-on-surface text-body-md placeholder-outline focus:outline-none focus:bg-surface-container-high transition-colors"
-            placeholder="Opcional en desarrollo..."
+            placeholder="correo@naticake.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            // required eliminado
+            required
+            autoComplete="username"
+            disabled={isLoading}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              authStore.clearError();
+            }}
           />
         </div>
       </div>
@@ -53,10 +63,15 @@ export function LoginForm() {
             id="password"
             type={showPassword ? 'text' : 'password'}
             className="w-full h-12 pl-11 pr-12 rounded-xl bg-surface-container-low text-on-surface text-body-md placeholder-outline focus:outline-none focus:bg-surface-container-high transition-colors"
-            placeholder="Opcional en desarrollo..."
+            placeholder="Contraseña"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            // required eliminado
+            required
+            autoComplete="current-password"
+            disabled={isLoading}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              authStore.clearError();
+            }}
           />
           <button
             type="button"
@@ -68,27 +83,44 @@ export function LoginForm() {
         </div>
       </div>
 
+      {error && (
+        <div role="alert" className="flex items-start gap-2 rounded-xl bg-error-container px-3 py-3 text-on-error-container">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+          <div className="flex flex-col gap-1 text-sm">
+            <strong>
+              {error.status === 429
+                ? `Demasiados intentos, intenta en ${Math.max(1, Math.ceil((error.retryAfterSeconds ?? 900) / 60))} minutos`
+                : error.status === 0
+                  ? 'Sin conexión'
+                  : error.message}
+            </strong>
+            {error.status === 0 && (
+              <button
+                type="button"
+                className="w-fit font-medium underline underline-offset-2"
+                onClick={() => void handleLogin()}
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <button
         type="submit"
-        disabled={status !== 'idle'}
-        className={`w-full h-14 mt-4 rounded-xl text-on-primary text-label-lg flex items-center justify-center gap-2 shadow-md transition-all duration-300 ${status === 'success' ? 'bg-tertiary' : 'bg-primary-container active:scale-[0.98]'}`}
+        disabled={isLoading}
+        className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary-container text-on-primary text-label-lg shadow-md transition-all duration-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {status === 'idle' && (
-          <>
-            <span>Iniciar Sesión (Dev)</span>
-            <ArrowRight className="w-5 h-5" />
-          </>
-        )}
-        {status === 'loading' && (
+        {isLoading ? (
           <>
             <Loader2 className="w-5 h-5 animate-spin" />
-            <span>Accediendo...</span>
+            <span>Ingresando…</span>
           </>
-        )}
-        {status === 'success' && (
+        ) : (
           <>
-            <CheckCircle2 className="w-5 h-5" />
-            <span>¡Bienvenido!</span>
+            <span>Iniciar sesión</span>
+            <ArrowRight className="w-5 h-5" />
           </>
         )}
       </button>

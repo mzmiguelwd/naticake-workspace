@@ -23,6 +23,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('trusted proxy configuration', () => {
+  it('uses the configured number of trusted proxy hops', () => {
+    const app = createApp({
+      checkDatabase: async () => undefined,
+      logger,
+      version: 'test',
+      trustProxyHops: 1,
+    });
+
+    expect(app.get('trust proxy')).toBe(1);
+  });
+
+  it('does not trust forwarded headers by default', () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+
+    expect(app.get('trust proxy')).toBe(0);
+  });
+});
+
 describe('GET /health', () => {
   /**
    * Happy Path: Validates that the application boots correctly and the database is reachable.
@@ -120,6 +139,13 @@ describe('response headers', () => {
     const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
     const response = await request(app).get('/health');
     expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('applies helmet secure headers with the default safe configuration', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    const response = await request(app).get('/health');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-frame-options']).toBe('SAMEORIGIN');
   });
 });
 

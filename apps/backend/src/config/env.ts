@@ -18,6 +18,8 @@ const envSchema = z.object({
   // fails at startup instead of at the next migration.
   DIRECT_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
+  // Number of trusted proxy hops. Render adds a proxy hop; keep 0 for direct/local traffic.
+  TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().max(128).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;
