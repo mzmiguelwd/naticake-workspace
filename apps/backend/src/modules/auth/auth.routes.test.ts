@@ -251,6 +251,38 @@ describe('POST /auth/login', () => {
     expect(service.refresh).toHaveBeenCalledWith('');
   });
 
+  it('rejects unexpected origins for refresh requests', async () => {
+    const service = {
+      login: vi.fn(),
+      refresh: vi.fn().mockResolvedValue({
+        accessToken: 'new-access-token',
+        expiresIn: 15 * 60,
+        refreshToken: 'new-refresh-token',
+        refreshExpiresAt: new Date('2030-01-08T00:00:00.000Z'),
+        user: {
+          id: 'user-1',
+          email: 'staff@naticake.test',
+          name: 'Staff Member',
+          role: { id: 'role-1', name: 'Kitchen', systemRole: null },
+        },
+      }),
+    } satisfies AuthService;
+
+    const response = await request(createApp(service))
+      .post('/auth/refresh')
+      .set('Origin', 'https://evil.example')
+      .set('Cookie', 'refreshToken=old-refresh-token');
+
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({
+      error: {
+        code: 'FORBIDDEN_ORIGIN',
+        message: 'Origen no permitido',
+      },
+    });
+    expect(service.refresh).not.toHaveBeenCalled();
+  });
+
   it('returns 422 for an invalid request', async () => {
     const service = { login: vi.fn(), refresh: vi.fn() } satisfies AuthService;
 
