@@ -83,4 +83,31 @@ describe('parseEnv', () => {
     expect(message).toContain('JWT_SECRET');
     expect(message).not.toContain(secret);
   });
+
+  it('leaves ALLOWED_ORIGINS undefined outside production', () => {
+    expect(parseEnv(valid).ALLOWED_ORIGINS).toBeUndefined();
+  });
+
+  it('parses ALLOWED_ORIGINS into a trimmed list', () => {
+    const env = parseEnv({
+      ...valid,
+      ALLOWED_ORIGINS: 'https://naticake.vercel.app, http://localhost:5173',
+    });
+    expect(env.ALLOWED_ORIGINS).toEqual(['https://naticake.vercel.app', 'http://localhost:5173']);
+  });
+
+  it.each(['', 'naticake.vercel.app', 'https://naticake.vercel.app/', 'https://a.app/path'])(
+    'rejects an invalid ALLOWED_ORIGINS: "%s"',
+    (value) => {
+      expect(() => parseEnv({ ...valid, ALLOWED_ORIGINS: value })).toThrow(/ALLOWED_ORIGINS/);
+    },
+  );
+
+  it('requires ALLOWED_ORIGINS in production', () => {
+    expect(() => parseEnv({ ...valid, NODE_ENV: 'production' })).toThrow(/ALLOWED_ORIGINS/);
+    expect(
+      parseEnv({ ...valid, NODE_ENV: 'production', ALLOWED_ORIGINS: 'https://naticake.vercel.app' })
+        .ALLOWED_ORIGINS,
+    ).toEqual(['https://naticake.vercel.app']);
+  });
 });

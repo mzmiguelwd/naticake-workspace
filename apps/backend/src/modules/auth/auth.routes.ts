@@ -1,49 +1,63 @@
 import { Router } from 'express';
-import type { Request, RequestHandler, Response } from 'express';
+import type { RequestHandler } from 'express';
 
+import { AppError } from '../../shared/errors/app-error.js';
 import type { AuthController } from './auth.controller.js';
 import { createLoginRateLimiter, createRefreshRateLimiter } from './auth.rate-limit.js';
 
+// Used when no list is injected (local development and tests). Production always
+// injects ALLOWED_ORIGINS, which env.ts requires when NODE_ENV is production.
 const DEFAULT_ALLOWED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
-export function createOriginGuard(allowedOrigins = DEFAULT_ALLOWED_ORIGINS): RequestHandler {
-  return (req: Request, res: Response, next) => {
+/** Returns the normalized origin, or null when the value is not a valid URL. */
+function parseOrigin(value: string): string | null {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Rejects requests whose Origin header is not on the allowed list (RF-HT07-6).
+ * A malformed Origin (including the literal "null") is rejected, never a 500.
+ * A request without Origin is allowed: browsers always send it on cross-site POSTs,
+ * and the refresh cookie is SameSite=Strict, so only non-browser clients omit it.
+ */
+export function createOriginGuard(
+  allowedOrigins: string[] = DEFAULT_ALLOWED_ORIGINS,
+): RequestHandler {
+  const allowed = new Set(allowedOrigins);
+
+  return (req, _res, next) => {
     const origin = req.headers.origin;
-
-    if (!origin) {
-      return next();
-    }
-
-    const normalizedOrigin = new URL(origin).origin;
-    const isAllowed = allowedOrigins.some((allowed) => {
-      try {
-        return new URL(allowed).origin === normalizedOrigin;
-      } catch {
-        return allowed === origin;
-      }
-    });
-
-    if (!isAllowed) {
-      res.status(403).json({
-        error: {
-          code: 'FORBIDDEN_ORIGIN',
-          message: 'Origen no permitido',
-          requestId: req.id,
-        },
-      });
+    if (origin === undefined) {
+      next();
       return;
     }
 
-    return next();
+    const normalized = parseOrigin(origin);
+    if (normalized === null || !allowed.has(normalized)) {
+      next(new AppError('FORBIDDEN_ORIGIN', 403, 'Origen no permitido'));
+      return;
+    }
+
+    next();
   };
 }
 
 export function createAuthRouter(
   controller: AuthController,
   loginLimiter = createLoginRateLimiter(),
+  allowedOrigins: string[] = DEFAULT_ALLOWED_ORIGINS,
 ): Router {
   const router = Router();
   router.post('/login', loginLimiter, controller.login);
-  router.post('/refresh', createRefreshRateLimiter(), createOriginGuard(), controller.refresh);
+  router.post(
+    '/refresh',
+    createRefreshRateLimiter(),
+    createOriginGuard(allowedOrigins),
+    controller.refresh,
+  );
   return router;
 }
