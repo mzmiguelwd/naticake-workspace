@@ -96,7 +96,11 @@ describe('POST /auth/login', () => {
   it('allows five failed attempts and blocks the sixth', async () => {
     const service = {
       refresh: vi.fn(),
-      login: vi.fn().mockRejectedValue(httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS')),
+      login: vi
+        .fn()
+        .mockRejectedValue(
+          httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
+        ),
     } satisfies AuthService;
     const app = createApp(service);
 
@@ -123,7 +127,9 @@ describe('POST /auth/login', () => {
     const service = {
       login: vi
         .fn()
-        .mockRejectedValue(httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS')),
+        .mockRejectedValue(
+          httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
+        ),
       refresh: vi.fn(),
     } satisfies AuthService;
     const app = createApp(service);
@@ -151,7 +157,11 @@ describe('POST /auth/login', () => {
 
   it('keeps IP and email as separate limiter keys', async () => {
     const service = {
-      login: vi.fn().mockRejectedValue(httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS')),
+      login: vi
+        .fn()
+        .mockRejectedValue(
+          httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
+        ),
       refresh: vi.fn(),
     } satisfies AuthService;
     const app = createApp(service);
@@ -185,10 +195,7 @@ describe('POST /auth/login', () => {
     };
     const unauthorized = httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS');
     const service = {
-      login: vi
-        .fn()
-        .mockResolvedValueOnce(session)
-        .mockRejectedValue(unauthorized),
+      login: vi.fn().mockResolvedValueOnce(session).mockRejectedValue(unauthorized),
       refresh: vi.fn(),
     } satisfies AuthService;
     const app = createApp(service);
@@ -240,9 +247,9 @@ describe('POST /auth/login', () => {
   it('returns 401 when the refresh cookie is missing', async () => {
     const service = {
       login: vi.fn(),
-      refresh: vi.fn().mockRejectedValue(
-        httpErrors.unauthorized('Sesión inválida', 'INVALID_REFRESH_TOKEN'),
-      ),
+      refresh: vi
+        .fn()
+        .mockRejectedValue(httpErrors.unauthorized('Sesión inválida', 'INVALID_REFRESH_TOKEN')),
     } satisfies AuthService;
 
     const response = await request(createApp(service)).post('/auth/refresh');

@@ -5,12 +5,7 @@ export class AuthApiError extends Error {
   readonly code?: string;
   readonly retryAfterSeconds?: number;
 
-  constructor(
-    message: string,
-    status: number,
-    code?: string,
-    retryAfterSeconds?: number,
-  ) {
+  constructor(message: string, status: number, code?: string, retryAfterSeconds?: number) {
     super(message);
     this.name = 'AuthApiError';
     this.status = status;

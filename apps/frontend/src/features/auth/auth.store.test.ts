@@ -47,25 +47,22 @@ describe('getLandingRoute', () => {
     ['Cashier', null, '/pos'],
     ['Admin', 'ADMIN', '/dashboard'],
     ['Dev', 'DEV', '/sandbox'],
-  ] as const)(
-    'maps %s to %s',
-    async (roleName, systemRole, expectedRoute) => {
-      const { getLandingRoute } = await import('./auth.store');
+  ] as const)('maps %s to %s', async (roleName, systemRole, expectedRoute) => {
+    const { getLandingRoute } = await import('./auth.store');
 
-      const route = getLandingRoute({
-        id: `${roleName}-id`,
-        email: `${roleName.toLowerCase()}@naticake.test`,
+    const route = getLandingRoute({
+      id: `${roleName}-id`,
+      email: `${roleName.toLowerCase()}@naticake.test`,
+      name: roleName,
+      role: {
+        id: `${roleName}-role-id`,
         name: roleName,
-        role: {
-          id: `${roleName}-role-id`,
-          name: roleName,
-          systemRole,
-        },
-      });
+        systemRole,
+      },
+    });
 
-      expect(route).toBe(expectedRoute);
-    },
-  );
+    expect(route).toBe(expectedRoute);
+  });
 });
 
 describe('authStore session restoration', () => {

@@ -1,10 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import {
-  AuthApiError,
-  login as loginRequest,
-  refresh as refreshRequest,
-} from './auth.api';
+import { AuthApiError, login as loginRequest, refresh as refreshRequest } from './auth.api';
 import type { AuthUser } from './auth.types';
 
 export interface AuthState {

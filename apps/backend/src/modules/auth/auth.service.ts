@@ -43,7 +43,10 @@ export interface AuthService {
   refresh(refreshToken: string): Promise<RefreshSessionResult>;
 }
 
-export function createAuthService(repository: AuthRepository, tokenIssuer: TokenIssuer): AuthService {
+export function createAuthService(
+  repository: AuthRepository,
+  tokenIssuer: TokenIssuer,
+): AuthService {
   return {
     async login({ email, password }) {
       const user = await repository.findByEmail(email);

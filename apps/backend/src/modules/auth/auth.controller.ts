@@ -25,9 +25,8 @@ export function createAuthController(service: AuthService) {
     },
 
     async refresh(req: Request, res: Response): Promise<void> {
-      const refreshToken = typeof req.cookies.refreshToken === 'string'
-        ? req.cookies.refreshToken
-        : '';
+      const refreshToken =
+        typeof req.cookies.refreshToken === 'string' ? req.cookies.refreshToken : '';
       const session = await service.refresh(refreshToken);
 
       res.cookie('refreshToken', session.refreshToken, {
