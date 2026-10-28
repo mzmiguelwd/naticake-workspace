@@ -16,6 +16,7 @@ import { MetricsView } from '../features/metrics/MetricsView';
 import { NotFoundView } from '../features/error/NotFoundView';
 import { ProfileView } from '../features/profile/ProfileView';
 import { CatalogView } from '../features/catalog/CatalogView';
+import { SandboxView } from '../features/sandbox/SandboxView';
 
 export const router = createBrowserRouter([
   // ==================================================
@@ -47,6 +48,9 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="pos" replace /> },
           { path: 'pos', element: <PosView /> },
           { path: 'catalog', element: <CatalogView /> },
+          { path: 'kds', element: <KitchenView /> },
+          { path: 'dashboard', element: <MetricsView /> },
+          { path: 'sandbox', element: <SandboxView /> },
           {
             path: 'kitchen',
             element: <KitchenView />,

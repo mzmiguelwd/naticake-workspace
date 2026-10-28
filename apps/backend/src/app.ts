@@ -6,6 +6,7 @@
  */
 
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
 
@@ -13,6 +14,7 @@ import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js'
 import { requestContext } from './shared/http/request-context.js';
 import { createHealthModule } from './modules/health/health.module.js';
 import type { DatabaseCheck } from './modules/health/health.service.js';
+import { createAuthModule } from './modules/auth/auth.module.js';
 
 /**
  * Core dependencies required to bootstrap the Express application.
@@ -26,6 +28,8 @@ export interface AppDependencies {
   logger: Logger;
   /** Version of the running build (commit SHA), returned by /health */
   version: string;
+  /** Number of reverse-proxy hops whose X-Forwarded-* headers Express may trust. */
+  trustProxyHops?: number;
 }
 
 /**
@@ -38,6 +42,10 @@ export interface AppDependencies {
 export function createApp(deps: AppDependencies): Express {
   const app = express();
 
+  // Trust only the configured number of reverse-proxy hops. Never use `true`, which trusts
+  // every caller and allows spoofed X-Forwarded-For values to bypass login throttling.
+  app.set('trust proxy', deps.trustProxyHops ?? 0);
+
   // Security: Remove the default Express header to avoid exposing the technology stack to potential attackers.
   app.disable('x-powered-by');
 
@@ -49,6 +57,7 @@ export function createApp(deps: AppDependencies): Express {
   // 2. Body Parsing
   // Strict 1MB payload limit to mitigate Denial of Service (DoS) attacks via oversized payloads.
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
 
   // No CORS on purpose: the browser only talks to its own origin. Vercel (production)
   // and the Vite dev server proxy `/api` to this backend and strip the `/api` prefix,
@@ -57,6 +66,7 @@ export function createApp(deps: AppDependencies): Express {
 
   // 3. Feature Routes
   app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
+  app.use('/auth', createAuthModule());
 
   // 4. Fallbacks & Error Handling
   // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.
