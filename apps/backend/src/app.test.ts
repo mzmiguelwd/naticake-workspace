@@ -19,6 +19,25 @@ import { createLogger } from './shared/logger/create-logger.js';
  */
 const logger = createLogger({ level: 'silent' });
 
+describe('trusted proxy configuration', () => {
+  it('uses the configured number of trusted proxy hops', () => {
+    const app = createApp({
+      checkDatabase: async () => undefined,
+      logger,
+      version: 'test',
+      trustProxyHops: 1,
+    });
+
+    expect(app.get('trust proxy')).toBe(1);
+  });
+
+  it('does not trust forwarded headers by default', () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+
+    expect(app.get('trust proxy')).toBe(0);
+  });
+});
+
 describe('GET /health', () => {
   /**
    * Happy Path: Validates that the application boots correctly and the database is reachable.

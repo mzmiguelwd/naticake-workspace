@@ -32,6 +32,18 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
   });
 
+  it('defaults TRUST_PROXY_HOPS to zero', () => {
+    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBe(0);
+  });
+
+  it('accepts a valid number of trusted proxy hops', () => {
+    expect(parseEnv({ ...valid, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
+  });
+
+  it('rejects a negative TRUST_PROXY_HOPS value', () => {
+    expect(() => parseEnv({ ...valid, TRUST_PROXY_HOPS: '-1' })).toThrow(/TRUST_PROXY_HOPS/);
+  });
+
   it('rejects a JWT_SECRET shorter than 32 characters', () => {
     expect(() => parseEnv({ ...valid, JWT_SECRET: 'too-short' })).toThrow(/JWT_SECRET/);
   });
