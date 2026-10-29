@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const refreshRequest = vi.hoisted(() => vi.fn());
+const logoutRequest = vi.hoisted(() => vi.fn());
 
 vi.mock('./auth.api', () => {
   class MockAuthApiError extends Error {
@@ -16,6 +17,7 @@ vi.mock('./auth.api', () => {
   return {
     AuthApiError: MockAuthApiError,
     login: vi.fn(),
+    logout: logoutRequest,
     refresh: refreshRequest,
   };
 });
@@ -156,5 +158,102 @@ describe('authStore session restoration', () => {
       isInitialized: true,
     });
     expect(authStore.getSnapshot().error?.status).toBe(0);
+  });
+});
+
+describe('authStore session renewal and logout', () => {
+  beforeEach(() => {
+    refreshRequest.mockReset();
+    logoutRequest.mockReset();
+  });
+
+  async function signedInStore() {
+    refreshRequest.mockResolvedValueOnce(adminSession);
+    const authStore = await loadStore();
+    await authStore.initialize();
+    refreshRequest.mockClear();
+    const { AuthApiError } = await import('./auth.api');
+    return { authStore, AuthApiError };
+  }
+
+  it('shares one in-flight refresh between concurrent callers', async () => {
+    const { authStore } = await signedInStore();
+    refreshRequest.mockResolvedValue({ ...adminSession, accessToken: 'renewed-token' });
+
+    const [first, second] = await Promise.all([
+      authStore.refreshSession(),
+      authStore.refreshSession(),
+    ]);
+
+    expect(refreshRequest).toHaveBeenCalledOnce();
+    expect(first).toBe('renewed-token');
+    expect(second).toBe('renewed-token');
+    expect(authStore.getAccessToken()).toBe('renewed-token');
+  });
+
+  it('can renew again after a refresh has finished', async () => {
+    const { authStore } = await signedInStore();
+    refreshRequest.mockResolvedValue({ ...adminSession, accessToken: 'renewed-token' });
+
+    await authStore.refreshSession();
+    await authStore.refreshSession();
+
+    expect(refreshRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes the session when the refresh token is rejected (401)', async () => {
+    const { authStore, AuthApiError } = await signedInStore();
+    refreshRequest.mockRejectedValue(new AuthApiError('Sesión inválida', 401));
+
+    await expect(authStore.refreshSession()).rejects.toMatchObject({ status: 401 });
+
+    expect(authStore.getSnapshot()).toMatchObject({ accessToken: null, user: null });
+  });
+
+  it('keeps the session when renewal fails for lack of network', async () => {
+    const { authStore, AuthApiError } = await signedInStore();
+    refreshRequest.mockRejectedValue(new AuthApiError('Sin conexión', 0));
+
+    await expect(authStore.refreshSession()).rejects.toMatchObject({ status: 0 });
+
+    expect(authStore.getAccessToken()).toBe(adminSession.accessToken);
+    expect(authStore.getSnapshot().user).toEqual(adminSession.user);
+  });
+
+  it('does not let a refresh that was in flight reopen a closed session', async () => {
+    const { authStore } = await signedInStore();
+    let resolveRefresh!: (value: unknown) => void;
+    refreshRequest.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRefresh = resolve;
+      }),
+    );
+    logoutRequest.mockResolvedValue(undefined);
+
+    const pending = authStore.refreshSession();
+    await authStore.logout();
+    resolveRefresh(adminSession);
+
+    await expect(pending).rejects.toMatchObject({ status: 401 });
+    expect(authStore.getAccessToken()).toBeNull();
+  });
+
+  it('logout revokes on the server and clears the local session', async () => {
+    const { authStore } = await signedInStore();
+    logoutRequest.mockResolvedValue(undefined);
+
+    await authStore.logout();
+
+    expect(logoutRequest).toHaveBeenCalledOnce();
+    expect(authStore.getSnapshot()).toMatchObject({ accessToken: null, user: null });
+  });
+
+  it('logout clears the local session even when the request fails', async () => {
+    const { authStore, AuthApiError } = await signedInStore();
+    logoutRequest.mockRejectedValue(new AuthApiError('Sin conexión', 0));
+
+    await expect(authStore.logout()).resolves.toBeUndefined();
+
+    expect(authStore.getSnapshot()).toMatchObject({ accessToken: null, user: null });
   });
 });

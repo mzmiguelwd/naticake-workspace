@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
-import { AuthApiError, login as loginRequest, refresh as refreshRequest } from './auth.api';
+import {
+  AuthApiError,
+  login as loginRequest,
+  logout as logoutRequest,
+  refresh as refreshRequest,
+} from './auth.api';
 import type { AuthUser } from './auth.types';
 
 export interface AuthState {
@@ -27,7 +32,22 @@ function update(patch: Partial<AuthState>): void {
   listeners.forEach((listener) => listener());
 }
 
+function toAuthError(error: unknown): AuthApiError {
+  return error instanceof AuthApiError
+    ? error
+    : new AuthApiError('No fue posible iniciar sesión', 0);
+}
+
 let initializationPromise: Promise<void> | null = null;
+let refreshPromise: Promise<string> | null = null;
+// Incremented every time the session is cleared. A refresh that started in an older
+// epoch must not bring a closed session back to life when it finishes.
+let sessionEpoch = 0;
+
+function clearSession(): void {
+  sessionEpoch += 1;
+  update({ accessToken: null, user: null, isLoading: false, error: null });
+}
 
 export const authStore = {
   subscribe(listener: () => void): () => void {
@@ -37,6 +57,11 @@ export const authStore = {
 
   getSnapshot(): AuthState {
     return state;
+  },
+
+  /** Current access token, read at request time. It lives only in memory. */
+  getAccessToken(): string | null {
+    return state.accessToken;
   },
 
   initialize(): Promise<void> {
@@ -54,10 +79,7 @@ export const authStore = {
           error: null,
         });
       } catch (error) {
-        const authError =
-          error instanceof AuthApiError
-            ? error
-            : new AuthApiError('No fue posible iniciar sesión', 0);
+        const authError = toAuthError(error);
         update({
           accessToken: null,
           user: null,
@@ -69,6 +91,34 @@ export const authStore = {
     })();
 
     return initializationPromise;
+  },
+
+  /**
+   * Renews the access token. Concurrent callers share one request (the refresh token
+   * rotates, so two parallel requests would look like token reuse).
+   * A 401 means the session is over: it is cleared and ProtectedRoute sends the user to
+   * /login. Any other failure (for example no network) keeps the session untouched.
+   */
+  refreshSession(): Promise<string> {
+    if (refreshPromise) return refreshPromise;
+
+    const epoch = sessionEpoch;
+    refreshPromise = (async () => {
+      try {
+        const response = await refreshRequest();
+        if (epoch !== sessionEpoch) throw new AuthApiError('Sesión inválida', 401);
+        update({ accessToken: response.accessToken, user: response.user, error: null });
+        return response.accessToken;
+      } catch (error) {
+        const authError = toAuthError(error);
+        if (authError.status === 401 && epoch === sessionEpoch) clearSession();
+        throw authError;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+
+    return refreshPromise;
   },
 
   async login(email: string, password: string): Promise<AuthUser> {
@@ -84,12 +134,21 @@ export const authStore = {
       });
       return response.user;
     } catch (error) {
-      const authError =
-        error instanceof AuthApiError
-          ? error
-          : new AuthApiError('No fue posible iniciar sesión', 0);
+      const authError = toAuthError(error);
       update({ accessToken: null, user: null, isLoading: false, error: authError });
       throw authError;
+    }
+  },
+
+  /** Revokes the session on the server, then always clears it locally. Never throws. */
+  async logout(): Promise<void> {
+    try {
+      await logoutRequest();
+    } catch {
+      // The server call is best effort: the local session must close anyway.
+    } finally {
+      clearSession();
+      initializationPromise = null;
     }
   },
 
