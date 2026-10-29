@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+import type { RequestUser } from '../modules/auth/auth.middleware.js';
 
 declare global {
   namespace Express {
@@ -7,6 +8,8 @@ declare global {
       id: string;
       /** Logger hijo con el requestId de esta solicitud. */
       log: Logger;
+      /** Datos del usuario autenticado en la solicitud actual. */
+      user?: RequestUser;
     }
   }
 }

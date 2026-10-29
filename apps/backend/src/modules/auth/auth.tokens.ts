@@ -17,10 +17,11 @@ export interface AccessTokenPayload extends JwtPayload {
   email: string;
   role: string;
   systemRole: 'ADMIN' | 'DEV' | null;
+  sandbox?: boolean;
 }
 
 export interface TokenIssuer {
-  createSession(user: AuthenticatedUser): SessionTokens;
+  createSession(user: AuthenticatedUser, options?: { sandbox?: boolean }): SessionTokens;
 }
 
 export function hashRefreshToken(token: string): string {
@@ -29,21 +30,24 @@ export function hashRefreshToken(token: string): string {
 
 export function createTokenIssuer(jwtSecret: string): TokenIssuer {
   return {
-    createSession(user) {
-      const accessToken = jwt.sign(
-        {
-          email: user.email,
-          role: user.role.name,
-          systemRole: user.role.systemRole,
-        },
-        jwtSecret,
-        {
-          subject: user.id,
-          expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-          issuer: 'naticake',
-          audience: 'naticake-web',
-        },
-      );
+    createSession(user, options) {
+      const payload: Record<string, unknown> = {
+        email: user.email,
+        role: user.role.name,
+        systemRole: user.role.systemRole,
+      };
+
+      if (options?.sandbox !== undefined) {
+        payload.sandbox = options.sandbox;
+      }
+
+      const accessToken = jwt.sign(payload, jwtSecret, {
+        algorithm: 'HS256',
+        subject: user.id,
+        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+        issuer: 'naticake',
+        audience: 'naticake-web',
+      });
 
       const refreshToken = randomBytes(64).toString('base64url');
 
@@ -58,6 +62,7 @@ export function createTokenIssuer(jwtSecret: string): TokenIssuer {
 
 export function verifyAccessToken(token: string, jwtSecret: string): AccessTokenPayload {
   return jwt.verify(token, jwtSecret, {
+    algorithms: ['HS256'],
     issuer: 'naticake',
     audience: 'naticake-web',
   }) as AccessTokenPayload;

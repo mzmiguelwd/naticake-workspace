@@ -58,7 +58,7 @@ export function createApp(deps: AppDependencies): Express {
 
   app.use(
     helmet({
-      contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], frameAncestors: ["'self'" ] } },
+      contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], frameAncestors: ["'self'"] } },
     }),
   );
 

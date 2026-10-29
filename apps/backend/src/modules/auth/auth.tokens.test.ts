@@ -53,6 +53,8 @@ describe('auth tokens', () => {
   it('rejects an access token signed with another secret', () => {
     const tokens = createTokenIssuer(JWT_SECRET).createSession(user);
 
-    expect(() => verifyAccessToken(tokens.accessToken, 'another-secret-at-least-32-characters')).toThrow();
+    expect(() =>
+      verifyAccessToken(tokens.accessToken, 'another-secret-at-least-32-characters'),
+    ).toThrow();
   });
 });

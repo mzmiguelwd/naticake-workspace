@@ -8,6 +8,7 @@ import { createTokenIssuer } from './auth.tokens.js';
 function createRepository(user: LoginUser | null): AuthRepository {
   return {
     findByEmail: vi.fn().mockResolvedValue(user),
+    findByIdWithPermissions: vi.fn().mockResolvedValue(null),
     markLogin: vi.fn().mockResolvedValue(undefined),
     createRefreshToken: vi.fn().mockResolvedValue(undefined),
     findRefreshSession: vi.fn().mockResolvedValue(null),
@@ -103,7 +104,9 @@ describe('auth service', () => {
     const repository = createRepository(user);
     vi.mocked(repository.findRefreshSession).mockResolvedValue({ id: 'refresh-1', user });
 
-    const session = await createAuthService(repository, testTokenIssuer).refresh('opaque-refresh-token');
+    const session = await createAuthService(repository, testTokenIssuer).refresh(
+      'opaque-refresh-token',
+    );
 
     expect(session.accessToken).toBeTruthy();
     expect(session.refreshToken).toBeTruthy();
