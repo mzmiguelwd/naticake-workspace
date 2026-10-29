@@ -52,12 +52,12 @@ export function createAuthRouter(
   allowedOrigins: string[] = DEFAULT_ALLOWED_ORIGINS,
 ): Router {
   const router = Router();
+  // One limiter and one guard shared by every cookie route, so the counters add up per IP.
+  const cookieRouteLimiter = createRefreshRateLimiter();
+  const originGuard = createOriginGuard(allowedOrigins);
+
   router.post('/login', loginLimiter, controller.login);
-  router.post(
-    '/refresh',
-    createRefreshRateLimiter(),
-    createOriginGuard(allowedOrigins),
-    controller.refresh,
-  );
+  router.post('/refresh', cookieRouteLimiter, originGuard, controller.refresh);
+  router.post('/logout', cookieRouteLimiter, originGuard, controller.logout);
   return router;
 }

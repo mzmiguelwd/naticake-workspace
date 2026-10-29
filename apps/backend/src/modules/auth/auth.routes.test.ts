@@ -43,6 +43,7 @@ describe('POST /auth/login', () => {
     const service = {
       login: vi.fn().mockResolvedValue(session),
       refresh: vi.fn(),
+      logout: vi.fn(),
     } satisfies AuthService;
 
     const response = await request(createApp(service)).post('/auth/login').send({
@@ -83,6 +84,7 @@ describe('POST /auth/login', () => {
           role: { id: 'role-1', name: 'Kitchen', systemRole: null },
         },
       }),
+      logout: vi.fn(),
     } satisfies AuthService;
 
     await request(createApp(service)).post('/auth/login').send({
@@ -104,6 +106,7 @@ describe('POST /auth/login', () => {
         .mockRejectedValue(
           httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
         ),
+      logout: vi.fn(),
     } satisfies AuthService;
     const app = createApp(service);
 
@@ -134,6 +137,7 @@ describe('POST /auth/login', () => {
           httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
         ),
       refresh: vi.fn(),
+      logout: vi.fn(),
     } satisfies AuthService;
     const app = createApp(service);
 
@@ -166,6 +170,7 @@ describe('POST /auth/login', () => {
           httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
         ),
       refresh: vi.fn(),
+      logout: vi.fn(),
     } satisfies AuthService;
     const app = createApp(service);
 
@@ -200,6 +205,7 @@ describe('POST /auth/login', () => {
     const service = {
       login: vi.fn().mockResolvedValueOnce(session).mockRejectedValue(unauthorized),
       refresh: vi.fn(),
+      logout: vi.fn(),
     } satisfies AuthService;
     const app = createApp(service);
 
@@ -230,6 +236,7 @@ describe('POST /auth/login', () => {
     const service = {
       login: vi.fn(),
       refresh: vi.fn().mockResolvedValue(session),
+      logout: vi.fn(),
     } satisfies AuthService;
 
     const response = await request(createApp(service))
@@ -253,6 +260,7 @@ describe('POST /auth/login', () => {
       refresh: vi
         .fn()
         .mockRejectedValue(httpErrors.unauthorized('Sesión inválida', 'INVALID_REFRESH_TOKEN')),
+      logout: vi.fn(),
     } satisfies AuthService;
 
     const response = await request(createApp(service)).post('/auth/refresh');
@@ -276,6 +284,7 @@ describe('POST /auth/login', () => {
           role: { id: 'role-1', name: 'Kitchen', systemRole: null },
         },
       }),
+      logout: vi.fn(),
     } satisfies AuthService;
 
     const response = await request(createApp(service))
@@ -294,7 +303,7 @@ describe('POST /auth/login', () => {
   });
 
   it('returns 422 for an invalid request', async () => {
-    const service = { login: vi.fn(), refresh: vi.fn() } satisfies AuthService;
+    const service = { login: vi.fn(), refresh: vi.fn(), logout: vi.fn() } satisfies AuthService;
 
     const response = await request(createApp(service)).post('/auth/login').send({
       email: 'not-an-email',
@@ -320,7 +329,11 @@ describe('origin guard on POST /auth/refresh', () => {
     },
   };
   const buildService = () =>
-    ({ login: vi.fn(), refresh: vi.fn().mockResolvedValue(session) }) satisfies AuthService;
+    ({
+      login: vi.fn(),
+      refresh: vi.fn().mockResolvedValue(session),
+      logout: vi.fn(),
+    }) satisfies AuthService;
 
   it('accepts an origin on the default local list', async () => {
     const service = buildService();

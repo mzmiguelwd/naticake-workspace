@@ -1,17 +1,23 @@
 import { hash } from 'argon2';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AuthRepository, LoginUser } from './auth.repository.js';
-import { createAuthService } from './auth.service.js';
-import { createTokenIssuer } from './auth.tokens.js';
+import type { AuthRepository, LoginUser, StoredRefreshToken } from './auth.repository.js';
+import { createAuthService, REFRESH_GRACE_WINDOW_MS } from './auth.service.js';
+import { createTokenIssuer, hashRefreshToken } from './auth.tokens.js';
 
-function createRepository(user: LoginUser | null): AuthRepository {
+const NOW = new Date('2030-01-01T00:00:00.000Z');
+const clock = () => NOW;
+
+function createRepository(user: LoginUser | null = null): AuthRepository {
   return {
     findByEmail: vi.fn().mockResolvedValue(user),
     markLogin: vi.fn().mockResolvedValue(undefined),
     createRefreshToken: vi.fn().mockResolvedValue(undefined),
-    findRefreshSession: vi.fn().mockResolvedValue(null),
-    rotateRefreshToken: vi.fn().mockResolvedValue(undefined),
+    findRefreshTokenByHash: vi.fn().mockResolvedValue(null),
+    rotateRefreshToken: vi.fn().mockResolvedValue(true),
+    isRefreshTokenActive: vi.fn().mockResolvedValue(true),
+    revokeAllForUser: vi.fn().mockResolvedValue(undefined),
+    revokeByHash: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -27,17 +33,39 @@ async function createUser(password = 'Password123!', overrides: Partial<LoginUse
   };
 }
 
+function storedToken(overrides: Partial<StoredRefreshToken> = {}): StoredRefreshToken {
+  return {
+    id: 'refresh-1',
+    userId: 'user-1',
+    expiresAt: new Date(NOW.getTime() + 24 * 60 * 60 * 1_000),
+    revokedAt: null,
+    replacedById: null,
+    user: {
+      id: 'user-1',
+      email: 'staff@naticake.test',
+      name: 'Staff Member',
+      isActive: true,
+      role: { id: 'role-1', name: 'Kitchen', systemRole: null },
+    },
+    ...overrides,
+  };
+}
+
 const testTokenIssuer = createTokenIssuer('test-secret-at-least-32-characters');
 
-describe('auth service', () => {
+function buildService(repository: AuthRepository) {
+  return createAuthService(repository, testTokenIssuer, clock);
+}
+
+describe('auth service: login', () => {
   it('logs in an active user with the correct password', async () => {
     const user = await createUser();
     const repository = createRepository(user);
 
-    const session = await createAuthService(
-      repository,
-      createTokenIssuer('test-secret-at-least-32-characters'),
-    ).login({ email: user.email, password: 'Password123!' });
+    const session = await buildService(repository).login({
+      email: user.email,
+      password: 'Password123!',
+    });
 
     expect(session.accessToken).toBeTruthy();
     expect(session.refreshToken).toBeTruthy();
@@ -55,10 +83,8 @@ describe('auth service', () => {
   });
 
   it('uses invalid-credentials for an unknown email', async () => {
-    const repository = createRepository(null);
-
     await expect(
-      createAuthService(repository, testTokenIssuer).login({
+      buildService(createRepository(null)).login({
         email: 'staff@naticake.test',
         password: 'Password123!',
       }),
@@ -71,13 +97,9 @@ describe('auth service', () => {
 
   it('uses invalid-credentials for an incorrect password', async () => {
     const user = await createUser();
-    const repository = createRepository(user);
 
     await expect(
-      createAuthService(repository, testTokenIssuer).login({
-        email: user.email,
-        password: 'wrong-password',
-      }),
+      buildService(createRepository(user)).login({ email: user.email, password: 'wrong-password' }),
     ).rejects.toMatchObject({
       status: 401,
       code: 'INVALID_CREDENTIALS',
@@ -90,45 +112,172 @@ describe('auth service', () => {
     const repository = createRepository(user);
 
     await expect(
-      createAuthService(repository, testTokenIssuer).login({
-        email: user.email,
-        password: 'Password123!',
-      }),
+      buildService(repository).login({ email: user.email, password: 'Password123!' }),
     ).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
     expect(repository.markLogin).not.toHaveBeenCalled();
   });
+});
 
-  it('rotates a valid refresh session and issues a new access token', async () => {
-    const user = await createUser();
-    const repository = createRepository(user);
-    vi.mocked(repository.findRefreshSession).mockResolvedValue({ id: 'refresh-1', user });
+describe('auth service: refresh', () => {
+  it('rotates a valid token and issues a new access token', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(storedToken());
 
-    const session = await createAuthService(repository, testTokenIssuer).refresh(
-      'opaque-refresh-token',
-    );
+    const session = await buildService(repository).refresh('opaque-refresh-token');
 
     expect(session.accessToken).toBeTruthy();
-    expect(session.refreshToken).toBeTruthy();
-    expect(session.user).toMatchObject({ id: user.id, email: user.email });
-    expect(repository.findRefreshSession).toHaveBeenCalledWith(
-      expect.stringMatching(/^[a-f0-9]{64}$/),
+    expect(session.refreshToken).not.toBe('opaque-refresh-token');
+    expect(session.user).toMatchObject({ id: 'user-1', email: 'staff@naticake.test' });
+    // Only the hash is looked up, never the plain token.
+    expect(repository.findRefreshTokenByHash).toHaveBeenCalledWith(
+      hashRefreshToken('opaque-refresh-token'),
     );
     expect(repository.rotateRefreshToken).toHaveBeenCalledWith({
       refreshTokenId: 'refresh-1',
-      tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      userId: 'user-1',
+      tokenHash: hashRefreshToken(session.refreshToken),
       expiresAt: session.refreshExpiresAt,
     });
+    expect(repository.revokeAllForUser).not.toHaveBeenCalled();
   });
 
-  it('rejects a missing or unknown refresh token', async () => {
-    const repository = createRepository(null);
+  it('rejects a missing or unknown token', async () => {
+    const service = buildService(createRepository());
 
-    await expect(createAuthService(repository, testTokenIssuer).refresh('')).rejects.toMatchObject({
+    await expect(service.refresh('')).rejects.toMatchObject({
       status: 401,
       code: 'INVALID_REFRESH_TOKEN',
     });
-    await expect(
-      createAuthService(repository, testTokenIssuer).refresh('unknown-token'),
-    ).rejects.toMatchObject({ status: 401, code: 'INVALID_REFRESH_TOKEN' });
+    await expect(service.refresh('unknown-token')).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_REFRESH_TOKEN',
+    });
+  });
+
+  it('rejects an expired token without revoking the family', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(
+      storedToken({ expiresAt: new Date(NOW.getTime() - 1_000) }),
+    );
+
+    await expect(buildService(repository).refresh('expired')).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_REFRESH_TOKEN',
+    });
+    expect(repository.rotateRefreshToken).not.toHaveBeenCalled();
+    expect(repository.revokeAllForUser).not.toHaveBeenCalled();
+  });
+
+  it('rejects a token of an inactive user', async () => {
+    const repository = createRepository();
+    const token = storedToken();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue({
+      ...token,
+      user: { ...token.user, isActive: false },
+    });
+
+    await expect(buildService(repository).refresh('inactive')).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(repository.rotateRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('treats a rotated token presented after the grace window as reuse', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(
+      storedToken({
+        revokedAt: new Date(NOW.getTime() - REFRESH_GRACE_WINDOW_MS - 1),
+        replacedById: 'refresh-2',
+      }),
+    );
+
+    await expect(buildService(repository).refresh('rotated')).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_REFRESH_TOKEN',
+    });
+    expect(repository.revokeAllForUser).toHaveBeenCalledWith('user-1');
+    expect(repository.createRefreshToken).not.toHaveBeenCalled();
+    expect(repository.rotateRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('accepts a token rotated inside the grace window without revoking the family', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(
+      storedToken({
+        revokedAt: new Date(NOW.getTime() - 5_000),
+        replacedById: 'refresh-2',
+      }),
+    );
+
+    const session = await buildService(repository).refresh('rotated-by-other-tab');
+
+    expect(session.accessToken).toBeTruthy();
+    expect(repository.isRefreshTokenActive).toHaveBeenCalledWith('refresh-2');
+    expect(repository.createRefreshToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        tokenHash: hashRefreshToken(session.refreshToken),
+      }),
+    );
+    expect(repository.revokeAllForUser).not.toHaveBeenCalled();
+  });
+
+  it('never gives grace to a token revoked by logout (no replacement)', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(
+      storedToken({ revokedAt: new Date(NOW.getTime() - 1_000), replacedById: null }),
+    );
+
+    await expect(buildService(repository).refresh('logged-out')).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(repository.revokeAllForUser).toHaveBeenCalledWith('user-1');
+    expect(repository.createRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('gives no grace when the replacement token was already revoked', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(
+      storedToken({ revokedAt: new Date(NOW.getTime() - 1_000), replacedById: 'refresh-2' }),
+    );
+    vi.mocked(repository.isRefreshTokenActive).mockResolvedValue(false);
+
+    await expect(buildService(repository).refresh('rotated')).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(repository.revokeAllForUser).toHaveBeenCalledWith('user-1');
+  });
+
+  it('falls back to grace when it loses the rotation race to a concurrent refresh', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash)
+      .mockResolvedValueOnce(storedToken())
+      .mockResolvedValueOnce(
+        storedToken({ revokedAt: new Date(NOW.getTime() - 100), replacedById: 'refresh-2' }),
+      );
+    vi.mocked(repository.rotateRefreshToken).mockResolvedValue(false);
+
+    const session = await buildService(repository).refresh('same-token');
+
+    expect(session.accessToken).toBeTruthy();
+    expect(repository.createRefreshToken).toHaveBeenCalledOnce();
+    expect(repository.revokeAllForUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('auth service: logout', () => {
+  it('revokes the token by its hash', async () => {
+    const repository = createRepository();
+
+    await buildService(repository).logout('current-token');
+
+    expect(repository.revokeByHash).toHaveBeenCalledWith(hashRefreshToken('current-token'));
+  });
+
+  it('does nothing without a token', async () => {
+    const repository = createRepository();
+
+    await expect(buildService(repository).logout('')).resolves.toBeUndefined();
+    expect(repository.revokeByHash).not.toHaveBeenCalled();
   });
 });
