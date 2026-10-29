@@ -95,7 +95,7 @@ export function createApp(deps: AppDependencies): Express {
 
   // 3. Feature Routes
   app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
-  app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins }));
+  app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
 
   // 4. Fallbacks & Error Handling
   // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.

@@ -2,7 +2,11 @@ import { hash } from 'argon2';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AuthRepository, LoginUser, StoredRefreshToken } from './auth.repository.js';
-import { createAuthService, REFRESH_GRACE_WINDOW_MS } from './auth.service.js';
+import {
+  createAuthService,
+  REFRESH_GRACE_WINDOW_MS,
+  type ReuseDetectedEvent,
+} from './auth.service.js';
 import { createTokenIssuer, hashRefreshToken } from './auth.tokens.js';
 
 const NOW = new Date('2030-01-01T00:00:00.000Z');
@@ -53,8 +57,11 @@ function storedToken(overrides: Partial<StoredRefreshToken> = {}): StoredRefresh
 
 const testTokenIssuer = createTokenIssuer('test-secret-at-least-32-characters');
 
-function buildService(repository: AuthRepository) {
-  return createAuthService(repository, testTokenIssuer, clock);
+function buildService(
+  repository: AuthRepository,
+  onReuseDetected?: (event: ReuseDetectedEvent) => void,
+) {
+  return createAuthService(repository, testTokenIssuer, { now: clock, onReuseDetected });
 }
 
 describe('auth service: login', () => {
@@ -279,5 +286,68 @@ describe('auth service: logout', () => {
 
     await expect(buildService(repository).logout('')).resolves.toBeUndefined();
     expect(repository.revokeByHash).not.toHaveBeenCalled();
+  });
+});
+
+describe('auth service: reuse detection event', () => {
+  const rotated = (overrides = {}) =>
+    storedToken({
+      revokedAt: new Date(NOW.getTime() - REFRESH_GRACE_WINDOW_MS - 1),
+      replacedById: 'refresh-2',
+      ...overrides,
+    });
+
+  it('reports a rotated token reused outside the grace window', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(rotated());
+    const onReuseDetected = vi.fn();
+
+    await expect(buildService(repository, onReuseDetected).refresh('rotated')).rejects.toThrow();
+
+    expect(onReuseDetected).toHaveBeenCalledWith({
+      userId: 'user-1',
+      refreshTokenId: 'refresh-1',
+      reason: 'rotated_token_reused',
+    });
+  });
+
+  it('reports a token revoked without replacement with its own reason', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(rotated({ replacedById: null }));
+    const onReuseDetected = vi.fn();
+
+    await expect(buildService(repository, onReuseDetected).refresh('closed')).rejects.toThrow();
+
+    expect(onReuseDetected).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'revoked_token_presented' }),
+    );
+  });
+
+  it('does not report anything for a token accepted by the grace window', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(
+      rotated({ revokedAt: new Date(NOW.getTime() - 1_000) }),
+    );
+    const onReuseDetected = vi.fn();
+
+    await buildService(repository, onReuseDetected).refresh('other-tab');
+
+    expect(onReuseDetected).not.toHaveBeenCalled();
+  });
+
+  it('keeps the 401 and the revocation when the callback throws', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findRefreshTokenByHash).mockResolvedValue(rotated());
+    const onReuseDetected = vi.fn(() => {
+      throw new Error('logger failure');
+    });
+
+    await expect(
+      buildService(repository, onReuseDetected).refresh('rotated'),
+    ).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_REFRESH_TOKEN',
+    });
+    expect(repository.revokeAllForUser).toHaveBeenCalledWith('user-1');
   });
 });

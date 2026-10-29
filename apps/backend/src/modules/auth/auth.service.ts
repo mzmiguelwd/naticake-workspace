@@ -51,6 +51,21 @@ export interface RefreshSessionResult {
   user: AuthenticatedUser;
 }
 
+export type ReuseReason = 'rotated_token_reused' | 'revoked_token_presented';
+
+export interface ReuseDetectedEvent {
+  userId: string;
+  refreshTokenId: string;
+  reason: ReuseReason;
+}
+
+export interface AuthServiceOptions {
+  /** Clock, injectable so the grace window can be tested without waiting. */
+  now?: () => Date;
+  /** Called when a revoked refresh token is presented. Must never include secrets. */
+  onReuseDetected?: (event: ReuseDetectedEvent) => void;
+}
+
 export interface AuthService {
   login(input: LoginInput): Promise<LoginSession>;
   refresh(refreshToken: string): Promise<RefreshSessionResult>;
@@ -79,7 +94,7 @@ function toSession(user: AuthenticatedUser, tokens: SessionTokens): LoginSession
 export function createAuthService(
   repository: AuthRepository,
   tokenIssuer: TokenIssuer,
-  now: () => Date = () => new Date(),
+  { now = () => new Date(), onReuseDetected }: AuthServiceOptions = {},
 ): AuthService {
   /** A revoked token is either a recent rotation (grace) or reuse (revoke the whole family). */
   async function resolveRevokedToken(token: StoredRefreshToken): Promise<RefreshSessionResult> {
@@ -101,6 +116,16 @@ export function createAuthService(
         expiresAt: tokens.refreshExpiresAt,
       });
       return toSession(user, tokens);
+    }
+
+    try {
+      onReuseDetected?.({
+        userId: token.userId,
+        refreshTokenId: token.id,
+        reason: replacedById === null ? 'revoked_token_presented' : 'rotated_token_reused',
+      });
+    } catch {
+      // Observability must never change the outcome of the request.
     }
 
     // Reuse of a rotated token: assume it leaked and close every session of the user.
