@@ -573,7 +573,7 @@ Escenario: Bloqueo por intentos fallidos
 - **RF-HU02-4** El sistema deberá exponer `POST /auth/logout`, que revoque el refresh token actual y borre la cookie.
 - **RF-HU02-5** La UI deberá renovar el access token automáticamente al recibir `401` por expiración, reintentar la solicitud original una vez y, si falla, aplicar EC-06.
 - **RF-HU02-6** El sistema deberá rechazar con `401` los refresh tokens vencidos o revocados.
-- **RF-HU02-7** _(A definir)_ El sistema deberá evitar que dos solicitudes simultáneas de refresh con el mismo token (por ejemplo, dos pestañas) se interpreten como reutilización y cierren la sesión.
+- **RF-HU02-7** El sistema deberá evitar que dos solicitudes simultáneas de refresh con el mismo token (por ejemplo, dos pestañas) se interpreten como reutilización: un token rotado hace menos de 10 segundos se acepta una vez más, siempre que su reemplazo siga activo, y emite una sesión nueva sin revocar los demás tokens del usuario. Un token rotado hace más de 10 segundos, o revocado por cierre de sesión, se trata como reutilización (RF-HU02-3).
 
 **Criterios de aceptación**
 
@@ -698,7 +698,7 @@ Escenario: Admin desactivado con token vigente
 - **RF-HT07-3** El sistema deberá configurar `trust proxy` para identificar la IP real del cliente detrás de Vercel y Render. _(Confirmar el valor correcto al implementar.)_
 - **RF-HT07-4** El sistema deberá limitar a 100 solicitudes por minuto por IP en la API general y responder `429` al excederse.
 - **RF-HT07-5** El sistema deberá permitir configurar límites propios por ruta (login, refresh y webhook).
-- **RF-HT07-6** El sistema deberá validar la cabecera `Origin` en el endpoint de refresh y rechazar con `403` los orígenes no esperados.
+- **RF-HT07-6** El sistema deberá validar la cabecera `Origin` en `POST /auth/refresh` y `POST /auth/logout` contra la lista de orígenes permitidos (variable `ALLOWED_ORIGINS`, obligatoria en producción, orígenes exactos separados por comas) y rechazar con `403` `FORBIDDEN_ORIGIN` los orígenes no esperados, incluidos los malformados. Una solicitud sin `Origin` se permite, porque la cookie es `SameSite=Strict`.
 
 **Criterios de aceptación**
 

@@ -203,6 +203,16 @@ Role names are English identifiers stored in the database. Descriptions are Span
 The roles are created once; later edits made from the app are never overwritten. If a default role
 is renamed or deleted in the app, the next seed run creates it again.
 
+### Session renewal and logout
+
+- Refresh tokens are 64 random bytes. Only their SHA-256 hash is stored. The token travels only in the `refreshToken` cookie (`HttpOnly; Secure; SameSite=Strict; Path=/api/auth`), never in a response body.
+- `POST /auth/refresh` rotates the token: the old one is revoked and linked to its replacement (`replacedById`).
+- **Reuse detection:** presenting a rotated token after the grace window revokes every refresh token of the user and answers 401. A token revoked by logout has no replacement, so it is always treated as reuse.
+- **Grace window (10 s, `REFRESH_GRACE_WINDOW_MS`):** two tabs share one cookie and can refresh at the same time. A token rotated less than 10 s ago is accepted once more, only while its replacement is still active, and issues a new session without revoking the family. Trade-off: a stolen token also works inside this window. The rotation is a conditional `updateMany` inside a transaction, so only one concurrent caller claims the token.
+- Missing, unknown, expired, revoked and reused tokens all answer the same 401 `INVALID_REFRESH_TOKEN`, so the cause is never revealed.
+- `POST /auth/logout` revokes the current token, clears the cookie with the same attributes it was set with, and answers 204. It is idempotent.
+- Cookie routes validate `Origin` against `ALLOWED_ORIGINS` (exact origins, no trailing slash). A malformed `Origin` answers 403. A request without `Origin` is allowed.
+
 ## 7. Order state machine - Planned
 
 A single `OrderStateMachine` (`modules/orders`) is the only code allowed to change `Order.status`.

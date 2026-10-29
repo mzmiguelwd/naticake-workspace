@@ -42,7 +42,7 @@ Never rename or edit an applied migration.
 
 1. New -> Blueprint -> connect the repository -> Apply (reads `render.yaml`).
    The service name must stay `naticake-backend`; a different name creates a new, empty service.
-2. Fill in `DATABASE_URL` and `DIRECT_URL` (Supabase Session pooler, port 5432).
+2. Fill in `DATABASE_URL`, `DIRECT_URL` and `ALLOWED_ORIGINS` (Supabase Session pooler, port 5432).
 3. Settings -> Deploy Hook -> copy the URL.
 
 ### GitHub
@@ -58,6 +58,10 @@ Never rename or edit an applied migration.
 1. Root Directory: `apps/frontend`.
 2. Node.js version: 24.x (same as `.nvmrc`).
 3. Environment variable: `VITE_API_URL=/api`.
+
+## Allowed origins
+
+`ALLOWED_ORIGINS` is required in production (the process exits with code 1 without it). It lists the public origins of the frontend, as a browser sends them in the `Origin` header: scheme and host, no path and no trailing slash, separated by commas (for example `https://naticake.vercel.app`). It is the Vercel domain, not the Render one. Vercel preview domains are not allowed unless listed.
 
 ## Free plan behavior
 
