@@ -256,4 +256,16 @@ describe('authStore session renewal and logout', () => {
 
     expect(authStore.getSnapshot()).toMatchObject({ accessToken: null, user: null });
   });
+
+  it('marks a voluntary logout and an expired session differently', async () => {
+    const first = await signedInStore();
+    logoutRequest.mockResolvedValue(undefined);
+    await first.authStore.logout();
+    expect(first.authStore.getSnapshot().endedBy).toBe('user');
+
+    const second = await signedInStore();
+    refreshRequest.mockRejectedValue(new second.AuthApiError('Sesión inválida', 401));
+    await expect(second.authStore.refreshSession()).rejects.toBeDefined();
+    expect(second.authStore.getSnapshot().endedBy).toBe('expired');
+  });
 });

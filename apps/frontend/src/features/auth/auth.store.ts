@@ -14,6 +14,8 @@ export interface AuthState {
   isLoading: boolean;
   isInitialized: boolean;
   error: AuthApiError | null;
+  /** How the last session ended; decides whether the login page remembers the old route. */
+  endedBy: 'user' | 'expired' | null;
 }
 
 const initialState: AuthState = {
@@ -22,6 +24,7 @@ const initialState: AuthState = {
   isLoading: false,
   isInitialized: false,
   error: null,
+  endedBy: null,
 };
 
 let state = initialState;
@@ -44,9 +47,9 @@ let refreshPromise: Promise<string> | null = null;
 // epoch must not bring a closed session back to life when it finishes.
 let sessionEpoch = 0;
 
-function clearSession(): void {
+function clearSession(endedBy: 'user' | 'expired'): void {
   sessionEpoch += 1;
-  update({ accessToken: null, user: null, isLoading: false, error: null });
+  update({ accessToken: null, user: null, isLoading: false, error: null, endedBy });
 }
 
 export const authStore = {
@@ -111,7 +114,7 @@ export const authStore = {
         return response.accessToken;
       } catch (error) {
         const authError = toAuthError(error);
-        if (authError.status === 401 && epoch === sessionEpoch) clearSession();
+        if (authError.status === 401 && epoch === sessionEpoch) clearSession('expired');
         throw authError;
       } finally {
         refreshPromise = null;
@@ -131,11 +134,12 @@ export const authStore = {
         user: response.user,
         isLoading: false,
         error: null,
+        endedBy: null,
       });
       return response.user;
     } catch (error) {
       const authError = toAuthError(error);
-      update({ accessToken: null, user: null, isLoading: false, error: authError });
+      update({ accessToken: null, user: null, isLoading: false, error: authError, endedBy: null });
       throw authError;
     }
   },
@@ -147,7 +151,7 @@ export const authStore = {
     } catch {
       // The server call is best effort: the local session must close anyway.
     } finally {
-      clearSession();
+      clearSession('user');
       initializationPromise = null;
     }
   },
