@@ -64,6 +64,8 @@ export function createApp(deps: AppDependencies): Express {
     }),
   );
 
+  // The global limiter runs before body parsing on purpose: it only needs the IP. Route limiters
+  // that read the body (login) are mounted inside their routers, after express.json.
   app.use(createGlobalRateLimiter());
 
   // 2. Body Parsing

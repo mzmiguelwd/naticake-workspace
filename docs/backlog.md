@@ -694,10 +694,10 @@ Escenario: Admin desactivado con token vigente
 
 **Requisitos (IEEE 830)**
 
-- **RF-HT07-1** El sistema deberá aplicar `helmet` con sus valores seguros por defecto.
+- **RF-HT07-1** El sistema deberá aplicar `helmet` con sus valores seguros por defecto y una Content-Security-Policy restrictiva (`default-src 'self'`, `frame-ancestors 'self'`).
 - **RF-HT07-2** El sistema no deberá habilitar CORS: el navegador solo habla con su propio origen a través de `/api` (proxy de Vite en local, rewrite de `vercel.json` en producción).
-- **RF-HT07-3** El sistema deberá configurar `trust proxy` para identificar la IP real del cliente detrás de Vercel y Render. _(Confirmar el valor correcto al implementar.)_
-- **RF-HT07-4** El sistema deberá limitar a 100 solicitudes por minuto por IP en la API general y responder `429` al excederse.
+- **RF-HT07-3** El sistema deberá configurar `trust proxy` para identificar la IP real del cliente detrás de Vercel y Render. `TRUST_PROXY_HOPS` es obligatoria en producción. El valor actual (1 en render.yaml) está pendiente de medir con el tráfico real de Vercel y Render antes de servir clientes.
+- **RF-HT07-4** El sistema deberá limitar a 100 solicitudes por minuto por IP en la API general y responder `429` al excederse. `/health` queda excluido del límite.
 - **RF-HT07-5** El sistema deberá permitir configurar límites propios por ruta (login, refresh y webhook).
 - **RF-HT07-6** El sistema deberá validar la cabecera `Origin` en `POST /auth/refresh` y `POST /auth/logout` contra la lista de orígenes permitidos (variable `ALLOWED_ORIGINS`, obligatoria en producción, orígenes exactos separados por comas) y rechazar con `403` `FORBIDDEN_ORIGIN` los orígenes no esperados, incluidos los malformados. Una solicitud sin `Origin` se permite, porque la cookie es `SameSite=Strict`.
 

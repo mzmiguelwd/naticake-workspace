@@ -36,8 +36,8 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
   });
 
-  it('defaults TRUST_PROXY_HOPS to zero', () => {
-    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBe(0);
+  it('defaults TRUST_PROXY_HOPS to undefined', () => {
+    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBeUndefined();
   });
 
   it('accepts a valid number of trusted proxy hops', () => {
@@ -104,10 +104,30 @@ describe('parseEnv', () => {
   );
 
   it('requires ALLOWED_ORIGINS in production', () => {
-    expect(() => parseEnv({ ...valid, NODE_ENV: 'production' })).toThrow(/ALLOWED_ORIGINS/);
+    expect(() => parseEnv({ ...valid, NODE_ENV: 'production', TRUST_PROXY_HOPS: '1' })).toThrow(
+      /ALLOWED_ORIGINS/,
+    );
     expect(
-      parseEnv({ ...valid, NODE_ENV: 'production', ALLOWED_ORIGINS: 'https://naticake.vercel.app' })
-        .ALLOWED_ORIGINS,
+      parseEnv({
+        ...valid,
+        NODE_ENV: 'production',
+        ALLOWED_ORIGINS: 'https://naticake.vercel.app',
+        TRUST_PROXY_HOPS: '1',
+      }).ALLOWED_ORIGINS,
     ).toEqual(['https://naticake.vercel.app']);
+  });
+
+  it('requires TRUST_PROXY_HOPS in production', () => {
+    const production = {
+      ...valid,
+      NODE_ENV: 'production',
+      ALLOWED_ORIGINS: 'https://naticake.vercel.app',
+    };
+    expect(() => parseEnv(production)).toThrow(/TRUST_PROXY_HOPS/);
+    expect(parseEnv({ ...production, TRUST_PROXY_HOPS: '2' }).TRUST_PROXY_HOPS).toBe(2);
+  });
+
+  it('leaves TRUST_PROXY_HOPS undefined outside production', () => {
+    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBeUndefined();
   });
 });

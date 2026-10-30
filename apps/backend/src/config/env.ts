@@ -49,8 +49,9 @@ const envSchema = z
     // fails at startup instead of at the next migration.
     DIRECT_URL: z.string().min(1),
     JWT_SECRET: z.string().min(32),
-    // Number of trusted proxy hops. Render adds a proxy hop; keep 0 for direct/local traffic.
-    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().max(128).default(0),
+    // Number of trusted proxy hops in front of the app. Required in production: a wrong value
+    // breaks per-IP rate limiting. Outside production it is optional and the app uses 0.
+    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().max(128).optional(),
     // Browser origins allowed to call cookie routes (POST /auth/refresh and /auth/logout).
     // Comma separated, e.g. "https://naticake.vercel.app". Optional outside production,
     // where the auth router falls back to the local Vite origins.
@@ -62,6 +63,13 @@ const envSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['ALLOWED_ORIGINS'],
+        message: 'is required when NODE_ENV is production',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.TRUST_PROXY_HOPS === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUST_PROXY_HOPS'],
         message: 'is required when NODE_ENV is production',
       });
     }
