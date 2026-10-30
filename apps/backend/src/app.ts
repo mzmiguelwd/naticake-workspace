@@ -32,6 +32,8 @@ export interface AppDependencies {
   version: string;
   /** Number of reverse-proxy hops whose X-Forwarded-* headers Express may trust. */
   trustProxyHops?: number;
+  /** Browser origins allowed to call cookie routes such as POST /auth/refresh. */
+  allowedOrigins?: string[];
 }
 
 /**
@@ -58,7 +60,7 @@ export function createApp(deps: AppDependencies): Express {
 
   app.use(
     helmet({
-      contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], frameAncestors: ["'self'" ] } },
+      contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], frameAncestors: ["'self'"] } },
     }),
   );
 
@@ -93,7 +95,7 @@ export function createApp(deps: AppDependencies): Express {
 
   // 3. Feature Routes
   app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
-  app.use('/auth', createAuthModule());
+  app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
 
   // 4. Fallbacks & Error Handling
   // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.

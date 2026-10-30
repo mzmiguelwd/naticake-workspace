@@ -2,8 +2,18 @@ import { useState } from 'react';
 import { Outlet, NavLink, Link } from 'react-router-dom';
 import { Store, ChefHat, Calculator, LineChart, Menu, X, LogOut } from 'lucide-react';
 
+import { authStore } from '../../../features/auth/auth.store';
+
 export function AppLayout() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    await authStore.logout();
+    setIsDrawerOpen(false);
+  };
 
   return (
     <div className="bg-surface font-body-md text-on-surface flex flex-col min-h-screen overflow-x-hidden">
@@ -52,9 +62,15 @@ export function AppLayout() {
           </NavLink>
 
           <div className="mt-auto pt-4 border-t border-surface-variant/30">
-            <button className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-error hover:bg-error/10 transition-colors font-medium text-sm">
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={isLoggingOut}
+              aria-busy={isLoggingOut}
+              className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-error hover:bg-error/10 transition-colors font-medium text-sm disabled:cursor-not-allowed disabled:opacity-70"
+            >
               <LogOut className="w-5 h-5" />
-              Cerrar Sesión
+              {isLoggingOut ? 'Cerrando sesión…' : 'Cerrar Sesión'}
             </button>
           </div>
         </div>

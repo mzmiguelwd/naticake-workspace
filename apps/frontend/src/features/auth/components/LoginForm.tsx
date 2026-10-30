@@ -1,12 +1,23 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
 
 import { AuthApiError } from '../auth.api';
 import { getLandingRoute, useAuthStore, authStore } from '../auth.store';
 
+/** Where to go after login: the page the user was on (EC-06), only if it is an internal path. */
+function resolveDestination(state: unknown, fallback: string): string {
+  const from = (state as { from?: { pathname?: unknown; search?: unknown } } | null)?.from;
+  const pathname = typeof from?.pathname === 'string' ? from.pathname : '';
+  const isInternal =
+    pathname.startsWith('/') && !pathname.startsWith('//') && !pathname.includes('\\');
+  if (!isInternal || pathname === '/' || pathname === '/login') return fallback;
+  return `${pathname}${typeof from?.search === 'string' ? from.search : ''}`;
+}
+
 export function LoginForm() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoading, error } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +28,7 @@ export function LoginForm() {
 
     try {
       const user = await authStore.login(email, password);
-      navigate(getLandingRoute(user), { replace: true });
+      navigate(resolveDestination(location.state, getLandingRoute(user)), { replace: true });
     } catch (loginError) {
       if (loginError instanceof AuthApiError && loginError.status === 401) {
         setPassword('');
@@ -84,7 +95,10 @@ export function LoginForm() {
       </div>
 
       {error && (
-        <div role="alert" className="flex items-start gap-2 rounded-xl bg-error-container px-3 py-3 text-on-error-container">
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl bg-error-container px-3 py-3 text-on-error-container"
+        >
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
           <div className="flex flex-col gap-1 text-sm">
             <strong>

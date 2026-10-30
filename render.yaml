@@ -33,6 +33,8 @@ services:
         generateValue: true
       - key: TRUST_PROXY_HOPS
         value: '1'
+      - key: ALLOWED_ORIGINS
+        sync: false
       - key: DATABASE_URL # Supabase: Session pooler (port 5432)
         sync: false
       - key: DIRECT_URL # Same string as DATABASE_URL

@@ -80,6 +80,14 @@ BEGIN
     INSERT INTO _verify VALUES ('isTest differs from customer (update)', 'OK: rejected');
   END;
 
+  -- 6b) Moving a real order to a test customer must fail (the trigger also fires on customerPhone)
+  BEGIN
+    UPDATE orders SET "customerPhone" = '570000000002' WHERE id = v_order_id;
+    INSERT INTO _verify VALUES ('Order moved to a customer with another isTest', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Order moved to a customer with another isTest', 'OK: rejected');
+  END;
+
   -- 7) Quantity 0 must fail
   INSERT INTO categories (name) VALUES ('tmp-verify') RETURNING id INTO v_cat_id;
   INSERT INTO products (id, name, price, "categoryId", "updatedAt") VALUES (v_prod_id, 'tmp', 1000, v_cat_id, now());
@@ -117,11 +125,17 @@ SELECT 'RLS enabled on all tables',
             ELSE 'FAIL: ' || string_agg(tablename, ', ') FILTER (WHERE NOT rowsecurity) END
 FROM pg_tables WHERE schemaname = 'public';
 
+-- The KDS index must be partial AND have the exact predicate from RF-HT02-5.
 INSERT INTO _verify
 SELECT 'Partial KDS index',
        CASE WHEN EXISTS (
               SELECT 1 FROM pg_indexes
-              WHERE schemaname = 'public' AND indexname = 'orders_kds_idx' AND indexdef LIKE '%WHERE%')
+              WHERE schemaname = 'public'
+                AND indexname = 'orders_kds_idx'
+                AND indexdef LIKE '%WHERE%'
+                AND indexdef LIKE '%''PAID''%'
+                AND indexdef LIKE '%''IN_PREPARATION''%'
+                AND indexdef LIKE '%"isTest" = false%')
             THEN 'OK' ELSE 'FAIL' END;
 
 -- Reset the order numbering, but only when there are no orders (never on real data)

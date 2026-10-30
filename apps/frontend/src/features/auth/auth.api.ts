@@ -5,12 +5,7 @@ export class AuthApiError extends Error {
   readonly code?: string;
   readonly retryAfterSeconds?: number;
 
-  constructor(
-    message: string,
-    status: number,
-    code?: string,
-    retryAfterSeconds?: number,
-  ) {
+  constructor(message: string, status: number, code?: string, retryAfterSeconds?: number) {
     super(message);
     this.name = 'AuthApiError';
     this.status = status;
@@ -60,4 +55,8 @@ export function login(email: string, password: string): Promise<LoginResponse> {
 
 export function refresh(): Promise<LoginResponse> {
   return postAuth<LoginResponse>('refresh');
+}
+
+export async function logout(): Promise<void> {
+  await postAuth<null>('logout');
 }

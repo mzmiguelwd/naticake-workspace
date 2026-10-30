@@ -28,7 +28,8 @@ export function createRouteRateLimiter({
     skipSuccessfulRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator: keyGenerator ?? ((req) => ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown')),
+    keyGenerator:
+      keyGenerator ?? ((req) => ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown')),
     handler: (req, res) => {
       res.locals.errorCode = errorCode;
       res.status(429).json({
@@ -51,9 +52,7 @@ export function createLoginRateLimiter(): RateLimitRequestHandler {
     keyGenerator: (req) => {
       const ip = ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown');
       const email =
-        typeof req.body?.email === 'string'
-          ? req.body.email.trim().toLowerCase()
-          : 'invalid-email';
+        typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : 'invalid-email';
       return `${ip}:${email}`;
     },
     skipSuccessfulRequests: true,
