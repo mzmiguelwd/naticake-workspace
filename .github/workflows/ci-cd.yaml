@@ -1,6 +1,8 @@
 # Continuous integration and deployment for Naticake.
 #
 # - Every PR and every push to main: format, lint, typecheck, tests and build (job "ci").
+#   The same job also applies the migrations to a clean Postgres and runs
+#   verify_init.sql against it, so a broken migration is caught before the merge.
 # - Push to main only: after a green "ci", apply database migrations and trigger
 #   the Render deploy hook (job "deploy"), then check that the API is healthy.
 #
@@ -9,7 +11,7 @@ name: CI/CD
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   push:
     branches: [main]
 
@@ -28,14 +30,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Dummy values: prisma generate and the env schema need them to load.
-      # No real database is used in CI.
+      # Throwaway values for the unit tests, prisma generate and the env schema.
+      # DATABASE_URL and DIRECT_URL point at the disposable Postgres service below.
       NODE_ENV: test
       PORT: '3000'
       DATABASE_URL: postgresql://user:pass@localhost:5432/db
       DIRECT_URL: postgresql://user:pass@localhost:5432/db
       JWT_SECRET: ci-only-secret-with-at-least-32-characters
       LOG_LEVEL: error
+    # Clean Postgres for the migration check (same major version as Supabase and
+    # docker-compose.yaml). It is created empty on every run and discarded afterwards.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: pass
+          POSTGRES_DB: db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U user -d db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -62,6 +80,15 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # RF-HT04-8: the migrations must apply on an empty database...
+      - name: Apply migrations to a clean Postgres
+        run: npm run db:migrate:deploy --workspace=@naticake/backend
+
+      # ...and the integrity rules (CHECKs, trigger, partial index, RLS) must hold.
+      # ON_ERROR_STOP makes psql exit non-zero when any check fails.
+      - name: Verify database integrity rules
+        run: psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f apps/backend/prisma/sql/verify_init.sql
 
   deploy:
     name: Deploy to Render

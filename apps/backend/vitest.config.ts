@@ -3,7 +3,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     // Dummy values so env validation passes without a real .env or database.
-    // Same values as the CI workflow (.github/workflows/ci-cd.yaml).
+    // They take precedence over any local .env, so tests never reach a real database.
+    // The CI workflow defines its own dummy values for `prisma generate` (build, typecheck).
     env: {
       NODE_ENV: 'test',
       PORT: '3000',

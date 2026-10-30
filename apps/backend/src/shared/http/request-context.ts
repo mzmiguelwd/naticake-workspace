@@ -2,17 +2,14 @@ import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Logger } from 'pino';
 
-// An incoming X-Request-Id is only accepted if it has a safe format.
-const SAFE_REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
-
 /**
  * Assigns a requestId to every request, returns it in the X-Request-Id header,
  * creates req.log (with the requestId on every line) and logs the request when it ends.
  */
 export function requestContext(logger: Logger): RequestHandler {
   return (req, res, next) => {
-    const incoming = req.header('x-request-id');
-    const requestId = incoming && SAFE_REQUEST_ID.test(incoming) ? incoming : randomUUID();
+    // Client-supplied identifiers are untrusted and are never reused.
+    const requestId = randomUUID();
 
     req.id = requestId;
     req.log = logger.child({ requestId });
