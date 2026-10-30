@@ -1,5 +1,10 @@
 import { ipKeyGenerator, rateLimit, type RateLimitRequestHandler } from 'express-rate-limit';
+import type { Request } from 'express';
 
+import { AppError } from '../../shared/errors/app-error.js';
+
+export const GLOBAL_WINDOW_MS = 60 * 1_000;
+export const GLOBAL_LIMIT = 100;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1_000;
 export const LOGIN_FAILURE_LIMIT = 5;
 export const REFRESH_WINDOW_MS = 60 * 1_000;
@@ -10,8 +15,14 @@ interface CreateRateLimitConfig {
   limit: number;
   errorCode: string;
   message: string;
-  keyGenerator?: (req: Parameters<RateLimitRequestHandler>[0]) => string;
+  keyGenerator?: (req: Request) => string;
   skipSuccessfulRequests?: boolean;
+  skip?: (req: Request) => boolean;
+}
+
+/** Client IP as seen through the configured trusted proxies (see trust proxy in app.ts). */
+function clientIp(req: Request): string {
+  return ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown');
 }
 
 export function createRouteRateLimiter({
@@ -19,8 +30,9 @@ export function createRouteRateLimiter({
   limit,
   errorCode,
   message,
-  keyGenerator,
+  keyGenerator = clientIp,
   skipSuccessfulRequests = true,
+  skip,
 }: CreateRateLimitConfig): RateLimitRequestHandler {
   return rateLimit({
     windowMs,
@@ -28,18 +40,24 @@ export function createRouteRateLimiter({
     skipSuccessfulRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator:
-      keyGenerator ?? ((req) => ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown')),
-    handler: (req, res) => {
-      res.locals.errorCode = errorCode;
-      res.status(429).json({
-        error: {
-          code: errorCode,
-          message,
-          requestId: req.id,
-        },
-      });
+    keyGenerator,
+    skip,
+    // Goes through errorHandler: standard envelope, errorCode in the request log.
+    handler: (_req, _res, next) => {
+      next(new AppError(errorCode, 429, message));
     },
+  });
+}
+
+/** General API limit per IP. /health is excluded: Render probes it and must never get a 429. */
+export function createGlobalRateLimiter(): RateLimitRequestHandler {
+  return createRouteRateLimiter({
+    windowMs: GLOBAL_WINDOW_MS,
+    limit: GLOBAL_LIMIT,
+    errorCode: 'TOO_MANY_REQUESTS',
+    message: 'Demasiadas solicitudes',
+    skipSuccessfulRequests: false,
+    skip: (req) => req.path === '/health',
   });
 }
 
@@ -50,10 +68,9 @@ export function createLoginRateLimiter(): RateLimitRequestHandler {
     errorCode: 'TOO_MANY_LOGIN_ATTEMPTS',
     message: 'Demasiados intentos',
     keyGenerator: (req) => {
-      const ip = ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown');
       const email =
         typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : 'invalid-email';
-      return `${ip}:${email}`;
+      return `${clientIp(req)}:${email}`;
     },
     skipSuccessfulRequests: true,
   });

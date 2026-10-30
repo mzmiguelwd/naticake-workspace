@@ -8,7 +8,7 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { createGlobalRateLimiter } from './modules/auth/auth.rate-limit.js';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
 
@@ -64,24 +64,7 @@ export function createApp(deps: AppDependencies): Express {
     }),
   );
 
-  app.use(
-    rateLimit({
-      windowMs: 60_000,
-      limit: 100,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      keyGenerator: (req) => ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown'),
-      handler: (req, res) => {
-        res.status(429).json({
-          error: {
-            code: 'TOO_MANY_REQUESTS',
-            message: 'Demasiadas solicitudes',
-            requestId: req.id,
-          },
-        });
-      },
-    }),
-  );
+  app.use(createGlobalRateLimiter());
 
   // 2. Body Parsing
   // Strict 1MB payload limit to mitigate Denial of Service (DoS) attacks via oversized payloads.
