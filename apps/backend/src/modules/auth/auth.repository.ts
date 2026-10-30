@@ -26,8 +26,22 @@ export interface StoredRefreshToken {
   user: SessionUser;
 }
 
+export interface UserWithPermissions {
+  id: string;
+  email: string;
+  name: string;
+  isActive: boolean;
+  role: {
+    id: string;
+    name: string;
+    systemRole: 'ADMIN' | 'DEV' | null;
+  };
+  permissions: string[];
+}
+
 export interface AuthRepository {
   findByEmail(email: string): Promise<LoginUser | null>;
+  findByIdWithPermissions(userId: string): Promise<UserWithPermissions | null>;
   markLogin(id: string): Promise<void>;
   createRefreshToken(input: { userId: string; tokenHash: string; expiresAt: Date }): Promise<void>;
   /** Finds a token by hash whatever its state, so the service can tell reuse from absence. */
@@ -61,6 +75,47 @@ export const authRepository: AuthRepository = {
       where: { email },
       select: { ...SESSION_USER_SELECT, passwordHash: true },
     });
+  },
+
+  async findByIdWithPermissions(userId) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        isActive: true,
+        role: {
+          select: {
+            id: true,
+            name: true,
+            systemRole: true,
+            permissions: {
+              select: {
+                permissionKey: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      isActive: user.isActive,
+      role: {
+        id: user.role.id,
+        name: user.role.name,
+        systemRole: user.role.systemRole,
+      },
+      permissions: user.role.permissions.map((p) => p.permissionKey),
+    };
   },
 
   async markLogin(id) {

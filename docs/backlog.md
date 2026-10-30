@@ -77,15 +77,15 @@ Al detallar las historias aparecieron decisiones que **modifican o completan** `
 
 **Estado:** A-1 a A-5 ya están aplicados en el schema y en el seed. A-6 y A-7 siguen pendientes de implementar. Los permisos reales del cargo `Dev` (hoy solo `sandbox:access`) son una decisión abierta en el roadmap.
 
-| #   | Ajuste                                                                                                                                         | Motivo                                                                                       | Historia donde se implementa |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------- |
-| A-1 | Nuevo permiso `orders:deliver` (el catálogo pasa de 14 a **15** permisos)                                                                      | El plan decía "`orders:create` o equivalente" para entregar; es ambiguo y debe ser explícito | HT-05, HU-13                 |
-| A-2 | Modelo `RefreshToken` (`id`, `userId`, `tokenHash`, `expiresAt`, `revokedAt`, `createdAt`, `replacedById`)                                     | El logout y la rotación de tokens requieren poder revocar                                    | HU-02                        |
-| A-3 | Campo `OrderStatusHistory.reason String?`                                                                                                      | El plan exige motivo obligatorio al cancelar; no había dónde guardarlo                       | HT-11, HU-12                 |
-| A-4 | Campo `Payment.rejectionReason String?`                                                                                                        | Registrar y comunicar el motivo de rechazo                                                   | HU-16                        |
-| A-5 | Campo `ChatMessage.sentById String?` (FK a `User`)                                                                                             | Distinguir mensajes enviados por un humano durante un traspaso                               | HU-27                        |
-| A-6 | Los permisos del cargo **Dev** solo son efectivos con sandbox activo. Puede confirmar pagos y mover estados **únicamente de pedidos `isTest`** | Permite probar el flujo completo sin riesgo; refina la tabla de permisos del plan            | HT-05, HU-04                 |
-| A-7 | Un usuario sin `orders:view_financials` solo lista pedidos en `PAID`, `IN_PREPARATION` y `READY` y sin montos                                  | Cocina no necesita ver pedidos sin pagar ni dinero                                           | HU-11                        |
+| #   | Ajuste                                                                                                                                         | Motivo                                                                                                                                                  | Historia donde se implementa |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| A-1 | Nuevo permiso `orders:deliver` (el catálogo pasa de 14 a **15** permisos)                                                                      | El plan decía "`orders:create` o equivalente" para entregar; es ambiguo y debe ser explícito                                                            | HT-05, HU-13                 |
+| A-2 | Modelo `RefreshToken` (`id`, `userId`, `tokenHash`, `expiresAt`, `revokedAt`, `createdAt`, `replacedById`)                                     | El logout y la rotación de tokens requieren poder revocar                                                                                               | HU-02                        |
+| A-3 | Campo `OrderStatusHistory.reason String?`                                                                                                      | El plan exige motivo obligatorio al cancelar; no había dónde guardarlo                                                                                  | HT-11, HU-12                 |
+| A-4 | Campo `Payment.rejectionReason String?`                                                                                                        | Registrar y comunicar el motivo de rechazo                                                                                                              | HU-16                        |
+| A-5 | Campo `ChatMessage.sentById String?` (FK a `User`)                                                                                             | Distinguir mensajes enviados por un humano durante un traspaso                                                                                          | HU-27                        |
+| A-6 | Los permisos del cargo **Dev** solo son efectivos con sandbox activo. Puede confirmar pagos y mover estados **únicamente de pedidos `isTest`** | Permite probar el flujo completo sin riesgo; refina la tabla de permisos del plan. La restricción la impone el servidor sobre los datos, no el cliente. | HT-05, HU-04                 |
+| A-7 | Un usuario sin `orders:view_financials` solo lista pedidos en `PAID`, `IN_PREPARATION` y `READY` y sin montos                                  | Cocina no necesita ver pedidos sin pagar ni dinero                                                                                                      | HU-11                        |
 
 Todas las migraciones son **aditivas** (no destructivas).
 
@@ -632,7 +632,7 @@ Escenario: Refresh token vencido
 - **RF-HT06-4** El sistema deberá invalidar la caché del usuario inmediatamente cuando se modifique su cargo, los permisos de su cargo o su estado de activación, en la misma instancia que atiende el cambio.
 - **RF-HT06-5** El sistema deberá responder `401` a un usuario desactivado aunque su access token siga vigente.
 - **RF-HT06-6** El sistema deberá aplicar bypass de permisos al cargo con `systemRole = ADMIN`. El bypass no omite la autenticación ni la comprobación de usuario activo.
-- **RF-HT06-7** El sistema deberá considerar efectivos los permisos de un usuario con `systemRole = DEV` únicamente si el contexto tiene el sandbox activo (ajuste A-6).
+- **RF-HT06-7** El sistema deberá tratar al cargo con `systemRole = DEV` como un cargo operativo que siempre trabaja en el sandbox: el middleware de permisos lo autoriza únicamente con los permisos asignados a su cargo, y los módulos de datos deberán forzar `isTest = true` en toda consulta y escritura de un usuario Dev (ajuste A-6). No existe cabecera ni parámetro del cliente que active o desactive el sandbox.
 - **RF-HT06-8** El sistema deberá obtener usuario, cargo y permisos mediante un repository, sin importar Prisma desde el middleware (regla de arquitectura en `docs/backend_architecture.md`).
 
 **Criterios de aceptación**
@@ -663,10 +663,11 @@ Escenario: Usuario desactivado con token vigente
   Cuando hace una solicitud
   Entonces la respuesta es 401
 
-Escenario: Dev sin sandbox
-  Dado un usuario Dev con el sandbox desactivado
+Escenario: Dev solo opera con datos de prueba
+  Dado un usuario Dev con el permiso exigido por la ruta
   Cuando llama a una ruta operativa
-  Entonces la respuesta es 403
+  Entonces la solicitud se autoriza
+  Y toda consulta o modificación se limita a registros con isTest verdadero
 
 Escenario: Admin desactivado con token vigente
   Dado un usuario Admin desactivado cuyo access token aún no vence

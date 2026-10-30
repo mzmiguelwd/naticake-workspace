@@ -15,6 +15,7 @@ const clock = () => NOW;
 function createRepository(user: LoginUser | null = null): AuthRepository {
   return {
     findByEmail: vi.fn().mockResolvedValue(user),
+    findByIdWithPermissions: vi.fn().mockResolvedValue(null),
     markLogin: vi.fn().mockResolvedValue(undefined),
     createRefreshToken: vi.fn().mockResolvedValue(undefined),
     findRefreshTokenByHash: vi.fn().mockResolvedValue(null),

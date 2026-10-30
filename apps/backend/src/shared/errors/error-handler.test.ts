@@ -209,6 +209,7 @@ describe('additional HT-03 contracts', () => {
     expect(response.status).toBe(409);
     expect(response.body.error).not.toHaveProperty('details');
     expect(response.body.error.message).toBe('Conflicto');
+    expect(Object.keys(response.body)).toEqual(['error']);
   });
   it('reports multiple nested validation fields', async () => {
     const { app } = buildApp();

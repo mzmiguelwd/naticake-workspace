@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+import type { RequestUser } from '../modules/auth/auth.middleware.js';
 
 // Adds the fields set by the requestContext middleware (src/shared/http/request-context.ts).
 // They are always present only if requestContext is registered before any route or other
@@ -10,6 +11,8 @@ declare global {
       id: string;
       /** Child logger that carries this request's requestId. */
       log: Logger;
+      /** Authenticated user of the current request. */
+      user?: RequestUser;
     }
   }
 }
