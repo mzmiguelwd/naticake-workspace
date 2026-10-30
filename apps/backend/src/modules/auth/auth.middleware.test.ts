@@ -15,7 +15,6 @@ function signToken(
   options: {
     expiresIn?: jwt.SignOptions['expiresIn'];
     algorithm?: jwt.Algorithm;
-    sandbox?: boolean;
     secret?: string;
   } = {},
 ): string {
@@ -24,9 +23,6 @@ function signToken(
     role: user.role,
     systemRole: user.systemRole,
   };
-  if (options.sandbox !== undefined) {
-    payload.sandbox = options.sandbox;
-  }
 
   const signOptions: jwt.SignOptions = {
     algorithm: options.algorithm ?? 'HS256',
@@ -126,10 +122,7 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
       .set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({
-      code: 'FORBIDDEN',
-    });
-    expect(res.body.error?.code).toBe('FORBIDDEN');
+    expect(res.body.error.code).toBe('FORBIDDEN');
   });
 
   // =========================================================================
@@ -227,7 +220,7 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
       .set('Authorization', `Bearer ${token}`);
 
     expect(res3.status).toBe(403);
-    expect(res3.body).toMatchObject({ code: 'FORBIDDEN' });
+    expect(res3.body.error.code).toBe('FORBIDDEN');
     expect(mockRepository.findByIdWithPermissions).toHaveBeenCalledTimes(2);
   });
 
@@ -248,9 +241,7 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
     const res = await request(app).get('/orders').set('Authorization', `Bearer ${tamperedToken}`);
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
-      code: 'UNAUTHORIZED',
-    });
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
     expect(mockRepository.findByIdWithPermissions).not.toHaveBeenCalled();
   });
 
@@ -270,9 +261,7 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
     const res = await request(app).get('/orders').set('Authorization', `Bearer ${unsignedToken}`);
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
-      code: 'UNAUTHORIZED',
-    });
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
     expect(mockRepository.findByIdWithPermissions).not.toHaveBeenCalled();
   });
 
@@ -286,9 +275,7 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
     const res = await request(app).get('/orders').set('Authorization', `Bearer ${expiredToken}`);
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
-      code: 'UNAUTHORIZED',
-    });
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
     expect(mockRepository.findByIdWithPermissions).not.toHaveBeenCalled();
   });
 
@@ -297,11 +284,11 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
 
     const resNoHeader = await request(app).get('/orders');
     expect(resNoHeader.status).toBe(401);
-    expect(resNoHeader.body).toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(resNoHeader.body.error.code).toBe('UNAUTHORIZED');
 
     const resMalformed = await request(app).get('/orders').set('Authorization', 'Basic 123456');
     expect(resMalformed.status).toBe(401);
-    expect(resMalformed.body).toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(resMalformed.body.error.code).toBe('UNAUTHORIZED');
   });
 
   // =========================================================================
@@ -330,9 +317,7 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
     const res = await request(app).get('/orders').set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
-      code: 'UNAUTHORIZED',
-    });
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
   });
 
   // =========================================================================
@@ -363,15 +348,13 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
       .set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
-      code: 'UNAUTHORIZED',
-    });
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
   });
 
   // =========================================================================
   // CRITERIO 7: Dev sin sandbox -> 403 FORBIDDEN
   // =========================================================================
-  it('Criterio 7a: responde 403 FORBIDDEN cuando un usuario DEV intenta operar sin sandbox activo', async () => {
+  it('Criterio 7: a Dev se le autoriza con los permisos de su cargo, sin cabeceras de sandbox', async () => {
     const devUser: UserWithPermissions = {
       id: 'user-dev',
       email: 'dev@naticake.test',
@@ -380,111 +363,45 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
       role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
       permissions: ['orders:view', 'payments:confirm'],
     };
-
     vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(devUser);
+    const token = signToken({
+      id: devUser.id,
+      email: devUser.email,
+      role: devUser.role.name,
+      systemRole: 'DEV',
+    });
 
-    // Token without sandbox mark, and no X-Sandbox header
-    const token = signToken(
-      {
-        id: devUser.id,
-        email: devUser.email,
-        role: devUser.role.name,
-        systemRole: 'DEV',
-      },
-      { sandbox: false },
-    );
-
-    const app = buildTestApp();
-    const res = await request(app)
+    const res = await request(buildTestApp())
       .post('/payments/confirm')
       .set('Authorization', `Bearer ${token}`);
 
-    expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({
-      code: 'FORBIDDEN',
-    });
+    expect(res.status).toBe(200);
   });
 
-  it('Criterio 7b: autoriza con 200 a un usuario DEV cuando el sandbox está activo (vía token o header)', async () => {
+  it('Criterio 7b: un Dev sin el permiso exigido recibe 403, aunque mande X-Sandbox', async () => {
     const devUser: UserWithPermissions = {
       id: 'user-dev',
       email: 'dev@naticake.test',
       name: 'Dev Soporte',
       isActive: true,
       role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
-      permissions: ['orders:view', 'payments:confirm'],
+      permissions: ['orders:view'],
     };
-
     vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(devUser);
+    const token = signToken({
+      id: devUser.id,
+      email: devUser.email,
+      role: devUser.role.name,
+      systemRole: 'DEV',
+    });
 
-    // Token WITH sandbox: true
-    const tokenWithSandbox = signToken(
-      {
-        id: devUser.id,
-        email: devUser.email,
-        role: devUser.role.name,
-        systemRole: 'DEV',
-      },
-      { sandbox: true },
-    );
-
-    const app = buildTestApp();
-    const resToken = await request(app)
+    const res = await request(buildTestApp())
       .post('/payments/confirm')
-      .set('Authorization', `Bearer ${tokenWithSandbox}`);
-
-    expect(resToken.status).toBe(200);
-    expect(resToken.body).toEqual({ confirmed: true });
-
-    // Or token with X-Sandbox: true header
-    const tokenRegular = signToken(
-      {
-        id: devUser.id,
-        email: devUser.email,
-        role: devUser.role.name,
-        systemRole: 'DEV',
-      },
-      { sandbox: false },
-    );
-
-    const resHeader = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${tokenRegular}`)
+      .set('Authorization', `Bearer ${token}`)
       .set('X-Sandbox', 'true');
 
-    expect(resHeader.status).toBe(200);
-    expect(resHeader.body).toEqual({ confirmed: true });
-  });
-
-  it('Criterio 7c: un usuario DEV en sandbox que NO tiene el permiso requerido recibe 403', async () => {
-    const devUser: UserWithPermissions = {
-      id: 'user-dev',
-      email: 'dev@naticake.test',
-      name: 'Dev Soporte',
-      isActive: true,
-      role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
-      permissions: ['orders:view'], // Does NOT have payments:confirm
-    };
-
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(devUser);
-
-    const token = signToken(
-      {
-        id: devUser.id,
-        email: devUser.email,
-        role: devUser.role.name,
-        systemRole: 'DEV',
-      },
-      { sandbox: true },
-    );
-
-    const app = buildTestApp();
-    const res = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
-
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({ code: 'FORBIDDEN' });
+    expect(res.body.error.code).toBe('FORBIDDEN');
   });
 
   // =========================================================================
@@ -516,5 +433,28 @@ describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true });
+  });
+
+  it('no expone el hash de contraseña en req.user', async () => {
+    const user: UserWithPermissions = {
+      id: 'user-1',
+      email: 'staff@naticake.test',
+      name: 'Staff',
+      isActive: true,
+      role: { id: 'role-1', name: 'Cajero', systemRole: null },
+      permissions: [],
+    };
+    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(user);
+    const token = signToken({
+      id: user.id,
+      email: user.email,
+      role: user.role.name,
+      systemRole: null,
+    });
+
+    const res = await request(buildTestApp()).get('/me').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(res.body)).not.toContain('passwordHash');
   });
 });

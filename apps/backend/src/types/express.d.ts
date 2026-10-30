@@ -11,7 +11,7 @@ declare global {
       id: string;
       /** Child logger that carries this request's requestId. */
       log: Logger;
-      /** Datos del usuario autenticado en la solicitud actual. */
+      /** Authenticated user of the current request. */
       user?: RequestUser;
     }
   }

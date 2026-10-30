@@ -90,9 +90,5 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
     req.log.error({ err, code }, 'Unhandled error or server failure');
   }
 
-  res.status(status).json({
-    code,
-    message,
-    error: { code, message, details, requestId: req.id },
-  });
+  res.status(status).json({ error: { code, message, details, requestId: req.id } });
 };

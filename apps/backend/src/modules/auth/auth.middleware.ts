@@ -8,42 +8,21 @@ import {
   userPermissionCache,
 } from './auth.cache.js';
 import { authRepository, type AuthRepository } from './auth.repository.js';
-import { type AccessTokenPayload, verifyAccessToken } from './auth.tokens.js';
+import { verifyAccessToken } from './auth.tokens.js';
 
-export interface RequestUser extends CachedUserPermissions {
-  sandbox: boolean;
-}
+/** The authenticated user attached to `req.user`. Never includes the password hash. */
+export type RequestUser = CachedUserPermissions;
 
 export interface AuthenticateOptions {
   jwtSecret?: string;
   repository?: Pick<AuthRepository, 'findByIdWithPermissions'>;
   cache?: UserPermissionCache;
-  isSandboxActive?: (req: Request, payload: AccessTokenPayload) => boolean;
 }
 
-export interface RequirePermissionOptions {
-  isSandboxActive?: (req: Request) => boolean;
-}
+// One generic message for every authentication failure: the cause is never revealed.
+const unauthorized = () => httpErrors.unauthorized('No autenticado', 'UNAUTHORIZED');
 
-function resolveSandboxState(
-  req: Request,
-  payload: AccessTokenPayload,
-  customResolver?: (req: Request, payload: AccessTokenPayload) => boolean,
-): boolean {
-  if (customResolver) {
-    return customResolver(req, payload);
-  }
-
-  const headerSandbox = req.headers['x-sandbox'];
-  const hasSandboxHeader =
-    headerSandbox === 'true' || (Array.isArray(headerSandbox) && headerSandbox.includes('true'));
-
-  return payload.sandbox === true || hasSandboxHeader;
-}
-
-/**
- * Creates an instance of the `authenticate` middleware with injected dependencies.
- */
+/** Validates the bearer JWT (HS256 only) and loads the user, role and permissions. */
 export function createAuthenticate(options: AuthenticateOptions = {}): RequestHandler {
   const repository = options.repository ?? authRepository;
   const cache = options.cache ?? userPermissionCache;
@@ -51,73 +30,50 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
 
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        next(
-          httpErrors.unauthorized(
-            'Token de autenticación no proporcionado o con formato inválido',
-            'UNAUTHORIZED',
-          ),
-        );
+      const header = req.headers.authorization;
+      if (!header?.startsWith('Bearer ')) {
+        next(unauthorized());
         return;
       }
 
-      const token = authHeader.slice(7).trim();
+      const token = header.slice(7).trim();
       if (!token) {
-        next(httpErrors.unauthorized('Token de autenticación ausente', 'UNAUTHORIZED'));
+        next(unauthorized());
         return;
       }
 
-      let payload: AccessTokenPayload;
+      let userId: string | undefined;
       try {
-        payload = verifyAccessToken(token, getSecret());
+        userId = verifyAccessToken(token, getSecret()).sub;
       } catch {
-        next(httpErrors.unauthorized('Token inválido, expirado o manipulado', 'UNAUTHORIZED'));
+        next(unauthorized());
         return;
       }
-
-      const userId = payload.sub;
       if (!userId) {
-        next(httpErrors.unauthorized('Token inválido: sujeto no identificado', 'UNAUTHORIZED'));
+        next(unauthorized());
         return;
       }
 
-      // Check cache first (RF-HT06-3)
-      let cachedUser = cache.get(userId);
-
-      if (!cachedUser) {
-        // Query repository (RF-HT06-8: strictly through repository layer, zero direct Prisma)
-        const dbUser = await repository.findByIdWithPermissions(userId);
-        if (!dbUser) {
-          next(httpErrors.unauthorized('Usuario no encontrado', 'UNAUTHORIZED'));
+      // RF-HT06-3: cache first, then the repository (never Prisma directly, RF-HT06-8).
+      let user = cache.get(userId);
+      if (!user) {
+        const found = await repository.findByIdWithPermissions(userId);
+        if (!found) {
+          next(unauthorized());
           return;
         }
-
-        cachedUser = dbUser;
-        // Cache user data and permissions if active
-        if (cachedUser.isActive) {
-          cache.set(userId, cachedUser);
-        }
+        user = found;
+        if (user.isActive) cache.set(userId, user);
       }
 
-      // RF-HT06-5: Comprobación de Usuario Activo
-      // If inactive, respond 401 even if access token is still valid.
-      // This applies to ALL users, including Admins (RF-HT06-6).
-      if (!cachedUser.isActive) {
+      // RF-HT06-5 and RF-HT06-6: an inactive user is rejected, Admin included.
+      if (!user.isActive) {
         cache.invalidate(userId);
-        next(
-          httpErrors.unauthorized('El usuario se encuentra inactivo o desactivado', 'UNAUTHORIZED'),
-        );
+        next(unauthorized());
         return;
       }
 
-      const isSandbox = resolveSandboxState(req, payload, options.isSandboxActive);
-
-      req.user = {
-        ...cachedUser,
-        sandbox: isSandbox,
-      };
-
+      req.user = user;
       next();
     } catch (error) {
       next(error);
@@ -126,67 +82,31 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
 }
 
 /**
- * Creates an instance of the `requirePermission` middleware factory.
+ * Requires at least one of the given permissions (RF-HT06-2). Admin bypasses the permission
+ * check (RF-HT06-6). Dev is authorized like any other role: it always works in the sandbox,
+ * and that is enforced by the data layer (isTest = true), not here (adjustment A-6).
  */
-export function createRequirePermission(options: RequirePermissionOptions = {}) {
+export function createRequirePermission() {
   return (permissionOrPermissions: string | string[]): RequestHandler => {
-    const requiredPermissions = Array.isArray(permissionOrPermissions)
+    const required = Array.isArray(permissionOrPermissions)
       ? permissionOrPermissions
       : [permissionOrPermissions];
 
     return (req: Request, _res: Response, next: NextFunction): void => {
       const user = req.user;
-
-      if (!user) {
-        next(httpErrors.unauthorized('No autenticado', 'UNAUTHORIZED'));
+      if (!user || !user.isActive) {
+        next(unauthorized());
         return;
       }
 
-      // Defense-in-depth: check active status
-      if (!user.isActive) {
-        next(
-          httpErrors.unauthorized('El usuario se encuentra inactivo o desactivado', 'UNAUTHORIZED'),
-        );
-        return;
-      }
-
-      // RF-HT06-6: Bypass para Admin
-      // Si el cargo posee systemRole = "ADMIN", se autoriza sin consultar permisos asignados.
       if (user.role.systemRole === 'ADMIN') {
         next();
         return;
       }
 
-      // RF-HT06-7: Regla Dev y Sandbox
-      // Si systemRole = "DEV", sus permisos solo son efectivos con sandbox activo (Ajuste A-6).
-      if (user.role.systemRole === 'DEV') {
-        const isSandbox = options.isSandboxActive
-          ? options.isSandboxActive(req)
-          : user.sandbox === true || req.headers['x-sandbox'] === 'true';
-
-        if (!isSandbox) {
-          next(
-            httpErrors.forbidden(
-              'El cargo DEV solo puede operar con el modo sandbox activo',
-              'FORBIDDEN',
-            ),
-          );
-          return;
-        }
-      }
-
-      // RF-HT06-2: Autorización por Permisos (al menos uno si es un arreglo)
-      const hasPermission = requiredPermissions.some((permissionKey) =>
-        user.permissions.includes(permissionKey),
-      );
-
-      if (!hasPermission) {
-        next(
-          httpErrors.forbidden(
-            `No cuentas con los permisos requeridos (${requiredPermissions.join(', ')})`,
-            'FORBIDDEN',
-          ),
-        );
+      if (!required.some((key) => user.permissions.includes(key))) {
+        // Generic message: it does not list which permissions the route requires.
+        next(httpErrors.forbidden(undefined, 'FORBIDDEN'));
         return;
       }
 
@@ -195,8 +115,5 @@ export function createRequirePermission(options: RequirePermissionOptions = {}) 
   };
 }
 
-/** Default authenticate middleware singleton */
 export const authenticate: RequestHandler = createAuthenticate();
-
-/** Default requirePermission middleware helper */
 export const requirePermission = createRequirePermission();
