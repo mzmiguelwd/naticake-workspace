@@ -212,6 +212,15 @@ is renamed or deleted in the app, the next seed run creates it again.
 - Missing, unknown, expired, revoked and reused tokens all answer the same 401 `INVALID_REFRESH_TOKEN`, so the cause is never revealed.
 - `POST /auth/logout` revokes the current token, clears the cookie with the same attributes it was set with, and answers 204. It is idempotent.
 - Cookie routes validate `Origin` against `ALLOWED_ORIGINS` (exact origins, no trailing slash). A malformed `Origin` answers 403. A request without `Origin` is allowed.
+- **Reuse logging:** when a revoked refresh token is presented, the auth module logs a security event with only internal IDs (`userId`, `refreshTokenId`) and a `reason`, never the token or its hash. `rotated_token_reused` (possible leak) is logged at `warn`; `revoked_token_presented` (token closed by logout or by an earlier detection) at `info`. The event uses the root logger, so it carries no `requestId`: correlate by `userId` and time.
+
+### Frontend session handling
+
+- The access token lives only in memory (`authStore`), never in `localStorage` or `sessionStorage`. On page load the app calls `POST /auth/refresh` to restore the session.
+- `apiFetch` sends the bearer token and, on a 401, renews the session once through `authStore.refreshSession()` and retries the request once. Concurrent callers share one refresh request. It never loops.
+- A rejected refresh (401) clears the local session; a network failure keeps it. A refresh that was in flight when the user logged out cannot reopen the session.
+- `ProtectedRoute` remembers the requested route only when the session expired (`endedBy: 'expired'`). After a voluntary logout (`endedBy: 'user'`) the next login goes to the role's landing page.
+- Logout always clears the local session, even if the server call fails.
 
 ## 7. Order state machine - Planned
 
