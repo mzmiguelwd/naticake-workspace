@@ -211,3 +211,25 @@ describe('HT-03 application regressions', () => {
     expect(lines.join('')).not.toContain('573001234567');
   });
 });
+
+describe('global rate limit', () => {
+  it('answers 429 with the standard envelope and Retry-After after 100 requests', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    for (let i = 0; i < 100; i += 1) {
+      await request(app).get('/does-not-exist');
+    }
+    const blocked = await request(app).get('/does-not-exist');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers['retry-after']).toBeDefined();
+    expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS');
+    expect(blocked.body.error.requestId).toBe(blocked.headers['x-request-id']);
+  });
+
+  it('never rate limits /health', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    for (let i = 0; i < 110; i += 1) {
+      await request(app).get('/health');
+    }
+    expect((await request(app).get('/health')).status).toBe(200);
+  });
+});
