@@ -214,13 +214,33 @@ is renamed or deleted in the app, the next seed run creates it again.
 - Cookie routes validate `Origin` against `ALLOWED_ORIGINS` (exact origins, no trailing slash). A malformed `Origin` answers 403. A request without `Origin` is allowed.
 - **Reuse logging:** when a revoked refresh token is presented, the auth module logs a security event with only internal IDs (`userId`, `refreshTokenId`) and a `reason`, never the token or its hash. `rotated_token_reused` (possible leak) is logged at `warn`; `revoked_token_presented` (token closed by logout or by an earlier detection) at `info`. The event uses the root logger, so it carries no `requestId`: correlate by `userId` and time.
 
+### Current user: `GET /auth/me`
+
+- Protected by `authenticate` (HT-06): 401 without a valid access token or for a deactivated user.
+- Answers `{ user: { id, email, name }, role: { id, name, systemRole }, permissions, sandbox }`.
+- `permissions` are the effective permissions of the role. **Admin receives an empty list**: the server stores no permission rows for it and applies a bypass, so clients must treat `systemRole = ADMIN` as "everything allowed".
+- `sandbox` is derived from the role and is `true` only for Dev, who always works in the sandbox. The client cannot enable or disable it, and no header or claim affects it. Restricting Dev to `isTest = true` data is enforced by the data layer of each module.
+- The response carries session data, so it is sent with `Cache-Control: no-store`.
+- The password hash is never selected or returned.
+
 ### Frontend session handling
 
-- The access token lives only in memory (`authStore`), never in `localStorage` or `sessionStorage`. On page load the app calls `POST /auth/refresh` to restore the session.
+- The session lives in a Zustand store (`authStore`) kept only in memory. The access token is never written to `localStorage` or `sessionStorage`, and the `persist` middleware must never be added. On page load the app calls `POST /auth/refresh` to restore the session.
 - `apiFetch` sends the bearer token and, on a 401, renews the session once through `authStore.refreshSession()` and retries the request once. Concurrent callers share one refresh request. It never loops.
 - A rejected refresh (401) clears the local session; a network failure keeps it. A refresh that was in flight when the user logged out cannot reopen the session.
 - `ProtectedRoute` remembers the requested route only when the session expired (`endedBy: 'expired'`). After a voluntary logout (`endedBy: 'user'`) the next login goes to the role's landing page.
 - Logout always clears the local session, even if the server call fails.
+- After login, session restore and token renewal, the store calls `GET /auth/me` to load `permissions` and `sandbox`. If that call fails the session stays open with no permissions and `permissionsError` set; `reloadPermissions()` retries. A response that arrives after the session ended is discarded (session epoch).
+- `can(state, permission)` is the single permission check: Admin can do everything, other roles only what `permissions` lists.
+
+### Permission-based navigation
+
+- `routes/navigation.ts` is the single source of truth: `ROUTE_PERMISSIONS` maps each route to its permission, and `NAV_ITEMS` builds the menu. The router and the menu read the same declaration, so an item the user cannot open is never shown.
+- `PermissionRoute` renders the access-denied view (EC-05) when the user is authenticated but lacks the permission. It does not redirect to `/login`. If `/auth/me` failed, it shows a recoverable error instead of a false "no access".
+- Current permissions: `/pos` → `orders:create`, `/kds` → `orders:advance_kitchen`, `/dashboard` → `reports:view`, `/catalog` → `products:manage`, `/sandbox` → `sandbox:access`. `/profile` only needs a session.
+- `/kitchen` and `/metrics` redirect to `/kds` and `/dashboard`.
+- The state demo page (`/states`) is registered only when `import.meta.env.DEV` is true.
+- The frontend hides what the user cannot use, but authorization is enforced by the backend (`authenticate` and `requirePermission`).
 
 ## 7. Order state machine - Planned
 

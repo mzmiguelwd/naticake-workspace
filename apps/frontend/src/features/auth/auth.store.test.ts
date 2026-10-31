@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const refreshRequest = vi.hoisted(() => vi.fn());
 const logoutRequest = vi.hoisted(() => vi.fn());
+const meRequest = vi.hoisted(() => vi.fn());
 
 vi.mock('./auth.api', () => {
   class MockAuthApiError extends Error {
@@ -19,6 +20,7 @@ vi.mock('./auth.api', () => {
     login: vi.fn(),
     logout: logoutRequest,
     refresh: refreshRequest,
+    fetchMe: meRequest,
   };
 });
 
@@ -70,6 +72,12 @@ describe('getLandingRoute', () => {
 describe('authStore session restoration', () => {
   beforeEach(() => {
     refreshRequest.mockReset();
+    meRequest.mockReset().mockResolvedValue({
+      user: { id: 'admin-id', email: 'admin@naticake.test', name: 'Administrador inicial' },
+      role: adminSession.user.role,
+      permissions: [],
+      sandbox: false,
+    });
   });
 
   afterEach(() => {
@@ -165,6 +173,12 @@ describe('authStore session renewal and logout', () => {
   beforeEach(() => {
     refreshRequest.mockReset();
     logoutRequest.mockReset();
+    meRequest.mockReset().mockResolvedValue({
+      user: { id: 'admin-id', email: 'admin@naticake.test', name: 'Administrador inicial' },
+      role: adminSession.user.role,
+      permissions: [],
+      sandbox: false,
+    });
   });
 
   async function signedInStore() {
@@ -267,5 +281,46 @@ describe('authStore session renewal and logout', () => {
     refreshRequest.mockRejectedValue(new second.AuthApiError('Sesión inválida', 401));
     await expect(second.authStore.refreshSession()).rejects.toBeDefined();
     expect(second.authStore.getSnapshot().endedBy).toBe('expired');
+  });
+
+  it('loads permissions and the sandbox flag from /auth/me after restoring the session', async () => {
+    meRequest.mockResolvedValue({
+      user: adminSession.user,
+      role: { id: 'role-1', name: 'Cashier', systemRole: null },
+      permissions: ['orders:view'],
+      sandbox: false,
+    });
+    refreshRequest.mockResolvedValueOnce(adminSession);
+    const authStore = await loadStore();
+
+    await authStore.initialize();
+
+    expect(meRequest).toHaveBeenCalledWith(adminSession.accessToken);
+    expect(authStore.getSnapshot().permissions).toEqual(['orders:view']);
+  });
+
+  it('keeps the session when /auth/me fails and exposes the error', async () => {
+    const { AuthApiError } = await import('./auth.api');
+    meRequest.mockRejectedValue(new AuthApiError('Sin conexión', 0));
+    refreshRequest.mockResolvedValueOnce(adminSession);
+    const authStore = await loadStore();
+
+    await authStore.initialize();
+
+    expect(authStore.getAccessToken()).toBe(adminSession.accessToken);
+    expect(authStore.getSnapshot().permissions).toEqual([]);
+    expect(authStore.getSnapshot().permissionsError?.status).toBe(0);
+  });
+
+  it('can() lets Admin do everything and others only their permissions', async () => {
+    const { can } = await import('./auth.store');
+    const base = { id: 'u', email: 'u@naticake.test', name: 'U' };
+    const admin = { ...base, role: { id: 'r', name: 'Admin', systemRole: 'ADMIN' as const } };
+    const cashier = { ...base, role: { id: 'r', name: 'Cashier', systemRole: null } };
+
+    expect(can({ user: admin, permissions: [] }, 'products:manage')).toBe(true);
+    expect(can({ user: cashier, permissions: ['orders:view'] }, 'orders:view')).toBe(true);
+    expect(can({ user: cashier, permissions: ['orders:view'] }, 'products:manage')).toBe(false);
+    expect(can({ user: null, permissions: ['orders:view'] }, 'orders:view')).toBe(false);
   });
 });

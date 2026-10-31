@@ -744,12 +744,12 @@ Escenario: Cabeceras de seguridad
 
 **Requisitos (IEEE 830)**
 
-- **RF-HT08-1** La UI deberá mantener en un almacén global (Zustand) el usuario, su cargo y sus permisos, obtenidos de `GET /auth/me`.
-- **RF-HT08-2** La UI deberá declarar en cada ruta de React Router el permiso requerido y mostrar EC-05 si el usuario no lo tiene.
-- **RF-HT08-3** La UI deberá construir el menú de navegación solo con las rutas permitidas.
-- **RF-HT08-4** La UI deberá ofrecer componentes reutilizables para los estados EC-01 a EC-09.
-- **RF-HT08-5** La UI deberá ser instalable como PWA y mostrar EC-07 cuando no haya conexión.
-- **RF-HT08-6** El sistema deberá exponer `GET /auth/me` con usuario, cargo, lista de permisos y estado del sandbox.
+- **RF-HT08-1** La UI deberá mantener en un almacén global (Zustand, solo en memoria, sin persistencia) el usuario, su cargo y sus permisos, obtenidos de `GET /auth/me` tras iniciar sesión, restaurar la sesión y renovarla. Si `GET /auth/me` falla, la sesión se mantiene sin permisos y se ofrece reintentar. El cargo Admin se trata como "todo permitido" (`can()`), porque el servidor no le asigna filas de permisos.
+- **RF-HT08-2** La UI deberá declarar en cada ruta de React Router el permiso requerido y mostrar EC-05 si el usuario no lo tiene. Los permisos de cada ruta se declaran en un único lugar (`routes/navigation.ts`), y `/kds` exige `orders:advance_kitchen`. Una ruta que solo requiere sesión (`/profile`) no declara permiso.
+- **RF-HT08-3** La UI deberá construir el menú de navegación solo con las rutas permitidas, a partir de la misma declaración de permisos que usa el router.
+- **RF-HT08-4** La UI deberá ofrecer componentes reutilizables para los estados EC-01 a EC-09 y una página interna de demostración (`/states`) disponible únicamente fuera de producción. _Pendiente (HU-04): el paso a EC-03 tras 10 s en EC-01 y tras 15 s en EC-04, con cancelación de la petición (`AbortController`) e idempotencia en las acciones que modifican datos._
+- **RF-HT08-5** La UI deberá ser instalable como PWA y mostrar EC-07 cuando no haya conexión. _Pendiente: los reintentos con espera creciente y la resincronización al reconectar dependen de la capa de datos (HU-04); la instalabilidad (iconos PNG de 192 y 512 px) está por comprobar con Lighthouse._
+- **RF-HT08-6** El sistema deberá exponer `GET /auth/me` con usuario, cargo (incluido `systemRole`), lista de permisos y un indicador `sandbox` derivado del cargo: es verdadero solo para Dev, que siempre trabaja en el sandbox, y el cliente no puede activarlo ni desactivarlo. La respuesta no se almacena en caché (`Cache-Control: no-store`) y el Admin recibe una lista de permisos vacía.
 
 **Criterios de aceptación**
 

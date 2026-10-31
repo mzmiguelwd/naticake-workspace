@@ -1,4 +1,4 @@
-import type { ApiErrorResponse, LoginResponse } from './auth.types';
+import type { ApiErrorResponse, LoginResponse, MeResponse } from './auth.types';
 
 export class AuthApiError extends Error {
   readonly status: number;
@@ -59,4 +59,27 @@ export function refresh(): Promise<LoginResponse> {
 
 export async function logout(): Promise<void> {
   await postAuth<null>('logout');
+}
+
+export async function fetchMe(accessToken: string): Promise<MeResponse> {
+  let response: Response;
+  try {
+    response = await fetch('/api/auth/me', {
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch {
+    throw new AuthApiError('Sin conexión', 0);
+  }
+
+  const data = (await response.json().catch(() => null)) as MeResponse | ApiErrorResponse | null;
+  if (!response.ok) {
+    const error = (data as ApiErrorResponse | null)?.error;
+    throw new AuthApiError(
+      error?.message ?? 'No fue posible cargar tu perfil',
+      response.status,
+      error?.code,
+    );
+  }
+  return data as MeResponse;
 }
