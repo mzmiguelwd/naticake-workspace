@@ -3043,3 +3043,15 @@ Ideas detectadas durante el análisis, **no incluidas** en las 47 historias:
 | IVA: si los precios lo incluyen o se desglosa                                 | HU-06, HU-10, HU-28 |
 | Política de reembolsos                                                        | HU-12               |
 | Retención de datos de prueba (`TEST_DATA_RETENTION_DAYS`) y de conversaciones | HT-16               |
+
+## HU-05 — Implementación incremental
+
+La gestión de TestPhone está implementada en backend y `/sandbox`: alta, listado,
+edición de etiqueta y retiro, con autenticación y `sandbox:access` (bypass ADMIN).
+No requiere interruptor, migración ni seed. Las referencias previas a activación
+manual no aplican a esta implementación: Dev trabaja siempre con datos de prueba.
+
+Los contratos, decisiones y límites de integración con HU-08 y HT-10 se documentan
+en [HU-05 — Registro de teléfonos de prueba](backend_architecture.md#hu-05--registro-de-teléfonos-de-prueba).
+La clasificación del bot y la carrera con creación de clientes siguen pendientes;
+no se consideran implementadas por completar este registro.

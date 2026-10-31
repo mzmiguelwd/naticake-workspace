@@ -366,3 +366,65 @@ There is **no staging**. Environments are local and production.
 | Render Free sleeps, breaking webhook/jobs | Move to Starter before the bot phase                                           |
 | A bad migration reaches production        | Backward-compatible migrations; CI will run them on a clean Postgres (roadmap) |
 | Phone numbers leaking into logs           | Masking in the logger; limits documented in `shared/logger/mask.ts`            |
+
+## HU-05 — Registro de teléfonos de prueba
+
+Implementación incremental: `GET/POST /test-phones` y
+`PATCH/DELETE /test-phones/:phone`, protegidos con autenticación y
+`sandbox:access` (ADMIN conserva su bypass). La interfaz está en `/sandbox`.
+No hay interruptor de modo ni cambios al destino de login.
+
+Los teléfonos deben incluir indicativo internacional explícito: 8–15 dígitos,
+primer dígito distinto de cero, espacios ASCII y `+` inicial opcional. No se
+infiere país ni se comprueba existencia o asignación del número. Se persisten sin
+`+`. `normalizePhone` es la utilidad compartida para futuras entradas.
+Las etiquetas se recortan y admiten hasta 100 caracteres; vacío o `null` las limpia.
+PATCH exige etiqueta y rechaza modificar el teléfono o propiedades desconocidas.
+No existe endpoint de detalle porque el listado proporciona los datos necesarios.
+
+La consulta interna `classifyPhone(phone)` selecciona únicamente `Customer.isTest`
+para esa identidad y devuelve `ABSENT`, `REAL` o `TEST`. Los errores se propagan:
+una consulta fallida no significa disponibilidad. Un cliente real impide registrar
+el teléfono con 409 `PHONE_IN_USE_BY_REAL_CUSTOMER`; esta revelación limitada de
+existencia es intencional, sin datos adicionales de Customer. La PK de TestPhone
+resuelve duplicados; se traducen a 409 `TEST_PHONE_ALREADY_EXISTS`.
+
+Retirar borra exclusivamente TestPhone. PATCH y DELETE de registros ausentes
+responden 404 `TEST_PHONE_NOT_FOUND`. No se crean ni modifican clientes, pedidos o
+conversaciones. Se permite volver a registrar una identidad histórica de prueba.
+Las respuestas autorizadas incluyen teléfono, etiqueta y createdAt ISO UTC.
+Los paths del registro se redactan en logs, incluidos intentos inválidos; no se
+registran cuerpos ni errores crudos de persistencia de este módulo.
+
+### Contratos para HU-08 y HT-10
+
+- Reutilizar normalización y conservar la clasificación de clientes existentes.
+- La ausencia de TestPhone nunca convierte ni libera un cliente histórico de prueba.
+- Para clientes nuevos, comprobar el registro antes de decidir la clasificación.
+- HT-10 deberá conservar la comprobación exacta de conflicto mediante acceso interno
+  controlado: un filtro sandbox que oculte clientes reales invalidaría esa garantía.
+- La concurrencia entre alta de TestPhone y creación de Customer requiere un protocolo
+  atómico compartido cuando exista el segundo flujo; todavía no está verificada.
+- El tratamiento del bot ante un cliente de prueba retirado debe definirse al implementar
+  ese ingreso, preservando siempre su clasificación y el aislamiento.
+- La purga futura deberá evaluar la pérdida de reserva de identidad al borrar Customer.
+
+No se implementan HU-08, HT-09, HT-10 ni HU-04. No se requiere migración ni seed.
+Las pruebas unitarias y HTTP utilizan dobles sin PostgreSQL. La conservación física
+relacional y las carreras reales de PostgreSQL requieren integración local autorizada.
+La interfaz usa la autorización de la API y presenta 403; no incorpora el contrato de
+permisos pendiente de HT-08. La verificación visual de accesibilidad y adaptación móvil
+queda como revisión manual; no debe darse por ejecutada por pasar pruebas de API.
+
+### Verificación de HU-05
+
+`npm run check` pasó con Node.js 24.18.0: formato, ESLint, tipos, 260 pruebas
+backend, 29 frontend y build de ambos workspaces. Se añadieron 52 casos entre
+normalización, servicio, repositorio, HTTP y cliente API. Supertest requirió permiso
+para puertos locales; ninguna prueba consultó PostgreSQL. Prisma generate utilizó
+DIRECT_URL ficticia; no se ejecutaron migraciones ni seeds.
+
+La prueba de retiro verifica que persistencia emite exclusivamente el borrado de
+TestPhone. No demuestra cascadas físicas en PostgreSQL ni una carrera con HU-08.
+La revisión visual interactiva no se ejecutó. No se añadieron dependencias ni se
+modificó el lockfile; se reinstaló la instalación local desde el lockfile existente.
