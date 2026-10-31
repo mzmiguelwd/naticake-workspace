@@ -2,7 +2,7 @@
 
 | Campo           | Valor                                                                        |
 | --------------- | ---------------------------------------------------------------------------- |
-| Fecha           | 10 de octubre de 2026                                                        |
+| Fecha           | 31 de octubre de 2026                                                        |
 | Documentos base | `schema.prisma` · `docs/backend_architecture.md` · `docs/backend_roadmap.md` |
 | Alcance         | POS, KDS, API backend y bot de WhatsApp con IA                               |
 | Estimación      | Story Points (Fibonacci). Valores preliminares: se refinan en planning poker |
