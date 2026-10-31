@@ -21,3 +21,10 @@ export interface ApiErrorResponse {
     message?: string;
   };
 }
+
+export interface MeResponse {
+  user: { id: string; email: string; name: string };
+  role: AuthUser['role'];
+  permissions: string[];
+  sandbox: boolean;
+}
