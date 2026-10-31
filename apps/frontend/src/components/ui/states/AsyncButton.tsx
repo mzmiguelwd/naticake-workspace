@@ -11,12 +11,18 @@ export function AsyncButton({
   loadingText = 'Procesando…',
   children,
   disabled,
+  onClick,
   ...props
-}: AsyncButtonProps) {
+}: Readonly<AsyncButtonProps>) {
   return (
     <button
       {...props}
       type={props.type ?? 'button'}
+      onClick={(event) => {
+        // A fast double click can arrive before the parent re-renders with isLoading.
+        if (isLoading) return;
+        onClick?.(event);
+      }}
       disabled={disabled || isLoading}
       aria-busy={isLoading}
       className={`inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-60 ${props.className ?? ''}`}

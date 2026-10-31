@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
+
 import { LoadingState } from '../../components/ui/states/LoadingState';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
@@ -13,6 +14,13 @@ export function StateDemoView() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [showOffline, setShowOffline] = useState(false);
   const [notice, setNotice] = useState('');
+
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+
+  const later = (callback: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(callback, ms));
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6">
@@ -61,7 +69,7 @@ export function StateDemoView() {
           loadingText="Guardando ejemplo…"
           onClick={() => {
             setIsLoading(true);
-            window.setTimeout(() => setIsLoading(false), 1500);
+            later(() => setIsLoading(false), 1500);
           }}
         >
           Guardar ejemplo
@@ -109,7 +117,7 @@ export function StateDemoView() {
           type="button"
           onClick={() => {
             setShowSuccess(true);
-            window.setTimeout(() => setShowSuccess(false), 3000);
+            later(() => setShowSuccess(false), 3000);
           }}
           className="rounded-md bg-primary px-4 py-2 text-white"
         >
