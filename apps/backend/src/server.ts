@@ -21,6 +21,8 @@ const app = createApp({
   checkDatabase: pingDatabase,
   logger,
   version: env.RENDER_GIT_COMMIT ?? 'dev',
+  trustProxyHops: env.TRUST_PROXY_HOPS,
+  allowedOrigins: env.ALLOWED_ORIGINS,
 });
 
 /**

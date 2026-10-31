@@ -2,7 +2,7 @@ import { Outlet } from 'react-router-dom';
 
 export function PublicLayout() {
   return (
-    <div className="bg-surface pt-safe pb-safe flex flex-col min-h-screen w-full selection:bg-primary-container selection:text-on-primary">
+    <div className="bg-surface relative flex flex-col min-h-screen w-full overflow-x-hidden selection:bg-primary/20 selection:text-primary">
       <Outlet />
     </div>
   );

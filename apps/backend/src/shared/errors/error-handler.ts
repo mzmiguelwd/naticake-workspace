@@ -26,6 +26,9 @@ function hasHttpStatus(err: unknown): err is HttpStatusError {
 /** Maps any thrown value to the HTTP error the client will receive. */
 function toHttpError(err: unknown): HttpErrorBody {
   if (err instanceof AppError) {
+    if (err.status >= 500) {
+      return { status: err.status, code: 'INTERNAL_ERROR', message: 'Error interno del servidor' };
+    }
     return { status: err.status, code: err.code, message: err.message, details: err.details };
   }
 

@@ -3,7 +3,7 @@
 | Campo           | Valor                                                                        |
 | --------------- | ---------------------------------------------------------------------------- |
 | Fecha           | 10 de octubre de 2026                                                        |
-| Documentos base | `schema.prisma` v1.0 · `BACKEND_PLAN.md` v1.0                                |
+| Documentos base | `schema.prisma` · `docs/backend_architecture.md` · `docs/backend_roadmap.md` |
 | Alcance         | POS, KDS, API backend y bot de WhatsApp con IA                               |
 | Estimación      | Story Points (Fibonacci). Valores preliminares: se refinan en planning poker |
 
@@ -36,6 +36,8 @@ Cada historia incluye requisitos redactados según las características de calid
 | **Dev**     | Soporte técnico. Opera solo en modo sandbox sobre datos `isTest`. |
 | **Cliente** | Persona que interactúa por WhatsApp.                              |
 | **Sistema** | Procesos automáticos (jobs, webhooks, bot).                       |
+
+> En la base de datos los cargos iniciales se llaman `Admin`, `Dev`, `Cashier` y `Kitchen` (identificadores en inglés). Los nombres en español de esta tabla son el lenguaje de negocio.
 
 ### 1.4 Definiciones
 
@@ -71,17 +73,19 @@ Cada historia incluye requisitos redactados según las características de calid
 
 ## 2. Ajustes respecto a los documentos previos
 
-Al detallar las historias aparecieron decisiones que **modifican o completan** `schema.prisma` v1.0 y `BACKEND_PLAN.md` v1.0. Quedan incorporadas en este backlog:
+Al detallar las historias aparecieron decisiones que **modifican o completan** `schema.prisma` v1.0 y el plan de backend v1.0 (hoy dividido en `backend_architecture.md` y `backend_roadmap.md`). Quedan incorporadas en este backlog.
 
-| #   | Ajuste                                                                                                                                         | Motivo                                                                                       | Historia donde se implementa |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------- |
-| A-1 | Nuevo permiso `orders:deliver` (el catálogo pasa de 14 a **15** permisos)                                                                      | El plan decía "`orders:create` o equivalente" para entregar; es ambiguo y debe ser explícito | HT-05, HU-13                 |
-| A-2 | Modelo `RefreshToken` (`id`, `userId`, `tokenHash`, `expiresAt`, `revokedAt`, `createdAt`, `replacedById`)                                     | El logout y la rotación de tokens requieren poder revocar                                    | HU-02                        |
-| A-3 | Campo `OrderStatusHistory.reason String?`                                                                                                      | El plan exige motivo obligatorio al cancelar; no había dónde guardarlo                       | HT-11, HU-12                 |
-| A-4 | Campo `Payment.rejectionReason String?`                                                                                                        | Registrar y comunicar el motivo de rechazo                                                   | HU-16                        |
-| A-5 | Campo `ChatMessage.sentById String?` (FK a `User`)                                                                                             | Distinguir mensajes enviados por un humano durante un traspaso                               | HU-27                        |
-| A-6 | Los permisos del cargo **Dev** solo son efectivos con sandbox activo. Puede confirmar pagos y mover estados **únicamente de pedidos `isTest`** | Permite probar el flujo completo sin riesgo; refina la tabla de permisos del plan            | HT-05, HU-04                 |
-| A-7 | Un usuario sin `orders:view_financials` solo lista pedidos en `PAID`, `IN_PREPARATION` y `READY` y sin montos                                  | Cocina no necesita ver pedidos sin pagar ni dinero                                           | HU-11                        |
+**Estado:** A-1 a A-5 ya están aplicados en el schema y en el seed. A-6 y A-7 siguen pendientes de implementar. Los permisos reales del cargo `Dev` (hoy solo `sandbox:access`) son una decisión abierta en el roadmap.
+
+| #   | Ajuste                                                                                                                                         | Motivo                                                                                                                                                  | Historia donde se implementa |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| A-1 | Nuevo permiso `orders:deliver` (el catálogo pasa de 14 a **15** permisos)                                                                      | El plan decía "`orders:create` o equivalente" para entregar; es ambiguo y debe ser explícito                                                            | HT-05, HU-13                 |
+| A-2 | Modelo `RefreshToken` (`id`, `userId`, `tokenHash`, `expiresAt`, `revokedAt`, `createdAt`, `replacedById`)                                     | El logout y la rotación de tokens requieren poder revocar                                                                                               | HU-02                        |
+| A-3 | Campo `OrderStatusHistory.reason String?`                                                                                                      | El plan exige motivo obligatorio al cancelar; no había dónde guardarlo                                                                                  | HT-11, HU-12                 |
+| A-4 | Campo `Payment.rejectionReason String?`                                                                                                        | Registrar y comunicar el motivo de rechazo                                                                                                              | HU-16                        |
+| A-5 | Campo `ChatMessage.sentById String?` (FK a `User`)                                                                                             | Distinguir mensajes enviados por un humano durante un traspaso                                                                                          | HU-27                        |
+| A-6 | Los permisos del cargo **Dev** solo son efectivos con sandbox activo. Puede confirmar pagos y mover estados **únicamente de pedidos `isTest`** | Permite probar el flujo completo sin riesgo; refina la tabla de permisos del plan. La restricción la impone el servidor sobre los datos, no el cliente. | HT-05, HU-04                 |
+| A-7 | Un usuario sin `orders:view_financials` solo lista pedidos en `PAID`, `IN_PREPARATION` y `READY` y sin montos                                  | Cocina no necesita ver pedidos sin pagar ni dinero                                                                                                      | HU-11                        |
 
 Todas las migraciones son **aditivas** (no destructivas).
 
@@ -142,7 +146,7 @@ Una historia está terminada solo si cumple **todo** lo siguiente:
 
 **Experiencia** 12. Estados de carga de la historia implementados y verificados (§6). 13. UI utilizable por teclado, con contraste suficiente y responsive según §6 (RNF-G6).
 
-**Entrega** 14. Desplegada en **staging** y validada por el Product Owner contra los criterios de aceptación. 15. Documentación (`README`, `BACKEND_PLAN.md`) actualizada si cambia algo. 16. Sin defectos críticos o altos abiertos asociados.
+**Entrega** 14. Desplegada en **producción** (no hay staging) y validada por el Product Owner contra los criterios de aceptación, usando datos `isTest` en modo sandbox. 15. Documentación (`README`, `docs/backend_architecture.md`, `docs/backend_roadmap.md`) actualizada si cambia algo. 16. Sin defectos críticos o altos abiertos asociados.
 
 ### Requisitos no funcionales globales (aplican a todas las historias)
 
@@ -229,10 +233,11 @@ Cada historia referencia estos estados por código y puede especificar valores p
 **Requisitos (IEEE 830)**
 
 - **RF-HT01-1** El sistema deberá estar escrito en TypeScript con `strict: true`.
-- **RF-HT01-2** El sistema deberá validar con Zod, al arrancar, todas las variables de entorno requeridas (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `CORS_ORIGINS`, y las de WhatsApp y LLM cuando existan) y terminar el proceso con código de salida distinto de 0 si falta o es inválida alguna.
-- **RF-HT01-3** El sistema deberá organizar el código según la estructura de carpetas definida en `BACKEND_PLAN.md` §3.
+- **RF-HT01-2** El sistema deberá validar con Zod, al arrancar, todas las variables de entorno requeridas (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` de al menos 32 caracteres, `NODE_ENV`, `PORT`, `LOG_LEVEL`, y las de WhatsApp y LLM cuando existan) y terminar el proceso con código de salida distinto de 0 si falta o es inválida alguna. `RENDER_GIT_COMMIT` es opcional, pero si está definida no puede estar vacía. Un valor vacío cuenta como inválido, no como ausente.
+- **RF-HT01-3** El sistema deberá organizar el código según la estructura de carpetas definida en `docs/backend_architecture.md` §3.
 - **RF-HT01-4** El sistema deberá exponer los scripts `dev`, `build`, `start`, `lint`, `typecheck` y `test`.
-- **RF-HT01-5** El sistema deberá exponer `GET /health` que responda `200` con `{ "status": "ok" }` si la base de datos responde, o `503` con `{ "status": "degraded" }` si no.
+- **RF-HT01-5** El sistema deberá exponer `GET /health` que responda `200` con `{ "status": "ok", "version": "<sha>" }` si la base de datos responde en menos de 3 s, o `503` con `{ "status": "degraded", "version": "<sha>" }` si no. La respuesta nunca incluirá el motivo del fallo.
+- **RF-HT01-6** El sistema deberá reportar en `version` el SHA del commit en ejecución (`RENDER_GIT_COMMIT`) o `dev` en local.
 
 **Criterios de aceptación**
 
@@ -254,10 +259,10 @@ Escenario: Base de datos inaccesible
   Dado que el servidor está en ejecución
   Y la base de datos no responde
   Cuando se consulta GET /health
-  Entonces la respuesta es 503 con status "degraded"
+  Entonces la respuesta es 503 con status "degraded" y la versión en ejecución
 ```
 
-**Estados de carga:** al arrancar, el servidor no acepta tráfico hasta completar la validación de entorno y la conexión inicial a la base de datos. `/health` refleja el estado listo / degradado.
+**Estados de carga:** el servidor valida el entorno antes de abrir el puerto; si falla, el proceso termina. La conexión a la base de datos es perezosa: `/health` refleja el estado listo o degradado.
 
 ---
 
@@ -283,6 +288,8 @@ Escenario: Base de datos inaccesible
 - **RF-HT02-5** La base de datos deberá contar con un índice parcial sobre `orders("scheduledFor")` para `status IN ('PAID','IN_PREPARATION') AND "isTest" = false`.
 - **RF-HT02-6** La base de datos deberá rechazar, mediante _trigger_, un `Order` cuyo `isTest` difiera del `isTest` de su `Customer`.
 - **RF-HT02-7** El sistema deberá aplicar las migraciones con `prisma migrate deploy` y conservar el SQL manual versionado en la carpeta de migraciones.
+- **RF-HT02-8** El sistema deberá habilitar Row Level Security, sin políticas, en todas las tablas del esquema `public`, y toda migración que cree una tabla deberá habilitarla.
+- **RF-HT02-9** El repositorio deberá incluir `prisma/sql/verify_init.sql`, que comprueba las reglas de integridad y falla si alguna no se cumple.
 
 **Criterios de aceptación**
 
@@ -328,10 +335,10 @@ Escenario: Migración sobre base vacía
 **Requisitos (IEEE 830)**
 
 - **RF-HT03-1** El sistema deberá definir una clase `AppError` con `code` (cadena en mayúsculas), `status` HTTP, `message` y `details` opcional.
-- **RF-HT03-2** El sistema deberá responder todo error con `{ "error": { "code", "message", "details", "requestId" } }`.
+- **RF-HT03-2** El sistema deberá responder todo error con `{ "error": { "code", "message", "details", "requestId" } }`, donde `details` es opcional y se omite cuando no hay. Excepción: `/health` responde `{ status, version }`.
 - **RF-HT03-3** El sistema deberá responder los errores no controlados con `500`, mensaje genérico y sin traza de pila.
 - **RF-HT03-4** El sistema deberá asignar un `requestId` único a cada solicitud, incluirlo en la respuesta (cabecera `X-Request-Id`) y en cada línea de log.
-- **RF-HT03-5** El sistema deberá registrar logs estructurados con `pino` y enmascarar los teléfonos (RNF-G5).
+- **RF-HT03-5** El sistema deberá registrar logs estructurados con pino y enmascarar los teléfonos (RNF-G5). El enmascarado actúa sobre el registro ya serializado, incluido el `message` de los errores: por campo cuando la clave es de teléfono y, en texto libre, para formatos con `+`, prefijo `57` o celular colombiano de 10 dígitos que empieza por 3.
 - **RF-HT03-6** El sistema deberá responder los errores de validación Zod con `422` y `details` por campo.
 
 **Criterios de aceptación**
@@ -360,7 +367,7 @@ Escenario: Enmascaramiento de teléfonos en logs
 
 ---
 
-### HT-04 — Ambientes y pipeline CI/CD
+### HT-04 — Pipeline CI/CD
 
 | Campo          | Valor                                                           |
 | -------------- | --------------------------------------------------------------- |
@@ -371,16 +378,18 @@ Escenario: Enmascaramiento de teléfonos en logs
 | **Requiere**   | HT-01                                                           |
 | **Habilita**   | Todas las historias (compuerta de calidad en cada Pull Request) |
 
-**Historia:** Como equipo, quiero ambientes separados y un pipeline automático, para probar en staging sin riesgo y desplegar a producción de forma controlada.
+**Historia:** Como equipo, quiero un pipeline automático que valide cada cambio y despliegue de forma ordenada, para llegar a producción sin pasos manuales propensos a error.
 
 **Requisitos (IEEE 830)**
 
-- **RF-HT04-1** El sistema deberá contar con tres ambientes: local, staging (proyecto Supabase independiente) y producción.
-- **RF-HT04-2** El pipeline deberá ejecutar en cada Pull Request: `lint`, `typecheck`, pruebas contra un Postgres de pruebas y `build`; un fallo bloqueará el merge.
-- **RF-HT04-3** El pipeline deberá desplegar automáticamente a staging al integrar a `main`.
-- **RF-HT04-4** El pipeline deberá requerir aprobación manual para desplegar a producción.
-- **RF-HT04-5** El despliegue deberá ejecutar `prisma migrate deploy` antes de iniciar la nueva versión y abortar si falla.
-- **RF-HT04-6** Los secretos deberán gestionarse como variables del proveedor de despliegue, nunca en el repositorio.
+- **RF-HT04-1** El sistema deberá contar con dos ambientes: local (Postgres en Docker) y producción (Render y Supabase). No existe staging: las pruebas en producción se aíslan con `isTest` y el cargo Dev (RN-06).
+- **RF-HT04-2** El pipeline deberá ejecutar en cada Pull Request: verificación de formato, `lint`, `typecheck`, pruebas y `build`; un fallo bloqueará el merge mediante el check requerido `Lint, test and build`.
+- **RF-HT04-3** El pipeline deberá desplegar a producción al integrar a `main`, después de un `ci` en verde, mediante el deploy hook de Render (el auto-deploy de Render está desactivado).
+- **RF-HT04-4** El despliegue deberá ejecutarse dentro del environment `production` de GitHub, que contiene los secretos `DIRECT_URL` y `RENDER_DEPLOY_HOOK_URL`, y nunca dos despliegues a la vez.
+- **RF-HT04-5** El despliegue deberá ejecutar `prisma migrate deploy` antes de disparar el hook y abortar si falla. Toda migración deberá ser compatible con la versión anterior del código.
+- **RF-HT04-6** El despliegue deberá esperar a que `GET /health` reporte el SHA del commit integrado, y fallar si no ocurre en unos 10 minutos.
+- **RF-HT04-7** Los secretos deberán gestionarse como variables del proveedor o secretos del environment, nunca en el repositorio.
+- **RF-HT04-8** El pipeline deberá aplicar las migraciones y ejecutar `verify_init.sql` sobre un Postgres limpio en cada Pull Request.
 
 **Criterios de aceptación**
 
@@ -391,29 +400,29 @@ Escenario: Pull Request con pruebas fallidas
   Entonces el pipeline termina en rojo
   Y el merge queda bloqueado
 
-Escenario: Despliegue a staging
-  Dado un merge a la rama "main" con el pipeline en verde
-  Cuando termina el pipeline
-  Entonces staging ejecuta las migraciones pendientes
-  Y arranca la nueva versión
-  Y GET /health en staging responde 200
+Escenario: Despliegue a producción
+  Dado un merge a la rama "main" con el job "ci" en verde
+  Cuando se ejecuta el job "deploy"
+  Entonces se aplican las migraciones pendientes
+  Y se dispara el deploy hook de Render
+  Y el job termina cuando GET /health reporta el SHA del commit integrado
 
 Escenario: Migración fallida durante despliegue
   Dado un despliegue cuya migración falla
   Cuando se ejecuta "prisma migrate deploy"
-  Entonces el despliegue se aborta
+  Entonces el despliegue se aborta sin disparar el hook
   Y la versión anterior sigue sirviendo tráfico
 
-Escenario: Despliegue a producción
-  Dado una versión validada en staging
-  Cuando un responsable aprueba el despliegue
-  Entonces producción recibe la versión
-  Y sin aprobación no se despliega
+Escenario: Build fallido en Render
+  Dado un despliegue cuyo build falla en Render
+  Cuando el job espera la nueva versión
+  Entonces /health sigue reportando el SHA anterior
+  Y el job termina en rojo
 ```
 
-**Estados de carga:** no aplica (sin UI). El estado del despliegue se refleja en el pipeline.
+**Estados de carga:** no aplica (sin UI). El estado del despliegue se refleja en GitHub Actions y en la pestaña Events de Render.
 
-**DoR adicional:** cuentas de Supabase (staging y producción) y del proveedor de despliegue creadas.
+> **Plan Free de Render:** el servicio se duerme tras 15 minutos sin tráfico y el primer request tarda cerca de un minuto. El paso de espera lo tolera. Antes del bot (EP-09) hay que pasar al plan Starter (ver `docs/backend_roadmap.md`).
 
 ---
 
@@ -434,19 +443,21 @@ Escenario: Despliegue a producción
 | **Requiere**   | HT-02               |
 | **Habilita**   | HU-01, HT-06, HU-03 |
 
-**Historia:** Como administrador del sistema, quiero que los permisos y cargos iniciales se sincronicen automáticamente desde el código, para que catálogo y base de datos nunca queden desalineados.
+**Historia:** Como administrador del sistema, quiero que los permisos y cargos iniciales se creen desde el código mediante un seed idempotente, para que el catálogo y la base de datos partan alineados.
+
+> **Estado:** permisos y cargos están implementados en `prisma/seed.ts` (se ejecuta a mano con `npm run db:seed --workspace=@naticake/backend`; los despliegues no lo ejecutan). El **administrador inicial (RF-HT05-4) está pendiente**: requiere argon2 y el módulo de usuarios.
 
 **Requisitos (IEEE 830)**
 
 - **RF-HT05-1** El sistema deberá definir en código el catálogo de **15 permisos**: `orders:view`, `orders:create`, `orders:cancel`, `orders:advance_kitchen`, `orders:deliver`, `orders:view_financials`, `payments:confirm`, `products:manage`, `customers:view`, `chats:view`, `chats:handoff`, `reports:view`, `users:manage`, `roles:manage`, `sandbox:access`.
-- **RF-HT05-2** El sistema deberá sincronizar la tabla `permissions` en cada ejecución: insertar los nuevos, actualizar descripciones y eliminar los que ya no existan en el catálogo.
-- **RF-HT05-3** El sistema deberá crear los cargos iniciales:
+- **RF-HT05-2** El sistema deberá sincronizar la tabla `permissions` en cada ejecución: insertar los nuevos y actualizar las descripciones. _(Pendiente: eliminar los permisos que ya no existan en el catálogo; hoy se retiran a mano.)_
+- **RF-HT05-3** El sistema deberá crear los cargos iniciales una sola vez, sin sobrescribir lo que un administrador edite después. Los nombres son identificadores en inglés; las descripciones están en español:
   - **Admin** (`systemRole = ADMIN`): sin filas de permisos; el código aplica bypass.
-  - **Dev** (`systemRole = DEV`): `sandbox:access`, `orders:view`, `orders:create`, `orders:cancel`, `orders:advance_kitchen`, `orders:deliver`, `orders:view_financials`, `payments:confirm`, `customers:view`, `chats:view`, `chats:handoff`, `reports:view`. Efectivos solo con sandbox activo (ajuste A-6).
-  - **Cajero:** `orders:view`, `orders:create`, `orders:cancel`, `orders:deliver`, `orders:view_financials`, `payments:confirm`, `customers:view`, `chats:view`, `chats:handoff`.
-  - **Cocina:** `orders:view`, `orders:advance_kitchen`.
-- **RF-HT05-4** El sistema deberá crear un usuario Admin inicial a partir de `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD` únicamente si no existe ningún usuario con cargo Admin.
-- **RF-HT05-5** El sistema deberá permitir ejecutar el seed N veces sin duplicar registros.
+  - **Dev** (`systemRole = DEV`): hoy solo `sandbox:access`. _(Decisión abierta: ampliarlo según el ajuste A-6; ver `docs/backend_roadmap.md`.)_
+  - **Cashier (Cajero):** `orders:view`, `orders:create`, `orders:cancel`, `orders:deliver`, `payments:confirm`, `customers:view`, `chats:view`, `chats:handoff`. _(Decisión abierta: `orders:view_financials`.)_
+  - **Kitchen (Cocina):** `orders:view`, `orders:advance_kitchen`.
+- **RF-HT05-4** _(Pendiente)_ El sistema deberá crear un usuario Admin inicial a partir de `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD` únicamente si no existe ningún usuario con cargo Admin.
+- **RF-HT05-5** El sistema deberá permitir ejecutar el seed N veces sin duplicar registros. Si un cargo por defecto se renombra o borra desde la aplicación, la siguiente ejecución lo vuelve a crear.
 
 **Criterios de aceptación**
 
@@ -454,27 +465,29 @@ Escenario: Despliegue a producción
 Escenario: Primera ejecución
   Dado una base de datos recién migrada
   Cuando se ejecuta el seed
-  Entonces existen 15 permisos y 4 cargos
-  Y existe un usuario Admin con el email configurado
+  Entonces existen 15 permisos y 4 cargos (Admin, Dev, Cashier y Kitchen)
+  # Pendiente (RF-HT05-4): Y existe un usuario Admin con el email configurado
 
 Escenario: Segunda ejecución
   Dado que el seed ya se ejecutó
   Cuando se ejecuta de nuevo
-  Entonces no se crean permisos, cargos ni usuarios duplicados
+  Entonces no se crean permisos ni cargos duplicados
 
 Escenario: Permiso nuevo en el código
   Dado que el catálogo del código incluye un permiso que no está en la base de datos
   Cuando se ejecuta el seed
   Entonces el permiso se inserta
   Y los cargos existentes conservan sus asignaciones
+  Y ningún cargo existente recibe el permiso nuevo de forma automática
 
 Escenario: Permiso retirado del código
   Dado que la base de datos tiene un permiso que ya no existe en el código
   Cuando se ejecuta el seed
-  Entonces el permiso y sus asignaciones a cargos se eliminan
+  Entonces el permiso permanece en la base de datos
+  # Pendiente (RF-HT05-2): el seed deberá eliminarlo junto con sus asignaciones a cargos
 ```
 
-**Estados de carga:** no aplica (sin UI). El seed registra en log el resumen de cambios aplicados.
+**Estados de carga:** no aplica (sin UI). El seed imprime el host de la base de datos (sin credenciales) y un resumen con el total de permisos y cargos. Si falta `DATABASE_URL`, termina con error antes de conectarse.
 
 ---
 
@@ -486,7 +499,7 @@ Escenario: Permiso retirado del código
 | Actor          | Admin, Cajero, Cocina, Dev  |
 | Prioridad / SP | Must · 5                    |
 | Alcance        | BE + FE                     |
-| **Requiere**   | HT-03, HT-05                |
+| **Requiere**   | HT-03, HT-05, HT-07         |
 | **Habilita**   | HU-02, HT-06, HT-08         |
 
 **Historia:** Como miembro del staff, quiero iniciar sesión con mi correo y contraseña, para acceder a las funciones que corresponden a mi cargo.
@@ -495,11 +508,14 @@ Escenario: Permiso retirado del código
 
 - **RF-HU01-1** El sistema deberá exponer `POST /auth/login` con `email` y `password`.
 - **RF-HU01-2** El sistema deberá verificar la contraseña con argon2 y comprobar que el usuario esté activo.
-- **RF-HU01-3** El sistema deberá responder un _access token_ JWT con vigencia de 15 minutos y un _refresh token_ en cookie `httpOnly`, `Secure`, `SameSite=Strict`, con vigencia de 7 días.
+- **RF-HU01-3** El sistema deberá responder un _access token_ JWT con vigencia de 15 minutos y un _refresh token_ en cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, con vigencia de 7 días.
 - **RF-HU01-4** El sistema deberá responder `401` con el mensaje "Credenciales inválidas" tanto para correo inexistente como para contraseña errónea o usuario inactivo (sin revelar cuál fue la causa).
-- **RF-HU01-5** El sistema deberá limitar a 5 intentos fallidos por combinación IP + correo en 15 minutos y responder `429` con `Retry-After` al exceder.
+- **RF-HU01-5** El sistema deberá limitar a 5 intentos fallidos por combinación IP + correo en 15 minutos y responder `429` con `Retry-After` al exceder. La IP se toma con `trust proxy` configurado (RF-HT07-3).
 - **RF-HU01-6** El sistema deberá actualizar `lastLoginAt` en cada login exitoso.
 - **RF-HU01-7** La UI deberá dirigir al usuario, tras el login, a su pantalla de inicio según permisos: Cocina → `/kds`, Cajero → `/pos`, Admin → `/dashboard`, Dev → `/sandbox`.
+- **RF-HU01-8** La UI deberá guardar el access token solo en memoria (nunca en `localStorage`) y, al cargar la página, intentar obtener uno nuevo con `POST /auth/refresh`.
+
+Nota: el primer usuario Admin depende de RF-HT05-4 (pendiente). La pantalla de inicio de cada cargo se decidirá por permisos y se cruzará con las rutas reales del frontend.
 
 **Criterios de aceptación**
 
@@ -544,7 +560,7 @@ Escenario: Bloqueo por intentos fallidos
 | Actor          | Admin, Cajero, Cocina, Dev  |
 | Prioridad / SP | Must · 5                    |
 | Alcance        | BE + FE                     |
-| **Requiere**   | HU-01                       |
+| **Requiere**   | HU-01, HT-07                |
 | **Habilita**   | HT-08, HU-03                |
 
 **Historia:** Como miembro del staff, quiero que mi sesión se renueve sola mientras trabajo y poder cerrarla de forma segura, para no tener que reingresar cada 15 minutos ni dejar sesiones abiertas en equipos compartidos.
@@ -552,11 +568,12 @@ Escenario: Bloqueo por intentos fallidos
 **Requisitos (IEEE 830)**
 
 - **RF-HU02-1** El sistema deberá incorporar el modelo `RefreshToken` (ajuste A-2) y almacenar solo el _hash_ del token.
-- **RF-HU02-2** El sistema deberá exponer `POST /auth/refresh`, que valide el refresh token, emita un nuevo access token y **rote** el refresh token (el anterior queda revocado).
+- **RF-HU02-2** El sistema deberá exponer `POST /auth/refresh`, que valide la cabecera `Origin` (RF-HT07-6), valide el refresh token, emita un nuevo access token y **rote** el refresh token (el anterior queda revocado).
 - **RF-HU02-3** El sistema deberá detectar la reutilización de un refresh token ya rotado, revocar todos los tokens del usuario y responder `401`.
-- **RF-HU02-4** El sistema deberá exponer `POST /auth/logout`, que revoque el refresh token actual y borre la cookie.
-- **RF-HU02-5** La UI deberá renovar el access token automáticamente al recibir `401` por expiración, reintentar la solicitud original una vez y, si falla, aplicar EC-06.
+- **RF-HU02-4** El sistema deberá exponer `POST /auth/logout`, que revoque el refresh token actual y borre la cookie. Tras un cierre de sesión voluntario, la UI no conserva la ruta anterior y el siguiente inicio de sesión lleva al aterrizaje del cargo; solo una sesión caducada conserva la ruta de destino.
+- **RF-HU02-5** La UI deberá renovar el access token automáticamente al recibir 401 por expiración, compartiendo una sola solicitud de refresh entre las peticiones simultáneas, reintentar la solicitud original una vez y, si el refresh es rechazado, cerrar la sesión local y redirigir a `/login` conservando la ruta de destino (EC-06). Un fallo de red durante la renovación no cierra la sesión. _Estado: implementado en el cliente (`apiFetch`, `authStore.refreshSession`); la prueba de punta a punta depende de HU-03, porque aún no hay una ruta protegida que valide el access token._
 - **RF-HU02-6** El sistema deberá rechazar con `401` los refresh tokens vencidos o revocados.
+- **RF-HU02-7** El sistema deberá evitar que dos solicitudes simultáneas de refresh con el mismo token (por ejemplo, dos pestañas) se interpreten como reutilización: un token rotado hace menos de 10 segundos se acepta una vez más, siempre que su reemplazo siga activo, y emite una sesión nueva sin revocar los demás tokens del usuario. Un token rotado hace más de 10 segundos, o revocado por cierre de sesión, se trata como reutilización (RF-HU02-3).
 
 **Criterios de aceptación**
 
@@ -609,13 +626,14 @@ Escenario: Refresh token vencido
 
 **Requisitos (IEEE 830)**
 
-- **RF-HT06-1** El sistema deberá exponer un middleware `authenticate` que valide el JWT y rechace con `401` tokens ausentes, vencidos o manipulados.
+- **RF-HT06-1** El sistema deberá exponer un middleware `authenticate` que valide el JWT (solo con el algoritmo HS256 y `JWT_SECRET`) y rechace con `401` y `code: "UNAUTHORIZED"` tokens ausentes, vencidos, manipulados o firmados con otro algoritmo.
 - **RF-HT06-2** El sistema deberá exponer `requirePermission(clave | claves[])` y responder `403` con `code: "FORBIDDEN"` cuando el usuario no tenga el permiso.
-- **RF-HT06-3** El sistema deberá cargar usuario, cargo y permisos desde una caché en memoria con TTL de 60 s.
-- **RF-HT06-4** El sistema deberá invalidar la caché del usuario inmediatamente cuando se modifique su cargo, los permisos de su cargo o su estado de activación.
+- **RF-HT06-3** El sistema deberá cargar usuario, cargo y permisos desde una caché en memoria con TTL de 60 s. _(La caché es por proceso: con más de una instancia habrá que moverla a un almacén compartido o eliminarla.)_
+- **RF-HT06-4** El sistema deberá invalidar la caché del usuario inmediatamente cuando se modifique su cargo, los permisos de su cargo o su estado de activación, en la misma instancia que atiende el cambio.
 - **RF-HT06-5** El sistema deberá responder `401` a un usuario desactivado aunque su access token siga vigente.
-- **RF-HT06-6** El sistema deberá aplicar bypass de permisos al cargo con `systemRole = ADMIN`.
-- **RF-HT06-7** El sistema deberá considerar efectivos los permisos de un usuario con `systemRole = DEV` únicamente si el contexto tiene el sandbox activo (ajuste A-6).
+- **RF-HT06-6** El sistema deberá aplicar bypass de permisos al cargo con `systemRole = ADMIN`. El bypass no omite la autenticación ni la comprobación de usuario activo.
+- **RF-HT06-7** El sistema deberá tratar al cargo con `systemRole = DEV` como un cargo operativo que siempre trabaja en el sandbox: el middleware de permisos lo autoriza únicamente con los permisos asignados a su cargo, y los módulos de datos deberán forzar `isTest = true` en toda consulta y escritura de un usuario Dev (ajuste A-6). No existe cabecera ni parámetro del cliente que active o desactive el sandbox.
+- **RF-HT06-8** El sistema deberá obtener usuario, cargo y permisos mediante un repository, sin importar Prisma desde el middleware (regla de arquitectura en `docs/backend_architecture.md`).
 
 **Criterios de aceptación**
 
@@ -645,17 +663,23 @@ Escenario: Usuario desactivado con token vigente
   Cuando hace una solicitud
   Entonces la respuesta es 401
 
-Escenario: Dev sin sandbox
-  Dado un usuario Dev con el sandbox desactivado
+Escenario: Dev solo opera con datos de prueba
+  Dado un usuario Dev con el permiso exigido por la ruta
   Cuando llama a una ruta operativa
-  Entonces la respuesta es 403
+  Entonces la solicitud se autoriza
+  Y toda consulta o modificación se limita a registros con isTest verdadero
+
+Escenario: Admin desactivado con token vigente
+  Dado un usuario Admin desactivado cuyo access token aún no vence
+  Cuando hace una solicitud
+  Entonces la respuesta es 401
 ```
 
 **Estados de carga:** el `403` y `401` alimentan los estados EC-05 y EC-06 del frontend.
 
 ---
 
-### HT-07 — Endurecimiento HTTP (helmet, CORS y límites de tasa)
+### HT-07 — Endurecimiento HTTP (helmet, límites de tasa y validación de Origin)
 
 | Campo          | Valor           |
 | -------------- | --------------- |
@@ -666,22 +690,30 @@ Escenario: Dev sin sandbox
 | **Requiere**   | HT-01           |
 | **Habilita**   | HT-14           |
 
-**Historia:** Como responsable de seguridad, quiero cabeceras seguras, CORS restringido y límites de tasa, para reducir la superficie de ataque.
+**Historia:** Como responsable de seguridad, quiero cabeceras seguras, límites de tasa y validación del origen en las rutas con cookies, para reducir la superficie de ataque sin depender de CORS.
 
 **Requisitos (IEEE 830)**
 
-- **RF-HT07-1** El sistema deberá aplicar `helmet` con sus valores seguros por defecto.
-- **RF-HT07-2** El sistema deberá permitir CORS solo a los orígenes listados en `CORS_ORIGINS` y con credenciales habilitadas.
-- **RF-HT07-3** El sistema deberá limitar a 100 solicitudes por minuto por IP en la API general y responder `429` al excederse.
-- **RF-HT07-4** El sistema deberá permitir configurar límites propios por ruta (login y webhook).
+- **RF-HT07-1** El sistema deberá aplicar `helmet` con sus valores seguros por defecto y una Content-Security-Policy restrictiva (`default-src 'self'`, `frame-ancestors 'self'`).
+- **RF-HT07-2** El sistema no deberá habilitar CORS: el navegador solo habla con su propio origen a través de `/api` (proxy de Vite en local, rewrite de `vercel.json` en producción).
+- **RF-HT07-3** El sistema deberá configurar `trust proxy` para identificar la IP real del cliente detrás de Vercel y Render. `TRUST_PROXY_HOPS` es obligatoria en producción. El valor actual (1 en render.yaml) está pendiente de medir con el tráfico real de Vercel y Render antes de servir clientes.
+- **RF-HT07-4** El sistema deberá limitar a 100 solicitudes por minuto por IP en la API general y responder `429` al excederse. `/health` queda excluido del límite.
+- **RF-HT07-5** El sistema deberá permitir configurar límites propios por ruta (login, refresh y webhook).
+- **RF-HT07-6** El sistema deberá validar la cabecera `Origin` en `POST /auth/refresh` y `POST /auth/logout` contra la lista de orígenes permitidos (variable `ALLOWED_ORIGINS`, obligatoria en producción, orígenes exactos separados por comas) y rechazar con `403` `FORBIDDEN_ORIGIN` los orígenes no esperados, incluidos los malformados. Una solicitud sin `Origin` se permite, porque la cookie es `SameSite=Strict`.
 
 **Criterios de aceptación**
 
 ```gherkin
-Escenario: Origen no permitido
-  Dado un origen que no está en CORS_ORIGINS
-  Cuando hace una solicitud desde un navegador
-  Entonces la respuesta no incluye las cabeceras CORS de autorización
+Escenario: Refresh desde un origen no esperado
+  Dado una solicitud a POST /auth/refresh con un Origin que no es el del frontend
+  Cuando el sistema valida la cabecera
+  Entonces la respuesta es 403
+  Y no se rota el refresh token
+
+Escenario: Aplicación sin CORS
+  Dado una solicitud con un Origin ajeno
+  Cuando se consulta cualquier ruta
+  Entonces la respuesta no incluye cabeceras Access-Control-Allow-*
 
 Escenario: Exceso de solicitudes
   Dado una IP que hizo 100 solicitudes en un minuto
@@ -693,7 +725,7 @@ Escenario: Cabeceras de seguridad
   Entonces incluye las cabeceras de helmet, entre ellas X-Content-Type-Options "nosniff"
 ```
 
-**Estados de carga:** el `429` en la UI se trata como EC-03 con el mensaje "Demasiadas solicitudes, espera un momento".
+**Estados de carga:** no aplica (sin UI).
 
 ---
 
@@ -712,12 +744,12 @@ Escenario: Cabeceras de seguridad
 
 **Requisitos (IEEE 830)**
 
-- **RF-HT08-1** La UI deberá mantener en un almacén global (Zustand) el usuario, su cargo y sus permisos, obtenidos de `GET /auth/me`.
-- **RF-HT08-2** La UI deberá declarar en cada ruta de React Router el permiso requerido y mostrar EC-05 si el usuario no lo tiene.
-- **RF-HT08-3** La UI deberá construir el menú de navegación solo con las rutas permitidas.
-- **RF-HT08-4** La UI deberá ofrecer componentes reutilizables para los estados EC-01 a EC-09.
-- **RF-HT08-5** La UI deberá ser instalable como PWA y mostrar EC-07 cuando no haya conexión.
-- **RF-HT08-6** El sistema deberá exponer `GET /auth/me` con usuario, cargo, lista de permisos y estado del sandbox.
+- **RF-HT08-1** La UI deberá mantener en un almacén global (Zustand, solo en memoria, sin persistencia) el usuario, su cargo y sus permisos, obtenidos de `GET /auth/me` tras iniciar sesión, restaurar la sesión y renovarla. Si `GET /auth/me` falla, la sesión se mantiene sin permisos y se ofrece reintentar. El cargo Admin se trata como "todo permitido" (`can()`), porque el servidor no le asigna filas de permisos.
+- **RF-HT08-2** La UI deberá declarar en cada ruta de React Router el permiso requerido y mostrar EC-05 si el usuario no lo tiene. Los permisos de cada ruta se declaran en un único lugar (`routes/navigation.ts`), y `/kds` exige `orders:advance_kitchen`. Una ruta que solo requiere sesión (`/profile`) no declara permiso.
+- **RF-HT08-3** La UI deberá construir el menú de navegación solo con las rutas permitidas, a partir de la misma declaración de permisos que usa el router.
+- **RF-HT08-4** La UI deberá ofrecer componentes reutilizables para los estados EC-01 a EC-09 y una página interna de demostración (`/states`) disponible únicamente fuera de producción. _Pendiente (HU-04): el paso a EC-03 tras 10 s en EC-01 y tras 15 s en EC-04, con cancelación de la petición (`AbortController`) e idempotencia en las acciones que modifican datos._
+- **RF-HT08-5** La UI deberá ser instalable como PWA y mostrar EC-07 cuando no haya conexión. _Pendiente: los reintentos con espera creciente y la resincronización al reconectar dependen de la capa de datos (HU-04); la instalabilidad (iconos PNG de 192 y 512 px) está por comprobar con Lighthouse._
+- **RF-HT08-6** El sistema deberá exponer `GET /auth/me` con usuario, cargo (incluido `systemRole`), lista de permisos y un indicador `sandbox` derivado del cargo: es verdadero solo para Dev, que siempre trabaja en el sandbox, y el cliente no puede activarlo ni desactivarlo. La respuesta no se almacena en caché (`Cache-Control: no-store`) y el Admin recibe una lista de permisos vacía.
 
 **Criterios de aceptación**
 
@@ -2925,12 +2957,12 @@ Escenario: Privacidad
 | HT-01 | Proyecto y configuración validada     | EP-01 | Must      | 3   | —                          | HT-02, HT-03, HT-04, HT-07                                    |
 | HT-02 | Migración inicial y SQL de integridad | EP-01 | Must      | 5   | HT-01                      | HT-05, HT-10, HT-11, HT-13                                    |
 | HT-03 | Errores y logging                     | EP-01 | Must      | 3   | HT-01                      | HU-01, HT-06, HT-13, HT-17                                    |
-| HT-04 | Ambientes y CI/CD                     | EP-01 | Must      | 5   | HT-01                      | Todas                                                         |
+| HT-04 | Pipeline CI/CD                        | EP-01 | Must      | 5   | HT-01                      | Todas                                                         |
 | HT-05 | Seed de permisos y cargos             | EP-02 | Must      | 3   | HT-02                      | HU-01, HT-06, HU-03                                           |
-| HU-01 | Inicio de sesión                      | EP-02 | Must      | 5   | HT-03, HT-05               | HU-02, HT-06, HT-08                                           |
-| HU-02 | Renovación y cierre de sesión         | EP-02 | Must      | 5   | HU-01                      | HT-08, HU-03                                                  |
+| HU-01 | Inicio de sesión                      | EP-02 | Must      | 5   | HT-03, HT-05, HT-07        | HU-02, HT-06, HT-08                                           |
+| HU-02 | Renovación y cierre de sesión         | EP-02 | Must      | 5   | HU-01, HT-07               | HT-08, HU-03                                                  |
 | HT-06 | Autenticación, autorización y caché   | EP-02 | Must      | 5   | HU-01, HT-05, HT-03        | HT-08, HU-03, HT-09 y toda ruta protegida                     |
-| HT-07 | Endurecimiento HTTP                   | EP-02 | Must      | 2   | HT-01                      | HT-14                                                         |
+| HT-07 | Endurecimiento HTTP                   | EP-02 | Must      | 2   | HT-01                      | HU-01, HU-02, HT-14                                           |
 | HT-08 | Shell de la PWA                       | EP-02 | Must      | 8   | HU-02, HT-06               | HU-03, HU-04 y toda UI                                        |
 | HU-03 | Gestión de usuarios                   | EP-02 | Must      | 5   | HT-06, HU-02, HT-08        | Alta de Cajeros y Cocina (HU-10 a HU-19)                      |
 | HT-09 | Contexto de solicitud                 | EP-03 | Must      | 3   | HT-06                      | HT-10, HU-04                                                  |
@@ -2996,6 +3028,8 @@ Ideas detectadas durante el análisis, **no incluidas** en las 47 historias:
 | Capacidad de horneado por franja horaria     | Evitar sobrecargar la cocina                                             |
 | Impresión de comanda                         | Alternativa o complemento del KDS                                        |
 | Campañas de recompra a clientes recurrentes  | Requiere consentimiento (opt-in) y plantillas de marketing               |
+| Retirar permisos del catálogo desde el seed  | Hoy el seed no borra permisos; se retiran a mano (RF-HT05-2)             |
+| Asignar permisos nuevos a cargos existentes  | El seed no modifica cargos ya creados; hoy se hace a mano o con SQL      |
 
 ### Decisiones de negocio aún abiertas
 

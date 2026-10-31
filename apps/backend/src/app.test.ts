@@ -7,7 +7,7 @@
  */
 
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from './app.js';
 import { createLogger } from './shared/logger/create-logger.js';
@@ -18,6 +18,29 @@ import { createLogger } from './shared/logger/create-logger.js';
  * cluttering the console output during test execution.
  */
 const logger = createLogger({ level: 'silent' });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('trusted proxy configuration', () => {
+  it('uses the configured number of trusted proxy hops', () => {
+    const app = createApp({
+      checkDatabase: async () => undefined,
+      logger,
+      version: 'test',
+      trustProxyHops: 1,
+    });
+
+    expect(app.get('trust proxy')).toBe(1);
+  });
+
+  it('does not trust forwarded headers by default', () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+
+    expect(app.get('trust proxy')).toBe(0);
+  });
+});
 
 describe('GET /health', () => {
   /**
@@ -61,14 +84,53 @@ describe('GET /health', () => {
     // Assert: Verify the system degrades gracefully with the correct HTTP status.
     expect(response.status).toBe(503);
     expect(response.body).toEqual({ status: 'degraded', version: 'test' });
+    // Explicit check of RF-HT01-5: the reason for the failure never reaches the client.
+    expect(JSON.stringify(response.body)).not.toContain('Database connection dropped');
+  });
+
+  /**
+   * Timeout Path: the database accepts the query but never answers (hung connection).
+   * /health must still answer 503 once the 3 s limit passes, instead of hanging.
+   * Only setTimeout/clearTimeout are faked so the real HTTP I/O keeps working.
+   */
+  it('responds with 503 when the database does not answer within 3 seconds', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    // Resolves once the handler has called the check, so the 3 s timer is already registered.
+    let markCalled!: () => void;
+    const checkStarted = new Promise<void>((resolve) => {
+      markCalled = resolve;
+    });
+    const app = createApp({
+      checkDatabase: () => {
+        markCalled();
+        return new Promise<void>(() => {});
+      },
+      logger,
+      version: 'test',
+    });
+
+    // `.then` sends the request without awaiting its response yet.
+    const pending = request(app)
+      .get('/health')
+      .then((response) => response);
+    await checkStarted;
+    await vi.advanceTimersByTimeAsync(3_000);
+    const response = await pending;
+
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ status: 'degraded', version: 'test' });
   });
 });
 
 describe('unknown routes', () => {
-  it('responds with 404 for a route that does not exist', async () => {
+  it('responds with 404 and the stable NOT_FOUND error body', async () => {
     const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
     const response = await request(app).get('/does-not-exist');
     expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('NOT_FOUND');
+    expect(response.body.error.message).toBe('Ruta no encontrada');
+    expect(response.body.error.requestId).toBeTruthy();
   });
 });
 
@@ -77,6 +139,13 @@ describe('response headers', () => {
     const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
     const response = await request(app).get('/health');
     expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('applies helmet secure headers with the default safe configuration', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    const response = await request(app).get('/health');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-frame-options']).toBe('SAMEORIGIN');
   });
 });
 
@@ -95,5 +164,72 @@ describe('cross-origin requests', () => {
       .set('Access-Control-Request-Method', 'GET');
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
     expect(response.headers['access-control-allow-methods']).toBeUndefined();
+  });
+});
+
+describe('HT-03 application regressions', () => {
+  it('returns correlated JSON errors for malformed and oversized bodies', async () => {
+    const app = createApp({ checkDatabase: async () => {}, logger, version: 'test' });
+    const oversized = await request(app)
+      .post('/unknown')
+      .send({ value: 'x'.repeat(1024 * 1024) });
+    expect(oversized.status).toBe(413);
+    expect(oversized.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(oversized.body.error.requestId).toBe(oversized.headers['x-request-id']);
+    const invalid = await request(app)
+      .post('/unknown')
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).toBe('INVALID_JSON');
+    expect(invalid.body.error.requestId).toBe(invalid.headers['x-request-id']);
+  });
+  it('preserves health availability contract and sanitizes correlated technical logs', async () => {
+    const lines: string[] = [];
+    const healthLogger = createLogger({
+      level: 'debug',
+      destination: {
+        write: (line: string) => {
+          lines.push(line);
+        },
+      },
+    });
+    const app = createApp({
+      checkDatabase: async () => {
+        throw new Error('database phone 573001234567');
+      },
+      logger: healthLogger,
+      version: 'commit-test',
+    });
+    const response = await request(app).get('/health');
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({ status: 'degraded', version: 'commit-test' });
+    const records = lines.map((line) => JSON.parse(line));
+    expect(records).toHaveLength(2);
+    for (const record of records) expect(record.requestId).toBe(response.headers['x-request-id']);
+    expect(records[0].err.stack).toBeTruthy();
+    expect(lines.join('')).not.toContain('573001234567');
+  });
+});
+
+describe('global rate limit', () => {
+  it('answers 429 with the standard envelope and Retry-After after 100 requests', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    for (let i = 0; i < 100; i += 1) {
+      await request(app).get('/does-not-exist');
+    }
+    const blocked = await request(app).get('/does-not-exist');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers['retry-after']).toBeDefined();
+    expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS');
+    expect(blocked.body.error.requestId).toBe(blocked.headers['x-request-id']);
+  });
+
+  it('never rate limits /health', async () => {
+    const app = createApp({ checkDatabase: async () => undefined, logger, version: 'test' });
+    for (let i = 0; i < 110; i += 1) {
+      await request(app).get('/health');
+    }
+    expect((await request(app).get('/health')).status).toBe(200);
   });
 });

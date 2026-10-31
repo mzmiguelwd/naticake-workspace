@@ -1,22 +1,12 @@
 import { Navigate, Outlet } from 'react-router-dom';
 
+import { getLandingRoute, useAuthStore } from '../features/auth/auth.store';
+
 export function PublicRoute() {
-  // TODO: Reemplazar estas variables con tu futuro store de Zustand
-  // const { isInitialized, isAuthenticated } = useAuthStore();
-  const isInitialized = true;
-  const isAuthenticated = false;
+  const { accessToken, user } = useAuthStore();
 
-  if (!isInitialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-surface">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (isAuthenticated) {
-    // Redirige al POS por defecto si el staff ya tiene sesión activa
-    return <Navigate to="/pos" replace />;
+  if (accessToken && user) {
+    return <Navigate to={getLandingRoute(user)} replace />;
   }
 
   return <Outlet />;

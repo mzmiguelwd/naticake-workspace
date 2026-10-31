@@ -20,6 +20,10 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...valid, RENDER_GIT_COMMIT: 'abc123' }).RENDER_GIT_COMMIT).toBe('abc123');
   });
 
+  it('rejects an empty RENDER_GIT_COMMIT', () => {
+    expect(() => parseEnv({ ...valid, RENDER_GIT_COMMIT: '' })).toThrow(/RENDER_GIT_COMMIT/);
+  });
+
   it('rejects a configuration without DATABASE_URL and names the variable', () => {
     expect(() => parseEnv({ ...valid, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
   });
@@ -30,6 +34,18 @@ describe('parseEnv', () => {
 
   it('rejects a configuration without JWT_SECRET and names the variable', () => {
     expect(() => parseEnv({ ...valid, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
+  });
+
+  it('defaults TRUST_PROXY_HOPS to undefined', () => {
+    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBeUndefined();
+  });
+
+  it('accepts a valid number of trusted proxy hops', () => {
+    expect(parseEnv({ ...valid, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
+  });
+
+  it('rejects a negative TRUST_PROXY_HOPS value', () => {
+    expect(() => parseEnv({ ...valid, TRUST_PROXY_HOPS: '-1' })).toThrow(/TRUST_PROXY_HOPS/);
   });
 
   it('rejects a JWT_SECRET shorter than 32 characters', () => {
@@ -44,9 +60,17 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, LOG_LEVEL: 'verbose' })).toThrow(/LOG_LEVEL/);
   });
 
-  it('does not treat an empty LOG_LEVEL as unset', () => {
-    expect(() => parseEnv({ ...valid, LOG_LEVEL: '' })).toThrow(/LOG_LEVEL/);
+  it('rejects an unknown NODE_ENV', () => {
+    expect(() => parseEnv({ ...valid, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
   });
+
+  // RF-HT01-2: an empty value counts as invalid, not as absent.
+  it.each(['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET', 'PORT', 'LOG_LEVEL', 'NODE_ENV'])(
+    'does not treat an empty %s as unset',
+    (name) => {
+      expect(() => parseEnv({ ...valid, [name]: '' })).toThrow(new RegExp(name));
+    },
+  );
 
   it('never includes variable values in the error message', () => {
     const secret = 'short-secret-value';
@@ -58,5 +82,52 @@ describe('parseEnv', () => {
     }
     expect(message).toContain('JWT_SECRET');
     expect(message).not.toContain(secret);
+  });
+
+  it('leaves ALLOWED_ORIGINS undefined outside production', () => {
+    expect(parseEnv(valid).ALLOWED_ORIGINS).toBeUndefined();
+  });
+
+  it('parses ALLOWED_ORIGINS into a trimmed list', () => {
+    const env = parseEnv({
+      ...valid,
+      ALLOWED_ORIGINS: 'https://naticake.vercel.app, http://localhost:5173',
+    });
+    expect(env.ALLOWED_ORIGINS).toEqual(['https://naticake.vercel.app', 'http://localhost:5173']);
+  });
+
+  it.each(['', 'naticake.vercel.app', 'https://naticake.vercel.app/', 'https://a.app/path'])(
+    'rejects an invalid ALLOWED_ORIGINS: "%s"',
+    (value) => {
+      expect(() => parseEnv({ ...valid, ALLOWED_ORIGINS: value })).toThrow(/ALLOWED_ORIGINS/);
+    },
+  );
+
+  it('requires ALLOWED_ORIGINS in production', () => {
+    expect(() => parseEnv({ ...valid, NODE_ENV: 'production', TRUST_PROXY_HOPS: '1' })).toThrow(
+      /ALLOWED_ORIGINS/,
+    );
+    expect(
+      parseEnv({
+        ...valid,
+        NODE_ENV: 'production',
+        ALLOWED_ORIGINS: 'https://naticake.vercel.app',
+        TRUST_PROXY_HOPS: '1',
+      }).ALLOWED_ORIGINS,
+    ).toEqual(['https://naticake.vercel.app']);
+  });
+
+  it('requires TRUST_PROXY_HOPS in production', () => {
+    const production = {
+      ...valid,
+      NODE_ENV: 'production',
+      ALLOWED_ORIGINS: 'https://naticake.vercel.app',
+    };
+    expect(() => parseEnv(production)).toThrow(/TRUST_PROXY_HOPS/);
+    expect(parseEnv({ ...production, TRUST_PROXY_HOPS: '2' }).TRUST_PROXY_HOPS).toBe(2);
+  });
+
+  it('leaves TRUST_PROXY_HOPS undefined outside production', () => {
+    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBeUndefined();
   });
 });
