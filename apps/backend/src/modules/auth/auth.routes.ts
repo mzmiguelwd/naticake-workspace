@@ -4,6 +4,7 @@ import type { RequestHandler } from 'express';
 import { AppError } from '../../shared/errors/app-error.js';
 import type { AuthController } from './auth.controller.js';
 import { createLoginRateLimiter, createRefreshRateLimiter } from './auth.rate-limit.js';
+import { authenticate } from './auth.middleware.js';
 
 // Used when no list is injected (local development and tests). Production always
 // injects ALLOWED_ORIGINS, which env.ts requires when NODE_ENV is production.
@@ -50,6 +51,7 @@ export function createAuthRouter(
   controller: AuthController,
   loginLimiter = createLoginRateLimiter(),
   allowedOrigins: string[] = DEFAULT_ALLOWED_ORIGINS,
+  authenticateHandler: RequestHandler = authenticate,
 ): Router {
   const router = Router();
   // One limiter and one guard shared by every cookie route, so the counters add up per IP.
@@ -59,5 +61,6 @@ export function createAuthRouter(
   router.post('/login', loginLimiter, controller.login);
   router.post('/refresh', cookieRouteLimiter, originGuard, controller.refresh);
   router.post('/logout', cookieRouteLimiter, originGuard, controller.logout);
+  router.get('/me', authenticateHandler, controller.me);
   return router;
 }
