@@ -17,9 +17,7 @@ export function StateDemoView() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6">
       <header>
-        <h1 className="text-2xl font-bold text-on-surface">
-          Demostración de estados
-        </h1>
+        <h1 className="text-2xl font-bold text-on-surface">Demostración de estados</h1>
         <p className="mt-2 text-sm text-on-surface-variant">
           Vista interna para revisar los estados reutilizables de HT-08.
         </p>
@@ -72,9 +70,7 @@ export function StateDemoView() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">EC-05 · Acceso denegado</h2>
-        <p className="text-sm text-on-surface-variant">
-          Vista representativa del estado 403:
-        </p>
+        <p className="text-sm text-on-surface-variant">Vista representativa del estado 403:</p>
         <div className="overflow-hidden rounded-xl border border-surface-variant">
           <AccessDeniedView />
         </div>
@@ -83,8 +79,8 @@ export function StateDemoView() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">EC-06 · Sesión expirada</h2>
         <p className="text-sm text-on-surface-variant">
-          La renovación real depende de la integración de autenticación. Este
-          ejemplo representa el mensaje previo a volver a iniciar sesión.
+          La renovación real depende de la integración de autenticación. Este ejemplo representa el
+          mensaje previo a volver a iniciar sesión.
         </p>
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           Tu sesión ha expirado. Debes iniciar sesión nuevamente.
@@ -102,9 +98,8 @@ export function StateDemoView() {
         </button>
         {showOffline && <OfflineBanner />}
         <p className="text-sm text-on-surface-variant">
-          El banner real responde al estado de conexión del navegador. Esta
-          sección permite comprobar su apariencia cuando el navegador detecta
-          que no hay conexión.
+          El banner real responde al estado de conexión del navegador. Esta sección permite
+          comprobar su apariencia cuando el navegador detecta que no hay conexión.
         </p>
       </section>
 
@@ -120,9 +115,7 @@ export function StateDemoView() {
         >
           Mostrar confirmación
         </button>
-        {showSuccess && (
-          <SuccessState message="Operación completada correctamente." />
-        )}
+        {showSuccess && <SuccessState message="Operación completada correctamente." />}
       </section>
 
       <section className="space-y-3">

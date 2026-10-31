@@ -1,7 +1,6 @@
 ﻿import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-interface AsyncButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+interface AsyncButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   isLoading: boolean;
   loadingText?: string;
   children: ReactNode;

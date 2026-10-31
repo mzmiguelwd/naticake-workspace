@@ -3,23 +3,18 @@
   onRetry: () => void;
 }
 
-export function ConflictState({
-  onRefresh,
-  onRetry,
-}: ConflictStateProps) {
+export function ConflictState({ onRefresh, onRetry }: ConflictStateProps) {
   return (
     <section
       role="alert"
       className="flex flex-col gap-4 rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-950"
     >
       <div>
-        <h2 className="font-semibold">
-          Este registro cambió mientras lo editabas
-        </h2>
+        <h2 className="font-semibold">Este registro cambió mientras lo editabas</h2>
 
         <p className="mt-1 text-sm">
-          Actualiza la información antes de continuar para evitar sobrescribir
-          los cambios de otra persona.
+          Actualiza la información antes de continuar para evitar sobrescribir los cambios de otra
+          persona.
         </p>
       </div>
 
