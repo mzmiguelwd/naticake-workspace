@@ -106,9 +106,9 @@ describe('users service', () => {
       user,
     });
 
-    await expect(updateUser(user.id, { name: 'Cajero nuevo', roleId: role.id })).resolves.toEqual(
-      user,
-    );
+    await expect(
+      updateUser(user.id, { name: 'Cajero nuevo', roleId: role.id }),
+    ).resolves.toEqual(user);
     expect(invalidateUserCache).toHaveBeenCalledWith(user.id);
   });
 

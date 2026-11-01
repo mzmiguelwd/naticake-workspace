@@ -9,9 +9,7 @@ import {
 
 describe('users schemas', () => {
   it('parses and trims list filters', () => {
-    expect(
-      parseUserListQuery({ page: '2', roleId: ' role-1 ', status: 'active' }),
-    ).toEqual({
+    expect(parseUserListQuery({ page: '2', roleId: ' role-1 ', status: 'active' })).toEqual({
       page: 2,
       roleId: 'role-1',
       status: 'active',

@@ -212,9 +212,7 @@ export function UsersView() {
       </div>
 
       <div className="px-4 pb-24 flex flex-col gap-3">
-        {loading && (
-          <LoadingState rows={8} />
-        )}
+        {loading && <LoadingState rows={8} />}
 
         {!loading && error && (
           <div className="p-5 rounded-2xl bg-surface-container-lowest border border-error/30">
