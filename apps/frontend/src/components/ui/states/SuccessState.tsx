@@ -1,4 +1,4 @@
-﻿interface SuccessStateProps {
+interface SuccessStateProps {
   message: string;
 }
 
