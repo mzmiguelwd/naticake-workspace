@@ -7,10 +7,11 @@ export const ROUTE_PERMISSIONS = {
   dashboard: 'reports:view',
   catalog: 'products:manage',
   sandbox: 'sandbox:access',
+  users: 'users:manage',
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
-export type NavIcon = 'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox';
+export type NavIcon = 'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users';
 
 export interface NavItem {
   to: string;
@@ -48,6 +49,13 @@ export const NAV_ITEMS: NavItem[] = [
     permission: ROUTE_PERMISSIONS.catalog,
     placement: 'drawer',
     icon: 'catalog',
+  },
+  {
+    to: '/users',
+    label: 'Usuarios',
+    permission: ROUTE_PERMISSIONS.users,
+    placement: 'drawer',
+    icon: 'users',
   },
   {
     to: '/sandbox',

@@ -17,6 +17,7 @@ import { requestContext } from './shared/http/request-context.js';
 import { createHealthModule } from './modules/health/health.module.js';
 import type { DatabaseCheck } from './modules/health/health.service.js';
 import { createAuthModule } from './modules/auth/auth.module.js';
+import { createUsersModule } from './modules/users/users.module.js';
 
 /**
  * Core dependencies required to bootstrap the Express application.
@@ -81,6 +82,7 @@ export function createApp(deps: AppDependencies): Express {
   // 3. Feature Routes
   app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
   app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
+  app.use('/users', createUsersModule());
 
   // 4. Fallbacks & Error Handling
   // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.
