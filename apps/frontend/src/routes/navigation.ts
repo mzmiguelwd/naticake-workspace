@@ -19,6 +19,7 @@ export interface NavItem {
   permission: string;
   placement: NavPlacement;
   icon: NavIcon;
+  visibility?: 'authenticated';
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -49,6 +50,7 @@ export const NAV_ITEMS: NavItem[] = [
     permission: ROUTE_PERMISSIONS.catalog,
     placement: 'drawer',
     icon: 'catalog',
+    visibility: 'authenticated',
   },
   {
     to: '/users',
@@ -66,10 +68,14 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-/** Menu entries the user may use (RF-HT08-3). An item the user cannot open is never shown. */
+/** Menu entries the user may use (RF-HT08-3). The catalog is read-only for authenticated staff. */
 export function visibleNavigation(
   state: Pick<AuthState, 'user' | 'permissions'>,
   placement: NavPlacement,
 ): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.placement === placement && can(state, item.permission));
+  return NAV_ITEMS.filter(
+    (item) =>
+      item.placement === placement &&
+      (item.visibility === 'authenticated' ? state.user !== null : can(state, item.permission)),
+  );
 }

@@ -20,6 +20,13 @@ npm run db:seed --workspace=@naticake/backend              # permissions and rol
 npm run dev:backend
 ```
 
+For product images, local development uses `IMAGE_STORAGE_DRIVER="local"` (the default).
+Image files are saved under `apps/backend/uploads/` and served through the frontend proxy;
+they are independent of the Docker database and are ignored by Git. To enable Supabase
+Storage in the final deployment, set `IMAGE_STORAGE_DRIVER="supabase"` and provide
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the backend environment. The bucket name
+defaults to `menu-images` and can be overridden with `SUPABASE_STORAGE_BUCKET`.
+
 `npm run db:migrate:dev` (creates new migrations) works locally because local Postgres allows
 creating the shadow database that Supabase did not.
 

@@ -8,6 +8,9 @@
 
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
 import { createApp } from './app.js';
 import { createLogger } from './shared/logger/create-logger.js';
@@ -184,6 +187,37 @@ describe('HT-03 application regressions', () => {
     expect(invalid.body.error.code).toBe('INVALID_JSON');
     expect(invalid.body.error.requestId).toBe(invalid.headers['x-request-id']);
   });
+
+  it('parses catalog image payloads up to the 2 MB image limit before authorization', async () => {
+    const app = createApp({ checkDatabase: async () => {}, logger, version: 'test' });
+    const image = `data:image/png;base64,${'A'.repeat(4 * 1024 * 1024)}`;
+    const response = await request(app).post('/products').send({ image });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('serves locally stored product images through the API proxy path', async () => {
+    const imageDirectory = await mkdtemp(path.join(os.tmpdir(), 'naticake-static-images-'));
+    const filename = 'product-test.png';
+    await writeFile(path.join(imageDirectory, filename), Buffer.from([0, 1, 2, 3]));
+    const app = createApp({
+      checkDatabase: async () => {},
+      logger,
+      version: 'test',
+      localImageDirectory: imageDirectory,
+    });
+
+    try {
+      const response = await request(app).get(`/uploads/${filename}`);
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toContain('image/png');
+      expect(Array.from(response.body as Buffer)).toEqual([0, 1, 2, 3]);
+    } finally {
+      await rm(imageDirectory, { recursive: true, force: true });
+    }
+  });
+
   it('preserves health availability contract and sanitizes correlated technical logs', async () => {
     const lines: string[] = [];
     const healthLogger = createLogger({
