@@ -40,7 +40,7 @@ describe('users routes', () => {
   it('lists users with parsed filters', async () => {
     vi.mocked(usersService.listUsers).mockResolvedValue({
       data: [responseUser],
-      pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      pagination: { page: 1, pageSize: 20 as const, total: 1, totalPages: 1 },
     });
 
     const response = await request(createApp()).get('/users?page=1&status=active');

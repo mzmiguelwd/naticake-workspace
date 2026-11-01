@@ -40,7 +40,7 @@ describe('users service', () => {
   it('delegates listing to the repository', async () => {
     const result = {
       data: [user],
-      pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      pagination: { page: 1, pageSize: 20 as const, total: 1, totalPages: 1 },
     };
     vi.mocked(usersRepository.findUsers).mockResolvedValue(result);
 
