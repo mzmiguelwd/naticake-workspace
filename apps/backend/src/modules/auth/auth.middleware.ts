@@ -1,6 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { env } from '../../config/index.js';
+import {
+  type RequestContext,
+  type RequestContextManager,
+  requestContextStore,
+} from '../../shared/context/index.js';
 import { httpErrors } from '../../shared/errors/app-error.js';
 import {
   type CachedUserPermissions,
@@ -8,7 +14,7 @@ import {
   userPermissionCache,
 } from './auth.cache.js';
 import { authRepository, type AuthRepository } from './auth.repository.js';
-import { verifyAccessToken } from './auth.tokens.js';
+import { type AccessTokenPayload, verifyAccessToken } from './auth.tokens.js';
 
 /** The authenticated user attached to `req.user`. Never includes the password hash. */
 export type RequestUser = CachedUserPermissions;
@@ -17,6 +23,8 @@ export interface AuthenticateOptions {
   jwtSecret?: string;
   repository?: Pick<AuthRepository, 'findByIdWithPermissions'>;
   cache?: UserPermissionCache;
+  contextStore?: RequestContextManager;
+  isSandboxActive?: (req: Request, payload: AccessTokenPayload) => boolean;
 }
 
 // One generic message for every authentication failure: the cause is never revealed.
@@ -26,6 +34,7 @@ const unauthorized = () => httpErrors.unauthorized('No autenticado', 'UNAUTHORIZ
 export function createAuthenticate(options: AuthenticateOptions = {}): RequestHandler {
   const repository = options.repository ?? authRepository;
   const cache = options.cache ?? userPermissionCache;
+  const store = options.contextStore ?? requestContextStore;
   const getSecret = () => options.jwtSecret ?? env.JWT_SECRET;
 
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
@@ -42,13 +51,14 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
         return;
       }
 
-      let userId: string | undefined;
+      let payload: AccessTokenPayload;
       try {
-        userId = verifyAccessToken(token, getSecret()).sub;
+        payload = verifyAccessToken(token, getSecret());
       } catch {
         next(unauthorized());
         return;
       }
+      const userId = payload.sub;
       if (!userId) {
         next(unauthorized());
         return;
@@ -74,7 +84,32 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
       }
 
       req.user = user;
-      next();
+
+      // RF-HT09-1: El sistema deberá abrir, tras authenticate, un contexto con
+      // { userId, systemRole, isSandbox, requestId } accesible desde cualquier servicio.
+      const headerSandbox = req.headers['x-sandbox'];
+      const isHeaderSandbox =
+        headerSandbox === 'true' ||
+        (Array.isArray(headerSandbox) && headerSandbox.includes('true'));
+
+      const isSandbox = options.isSandboxActive
+        ? options.isSandboxActive(req, payload)
+        : payload.sandbox === true || isHeaderSandbox;
+
+      const incomingRequestId = req.id || (req.header('x-request-id') as string | undefined);
+      const requestId = incomingRequestId ?? randomUUID();
+
+      const context: RequestContext = {
+        userId: user.id,
+        systemRole: user.role.systemRole,
+        isSandbox,
+        requestId,
+        actor: 'user',
+      };
+
+      store.run(context, () => {
+        next();
+      });
     } catch (error) {
       next(error);
     }
