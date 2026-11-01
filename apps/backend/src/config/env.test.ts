@@ -13,6 +13,25 @@ describe('parseEnv', () => {
     expect(env.PORT).toBe(3000);
     expect(env.NODE_ENV).toBe('development');
     expect(env.LOG_LEVEL).toBe('info');
+    expect(env.IMAGE_STORAGE_DRIVER).toBe('local');
+  });
+
+  it('requires Supabase credentials only when Supabase image storage is selected', () => {
+    expect(() => parseEnv({ ...valid, IMAGE_STORAGE_DRIVER: 'supabase' })).toThrow(/SUPABASE_URL/);
+    expect(() =>
+      parseEnv({
+        ...valid,
+        IMAGE_STORAGE_DRIVER: 'supabase',
+        SUPABASE_URL: 'https://storage.example.test',
+        SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      parseEnv({
+        ...valid,
+        IMAGE_STORAGE_DRIVER: 'remote',
+      }),
+    ).toThrow(/IMAGE_STORAGE_DRIVER/);
   });
 
   it('treats RENDER_GIT_COMMIT as optional', () => {
