@@ -21,10 +21,7 @@ function createApp() {
 
   const authenticate: RequestHandler = (_req, _res, next) => next();
   const requireUsersManage: RequestHandler = (_req, _res, next) => next();
-  app.use(
-    '/users',
-    createUsersRouter(createUsersController(), authenticate, requireUsersManage),
-  );
+  app.use('/users', createUsersRouter(createUsersController(), authenticate, requireUsersManage));
   app.use(errorHandler);
   return app;
 }

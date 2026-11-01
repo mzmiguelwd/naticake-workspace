@@ -14,12 +14,7 @@ const prisma = vi.hoisted(() => ({
 
 vi.mock('../../shared/db/prisma.js', () => ({ prisma }));
 
-import {
-  createUser,
-  findAssignableRole,
-  findUserByEmail,
-  findUsers,
-} from './users.repository.js';
+import { createUser, findAssignableRole, findUserByEmail, findUsers } from './users.repository.js';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,9 +34,7 @@ describe('users repository', () => {
     prisma.user.findMany.mockResolvedValue([listedUser]);
     prisma.user.count.mockResolvedValue(21);
 
-    await expect(
-      findUsers({ page: 2, roleId: 'role-1', status: 'active' }),
-    ).resolves.toEqual({
+    await expect(findUsers({ page: 2, roleId: 'role-1', status: 'active' })).resolves.toEqual({
       data: [listedUser],
       pagination: { page: 2, pageSize: 20, total: 21, totalPages: 2 },
     });

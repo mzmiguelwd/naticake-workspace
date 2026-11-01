@@ -143,10 +143,7 @@ export function UsersView() {
         <div className="mx-4 mb-4 rounded-2xl bg-surface-container-lowest border border-surface-variant/30 p-4">
           <h2 className="text-base font-bold text-on-surface mb-4">Nuevo usuario</h2>
 
-          <UserForm
-            onSubmit={handleCreateUser}
-            onCancel={() => setShowForm(false)}
-          />
+          <UserForm onSubmit={handleCreateUser} onCancel={() => setShowForm(false)} />
         </div>
       )}
 
