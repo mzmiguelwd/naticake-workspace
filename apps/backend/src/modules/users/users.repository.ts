@@ -1,4 +1,5 @@
 import { prisma } from '../../shared/db/prisma.js';
+import { lockAdminRoleForUpdateRaw } from '../../shared/db/raw/queries.js';
 
 import type {
   CreateUserInput,
@@ -103,12 +104,7 @@ export async function updateUserSafely(
   input: UpdateUserInput,
 ): Promise<UserMutationResult> {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
-      SELECT "id"
-      FROM "roles"
-      WHERE "systemRole"::text = 'ADMIN'
-      FOR UPDATE
-    `;
+    await lockAdminRoleForUpdateRaw(tx);
 
     const current = await tx.user.findUnique({
       where: { id },
@@ -168,12 +164,7 @@ export async function updateUserStatusSafely(
   isActive: boolean,
 ): Promise<UserMutationResult> {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
-      SELECT "id"
-      FROM "roles"
-      WHERE "systemRole"::text = 'ADMIN'
-      FOR UPDATE
-    `;
+    await lockAdminRoleForUpdateRaw(tx);
 
     const current = await tx.user.findUnique({
       where: { id },
