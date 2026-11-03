@@ -47,3 +47,8 @@ export interface UpdateUserInput {
 export interface UpdateUserStatusInput {
   isActive: boolean;
 }
+
+export interface AssignableRole {
+  id: string;
+  name: string;
+}

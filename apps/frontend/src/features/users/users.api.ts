@@ -6,6 +6,7 @@ import type {
   UpdateUserStatusInput,
   UsersFilters,
   User,
+  AssignableRole,
 } from './users.types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
@@ -45,6 +46,13 @@ export async function createUser(input: CreateUserInput): Promise<User> {
   });
 
   return handleResponse<User>(response);
+}
+
+export async function listAssignableRoles(): Promise<AssignableRole[]> {
+  const response = await apiFetch(`${API_URL}/users/roles`);
+  const data = await handleResponse<{ roles: AssignableRole[] }>(response);
+
+  return data.roles;
 }
 
 export async function updateUser(id: string, input: UpdateUserInput): Promise<User> {

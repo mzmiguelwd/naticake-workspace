@@ -71,6 +71,14 @@ export async function findAssignableRole(roleId: string) {
   });
 }
 
+export async function listAssignableRoles() {
+  return prisma.role.findMany({
+    where: { OR: [{ systemRole: null }, { systemRole: 'ADMIN' }] },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
+}
+
 export async function createUser(input: CreateUserInput, passwordHash: string) {
   return prisma.user.create({
     data: {
