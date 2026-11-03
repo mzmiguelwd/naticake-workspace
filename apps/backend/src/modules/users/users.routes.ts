@@ -15,6 +15,7 @@ export function createUsersRouter(
 
   router.get('/', controller.list);
   router.post('/', controller.create);
+  router.get('/roles', controller.listRoles);
   router.patch('/:id', controller.update);
   router.patch('/:id/status', controller.updateStatus);
 

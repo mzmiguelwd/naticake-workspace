@@ -34,6 +34,12 @@ export function createUsersController() {
       return res.status(201).json({ user });
     },
 
+    async listRoles(_req: Request, res: Response) {
+      const roles = await usersService.listAssignableRoles();
+
+      return res.status(200).json({ roles });
+    },
+
     async update(req: Request, res: Response) {
       const input = parseUpdateUserBody(req.body);
       const user = await usersService.updateUser(getUserId(req), input);

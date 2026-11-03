@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { UpdateUserInput, User } from '../users.types';
+import type { AssignableRole, UpdateUserInput, User } from '../users.types';
+import { listAssignableRoles } from '../users.api';
 
 interface EditUserFormProps {
   user: User;
@@ -8,14 +9,32 @@ interface EditUserFormProps {
   onCancel: () => void;
 }
 
-const CASHIER_ROLE_ID = 'd471ca72-5640-42d9-829f-a75e86b8b75f';
-const KITCHEN_ROLE_ID = 'c7fa2dc3-573c-4594-b969-b7dfbfd4cd42';
-
 export function EditUserForm({ user, onSubmit, onCancel }: EditUserFormProps) {
   const [name, setName] = useState(user.name);
   const [roleId, setRoleId] = useState(user.role.id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const ROLE_LABELS: Record<string, string> = {
+    Admin: 'Administrador',
+    Cashier: 'Cajero',
+    Kitchen: 'Cocina',
+  };
+
+  const [roles, setRoles] = useState<AssignableRole[]>([]);
+  const [rolesError, setRolesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    listAssignableRoles()
+      .then((data) => active && setRoles(data))
+      .catch(() => active && setRolesError('No pudimos cargar los cargos.'));
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,11 +84,25 @@ export function EditUserForm({ user, onSubmit, onCancel }: EditUserFormProps) {
           value={roleId}
           onChange={(event) => setRoleId(event.target.value)}
           required
+          disabled={roles.length === 0 && !rolesError}
           className="w-full bg-surface border border-surface-variant/40 rounded-xl px-3 py-3 text-sm text-on-surface outline-none focus:border-primary"
         >
-          <option value={CASHIER_ROLE_ID}>Cajero</option>
-          <option value={KITCHEN_ROLE_ID}>Cocina</option>
+          {!roles.some((role) => role.id === user.role.id) && (
+            <option value={user.role.id} disabled>
+              {ROLE_LABELS[user.role.name] ?? user.role.name}
+            </option>
+          )}
+          {roles.map((role) => (
+            <option key={role.id} value={role.id}>
+              {ROLE_LABELS[role.name] ?? role.name}
+            </option>
+          ))}
         </select>
+        {rolesError && (
+          <p role="alert" className="text-xs font-medium text-error mt-1">
+            {rolesError}
+          </p>
+        )}
       </div>
 
       {error && (

@@ -125,3 +125,7 @@ export async function updateUserStatus(id: string, isActive: boolean) {
 
   return result.user;
 }
+
+export async function listAssignableRoles() {
+  return usersRepository.listAssignableRoles();
+}

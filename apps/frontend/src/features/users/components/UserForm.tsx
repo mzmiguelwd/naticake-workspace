@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { CreateUserInput } from '../users.types';
+import type { AssignableRole, CreateUserInput } from '../users.types';
+import { listAssignableRoles } from '../users.api';
 
 interface UserFormProps {
   onSubmit: (input: CreateUserInput) => Promise<void>;
@@ -14,6 +15,27 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
   const [roleId, setRoleId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const ROLE_LABELS: Record<string, string> = {
+    Admin: 'Administrador',
+    Cashier: 'Cajero',
+    Kitchen: 'Cocina',
+  };
+
+  const [roles, setRoles] = useState<AssignableRole[]>([]);
+  const [rolesError, setRolesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    listAssignableRoles()
+      .then((data) => active && setRoles(data))
+      .catch(() => active && setRolesError('No pudimos cargar los cargos.'));
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,9 +115,17 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
           className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3 py-3 text-sm"
         >
           <option value="">Selecciona un cargo</option>
-          <option value="d471ca72-5640-42d9-829f-a75e86b8b75f">Cajero</option>
-          <option value="c7fa2dc3-573c-4594-b969-b7dfbfd4cd42">Cocina</option>
+          {roles.map((role) => (
+            <option key={role.id} value={role.id}>
+              {ROLE_LABELS[role.name] ?? role.name}
+            </option>
+          ))}
         </select>
+        {rolesError && (
+          <p role="alert" className="text-sm text-error font-medium">
+            {rolesError}
+          </p>
+        )}
       </div>
 
       {error && (
