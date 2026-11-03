@@ -10,22 +10,22 @@ const user = (name: string, systemRole: 'ADMIN' | 'DEV' | null = null) => ({
 const labels = (items: { label: string }[]) => items.map((item) => item.label);
 
 describe('visibleNavigation', () => {
-  it('shows Cocina only the KDS', () => {
+  it('shows Cocina the KDS and read-only catalog', () => {
     const state = {
       user: user('Kitchen'),
       permissions: ['orders:view', 'orders:advance_kitchen'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Cocina']);
-    expect(visibleNavigation(state, 'drawer')).toEqual([]);
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Catálogo de Productos']);
   });
 
-  it('shows the Cajero the till but not the KDS, metrics or catalog', () => {
+  it('shows the Cajero the till and read-only catalog', () => {
     const state = {
       user: user('Cashier'),
       permissions: ['orders:view', 'orders:create', 'payments:confirm'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja']);
-    expect(visibleNavigation(state, 'drawer')).toEqual([]);
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Catálogo de Productos']);
   });
 
   it('shows Admin everything without any permission rows', () => {
@@ -38,10 +38,13 @@ describe('visibleNavigation', () => {
     ]);
   });
 
-  it('shows Dev only the sandbox', () => {
+  it('shows Dev the read-only catalog and sandbox', () => {
     const state = { user: user('Dev', 'DEV'), permissions: ['sandbox:access'] };
     expect(visibleNavigation(state, 'bottom')).toEqual([]);
-    expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Sandbox']);
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
+      'Catálogo de Productos',
+      'Sandbox',
+    ]);
   });
 
   it('shows nothing without a user', () => {

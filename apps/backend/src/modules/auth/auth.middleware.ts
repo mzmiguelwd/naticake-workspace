@@ -150,5 +150,24 @@ export function createRequirePermission() {
   };
 }
 
+/** Catalog mutations are reserved for the Admin system role, regardless of permission rows. */
+export function createRequireAdmin(): RequestHandler {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const user = req.user;
+    if (!user || !user.isActive) {
+      next(unauthorized());
+      return;
+    }
+
+    if (user.role.systemRole !== 'ADMIN') {
+      next(httpErrors.forbidden(undefined, 'FORBIDDEN'));
+      return;
+    }
+
+    next();
+  };
+}
+
 export const authenticate: RequestHandler = createAuthenticate();
 export const requirePermission = createRequirePermission();
+export const requireAdmin = createRequireAdmin();

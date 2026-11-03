@@ -23,6 +23,25 @@ export default [
           ],
         },
       ],
+      'no-restricted-properties': [
+        'error',
+        {
+          property: '$queryRaw',
+          message: 'Raw SQL is only allowed in src/shared/db/raw.',
+        },
+        {
+          property: '$executeRaw',
+          message: 'Raw SQL is only allowed in src/shared/db/raw.',
+        },
+        {
+          property: '$queryRawUnsafe',
+          message: 'Raw SQL is only allowed in src/shared/db/raw.',
+        },
+        {
+          property: '$executeRawUnsafe',
+          message: 'Raw SQL is only allowed in src/shared/db/raw.',
+        },
+      ],
     },
   },
   {
@@ -30,5 +49,9 @@ export default [
     // which owns the process lifecycle (connect/disconnect on shutdown).
     files: ['src/**/*.repository.ts', 'src/shared/db/**/*.ts', 'src/server.ts'],
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
+  },
+  {
+    files: ['src/shared/db/raw/**/*.ts'],
+    rules: { 'no-restricted-properties': 'off' },
   },
 ];

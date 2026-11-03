@@ -63,7 +63,7 @@ export const router = createBrowserRouter([
           guarded('kds', ROUTE_PERMISSIONS.kds, <KitchenView />),
           guarded('users', ROUTE_PERMISSIONS.users, <UsersView />),
           guarded('dashboard', ROUTE_PERMISSIONS.dashboard, <MetricsView />),
-          guarded('catalog', ROUTE_PERMISSIONS.catalog, <CatalogView />),
+          { path: 'catalog', element: <CatalogView /> },
           guarded('sandbox', ROUTE_PERMISSIONS.sandbox, <SandboxView />),
           // Old names kept as redirects so existing links keep working.
           { path: 'kitchen', element: <Navigate to="/kds" replace /> },
