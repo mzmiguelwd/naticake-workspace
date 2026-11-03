@@ -6,6 +6,10 @@
  */
 
 import express from 'express';
+import {
+  createTestPhonesModule,
+  type TestPhonesModuleOptions,
+} from './modules/test-phones/test-phones.module.js';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { createGlobalRateLimiter } from './modules/auth/auth.rate-limit.js';
@@ -27,6 +31,7 @@ import { createUsersModule } from './modules/users/users.module.js';
  * and allows for easy mocking during unit testing.
  */
 export interface AppDependencies {
+  testPhones?: TestPhonesModuleOptions;
   /** Database ping function utilized by the health check endpoint */
   checkDatabase: DatabaseCheck;
   /** Structured logger instance for request tracing and error logging */
@@ -102,6 +107,8 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
   app.use('/users', createUsersModule());
   app.use(createCatalogModule());
+
+  app.use('/test-phones', createTestPhonesModule(deps.testPhones));
 
   // 4. Fallbacks & Error Handling
   // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.

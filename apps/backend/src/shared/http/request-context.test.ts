@@ -36,7 +36,7 @@ function buildApp() {
       .filter((entry) => entry.msg === 'request completed');
   };
 
-  return { app, completedLogs };
+  return { app, completedLogs, lines };
 }
 
 describe('requestContext logging', () => {
@@ -113,4 +113,82 @@ it('correlates independent and concurrent requests using internal UUIDs', async 
   }
   expect(lines.join('')).not.toContain('573001234567');
   expect(lines.join('')).not.toContain('client-request');
+});
+
+describe('HU-05 path privacy regressions', () => {
+  it.each([
+    ['/test-phones/12345678', '/test-phones/[REDACTED]'],
+    ['/test-phones/+12%20345%20678', '/test-phones/[REDACTED]'],
+    ['/api/test-phones/12345678', '/api/test-phones/[REDACTED]'],
+    ['/test-phones%2F12345678', '/test-phones/[REDACTED]'],
+    ['/test-phones%2f12345678', '/test-phones/[REDACTED]'],
+    ['/api%2Ftest-phones%2F12345678', '/api/test-phones/[REDACTED]'],
+    ['/test-phones%252F12345678', '/test-phones/[REDACTED]'],
+    ['/test%2Dphones/12345678', '/test-phones/[REDACTED]'],
+    ['/TEST-PHONES/12345678', '/TEST-PHONES/[REDACTED]'],
+    ['/test-phones/12345678%ZZ', '/test-phones/[REDACTED]'],
+    ['/test-phones%ZZ12345678', '/test-phones/[REDACTED]'],
+    ['/test-phones%3Fphone=12345678', '/test-phones/[REDACTED]'],
+    ['/test-phones%5C12345678', '/test-phones/[REDACTED]'],
+    ['/test-phones/%E0%A4%A12345678', '/test-phones/[REDACTED]'],
+    ['/test-phones/123456789012345?label=private-label', '/test-phones/[REDACTED]'],
+  ])('redacts invalid URL %s in every emitted record', async (url, expectedPath) => {
+    const { app, completedLogs, lines } = buildApp();
+    app.use(errorHandler);
+    const response = await request(app).get(url).set('X-Request-Id', '12345678');
+    expect(response.status).toBe(404);
+    const records = await completedLogs();
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      path: expectedPath,
+      status: 404,
+      level: 40,
+      requestId: response.headers['x-request-id'],
+    });
+    expect(records[0].requestId).toMatch(/^[0-9a-f-]{36}$/);
+    const output = lines.join('');
+    for (const sensitive of ['12345678', '12%20345%20678', 'private-label'])
+      expect(output).not.toContain(sensitive);
+  });
+
+  it.each([
+    '/test-phones',
+    '/test-phones/',
+    '/api/test-phones',
+    '/health',
+    '/items',
+    '/test-phones-help',
+    '/other/test-phones-help',
+  ])('preserves static path %s and correlation', async (path) => {
+    const { app, completedLogs } = buildApp();
+    const response = await request(app).get(path);
+    const [record] = await completedLogs();
+    expect(record.path).toBe(path);
+    expect(record.requestId).toBe(response.headers['x-request-id']);
+  });
+
+  it('redacts a valid parameterized route without changing Express routing or errors', async () => {
+    const { app, completedLogs, lines } = buildApp();
+    app.get('/test-phones/:phone', (req, res) => {
+      expect(req.params.phone).toBe('+12 345 678');
+      res.status(204).end();
+    });
+    app.use(errorHandler);
+    const valid = await request(app).get('/test-phones/+12%20345%20678');
+    expect(valid.status).toBe(204);
+    const malformed = await request(app).get('/test-phones/12345678%ZZ');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.error.requestId).toBe(malformed.headers['x-request-id']);
+    const records = await completedLogs();
+    expect(records.map((entry) => entry.path)).toEqual([
+      '/test-phones/[REDACTED]',
+      '/test-phones/[REDACTED]',
+    ]);
+    expect(records.map((entry) => entry.requestId)).toEqual([
+      valid.headers['x-request-id'],
+      malformed.headers['x-request-id'],
+    ]);
+    expect(lines.join('')).not.toContain('12345678');
+    expect(lines.join('')).not.toContain('12%20345%20678');
+  });
 });
