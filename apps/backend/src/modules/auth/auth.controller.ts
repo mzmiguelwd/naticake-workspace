@@ -3,6 +3,7 @@ import type { CookieOptions, Request, Response } from 'express';
 import { loginSchema } from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
 import { REFRESH_TOKEN_TTL_SECONDS } from './auth.tokens.js';
+import { httpErrors } from '../../shared/errors/app-error.js';
 
 export const REFRESH_COOKIE_NAME = 'refreshToken';
 
@@ -58,6 +59,23 @@ export function createAuthController(service: AuthService) {
       await service.logout(readRefreshCookie(req));
       res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_BASE);
       res.status(204).end();
+    },
+
+    /** GET /auth/me: who is calling, their role and effective permissions (RF-HT08-6). */
+    me(req: Request, res: Response): void {
+      const current = req.user;
+      // authenticate always sets req.user; this guards against a route mounted without it.
+      if (!current) throw httpErrors.unauthorized();
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({
+        user: { id: current.id, email: current.email, name: current.name },
+        role: current.role,
+        // ADMIN has no permission rows: the server applies a bypass instead.
+        permissions: current.permissions,
+        // Dev always works in the sandbox; it is derived from the role, never chosen.
+        sandbox: current.role.systemRole === 'DEV',
+      });
     },
   };
 }

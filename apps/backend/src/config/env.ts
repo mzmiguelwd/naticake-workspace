@@ -4,7 +4,6 @@ import { z } from 'zod';
 // Keep it in sync with apps/backend/.env.example and render.yaml.
 // Note: an empty string is NOT treated as "unset", so a variable such as LOG_LEVEL=""
 // fails validation instead of falling back to its default.
-
 // An allowed origin must be exactly what a browser sends in the Origin header:
 // scheme + host (+ port), with no path and no trailing slash.
 function isExactOrigin(value: string): boolean {
@@ -48,6 +47,11 @@ const envSchema = z
     // Only the Prisma CLI needs it, but it is required here too so a missing value
     // fails at startup instead of at the next migration.
     DIRECT_URL: z.string().min(1),
+    IMAGE_STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
+    IMAGE_STORAGE_LOCAL_DIR: z.string().min(1).optional(),
+    SUPABASE_URL: z.string().url().optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+    SUPABASE_STORAGE_BUCKET: z.string().min(1).optional(),
     JWT_SECRET: z.string().min(32),
     // Number of trusted proxy hops in front of the app. Required in production: a wrong value
     // breaks per-IP rate limiting. Outside production it is optional and the app uses 0.
@@ -58,6 +62,18 @@ const envSchema = z
     ALLOWED_ORIGINS: originList.optional(),
   })
   .superRefine((env, ctx) => {
+    if (env.IMAGE_STORAGE_DRIVER === 'supabase') {
+      for (const key of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `is required when IMAGE_STORAGE_DRIVER is supabase`,
+          });
+        }
+      }
+    }
+
     // Without it, production would silently accept only localhost and refresh would answer 403.
     if (env.NODE_ENV === 'production' && env.ALLOWED_ORIGINS === undefined) {
       ctx.addIssue({
