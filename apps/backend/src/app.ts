@@ -6,17 +6,24 @@
  */
 
 import express from 'express';
+import {
+  createTestPhonesModule,
+  type TestPhonesModuleOptions,
+} from './modules/test-phones/test-phones.module.js';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { createGlobalRateLimiter } from './modules/auth/auth.rate-limit.js';
+import { getLocalImageDirectory } from './modules/catalog/catalog.storage.js';
 import type { Express } from 'express';
 import type { Logger } from 'pino';
 
 import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js';
 import { requestContext } from './shared/http/request-context.js';
 import { createHealthModule } from './modules/health/health.module.js';
+import { createCatalogModule } from './modules/catalog/catalog.module.js';
 import type { DatabaseCheck } from './modules/health/health.service.js';
 import { createAuthModule } from './modules/auth/auth.module.js';
+import { createUsersModule } from './modules/users/users.module.js';
 
 /**
  * Core dependencies required to bootstrap the Express application.
@@ -24,6 +31,7 @@ import { createAuthModule } from './modules/auth/auth.module.js';
  * and allows for easy mocking during unit testing.
  */
 export interface AppDependencies {
+  testPhones?: TestPhonesModuleOptions;
   /** Database ping function utilized by the health check endpoint */
   checkDatabase: DatabaseCheck;
   /** Structured logger instance for request tracing and error logging */
@@ -34,6 +42,8 @@ export interface AppDependencies {
   trustProxyHops?: number;
   /** Browser origins allowed to call cookie routes such as POST /auth/refresh. */
   allowedOrigins?: string[];
+  /** Override local image directory for tests and nonstandard deployments. */
+  localImageDirectory?: string;
 }
 
 /**
@@ -69,9 +79,23 @@ export function createApp(deps: AppDependencies): Express {
   app.use(createGlobalRateLimiter());
 
   // 2. Body Parsing
-  // Strict 1MB payload limit to mitigate Denial of Service (DoS) attacks via oversized payloads.
-  app.use(express.json({ limit: '1mb' }));
+  // Product mutations accept base64 images up to 2 MB (about 2.7 MB in JSON).
+  app.use((req, res, next) => {
+    const isProductMutation =
+      (req.method === 'POST' || req.method === 'PUT') &&
+      /^\/(?:catalog\/)?products(?:\/[^/]*)?$/.test(req.path);
+    express.json({ limit: isProductMutation ? '5mb' : '1mb' })(req, res, next);
+  });
   app.use(cookieParser());
+  app.use(
+    '/uploads',
+    express.static(deps.localImageDirectory ?? getLocalImageDirectory(), {
+      dotfiles: 'deny',
+      immutable: true,
+      index: false,
+      maxAge: '1y',
+    }),
+  );
 
   // No CORS on purpose: the browser only talks to its own origin. Vercel (production)
   // and the Vite dev server proxy `/api` to this backend and strip the `/api` prefix,
@@ -81,6 +105,10 @@ export function createApp(deps: AppDependencies): Express {
   // 3. Feature Routes
   app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
   app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
+  app.use('/users', createUsersModule());
+  app.use(createCatalogModule());
+
+  app.use('/test-phones', createTestPhonesModule(deps.testPhones));
 
   // 4. Fallbacks & Error Handling
   // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.

@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { Outlet, NavLink, Link } from 'react-router-dom';
-import { Store, ChefHat, Calculator, LineChart, FlaskConical, Menu, X, LogOut } from 'lucide-react';
+import {
+  Store,
+  ChefHat,
+  Calculator,
+  LineChart,
+  FlaskConical,
+  Users,
+  Menu,
+  X,
+  LogOut,
+} from 'lucide-react';
 
 import { authStore, useAuthStore } from '../../../features/auth/auth.store';
 import { visibleNavigation, type NavIcon } from '../../../routes/navigation';
@@ -12,6 +22,7 @@ const ICONS: Record<NavIcon, typeof Store> = {
   dashboard: LineChart,
   catalog: Store,
   sandbox: FlaskConical,
+  users: Users,
 };
 
 export function AppLayout() {

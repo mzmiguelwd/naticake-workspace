@@ -6,6 +6,10 @@
       "destination": "https://naticake-backend.onrender.com/:match*"
     },
     {
+      "source": "/uploads/:match*",
+      "destination": "https://naticake-backend.onrender.com/uploads/:match*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

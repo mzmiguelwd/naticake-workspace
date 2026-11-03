@@ -17,6 +17,7 @@ export interface AccessTokenPayload extends JwtPayload {
   email: string;
   role: string;
   systemRole: 'ADMIN' | 'DEV' | null;
+  sandbox?: boolean;
 }
 
 export interface TokenIssuer {
@@ -29,12 +30,16 @@ export function hashRefreshToken(token: string): string {
 
 export function createTokenIssuer(jwtSecret: string): TokenIssuer {
   return {
-    createSession(user) {
+    createSession(user, options) {
       const payload: Record<string, unknown> = {
         email: user.email,
         role: user.role.name,
         systemRole: user.role.systemRole,
       };
+
+      if (options?.sandbox !== undefined) {
+        payload.sandbox = options.sandbox;
+      }
 
       const accessToken = jwt.sign(payload, jwtSecret, {
         algorithm: 'HS256',

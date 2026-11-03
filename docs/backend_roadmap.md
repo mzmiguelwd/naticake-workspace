@@ -93,3 +93,15 @@ Update this file in the same pull request that completes a task.
 - DB: sin CHECK de formato E.164 en `customers.phone` y `test_phones.phone`.
 - Verificación: un `verify` de solo lectura (estructura, RLS, índices, trigger) para producción cuando haya pedidos reales, porque `verify_init.sql` se niega a correr con pedidos.
 - Verificación: cada prueba de `verify_init.sql` captura solo `check_violation`; capturar también otros errores para marcar `FAIL` con diagnóstico en lugar de abortar.
+
+## HU-05 — Implementación incremental
+
+La gestión de TestPhone está implementada en backend y `/sandbox`: alta, listado,
+edición de etiqueta y retiro, con autenticación y `sandbox:access` (bypass ADMIN).
+No requiere interruptor, migración ni seed. Las referencias previas a activación
+manual no aplican a esta implementación: Dev trabaja siempre con datos de prueba.
+
+Los contratos, decisiones y límites de integración con HU-08 y HT-10 se documentan
+en [HU-05 — Registro de teléfonos de prueba](backend_architecture.md#hu-05--registro-de-teléfonos-de-prueba).
+La clasificación del bot y la carrera con creación de clientes siguen pendientes;
+no se consideran implementadas por completar este registro.

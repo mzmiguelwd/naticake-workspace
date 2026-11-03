@@ -21,6 +21,7 @@ import { ProfileView } from '../features/profile/ProfileView';
 import { CatalogView } from '../features/catalog/CatalogView';
 import { SandboxView } from '../features/sandbox/SandboxView';
 import { StateDemoView } from '../features/states/StateDemoView';
+import { UsersView } from '../features/users/UsersView';
 
 /** A route that needs a permission: without it the user sees EC-05 (RF-HT08-2). */
 function guarded(path: string, permission: string, element: React.ReactElement): RouteObject {
@@ -60,8 +61,9 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="pos" replace /> },
           guarded('pos', ROUTE_PERMISSIONS.pos, <PosView />),
           guarded('kds', ROUTE_PERMISSIONS.kds, <KitchenView />),
+          guarded('users', ROUTE_PERMISSIONS.users, <UsersView />),
           guarded('dashboard', ROUTE_PERMISSIONS.dashboard, <MetricsView />),
-          guarded('catalog', ROUTE_PERMISSIONS.catalog, <CatalogView />),
+          { path: 'catalog', element: <CatalogView /> },
           guarded('sandbox', ROUTE_PERMISSIONS.sandbox, <SandboxView />),
           // Old names kept as redirects so existing links keep working.
           { path: 'kitchen', element: <Navigate to="/kds" replace /> },
