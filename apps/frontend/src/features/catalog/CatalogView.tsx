@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from '
 import { CheckCircle2, Pencil, PackageSearch, Plus, Search, Trash2, X } from 'lucide-react';
 
 import { useAuthStore } from '../auth/auth.store';
-import { catalogApi, type Category, type Product } from './catalogApi';
-import { formatCatalogPrice } from './catalogFormat';
+import { catalogApi, type Category, type Product } from './catalog.api';
+import { formatCatalogPrice } from './catalog.utils';
 
 type CategoryForm = {
   name: string;

@@ -4,7 +4,7 @@ const refreshRequest = vi.hoisted(() => vi.fn());
 const logoutRequest = vi.hoisted(() => vi.fn());
 const meRequest = vi.hoisted(() => vi.fn());
 
-vi.mock('./auth.api', () => {
+vi.mock('../auth.api', () => {
   class MockAuthApiError extends Error {
     readonly status: number;
 
@@ -26,7 +26,7 @@ vi.mock('./auth.api', () => {
 
 async function loadStore() {
   vi.resetModules();
-  const { authStore } = await import('./auth.store');
+  const { authStore } = await import('../auth.store');
   return authStore;
 }
 
@@ -52,7 +52,7 @@ describe('getLandingRoute', () => {
     ['Admin', 'ADMIN', '/dashboard'],
     ['Dev', 'DEV', '/sandbox'],
   ] as const)('maps %s to %s', async (roleName, systemRole, expectedRoute) => {
-    const { getLandingRoute } = await import('./auth.store');
+    const { getLandingRoute } = await import('../auth.store');
 
     const route = getLandingRoute({
       id: `${roleName}-id`,
@@ -137,7 +137,7 @@ describe('authStore session restoration', () => {
   });
 
   it('starts unauthenticated when no refresh session exists', async () => {
-    const { AuthApiError } = await import('./auth.api');
+    const { AuthApiError } = await import('../auth.api');
     refreshRequest.mockRejectedValue(new AuthApiError('Sesión inválida', 401));
     const authStore = await loadStore();
 
@@ -153,7 +153,7 @@ describe('authStore session restoration', () => {
   });
 
   it('exposes unexpected refresh failures instead of restoring a session', async () => {
-    const { AuthApiError } = await import('./auth.api');
+    const { AuthApiError } = await import('../auth.api');
     refreshRequest.mockRejectedValue(new AuthApiError('Sin conexión', 0));
     const authStore = await loadStore();
 
@@ -186,7 +186,7 @@ describe('authStore session renewal and logout', () => {
     const authStore = await loadStore();
     await authStore.initialize();
     refreshRequest.mockClear();
-    const { AuthApiError } = await import('./auth.api');
+    const { AuthApiError } = await import('../auth.api');
     return { authStore, AuthApiError };
   }
 
@@ -300,7 +300,7 @@ describe('authStore session renewal and logout', () => {
   });
 
   it('keeps the session when /auth/me fails and exposes the error', async () => {
-    const { AuthApiError } = await import('./auth.api');
+    const { AuthApiError } = await import('../auth.api');
     meRequest.mockRejectedValue(new AuthApiError('Sin conexión', 0));
     refreshRequest.mockResolvedValueOnce(adminSession);
     const authStore = await loadStore();
@@ -313,7 +313,7 @@ describe('authStore session renewal and logout', () => {
   });
 
   it('can() lets Admin do everything and others only their permissions', async () => {
-    const { can } = await import('./auth.store');
+    const { can } = await import('../auth.store');
     const base = { id: 'u', email: 'u@naticake.test', name: 'U' };
     const admin = { ...base, role: { id: 'r', name: 'Admin', systemRole: 'ADMIN' as const } };
     const cashier = { ...base, role: { id: 'r', name: 'Cashier', systemRole: null } };

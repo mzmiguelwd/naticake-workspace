@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch } from '../../lib/apiFetch';
-import { testPhonesApi } from './test-phones.api';
-vi.mock('../../lib/apiFetch', () => ({ apiFetch: vi.fn() }));
+import { apiFetch } from '../../../lib/apiFetch.js';
+import { testPhonesApi } from '../test-phones.api';
+vi.mock('../../../lib/apiFetch', () => ({ apiFetch: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
 describe('test phones API', () => {
   it('lists and uses the authenticated same-origin client', async () => {

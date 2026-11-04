@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatCatalogPrice } from './catalogFormat';
+import { formatCatalogPrice } from '../catalog.utils';
 
 describe('formatCatalogPrice', () => {
   it('formats prices with two decimal places and locale grouping', () => {

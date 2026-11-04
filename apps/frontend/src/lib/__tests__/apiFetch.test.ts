@@ -5,9 +5,9 @@ const store = vi.hoisted(() => ({
   refreshSession: vi.fn(),
 }));
 
-vi.mock('../features/auth/auth.store', () => ({ authStore: store }));
+vi.mock('../../features/auth/auth.store', () => ({ authStore: store }));
 
-import { apiFetch } from './apiFetch';
+import { apiFetch } from '../apiFetch';
 
 const fetchMock = vi.fn();
 
