@@ -2,25 +2,25 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createAuthenticate } from '../../modules/auth/auth.middleware.js';
-import type { AuthRepository, UserWithPermissions } from '../../modules/auth/auth.repository.js';
-import { createTokenIssuer } from '../../modules/auth/auth.tokens.js';
-import { errorHandler } from '../errors/error-handler.js';
-import { requestContext } from '../http/request-context.js';
-import { createLogger } from '../logger/create-logger.js';
-import { createRequestContextMiddleware } from './request-context.middleware.js';
+import { createAuthenticate } from '../../../modules/auth/auth.middleware.js';
+import type { AuthRepository, UserWithPermissions } from '../../../modules/auth/auth.repository.js';
+import { createTokenIssuer } from '../../../modules/auth/auth.tokens.js';
+import { errorHandler } from '../../errors/error-handler.js';
+import { requestContext } from '../../http/request-context.js';
+import { createLogger } from '../../logger/create-logger.js';
+import { createRequestContextMiddleware } from '../request-context.middleware.js';
 import {
   getRequestContext,
   requestContextStore,
   runInSystemContext,
   runInUserContext,
   tryGetRequestContext,
-} from './request-context.store.js';
+} from '../request-context.store.js';
 import {
   OutOfContextError,
   OutofContextError,
   type RequestContext,
-} from './request-context.types.js';
+} from '../request-context.types.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters-long';
 const tokenIssuer = createTokenIssuer(JWT_SECRET);

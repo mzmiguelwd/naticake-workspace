@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '../../generated/prisma/client.js';
-import { prisma } from './prisma.js';
-import { createTestPhonesRepository } from '../../modules/test-phones/test-phones.repository.js';
+import { Prisma } from '../../../generated/prisma/client.js';
+import { prisma } from '../prisma.js';
+import { createTestPhonesRepository } from '../../../modules/test-phones/test-phones.repository.js';
 
-vi.mock('./prisma.js', () => ({
+vi.mock('../prisma.js', () => ({
   prisma: {
     customer: { findUnique: vi.fn() },
     testPhone: { create: vi.fn(), findMany: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },

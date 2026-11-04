@@ -12,8 +12,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { createApp } from './app.js';
-import { createLogger } from './shared/logger/create-logger.js';
+import { createApp } from '../app.js';
+import { createLogger } from '../shared/logger/create-logger.js';
 
 /**
  * Initialize a silent logger instance for the test environment.

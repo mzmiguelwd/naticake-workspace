@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AppError, httpErrors } from './app-error.js';
+import { AppError, httpErrors } from '../app-error.js';
 
 describe('AppError public contract', () => {
   it('preserves public JSON details and a separate technical cause', () => {

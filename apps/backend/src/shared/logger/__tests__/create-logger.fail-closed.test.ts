@@ -1,13 +1,13 @@
 import { expect, it, vi } from 'vitest';
 
 // Force the sanitizer to throw so the fail-closed branch of createLogger runs.
-vi.mock('./mask.js', () => ({
+vi.mock('../mask.js', () => ({
   sanitizeLogValue: () => {
     throw new Error('sanitizer failure');
   },
 }));
 
-const { createLogger } = await import('./create-logger.js');
+const { createLogger } = await import('../create-logger.js');
 
 it('emits a generic record, never the original line, when sanitization fails', () => {
   const lines: string[] = [];

@@ -2,10 +2,10 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { requestContext } from '../http/request-context.js';
-import { createLogger } from '../logger/create-logger.js';
-import { AppError } from './app-error.js';
-import { errorHandler, notFoundHandler } from './error-handler.js';
+import { requestContext } from '../../http/request-context.js';
+import { createLogger } from '../../logger/create-logger.js';
+import { AppError } from '../app-error.js';
+import { errorHandler, notFoundHandler } from '../error-handler.js';
 
 function buildApp(jsonLimit = '100kb') {
   const lines: string[] = [];

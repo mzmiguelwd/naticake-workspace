@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCredentialKey, isPersonalDataKey } from './sensitive-keys.js';
+import { isCredentialKey, isPersonalDataKey } from '../sensitive-keys.js';
 
 describe('isCredentialKey', () => {
   it.each([
