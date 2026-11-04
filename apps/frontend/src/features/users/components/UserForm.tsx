@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AssignableRole, CreateUserInput } from '../users.types';
-import { usersApi } from '../users.api';
+import type { CreateUserInput } from '../users.types';
 import { roleLabel } from '../users.constants';
+import { useAssignableRoles } from '../users.hooks';
 
 interface UserFormProps {
   onSubmit: (input: CreateUserInput) => Promise<void>;
@@ -16,22 +16,7 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
   const [roleId, setRoleId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [roles, setRoles] = useState<AssignableRole[]>([]);
-  const [rolesError, setRolesError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    usersApi
-      .listAssignableRoles()
-      .then((data) => active && setRoles(data))
-      .catch(() => active && setRolesError('No pudimos cargar los cargos.'));
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { roles, error: rolesError, isLoading: rolesLoading } = useAssignableRoles();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,6 +93,7 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
           value={roleId}
           onChange={(event) => setRoleId(event.target.value)}
           required
+          disabled={rolesLoading}
           className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3 py-3 text-sm"
         >
           <option value="">Selecciona un cargo</option>

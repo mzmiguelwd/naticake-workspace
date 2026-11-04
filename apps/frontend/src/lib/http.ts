@@ -1,4 +1,7 @@
 import { apiFetch } from './apiFetch';
+import { ApiError } from './api-error';
+
+export { ApiError };
 
 /** Every API call goes through this prefix: Vite (dev) and Vercel (prod) forward it to the backend. */
 export const API_BASE_PATH = '/api';
@@ -11,20 +14,6 @@ const USER_MESSAGES = {
   network: 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
   unexpected: 'Ocurrió un error inesperado.',
 } as const;
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string | undefined;
-  readonly details: unknown;
-
-  constructor(message: string, status: number, code?: string, details?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
 
 interface ErrorEnvelope {
   error?: { code?: string; message?: string; details?: unknown };

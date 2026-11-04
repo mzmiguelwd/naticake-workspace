@@ -17,10 +17,12 @@ vi.mock('../auth.api', () => {
 
   return {
     AuthApiError: MockAuthApiError,
-    login: vi.fn(),
-    logout: logoutRequest,
-    refresh: refreshRequest,
-    fetchMe: meRequest,
+    authApi: {
+      login: vi.fn(),
+      refresh: refreshRequest,
+      logout: logoutRequest,
+      fetchMe: meRequest,
+    },
   };
 });
 

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AssignableRole, UpdateUserInput, User } from '../users.types';
-import { usersApi } from '../users.api';
+import type { UpdateUserInput, User } from '../users.types';
 import { roleLabel } from '../users.constants';
+import { useAssignableRoles } from '../users.hooks';
 
 interface EditUserFormProps {
   user: User;
@@ -15,22 +15,7 @@ export function EditUserForm({ user, onSubmit, onCancel }: Readonly<EditUserForm
   const [roleId, setRoleId] = useState(user.role.id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [roles, setRoles] = useState<AssignableRole[]>([]);
-  const [rolesError, setRolesError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    usersApi
-      .listAssignableRoles()
-      .then((data) => active && setRoles(data))
-      .catch(() => active && setRolesError('No pudimos cargar los cargos.'));
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { roles, error: rolesError, isLoading: rolesLoading } = useAssignableRoles();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,7 +65,7 @@ export function EditUserForm({ user, onSubmit, onCancel }: Readonly<EditUserForm
           value={roleId}
           onChange={(event) => setRoleId(event.target.value)}
           required
-          disabled={roles.length === 0 && !rolesError}
+          disabled={rolesLoading}
           className="w-full bg-surface border border-surface-variant/40 rounded-xl px-3 py-3 text-sm text-on-surface outline-none focus:border-primary"
         >
           {!roles.some((role) => role.id === user.role.id) && (

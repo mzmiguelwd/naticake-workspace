@@ -1,12 +1,6 @@
 import { create } from 'zustand';
 
-import {
-  AuthApiError,
-  fetchMe as meRequest,
-  login as loginRequest,
-  logout as logoutRequest,
-  refresh as refreshRequest,
-} from './auth.api';
+import { AuthApiError, authApi } from './auth.api';
 import type { AuthUser } from './auth.types';
 
 export interface AuthState {
@@ -72,7 +66,7 @@ function clearSession(endedBy: 'user' | 'expired'): void {
 
 async function loadPermissions(token: string, epoch: number): Promise<void> {
   try {
-    const me = await meRequest(token);
+    const me = await authApi.fetchMe(token);
     if (epoch !== sessionEpoch) return;
     update({ permissions: me.permissions, sandbox: me.sandbox, permissionsError: null });
   } catch (error) {
@@ -102,7 +96,7 @@ export const authStore = {
     update({ isLoading: true, error: null });
     initializationPromise = (async () => {
       try {
-        const response = await refreshRequest();
+        const response = await authApi.refresh();
         update({
           accessToken: response.accessToken,
           user: response.user,
@@ -139,7 +133,7 @@ export const authStore = {
     const epoch = sessionEpoch;
     refreshPromise = (async () => {
       try {
-        const response = await refreshRequest();
+        const response = await authApi.refresh();
         if (epoch !== sessionEpoch) throw new AuthApiError('Sesión inválida', 401);
         update({ accessToken: response.accessToken, user: response.user, error: null });
         void loadPermissions(response.accessToken, epoch);
@@ -160,7 +154,7 @@ export const authStore = {
     update({ isLoading: true, error: null, endedBy: null });
 
     try {
-      const response = await loginRequest(email, password);
+      const response = await authApi.login(email, password);
       update({ accessToken: response.accessToken, user: response.user, error: null });
       await loadPermissions(response.accessToken, sessionEpoch);
       update({ isLoading: false });
@@ -181,7 +175,7 @@ export const authStore = {
   /** Revokes the session on the server, then always clears it locally. Never throws. */
   async logout(): Promise<void> {
     try {
-      await logoutRequest();
+      await authApi.logout();
     } catch {
       // The server call is best effort: the local session must close anyway.
     } finally {

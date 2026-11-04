@@ -1,85 +1,91 @@
+import { ApiError } from '../../lib/api-error';
 import type { ApiErrorResponse, LoginResponse, MeResponse } from './auth.types';
 
-export class AuthApiError extends Error {
-  readonly status: number;
-  readonly code?: string;
-  readonly retryAfterSeconds?: number;
+const AUTH_PATH = '/api/auth';
+const NETWORK_ERROR_STATUS = 0;
+
+const USER_MESSAGES = {
+  network: 'Sin conexión',
+  loginFailed: 'No fue posible iniciar sesión',
+  profileFailed: 'No fue posible cargar tu perfil',
+} as const;
+
+export class AuthApiError extends ApiError {
+  readonly retryAfterSeconds: number | undefined;
 
   constructor(message: string, status: number, code?: string, retryAfterSeconds?: number) {
-    super(message);
+    super(message, status, code);
     this.name = 'AuthApiError';
-    this.status = status;
-    this.code = code;
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
-async function postAuth<T>(path: string, body?: unknown): Promise<T> {
+function parseRetryAfter(response: Response): number | undefined {
+  const header = response.headers.get('Retry-After');
+  const seconds = header ? Number.parseInt(header, 10) : Number.NaN;
+
+  return Number.isFinite(seconds) ? seconds : undefined;
+}
+
+/**
+ * Plain fetch on purpose: auth calls must not go through `apiFetch`, which would try to
+ * renew the session on a 401 (and import the auth store, creating a cycle).
+ */
+async function authRequest<T>(
+  path: string,
+  init: RequestInit,
+  fallbackMessage: string,
+): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(`/api/auth/${path}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    response = await fetch(`${AUTH_PATH}${path}`, { ...init, credentials: 'include' });
   } catch {
-    throw new AuthApiError('Sin conexión', 0);
+    throw new AuthApiError(USER_MESSAGES.network, NETWORK_ERROR_STATUS);
   }
 
   const data = (await response.json().catch(() => null)) as T | ApiErrorResponse | null;
 
   if (!response.ok) {
     const error = (data as ApiErrorResponse | null)?.error;
-    const retryHeader = response.headers.get('Retry-After');
-    const retryAfterSeconds = retryHeader ? Number.parseInt(retryHeader, 10) : undefined;
 
     throw new AuthApiError(
-      error?.message ?? 'No fue posible iniciar sesión',
+      error?.message ?? fallbackMessage,
       response.status,
       error?.code,
-      Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
+      parseRetryAfter(response),
     );
   }
 
   return data as T;
 }
 
-export function login(email: string, password: string): Promise<LoginResponse> {
-  return postAuth<LoginResponse>('login', {
-    email: email.trim().toLowerCase(),
-    password,
-  });
+function post<T>(path: string, body?: unknown): Promise<T> {
+  return authRequest<T>(
+    path,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    },
+    USER_MESSAGES.loginFailed,
+  );
 }
 
-export function refresh(): Promise<LoginResponse> {
-  return postAuth<LoginResponse>('refresh');
-}
+export const authApi = {
+  login: (email: string, password: string) =>
+    post<LoginResponse>('/login', { email: email.trim().toLowerCase(), password }),
 
-export async function logout(): Promise<void> {
-  await postAuth<null>('logout');
-}
+  refresh: () => post<LoginResponse>('/refresh'),
 
-export async function fetchMe(accessToken: string): Promise<MeResponse> {
-  let response: Response;
-  try {
-    response = await fetch('/api/auth/me', {
-      credentials: 'include',
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-  } catch {
-    throw new AuthApiError('Sin conexión', 0);
-  }
+  async logout(): Promise<void> {
+    await post<null>('/logout');
+  },
 
-  const data = (await response.json().catch(() => null)) as MeResponse | ApiErrorResponse | null;
-  if (!response.ok) {
-    const error = (data as ApiErrorResponse | null)?.error;
-    throw new AuthApiError(
-      error?.message ?? 'No fue posible cargar tu perfil',
-      response.status,
-      error?.code,
-    );
-  }
-  return data as MeResponse;
-}
+  fetchMe: (accessToken: string) =>
+    authRequest<MeResponse>(
+      '/me',
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+      USER_MESSAGES.profileFailed,
+    ),
+};
