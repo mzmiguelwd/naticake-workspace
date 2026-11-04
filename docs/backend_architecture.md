@@ -452,3 +452,43 @@ La prueba de retiro verifica que persistencia emite exclusivamente el borrado de
 TestPhone. No demuestra cascadas físicas en PostgreSQL ni una carrera con HU-08.
 La revisión visual interactiva no se ejecutó. No se añadieron dependencias ni se
 modificó el lockfile; se reinstaló la instalación local desde el lockfile existente.
+
+## Estructura de carpetas y convención de tests
+
+### Módulos (`src/modules/<nombre>/`)
+
+Cada módulo mantiene sus archivos principales **planos**, identificados por un sufijo que indica su responsabilidad:
+
+```
+modules/<nombre>/
+  <nombre>.routes.ts       ← definición de rutas y middlewares
+  <nombre>.controller.ts   ← capa HTTP: lee la request y responde
+  <nombre>.service.ts      ← lógica de negocio
+  <nombre>.repository.ts   ← acceso a datos (Prisma)
+  <nombre>.schemas.ts      ← validación de entrada
+  <nombre>.types.ts        ← tipos del módulo
+  <nombre>.errors.ts       ← errores propios del módulo
+  <nombre>.module.ts       ← composición e inyección de dependencias
+  index.ts                 ← API pública del módulo (si otros módulos lo consumen)
+  __tests__/               ← todos los tests del módulo
+```
+
+Reglas:
+
+- Un módulo nuevo sigue esta misma forma. Solo se crean los archivos que realmente se necesitan.
+- Las capas se respetan: `routes` → `controller` → `service` → `repository`. El SQL raw vive únicamente en `shared/db`.
+- Cuando un módulo supere aproximadamente 15 archivos de código (sin contar tests), se pueden agrupar piezas con identidad propia en subcarpetas (por ejemplo `tokens/` o `cache/`). Antes de eso, se mantiene plano.
+
+### Código compartido (`src/shared/`, `src/config/`)
+
+Cada carpeta (`errors`, `logger`, `http`, `db`, `context`, `phone`, etc.) agrupa una responsabilidad. Los módulos pueden importar de `shared`, pero `shared` no importa de `modules`.
+
+### Tests
+
+- Los tests viven en una carpeta `__tests__/` **dentro de la carpeta que prueban**: `modules/<nombre>/__tests__/`, `shared/<carpeta>/__tests__/`, `config/__tests__/` y `src/__tests__/`.
+- Se nombran `<archivo>.test.ts`. Si hay varios para un mismo archivo, se añade el tema: `auth.logout.routes.test.ts`.
+- Solo se crea `__tests__/` cuando hay al menos un test. No se dejan carpetas vacías.
+- Los **helpers, mocks y fixtures** de test van también dentro de `__tests__/` (por ejemplo `__tests__/helpers/`). Es obligatorio: el build de producción excluye `src/**/*.test.ts` y `src/**/__tests__/**`, y un helper fuera de esa carpeta se compilaría en `dist`.
+- Los imports dentro de `__tests__/` apuntan un nivel arriba (`../auth.service.js`). Se mantiene la extensión `.js`.
+- Las rutas de `vi.mock('...')` son texto y los editores no las actualizan al mover archivos. Hay que revisarlas a mano.
+- Excepción: `prisma/seed.logic.test.ts` se queda junto al seed, fuera de `src/`.
