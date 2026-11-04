@@ -3,9 +3,9 @@
 import { LoadingState } from '../../components/ui/states/LoadingState';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { AsyncButton } from '../../components/ui/states/AsyncButton';
+import { AsyncButton } from '../../components/ui/AsyncButton';
 import { AccessDeniedView } from '../error/AccessDeniedView';
-import { OfflineBanner } from '../../components/layout/app/OfflineBanner';
+import { OfflineBanner } from '../../components/layout/OfflineBanner';
 import { SuccessState } from '../../components/ui/states/SuccessState';
 import { ConflictState } from '../../components/ui/states/ConflictState';
 

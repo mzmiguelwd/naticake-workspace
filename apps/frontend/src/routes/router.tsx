@@ -8,8 +8,8 @@ import { PermissionRoute } from './PermissionRoute';
 import { ROUTE_PERMISSIONS } from './navigation';
 
 // Layouts
-import { PublicLayout } from '../components/layout/public/PublicLayout';
-import { AppLayout } from '../components/layout/app/AppLayout';
+import { PublicLayout } from '../components/layout/PublicLayout';
+import { AppLayout } from '../components/layout/AppLayout';
 
 // Views
 import { LoginView } from '../features/auth/LoginView';
@@ -20,7 +20,7 @@ import { NotFoundView } from '../features/error/NotFoundView';
 import { ProfileView } from '../features/profile/ProfileView';
 import { CatalogView } from '../features/catalog/CatalogView';
 import { SandboxView } from '../features/sandbox/SandboxView';
-import { StateDemoView } from '../features/states/StateDemoView';
+import { StateDemoView } from '../features/dev/StateDemoView';
 import { UsersView } from '../features/users/UsersView';
 
 /** A route that needs a permission: without it the user sees EC-05 (RF-HT08-2). */
