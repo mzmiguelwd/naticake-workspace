@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestPhonesService } from './test-phones.service.js';
-import type { TestPhonesRepository } from './test-phones.types.js';
+import { createTestPhonesService } from '../test-phones.service.js';
+import type { TestPhonesRepository } from '../test-phones.types.js';
 const item = { phone: '12345678', label: null, createdAt: new Date() };
 const repository: TestPhonesRepository = {
   classifyPhone: vi.fn(),
