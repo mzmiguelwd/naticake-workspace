@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 
 import { LoadingState } from '../../components/ui/states/LoadingState';
-import { createUser, getUsers, updateUser, updateUserStatus } from './users.api';
+import { usersApi } from './users.api';
 import { EditUserForm } from './components/EditUserForm';
 import { UserForm } from './components/UserForm';
 import type {
@@ -44,7 +44,7 @@ export function UsersView() {
       setError(null);
 
       try {
-        const result = await getUsers(filters);
+        const result = await usersApi.list(filters);
 
         if (!cancelled) setUsers(result);
       } catch (err) {
@@ -64,7 +64,7 @@ export function UsersView() {
   }, [filters, reloadKey]);
 
   async function handleCreateUser(input: CreateUserInput) {
-    await createUser(input);
+    await usersApi.create(input);
 
     setShowForm(false);
     setSuccessMessage('Usuario creado correctamente.');
@@ -75,7 +75,7 @@ export function UsersView() {
   async function handleUpdateUser(input: UpdateUserInput) {
     if (!editingUser) return;
 
-    await updateUser(editingUser.id, input);
+    await usersApi.update(editingUser.id, input);
 
     setEditingUser(null);
     setSuccessMessage('Usuario actualizado correctamente.');
@@ -89,7 +89,7 @@ export function UsersView() {
     setStatusError(null);
 
     try {
-      await updateUserStatus(confirmingUser.id, {
+      await usersApi.updateStatus(confirmingUser.id, {
         isActive: !confirmingUser.isActive,
       });
 

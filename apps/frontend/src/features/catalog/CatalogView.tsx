@@ -2,8 +2,18 @@ import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from '
 import { CheckCircle2, Pencil, PackageSearch, Plus, Search, Trash2, X } from 'lucide-react';
 
 import { useAuthStore } from '../auth/auth.store';
-import { catalogApi, type Category, type Product } from './catalog.api';
 import { formatCatalogPrice } from './catalog.utils';
+import { catalogApi } from './catalog.api';
+import type { Category, Product } from './catalog.types';
+import {
+  CATEGORY_NAME_MAX_LENGTH,
+  DEFAULT_PREP_TIME_MINUTES,
+  PREP_TIME_MAX_MINUTES,
+  PREP_TIME_MIN_MINUTES,
+  PRODUCT_MIN_PRICE,
+  PRODUCT_NAME_MAX_LENGTH,
+  PRODUCT_PRICE_PATTERN,
+} from './catalog.constants';
 
 type CategoryForm = {
   name: string;
@@ -26,7 +36,7 @@ const EMPTY_PRODUCT_FORM = (): ProductForm => ({
   description: '',
   price: '',
   categoryId: '',
-  prepTimeMinutes: '40',
+  prepTimeMinutes: DEFAULT_PREP_TIME_MINUTES,
   isActive: true,
   imageUrl: '',
   imageData: '',
@@ -98,7 +108,7 @@ export function CatalogView() {
         : categories[0]?.id
           ? String(categories[0].id)
           : '',
-      prepTimeMinutes: '40',
+      prepTimeMinutes: DEFAULT_PREP_TIME_MINUTES,
       isActive: true,
     });
     setProductModalOpen(true);
@@ -130,7 +140,7 @@ export function CatalogView() {
         sortOrder: Number(categoryForm.sortOrder),
       };
 
-      if (!payload.name || payload.name.length > 60) {
+      if (!payload.name || payload.name.length > CATEGORY_NAME_MAX_LENGTH) {
         throw new Error('El nombre debe tener entre 1 y 60 caracteres.');
       }
 
@@ -164,16 +174,24 @@ export function CatalogView() {
       const categoryId = Number(productForm.categoryId);
       const prepTimeMinutes = Number(productForm.prepTimeMinutes);
 
-      if (!productForm.name.trim() || productForm.name.trim().length > 120) {
-        throw new Error('El nombre debe tener entre 1 y 120 caracteres.');
+      if (!productForm.name.trim() || productForm.name.trim().length > PRODUCT_NAME_MAX_LENGTH) {
+        throw new Error(`El nombre debe tener entre 1 y ${PRODUCT_NAME_MAX_LENGTH} caracteres.`);
       }
 
-      if (!/^\d+(?:\.\d{1,2})?$/.test(productForm.price) || !Number.isFinite(price) || price <= 0) {
-        throw new Error('El precio debe ser mayor que 0 y tener máximo 2 decimales.');
+      if (!PRODUCT_PRICE_PATTERN.test(productForm.price) || !Number.isFinite(price) || price <= 0) {
+        throw new Error(
+          `El precio debe ser mayor que ${PRODUCT_MIN_PRICE} y tener máximo 2 decimales.`,
+        );
       }
 
-      if (!Number.isInteger(prepTimeMinutes) || prepTimeMinutes < 1 || prepTimeMinutes > 480) {
-        throw new Error('El tiempo de preparación debe estar entre 1 y 480 minutos.');
+      if (
+        !Number.isInteger(prepTimeMinutes) ||
+        prepTimeMinutes < PREP_TIME_MIN_MINUTES ||
+        prepTimeMinutes > PREP_TIME_MAX_MINUTES
+      ) {
+        throw new Error(
+          `El tiempo de preparación debe estar entre ${PREP_TIME_MIN_MINUTES} y ${PREP_TIME_MAX_MINUTES} minutos.`,
+        );
       }
 
       if (!Number.isInteger(categoryId) || categoryId <= 0) {
@@ -594,7 +612,7 @@ export function CatalogView() {
                   </label>
                   <input
                     type="number"
-                    min="0.01"
+                    min={PRODUCT_MIN_PRICE}
                     step="1"
                     value={productForm.price}
                     onChange={(event) =>
@@ -617,8 +635,8 @@ export function CatalogView() {
                   </label>
                   <input
                     type="number"
-                    min="1"
-                    max="480"
+                    min={PREP_TIME_MIN_MINUTES}
+                    max={PREP_TIME_MAX_MINUTES}
                     value={productForm.prepTimeMinutes}
                     onChange={(event) =>
                       setProductForm((current) => ({

@@ -20,36 +20,36 @@ function buildQuery(filters: UsersFilters): string {
   return params.toString();
 }
 
-export function getUsers(filters: UsersFilters): Promise<PaginatedUsers> {
-  return request<PaginatedUsers>(`${USERS_PATH}?${buildQuery(filters)}`);
-}
+export const usersApi = {
+  list: (filters: UsersFilters) => request<PaginatedUsers>(`${USERS_PATH}?${buildQuery(filters)}`),
 
-export async function listAssignableRoles(): Promise<AssignableRole[]> {
-  const { roles } = await request<{ roles: AssignableRole[] }>(`${USERS_PATH}/roles`);
+  async listAssignableRoles(): Promise<AssignableRole[]> {
+    const { roles } = await request<{ roles: AssignableRole[] }>(`${USERS_PATH}/roles`);
 
-  return roles;
-}
+    return roles;
+  },
 
-export async function createUser(input: CreateUserInput): Promise<User> {
-  const { user } = await request<{ user: User }>(USERS_PATH, jsonRequest('POST', input));
+  async create(input: CreateUserInput): Promise<User> {
+    const { user } = await request<{ user: User }>(USERS_PATH, jsonRequest('POST', input));
 
-  return user;
-}
+    return user;
+  },
 
-export async function updateUser(id: string, input: UpdateUserInput): Promise<User> {
-  const { user } = await request<{ user: User }>(
-    `${USERS_PATH}/${id}`,
-    jsonRequest('PATCH', input),
-  );
+  async update(id: string, input: UpdateUserInput): Promise<User> {
+    const { user } = await request<{ user: User }>(
+      `${USERS_PATH}/${id}`,
+      jsonRequest('PATCH', input),
+    );
 
-  return user;
-}
+    return user;
+  },
 
-export async function updateUserStatus(id: string, input: UpdateUserStatusInput): Promise<User> {
-  const { user } = await request<{ user: User }>(
-    `${USERS_PATH}/${id}/status`,
-    jsonRequest('PATCH', input),
-  );
+  async updateStatus(id: string, input: UpdateUserStatusInput): Promise<User> {
+    const { user } = await request<{ user: User }>(
+      `${USERS_PATH}/${id}/status`,
+      jsonRequest('PATCH', input),
+    );
 
-  return user;
-}
+    return user;
+  },
+};

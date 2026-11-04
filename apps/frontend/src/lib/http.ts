@@ -15,17 +15,19 @@ const USER_MESSAGES = {
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;
+  readonly details: unknown;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
 interface ErrorEnvelope {
-  error?: { code?: string; message?: string };
+  error?: { code?: string; message?: string; details?: unknown };
 }
 
 async function sendRequest(path: string, init?: RequestInit): Promise<Response> {
@@ -43,6 +45,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     body?.error?.message ?? USER_MESSAGES.unexpected,
     response.status,
     body?.error?.code,
+    body?.error?.details,
   );
 }
 

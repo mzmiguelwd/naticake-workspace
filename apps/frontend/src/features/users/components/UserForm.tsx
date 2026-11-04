@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AssignableRole, CreateUserInput } from '../users.types';
-import { listAssignableRoles } from '../users.api';
+import { usersApi } from '../users.api';
+import { roleLabel } from '../users.constants';
 
 interface UserFormProps {
   onSubmit: (input: CreateUserInput) => Promise<void>;
@@ -16,19 +17,14 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const ROLE_LABELS: Record<string, string> = {
-    Admin: 'Administrador',
-    Cashier: 'Cajero',
-    Kitchen: 'Cocina',
-  };
-
   const [roles, setRoles] = useState<AssignableRole[]>([]);
   const [rolesError, setRolesError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    listAssignableRoles()
+    usersApi
+      .listAssignableRoles()
       .then((data) => active && setRoles(data))
       .catch(() => active && setRolesError('No pudimos cargar los cargos.'));
 
@@ -117,7 +113,7 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
           <option value="">Selecciona un cargo</option>
           {roles.map((role) => (
             <option key={role.id} value={role.id}>
-              {ROLE_LABELS[role.name] ?? role.name}
+              {roleLabel(role.name)}
             </option>
           ))}
         </select>

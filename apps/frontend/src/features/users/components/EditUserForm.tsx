@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AssignableRole, UpdateUserInput, User } from '../users.types';
-import { listAssignableRoles } from '../users.api';
+import { usersApi } from '../users.api';
+import { roleLabel } from '../users.constants';
 
 interface EditUserFormProps {
   user: User;
@@ -9,17 +10,11 @@ interface EditUserFormProps {
   onCancel: () => void;
 }
 
-export function EditUserForm({ user, onSubmit, onCancel }: EditUserFormProps) {
+export function EditUserForm({ user, onSubmit, onCancel }: Readonly<EditUserFormProps>) {
   const [name, setName] = useState(user.name);
   const [roleId, setRoleId] = useState(user.role.id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const ROLE_LABELS: Record<string, string> = {
-    Admin: 'Administrador',
-    Cashier: 'Cajero',
-    Kitchen: 'Cocina',
-  };
 
   const [roles, setRoles] = useState<AssignableRole[]>([]);
   const [rolesError, setRolesError] = useState<string | null>(null);
@@ -27,7 +22,8 @@ export function EditUserForm({ user, onSubmit, onCancel }: EditUserFormProps) {
   useEffect(() => {
     let active = true;
 
-    listAssignableRoles()
+    usersApi
+      .listAssignableRoles()
       .then((data) => active && setRoles(data))
       .catch(() => active && setRolesError('No pudimos cargar los cargos.'));
 
@@ -89,12 +85,12 @@ export function EditUserForm({ user, onSubmit, onCancel }: EditUserFormProps) {
         >
           {!roles.some((role) => role.id === user.role.id) && (
             <option value={user.role.id} disabled>
-              {ROLE_LABELS[user.role.name] ?? user.role.name}
+              {roleLabel(user.role.name)}
             </option>
           )}
           {roles.map((role) => (
             <option key={role.id} value={role.id}>
-              {ROLE_LABELS[role.name] ?? role.name}
+              {roleLabel(role.name)}
             </option>
           ))}
         </select>
