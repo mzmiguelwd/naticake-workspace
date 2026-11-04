@@ -12,8 +12,8 @@ import {
   LogOut,
 } from 'lucide-react';
 
-import { authStore, useAuthStore } from '../../../features/auth/auth.store';
-import { visibleNavigation, type NavIcon } from '../../../routes/navigation';
+import { authStore, useAuthStore } from '../../features/auth/auth.store';
+import { visibleNavigation, type NavIcon } from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
 
 const ICONS: Record<NavIcon, typeof Store> = {
