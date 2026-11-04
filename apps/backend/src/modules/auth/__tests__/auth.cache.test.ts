@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { InMemoryUserPermissionCache } from './auth.cache.js';
-import type { UserWithPermissions } from './auth.repository.js';
+import { InMemoryUserPermissionCache } from '../auth.cache.js';
+import type { UserWithPermissions } from '../auth.repository.js';
 
 function createMockUser(id = 'user-1', roleId = 'role-kitchen'): UserWithPermissions {
   return {

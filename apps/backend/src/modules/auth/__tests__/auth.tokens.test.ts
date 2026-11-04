@@ -6,7 +6,7 @@ import {
   createTokenIssuer,
   hashRefreshToken,
   verifyAccessToken,
-} from './auth.tokens.js';
+} from '../auth.tokens.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters';
 const user = {

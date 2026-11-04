@@ -3,14 +3,14 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { errorHandler } from '../../shared/errors/error-handler.js';
-import { InMemoryUserPermissionCache } from './auth.cache.js';
-import { createAuthController } from './auth.controller.js';
-import { createAuthenticate } from './auth.middleware.js';
-import { createLoginRateLimiter } from './auth.rate-limit.js';
-import type { UserWithPermissions } from './auth.repository.js';
-import { createAuthRouter } from './auth.routes.js';
-import type { AuthService } from './auth.service.js';
+import { errorHandler } from '../../../shared/errors/error-handler.js';
+import { InMemoryUserPermissionCache } from '../auth.cache.js';
+import { createAuthController } from '../auth.controller.js';
+import { createAuthenticate } from '../auth.middleware.js';
+import { createLoginRateLimiter } from '../auth.rate-limit.js';
+import type { UserWithPermissions } from '../auth.repository.js';
+import { createAuthRouter } from '../auth.routes.js';
+import type { AuthService } from '../auth.service.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters-long';
 const findByIdWithPermissions = vi.fn();

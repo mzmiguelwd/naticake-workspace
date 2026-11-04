@@ -1,13 +1,13 @@
 import { hash } from 'argon2';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AuthRepository, LoginUser, StoredRefreshToken } from './auth.repository.js';
+import type { AuthRepository, LoginUser, StoredRefreshToken } from '../auth.repository.js';
 import {
   createAuthService,
   REFRESH_GRACE_WINDOW_MS,
   type ReuseDetectedEvent,
-} from './auth.service.js';
-import { createTokenIssuer, hashRefreshToken } from './auth.tokens.js';
+} from '../auth.service.js';
+import { createTokenIssuer, hashRefreshToken } from '../auth.tokens.js';
 
 const NOW = new Date('2030-01-01T00:00:00.000Z');
 const clock = () => NOW;

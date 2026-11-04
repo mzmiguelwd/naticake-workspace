@@ -3,11 +3,11 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
-import { errorHandler } from '../../shared/errors/error-handler.js';
-import { createAuthController } from './auth.controller.js';
-import { createLoginRateLimiter } from './auth.rate-limit.js';
-import { createAuthRouter } from './auth.routes.js';
-import type { AuthService } from './auth.service.js';
+import { errorHandler } from '../../../shared/errors/error-handler.js';
+import { createAuthController } from '../auth.controller.js';
+import { createLoginRateLimiter } from '../auth.rate-limit.js';
+import { createAuthRouter } from '../auth.routes.js';
+import type { AuthService } from '../auth.service.js';
 
 function createApp(service: AuthService, allowedOrigins?: string[]) {
   const app = express();

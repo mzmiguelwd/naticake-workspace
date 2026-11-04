@@ -3,10 +3,10 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { errorHandler } from '../../shared/errors/error-handler.js';
-import { InMemoryUserPermissionCache } from './auth.cache.js';
-import { createAuthenticate, createRequirePermission } from './auth.middleware.js';
-import type { AuthRepository, UserWithPermissions } from './auth.repository.js';
+import { errorHandler } from '../../../shared/errors/error-handler.js';
+import { InMemoryUserPermissionCache } from '../auth.cache.js';
+import { createAuthenticate, createRequirePermission } from '../auth.middleware.js';
+import type { AuthRepository, UserWithPermissions } from '../auth.repository.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters-long';
 
