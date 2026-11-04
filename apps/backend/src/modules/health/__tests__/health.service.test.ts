@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createHealthService } from './health.service.js';
+import { createHealthService } from '../health.service.js';
 
 afterEach(() => {
   vi.useRealTimers();
