@@ -20,7 +20,6 @@ import { NotFoundView } from '../features/error/NotFoundView';
 import { ProfileView } from '../features/profile/ProfileView';
 import { CatalogView } from '../features/catalog/CatalogView';
 import { SandboxView } from '../features/sandbox/SandboxView';
-import { StateDemoView } from '../features/dev/StateDemoView';
 import { UsersView } from '../features/users/UsersView';
 
 /** A route that needs a permission: without it the user sees EC-05 (RF-HT08-2). */
@@ -71,7 +70,16 @@ export const router = createBrowserRouter([
           // Only needs a session.
           { path: 'profile', element: <ProfileView /> },
           // Internal state demo (RF-HT08-4): never shipped to production.
-          ...(import.meta.env.DEV ? [{ path: 'states', element: <StateDemoView /> }] : []),
+          ...(import.meta.env.DEV
+            ? [
+                {
+                  path: 'states',
+                  lazy: async () => ({
+                    Component: (await import('../features/dev/StateDemoView')).StateDemoView,
+                  }),
+                },
+              ]
+            : []),
         ],
       },
     ],
