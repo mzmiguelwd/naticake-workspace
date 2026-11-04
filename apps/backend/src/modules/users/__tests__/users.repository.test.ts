@@ -12,9 +12,9 @@ const prisma = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../shared/db/prisma.js', () => ({ prisma }));
+vi.mock('../../../shared/db/prisma.js', () => ({ prisma }));
 
-import { createUser, findAssignableRole, findUserByEmail, findUsers } from './users.repository.js';
+import { createUser, findAssignableRole, findUserByEmail, findUsers } from '../users.repository.js';
 
 beforeEach(() => {
   vi.clearAllMocks();

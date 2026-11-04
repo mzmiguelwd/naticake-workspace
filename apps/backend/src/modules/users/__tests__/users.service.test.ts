@@ -4,11 +4,11 @@ vi.mock('argon2', () => ({
   default: { hash: vi.fn().mockResolvedValue('hashed-password') },
 }));
 
-vi.mock('../auth/auth.cache.js', () => ({
+vi.mock('../../auth/auth.cache.js', () => ({
   invalidateUserCache: vi.fn(),
 }));
 
-vi.mock('./users.repository.js', () => ({
+vi.mock('../users.repository.js', () => ({
   findUsers: vi.fn(),
   findUserByEmail: vi.fn(),
   findAssignableRole: vi.fn(),
@@ -17,9 +17,9 @@ vi.mock('./users.repository.js', () => ({
   updateUserStatusSafely: vi.fn(),
 }));
 
-import { invalidateUserCache } from '../auth/auth.cache.js';
-import * as usersRepository from './users.repository.js';
-import { createUser, listUsers, updateUser, updateUserStatus } from './users.service.js';
+import { invalidateUserCache } from '../../auth/auth.cache.js';
+import * as usersRepository from '../users.repository.js';
+import { createUser, listUsers, updateUser, updateUserStatus } from '../users.service.js';
 
 const role = { id: 'role-cashier', name: 'Cashier', systemRole: null };
 const user = {

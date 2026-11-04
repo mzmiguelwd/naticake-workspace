@@ -5,7 +5,7 @@ import {
   parseUpdateUserBody,
   parseUpdateUserStatusBody,
   parseUserListQuery,
-} from './users.schemas.js';
+} from '../users.schemas.js';
 
 describe('users schemas', () => {
   it('parses and trims list filters', () => {

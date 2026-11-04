@@ -2,18 +2,18 @@ import express, { type RequestHandler } from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
-import { errorHandler } from '../../shared/errors/error-handler.js';
-import { createUsersController } from './users.controller.js';
-import { createUsersRouter } from './users.routes.js';
+import { errorHandler } from '../../../shared/errors/error-handler.js';
+import { createUsersController } from '../users.controller.js';
+import { createUsersRouter } from '../users.routes.js';
 
-vi.mock('./users.service.js', () => ({
+vi.mock('../users.service.js', () => ({
   listUsers: vi.fn(),
   createUser: vi.fn(),
   updateUser: vi.fn(),
   updateUserStatus: vi.fn(),
 }));
 
-import * as usersService from './users.service.js';
+import * as usersService from '../users.service.js';
 
 function createApp() {
   const app = express();
