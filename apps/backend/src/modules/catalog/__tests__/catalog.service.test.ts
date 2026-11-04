@@ -3,13 +3,13 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { AppError } from '../../shared/errors/app-error.js';
+import { AppError } from '../../../shared/errors/app-error.js';
 import {
   createCatalogService,
   validateCategoryInput,
   validateProductInput,
   type CatalogRepository,
-} from './catalog.service.js';
+} from '../catalog.service.js';
 
 const repository: CatalogRepository = {
   listCategories: async () => [{ id: 1, name: 'Bebidas', sortOrder: 1 }],

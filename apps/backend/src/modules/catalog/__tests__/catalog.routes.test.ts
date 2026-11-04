@@ -3,12 +3,12 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { errorHandler } from '../../shared/errors/error-handler.js';
-import { InMemoryUserPermissionCache } from '../auth/auth.cache.js';
-import { createAuthenticate, createRequireAdmin } from '../auth/auth.middleware.js';
-import type { UserWithPermissions } from '../auth/auth.repository.js';
-import type { CatalogService } from './catalog.service.js';
-import { createCatalogRouter } from './catalog.routes.js';
+import { errorHandler } from '../../../shared/errors/error-handler.js';
+import { InMemoryUserPermissionCache } from '../../auth/auth.cache.js';
+import { createAuthenticate, createRequireAdmin } from '../../auth/auth.middleware.js';
+import type { UserWithPermissions } from '../../auth/auth.repository.js';
+import type { CatalogService } from '../catalog.service.js';
+import { createCatalogRouter } from '../catalog.routes.js';
 
 const JWT_SECRET = 'catalog-route-test-secret-at-least-32';
 const category = { id: 1, name: 'Tortas', sortOrder: 0 };
