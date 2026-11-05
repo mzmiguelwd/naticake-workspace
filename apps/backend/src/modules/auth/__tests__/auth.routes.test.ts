@@ -104,7 +104,7 @@ describe('POST /auth/login', () => {
       login: vi
         .fn()
         .mockRejectedValue(
-          httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
+          httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas'),
         ),
       logout: vi.fn(),
     } satisfies AuthService;
@@ -134,7 +134,7 @@ describe('POST /auth/login', () => {
       login: vi
         .fn()
         .mockRejectedValue(
-          httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
+          httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas'),
         ),
       refresh: vi.fn(),
       logout: vi.fn(),
@@ -167,7 +167,7 @@ describe('POST /auth/login', () => {
       login: vi
         .fn()
         .mockRejectedValue(
-          httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS'),
+          httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas'),
         ),
       refresh: vi.fn(),
       logout: vi.fn(),
@@ -201,7 +201,7 @@ describe('POST /auth/login', () => {
       refreshExpiresAt: new Date('2030-01-01T00:00:00.000Z'),
       user,
     };
-    const unauthorized = httpErrors.unauthorized('Credenciales inválidas', 'INVALID_CREDENTIALS');
+    const unauthorized = httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas');
     const service = {
       login: vi.fn().mockResolvedValueOnce(session).mockRejectedValue(unauthorized),
       refresh: vi.fn(),
@@ -259,7 +259,7 @@ describe('POST /auth/login', () => {
       login: vi.fn(),
       refresh: vi
         .fn()
-        .mockRejectedValue(httpErrors.unauthorized('Sesión inválida', 'INVALID_REFRESH_TOKEN')),
+        .mockRejectedValue(httpErrors.unauthorized('INVALID_REFRESH_TOKEN', 'Sesión inválida')),
       logout: vi.fn(),
     } satisfies AuthService;
 

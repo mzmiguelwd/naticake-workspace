@@ -1,56 +1,51 @@
 import type { Request, Response } from 'express';
 
-import * as usersService from './users.service.js';
+import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import {
-  parseCreateUserBody,
-  parseUpdateUserBody,
-  parseUpdateUserStatusBody,
-  parseUserListQuery,
+  createUserSchema,
+  listUsersQuerySchema,
+  updateUserSchema,
+  updateUserStatusSchema,
+  userIdParamsSchema,
 } from './users.schemas.js';
-
-function getUserId(req: Request): string {
-  const id = req.params.id;
-
-  if (typeof id !== 'string' || !id.trim()) {
-    throw new Error('Invalid user ID parameter');
-  }
-
-  return id;
-}
+import * as usersService from './users.service.js';
 
 export function createUsersController() {
   return {
     async list(req: Request, res: Response) {
-      const filters = parseUserListQuery(req.query);
+      const filters = listUsersQuerySchema.parse(req.query);
       const result = await usersService.listUsers(filters);
 
-      return res.status(200).json(result);
-    },
-
-    async create(req: Request, res: Response) {
-      const input = parseCreateUserBody(req.body);
-      const user = await usersService.createUser(input);
-
-      return res.status(201).json({ user });
+      return res.status(HTTP_STATUS.ok).json(result);
     },
 
     async listRoles(_req: Request, res: Response) {
       const roles = await usersService.listAssignableRoles();
 
-      return res.status(200).json({ roles });
+      return res.status(HTTP_STATUS.ok).json({ roles });
+    },
+
+    async create(req: Request, res: Response) {
+      const input = createUserSchema.parse(req.body);
+      const user = await usersService.createUser(input);
+
+      return res.status(HTTP_STATUS.created).json({ user });
     },
 
     async update(req: Request, res: Response) {
-      const input = parseUpdateUserBody(req.body);
-      const user = await usersService.updateUser(getUserId(req), input);
-      return res.status(200).json({ user });
+      const { id } = userIdParamsSchema.parse(req.params);
+      const input = updateUserSchema.parse(req.body);
+      const user = await usersService.updateUser(id, input);
+
+      return res.status(HTTP_STATUS.ok).json({ user });
     },
 
     async updateStatus(req: Request, res: Response) {
-      const input = parseUpdateUserStatusBody(req.body);
-      const user = await usersService.updateUserStatus(getUserId(req), input.isActive);
+      const { id } = userIdParamsSchema.parse(req.params);
+      const { isActive } = updateUserStatusSchema.parse(req.body);
+      const user = await usersService.updateUserStatus(id, isActive);
 
-      return res.status(200).json({ user });
+      return res.status(HTTP_STATUS.ok).json({ user });
     },
   };
 }

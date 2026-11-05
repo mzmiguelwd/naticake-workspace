@@ -130,7 +130,7 @@ describe('httpErrors shortcuts', () => {
   });
 
   it('allows overriding the default message and code', () => {
-    const error = httpErrors.notFound('Producto no encontrado', 'PRODUCT_NOT_FOUND');
+    const error = httpErrors.notFound('PRODUCT_NOT_FOUND', 'Producto no encontrado');
     expect(error.status).toBe(404);
     expect(error.code).toBe('PRODUCT_NOT_FOUND');
     expect(error.message).toBe('Producto no encontrado');

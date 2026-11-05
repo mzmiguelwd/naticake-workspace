@@ -1,10 +1,20 @@
-export interface UserRole {
+/**
+ * Mirrors the backend contract (apps/backend/src/modules/users/users.types.ts).
+ * Names drop the backend `Dto` suffix: User = UserDto, UserRole = UserRoleDto, etc.
+ */
+
+export type SystemRole = 'ADMIN' | 'DEV';
+
+export type UserStatusFilter = 'active' | 'inactive';
+
+export type UserRole = {
   id: string;
   name: string;
-  systemRole: 'ADMIN' | 'DEV' | null;
-}
+  systemRole: SystemRole | null;
+};
 
-export interface User {
+/** Dates arrive as ISO strings: JSON has no Date type. */
+export type User = {
   id: string;
   name: string;
   email: string;
@@ -12,43 +22,44 @@ export interface User {
   lastLoginAt: string | null;
   createdAt: string;
   role: UserRole;
-}
+};
 
-export interface UsersFilters {
+export type UserListFilters = {
   page: number;
   roleId?: string;
-  status?: 'active' | 'inactive';
-}
+  status?: UserStatusFilter;
+};
 
-export interface PaginationMeta {
+export type PaginationMeta = {
   page: number;
   pageSize: number;
   total: number;
   totalPages: number;
-}
+};
 
-export interface PaginatedUsers {
+export type PaginatedUsers = {
   data: User[];
   pagination: PaginationMeta;
-}
+};
 
-export interface CreateUserInput {
+/** Role that can be chosen when creating or editing a user. */
+export type AssignableRole = {
+  id: string;
+  name: string;
+};
+
+export type CreateUserInput = {
   name: string;
   email: string;
   password: string;
   roleId: string;
-}
+};
 
-export interface UpdateUserInput {
+export type UpdateUserInput = {
   name?: string;
   roleId?: string;
-}
+};
 
-export interface UpdateUserStatusInput {
+export type UpdateUserStatusInput = {
   isActive: boolean;
-}
-
-export interface AssignableRole {
-  id: string;
-  name: string;
-}
+};

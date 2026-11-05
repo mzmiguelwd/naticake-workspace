@@ -6,12 +6,12 @@ import type {
   UpdateUserInput,
   UpdateUserStatusInput,
   User,
-  UsersFilters,
+  UserListFilters,
 } from './users.types';
 
 const USERS_PATH = '/users';
 
-function buildQuery(filters: UsersFilters): string {
+function buildQuery(filters: UserListFilters): string {
   const params = new URLSearchParams({ page: String(filters.page) });
 
   if (filters.roleId) params.set('roleId', filters.roleId);
@@ -21,7 +21,8 @@ function buildQuery(filters: UsersFilters): string {
 }
 
 export const usersApi = {
-  list: (filters: UsersFilters) => request<PaginatedUsers>(`${USERS_PATH}?${buildQuery(filters)}`),
+  list: (filters: UserListFilters) =>
+    request<PaginatedUsers>(`${USERS_PATH}?${buildQuery(filters)}`),
 
   async listAssignableRoles(): Promise<AssignableRole[]> {
     const { roles } = await request<{ roles: AssignableRole[] }>(`${USERS_PATH}/roles`);

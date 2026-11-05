@@ -13,9 +13,10 @@ export function createUsersRouter(
 
   router.use(authenticate, requireUsersManage);
 
+  // Static paths first: "/roles" must never be read as an "/:id".
+  router.get('/roles', controller.listRoles);
   router.get('/', controller.list);
   router.post('/', controller.create);
-  router.get('/roles', controller.listRoles);
   router.patch('/:id', controller.update);
   router.patch('/:id/status', controller.updateStatus);
 

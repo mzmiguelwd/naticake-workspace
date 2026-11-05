@@ -492,3 +492,105 @@ Cada carpeta (`errors`, `logger`, `http`, `db`, `context`, `phone`, etc.) agrupa
 - Los imports dentro de `__tests__/` apuntan un nivel arriba (`../auth.service.js`). Se mantiene la extensión `.js`.
 - Las rutas de `vi.mock('...')` son texto y los editores no las actualizan al mover archivos. Hay que revisarlas a mano.
 - Excepción: `prisma/seed.logic.test.ts` se queda junto al seed, fuera de `src/`.
+
+## Flujo de comunicación dentro de un módulo
+
+Ejemplo: `modules/users/`. Todos los módulos siguen el mismo recorrido.
+
+### Recorrido de una petición
+
+```
+HTTP request
+   │
+   ▼
+app.ts ───────── requestContext, parser JSON, monta el router del módulo
+   │
+   ▼
+users.module.ts ─ compone: controller + authenticate + permiso `users:manage`
+   │
+   ▼
+users.routes.ts ─ declara rutas y aplica los middlewares (autenticación y permiso)
+   │
+   ▼
+users.controller.ts ─ traduce HTTP: valida la entrada, llama al service, responde
+   │        │
+   │        └──► users.schemas.ts ─ Zod: valida y normaliza (trim, minúsculas)
+   ▼
+users.service.ts ─ reglas de negocio: correo único, cargo asignable, último admin,
+   │               hash de contraseña, invalidación de caché
+   │        └──► users.errors.ts ─ errores de negocio con código estable
+   ▼
+users.repository.ts ─ acceso a datos: Prisma, transacciones, bloqueos
+   │
+   ▼
+shared/db (prisma.ts, raw/queries.ts) ─► Base de datos
+```
+
+La respuesta vuelve por el mismo camino: el repository devuelve datos, el service los
+entrega y el controller responde con `res.status(...).json(...)`.
+
+### Responsabilidad de cada archivo
+
+| Archivo               | Responsabilidad                                                | No debe                                            |
+| --------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| `users.module.ts`     | Componer controller, middlewares y permiso                     | Contener lógica                                    |
+| `users.routes.ts`     | Declarar rutas y orden de middlewares                          | Validar ni llamar al service                       |
+| `users.controller.ts` | Parsear la entrada con el schema, llamar al service, responder | Contener reglas de negocio ni tocar Prisma         |
+| `users.schemas.ts`    | Validar formato y normalizar (única frontera de entrada)       | Consultar la base de datos                         |
+| `users.types.ts`      | Tipos: `*Input` inferidos de los schemas y `*Dto` de salida    | Contener lógica                                    |
+| `users.constants.ts`  | Límites y valores con nombre (`USERS_PAGE_SIZE`, longitudes)   | Importar de otros archivos del módulo              |
+| `users.errors.ts`     | Fábricas de errores de negocio con código estable              | Conocer HTTP más allá de `httpErrors`              |
+| `users.service.ts`    | Reglas de negocio y orquestación                               | Conocer Express ni validar formato                 |
+| `users.repository.ts` | Consultas y transacciones con Prisma                           | Normalizar datos ni recibir la contraseña en claro |
+| `__tests__/`          | Tests del módulo, uno por capa                                 | Importar desde otro módulo                         |
+
+### Dirección de las dependencias
+
+Cada capa solo importa hacia abajo. Nunca hacia arriba.
+
+```
+module ─► routes ─► controller ─► service ─► repository ─► shared/db
+                        │            │
+                        ▼            ▼
+                     schemas       errors
+                        ▲
+                        │
+      types (usa z.infer del schema)      constants (lo usan schemas y repository)
+```
+
+- `schemas` no importa de `types`: es al revés. Los tipos de entrada se infieren del schema,
+  que es la única fuente de verdad.
+- `constants` no importa de ningún archivo del módulo.
+- Excepción conocida: `users.service.ts` importa `invalidateUserCache` de `auth`. Es una
+  dependencia entre módulos y debería exponerse desde `auth/index.ts`.
+
+### Tres formas del mismo dato
+
+| Forma                    | Nombre                  | Dónde vive                                        |
+| ------------------------ | ----------------------- | ------------------------------------------------- |
+| Fila de la base de datos | `UserRecord`            | `users.repository.ts` (tipo derivado de Prisma)   |
+| Lo que sale por HTTP     | `UserDto`               | `users.types.ts`                                  |
+| Lo que entra por HTTP    | `CreateUserInput`, etc. | `users.types.ts` (inferido de `users.schemas.ts`) |
+
+### Recorrido de un error
+
+```
+Zod falla en el controller ─► ZodError ──────────────┐
+service o repository lanza ─► AppError (usersErrors) ─┼─► errorHandler ─► respuesta JSON
+error inesperado ───────────► Error cualquiera ───────┘
+```
+
+- `ZodError` se convierte en `422 VALIDATION_ERROR` con `details: [{ field, message }]`.
+- Los errores de negocio (`EMAIL_ALREADY_EXISTS`, `INVALID_ROLE`, `LAST_ADMIN`,
+  `USER_NOT_FOUND`) conservan su código y su estado.
+- Los errores 5xx se registran con su stack, pero al cliente solo le llega `INTERNAL_ERROR`.
+- El controller nunca captura errores: los deja subir hasta `errorHandler`.
+
+### Cómo añadir un endpoint
+
+1. Si necesita datos de entrada, define el schema en `<modulo>.schemas.ts` y su tipo en `<modulo>.types.ts`.
+2. Añade la consulta en `<modulo>.repository.ts`.
+3. Añade la regla de negocio en `<modulo>.service.ts`. Los errores nuevos van en `<modulo>.errors.ts`.
+4. Añade el método en `<modulo>.controller.ts`: parsear, llamar al service, responder.
+5. Registra la ruta en `<modulo>.routes.ts`. Las rutas estáticas van antes que las de `/:id`.
+6. Escribe los tests de cada capa tocada.

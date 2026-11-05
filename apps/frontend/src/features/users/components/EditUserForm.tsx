@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
-import type { UpdateUserInput, User } from '../users.types';
-import { roleLabel } from '../users.constants';
+import type { SubmitEvent } from 'react';
+
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { useFormSubmit } from '../../../lib/use-form-submit';
+import { USER_ERROR_FIELDS, USER_NAME_MAX_LENGTH, roleLabel } from '../users.constants';
 import { useAssignableRoles } from '../users.hooks';
+import type { UpdateUserInput, User } from '../users.types';
 
 interface EditUserFormProps {
   user: User;
@@ -13,82 +16,70 @@ interface EditUserFormProps {
 export function EditUserForm({ user, onSubmit, onCancel }: Readonly<EditUserFormProps>) {
   const [name, setName] = useState(user.name);
   const [roleId, setRoleId] = useState(user.role.id);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const { roles, error: rolesError, isLoading: rolesLoading } = useAssignableRoles();
+  const { saving, errors, submit } = useFormSubmit({
+    fallbackMessage: 'No pudimos actualizar el usuario.',
+    codeToField: USER_ERROR_FIELDS,
+  });
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const trimmedName = name.trim();
+  const hasChanges = trimmedName !== user.name || roleId !== user.role.id;
+  const canSubmit = !saving && trimmedName !== '' && roleId !== '' && hasChanges;
+  const currentRoleIsAssignable = roles.some((role) => role.id === user.role.id);
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
-    setSaving(true);
-
-    try {
-      await onSubmit({
-        name: name.trim(),
-        roleId,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No pudimos actualizar el usuario.');
-    } finally {
-      setSaving(false);
-    }
+    void submit(() => onSubmit({ name: trimmedName, roleId }));
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div>
-        <label
-          htmlFor="edit-user-name"
-          className="block text-xs font-semibold text-on-surface-variant mb-1.5"
-        >
-          Nombre completo
-        </label>
-        <input
-          id="edit-user-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          required
-          maxLength={100}
-          className="w-full bg-surface border border-surface-variant/40 rounded-xl px-3 py-3 text-sm text-on-surface outline-none focus:border-primary"
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="edit-user-role"
-          className="block text-xs font-semibold text-on-surface-variant mb-1.5"
-        >
-          Cargo
-        </label>
-        <select
-          id="edit-user-role"
-          value={roleId}
-          onChange={(event) => setRoleId(event.target.value)}
-          required
-          disabled={rolesLoading}
-          className="w-full bg-surface border border-surface-variant/40 rounded-xl px-3 py-3 text-sm text-on-surface outline-none focus:border-primary"
-        >
-          {!roles.some((role) => role.id === user.role.id) && (
-            <option value={user.role.id} disabled>
-              {roleLabel(user.role.name)}
-            </option>
-          )}
-          {roles.map((role) => (
-            <option key={role.id} value={role.id}>
-              {roleLabel(role.name)}
-            </option>
-          ))}
-        </select>
-        {rolesError && (
-          <p role="alert" className="text-xs font-medium text-error mt-1">
-            {rolesError}
-          </p>
+      <FormField id="edit-user-name" label="Nombre completo" error={errors.fields.name}>
+        {(aria) => (
+          <input
+            {...aria}
+            id="edit-user-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+            maxLength={USER_NAME_MAX_LENGTH}
+            className={FORM_CONTROL_CLASS}
+          />
         )}
-      </div>
+      </FormField>
 
-      {error && (
+      <FormField
+        id="edit-user-role"
+        label="Cargo"
+        error={errors.fields.roleId ?? rolesError ?? undefined}
+      >
+        {(aria) => (
+          <select
+            {...aria}
+            id="edit-user-role"
+            value={roleId}
+            onChange={(event) => setRoleId(event.target.value)}
+            required
+            disabled={rolesLoading}
+            className={FORM_CONTROL_CLASS}
+          >
+            {!currentRoleIsAssignable && (
+              <option value={user.role.id} disabled>
+                {roleLabel(user.role.name)}
+              </option>
+            )}
+            {roles.map((role) => (
+              <option key={role.id} value={role.id}>
+                {roleLabel(role.name)}
+              </option>
+            ))}
+          </select>
+        )}
+      </FormField>
+
+      {errors.general && (
         <p role="alert" className="text-sm font-medium text-error">
-          {error}
+          {errors.general}
         </p>
       )}
 
@@ -101,15 +92,9 @@ export function EditUserForm({ user, onSubmit, onCancel }: Readonly<EditUserForm
         >
           Cancelar
         </button>
-
         <button
           type="submit"
-          disabled={
-            saving ||
-            !name.trim() ||
-            !roleId ||
-            (name.trim() === user.name && roleId === user.role.id)
-          }
+          disabled={!canSubmit}
           className="px-4 py-2.5 rounded-xl text-sm font-bold bg-primary text-on-primary disabled:opacity-50"
         >
           {saving ? 'Guardando...' : 'Guardar cambios'}

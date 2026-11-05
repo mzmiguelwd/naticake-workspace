@@ -1,7 +1,7 @@
-import { apiFetch } from './apiFetch';
 import { ApiError } from './api-error';
+import { apiFetch } from './apiFetch';
 
-export { ApiError };
+export { ApiError, type FieldError } from './api-error';
 
 /** Every API call goes through this prefix: Vite (dev) and Vercel (prod) forward it to the backend. */
 export const API_BASE_PATH = '/api';

@@ -28,7 +28,7 @@ export interface AuthenticateOptions {
 }
 
 // One generic message for every authentication failure: the cause is never revealed.
-const unauthorized = () => httpErrors.unauthorized('No autenticado', 'UNAUTHORIZED');
+const unauthorized = () => httpErrors.unauthorized('UNAUTHORIZED', 'No autenticado');
 
 /** Validates the bearer JWT (HS256 only) and loads the user, role and permissions. */
 export function createAuthenticate(options: AuthenticateOptions = {}): RequestHandler {
@@ -141,7 +141,7 @@ export function createRequirePermission() {
 
       if (!required.some((key) => user.permissions.includes(key))) {
         // Generic message: it does not list which permissions the route requires.
-        next(httpErrors.forbidden(undefined, 'FORBIDDEN'));
+        next(httpErrors.forbidden());
         return;
       }
 
@@ -160,7 +160,7 @@ export function createRequireAdmin(): RequestHandler {
     }
 
     if (user.role.systemRole !== 'ADMIN') {
-      next(httpErrors.forbidden(undefined, 'FORBIDDEN'));
+      next(httpErrors.forbidden());
       return;
     }
 

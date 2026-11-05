@@ -404,7 +404,7 @@ export function createCatalogService(
     async updateCategory(id, input) {
       const category = await repository.findCategoryById(id);
       if (!category) {
-        throw httpErrors.notFound('Categoría no encontrada');
+        throw httpErrors.notFound('NOT_FOUND', 'Categoría no encontrada');
       }
       const changes = validateCategoryUpdateInput(input);
       const name = changes.name ?? category.name;
@@ -422,7 +422,7 @@ export function createCatalogService(
     async deleteCategory(id) {
       const category = await repository.findCategoryById(id);
       if (!category) {
-        throw httpErrors.notFound('Categoría no encontrada');
+        throw httpErrors.notFound('NOT_FOUND', 'Categoría no encontrada');
       }
       const products = await repository.countProductsInCategory(id);
       if (products > 0) {
@@ -440,7 +440,7 @@ export function createCatalogService(
       const payload = validateProductInput(input);
       const category = await repository.findCategoryById(payload.categoryId);
       if (!category) {
-        throw httpErrors.notFound('Categoría no encontrada');
+        throw httpErrors.notFound('NOT_FOUND', 'Categoría no encontrada');
       }
 
       const inputRecord = input as Record<string, unknown>;
@@ -459,13 +459,13 @@ export function createCatalogService(
     async updateProduct(id, input) {
       const product = await repository.findProductById(id);
       if (!product) {
-        throw httpErrors.notFound('Producto no encontrado');
+        throw httpErrors.notFound('NOT_FOUND', 'Producto no encontrado');
       }
       const changes = validateProductUpdateInput(input);
       if (changes.categoryId !== undefined && changes.categoryId !== product.categoryId) {
         const category = await repository.findCategoryById(changes.categoryId);
         if (!category) {
-          throw httpErrors.notFound('Categoría no encontrada');
+          throw httpErrors.notFound('NOT_FOUND', 'Categoría no encontrada');
         }
       }
 
@@ -490,7 +490,7 @@ export function createCatalogService(
     async deleteProduct(id) {
       const product = await repository.findProductById(id);
       if (!product) {
-        throw httpErrors.notFound('Producto no encontrado');
+        throw httpErrors.notFound('NOT_FOUND', 'Producto no encontrado');
       }
       const orderItems = await repository.countOrderItemsForProduct(id);
       if (orderItems > 0) {

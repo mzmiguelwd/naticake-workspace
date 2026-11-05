@@ -1,14 +1,14 @@
+import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { lockAdminRoleForUpdateRaw } from '../../shared/db/raw/queries.js';
-
+import { USERS_PAGE_SIZE } from './users.constants.js';
 import type {
+  AssignableRoleDto,
   CreateUserInput,
-  PaginatedUsers,
-  UserListFilters,
+  PaginatedUsersDto,
   UpdateUserInput,
+  UserListFilters,
 } from './users.types.js';
-
-const PAGE_SIZE = 20;
 
 const userSelect = {
   id: true,
@@ -17,17 +17,54 @@ const userSelect = {
   isActive: true,
   lastLoginAt: true,
   createdAt: true,
-  role: {
-    select: {
-      id: true,
-      name: true,
-      systemRole: true,
-    },
-  },
-} as const;
+  role: { select: { id: true, name: true, systemRole: true } },
+} satisfies Prisma.UserSelect;
 
-export async function findUsers(filters: UserListFilters): Promise<PaginatedUsers> {
-  const where = {
+/** What is needed to decide whether a change would remove the last active admin. */
+const mutationTargetSelect = {
+  roleId: true,
+  isActive: true,
+  role: { select: { systemRole: true } },
+} satisfies Prisma.UserSelect;
+
+/** Dev is reserved for technical support, so it can never be assigned from the UI. */
+const ASSIGNABLE_ROLE_FILTER = {
+  OR: [{ systemRole: null }, { systemRole: 'ADMIN' }],
+} satisfies Prisma.RoleWhereInput;
+
+const ACTIVE_ADMIN_FILTER = {
+  isActive: true,
+  role: { systemRole: 'ADMIN' },
+} satisfies Prisma.UserWhereInput;
+
+export type UserRecord = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+
+export type UserMutationResult =
+  { status: 'updated'; user: UserRecord } | { status: 'not_found' } | { status: 'last_admin' };
+
+/** Data needed to persist a user. The plain password never reaches this layer. */
+export type CreateUserData = Pick<CreateUserInput, 'name' | 'email' | 'roleId'>;
+
+type MutationTarget = Prisma.UserGetPayload<{ select: typeof mutationTargetSelect }>;
+
+const isActiveAdmin = (user: MutationTarget): boolean =>
+  user.isActive && user.role.systemRole === 'ADMIN';
+
+async function isLastActiveAdmin(tx: Prisma.TransactionClient): Promise<boolean> {
+  const activeAdmins = await tx.user.count({ where: ACTIVE_ADMIN_FILTER });
+
+  return activeAdmins <= 1;
+}
+
+async function revokeRefreshTokens(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  await tx.refreshToken.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+export async function findUsers(filters: UserListFilters): Promise<PaginatedUsersDto> {
+  const where: Prisma.UserWhereInput = {
     ...(filters.roleId ? { roleId: filters.roleId } : {}),
     ...(filters.status ? { isActive: filters.status === 'active' } : {}),
   };
@@ -37,8 +74,8 @@ export async function findUsers(filters: UserListFilters): Promise<PaginatedUser
       where,
       select: userSelect,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      skip: (filters.page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      skip: (filters.page - 1) * USERS_PAGE_SIZE,
+      take: USERS_PAGE_SIZE,
     }),
     prisma.user.count({ where }),
   ]);
@@ -47,169 +84,87 @@ export async function findUsers(filters: UserListFilters): Promise<PaginatedUser
     data: users,
     pagination: {
       page: filters.page,
-      pageSize: PAGE_SIZE,
+      pageSize: USERS_PAGE_SIZE,
       total,
-      totalPages: Math.ceil(total / PAGE_SIZE),
+      totalPages: Math.ceil(total / USERS_PAGE_SIZE),
     },
   };
 }
 
-export async function findUserByEmail(email: string) {
-  return prisma.user.findUnique({
-    where: { email: email.trim().toLowerCase() },
-    select: userSelect,
-  });
+/** `email` must already be normalized (trimmed, lowercase) by the schema. */
+export function findUserByEmail(email: string) {
+  return prisma.user.findUnique({ where: { email }, select: { id: true } });
 }
 
-export async function findAssignableRole(roleId: string) {
+export function findAssignableRole(roleId: string) {
   return prisma.role.findFirst({
-    where: {
-      id: roleId,
-      OR: [{ systemRole: null }, { systemRole: 'ADMIN' }],
-    },
-    select: { id: true, name: true, systemRole: true },
+    where: { id: roleId, ...ASSIGNABLE_ROLE_FILTER },
+    select: { id: true },
   });
 }
 
-export async function listAssignableRoles() {
+export function findAssignableRoles(): Promise<AssignableRoleDto[]> {
   return prisma.role.findMany({
-    where: { OR: [{ systemRole: null }, { systemRole: 'ADMIN' }] },
+    where: ASSIGNABLE_ROLE_FILTER,
     select: { id: true, name: true },
     orderBy: { name: 'asc' },
   });
 }
 
-export async function createUser(input: CreateUserInput, passwordHash: string) {
+export function createUser(data: CreateUserData, passwordHash: string): Promise<UserRecord> {
   return prisma.user.create({
-    data: {
-      name: input.name.trim(),
-      email: input.email.trim().toLowerCase(),
-      passwordHash,
-      roleId: input.roleId,
-    },
+    data: { name: data.name, email: data.email, roleId: data.roleId, passwordHash },
     select: userSelect,
   });
 }
-
-export async function findUserById(id: string) {
-  return prisma.user.findUnique({
-    where: { id },
-    select: userSelect,
-  });
-}
-
-export type UserMutationResult =
-  | { status: 'updated'; user: NonNullable<Awaited<ReturnType<typeof findUserById>>> }
-  | { status: 'not_found' }
-  | { status: 'last_admin' };
 
 /**
- * Serializa las modificaciones que podrían dejar el sistema sin Admin activo.
- * También revoca sesiones cuando cambia el cargo.
+ * Changes name and/or role. Runs under a lock on the Admin role so two concurrent changes
+ * cannot leave the system without an active admin. Changing the role revokes the sessions.
  */
-export async function updateUserSafely(
-  id: string,
-  input: UpdateUserInput,
-): Promise<UserMutationResult> {
-  return prisma.$transaction(async (tx) => {
+export function updateUser(id: string, input: UpdateUserInput): Promise<UserMutationResult> {
+  return prisma.$transaction<UserMutationResult>(async (tx) => {
     await lockAdminRoleForUpdateRaw(tx);
 
-    const current = await tx.user.findUnique({
-      where: { id },
-      select: { id: true, roleId: true, isActive: true },
-    });
-
+    const current = await tx.user.findUnique({ where: { id }, select: mutationTargetSelect });
     if (!current) return { status: 'not_found' };
 
     const changesRole = input.roleId !== undefined && input.roleId !== current.roleId;
-    const removesActiveAdmin =
-      current.isActive &&
-      (
-        await tx.role.findUnique({
-          where: { id: current.roleId },
-          select: { systemRole: true },
-        })
-      )?.systemRole === 'ADMIN' &&
-      changesRole;
-
-    if (removesActiveAdmin) {
-      const activeAdmins = await tx.user.count({
-        where: {
-          isActive: true,
-          role: { systemRole: 'ADMIN' },
-        },
-      });
-
-      if (activeAdmins <= 1) return { status: 'last_admin' };
+    if (changesRole && isActiveAdmin(current) && (await isLastActiveAdmin(tx))) {
+      return { status: 'last_admin' };
     }
 
-    const updated = await tx.user.update({
+    const user = await tx.user.update({
       where: { id },
-      data: {
-        ...(input.name !== undefined ? { name: input.name.trim() } : {}),
-        ...(input.roleId !== undefined ? { roleId: input.roleId } : {}),
-      },
+      data: { name: input.name, roleId: input.roleId },
       select: userSelect,
     });
 
-    if (changesRole) {
-      await tx.refreshToken.updateMany({
-        where: { userId: id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-    }
+    if (changesRole) await revokeRefreshTokens(tx, id);
 
-    return { status: 'updated', user: updated };
+    return { status: 'updated', user };
   });
 }
 
 /**
- * Activa o desactiva un usuario.
- * La revocación de refresh tokens ocurre dentro de la misma transacción.
+ * Activates or deactivates a user under the same Admin lock.
+ * Deactivating also revokes the refresh tokens, inside the same transaction.
  */
-export async function updateUserStatusSafely(
-  id: string,
-  isActive: boolean,
-): Promise<UserMutationResult> {
-  return prisma.$transaction(async (tx) => {
+export function updateUserStatus(id: string, isActive: boolean): Promise<UserMutationResult> {
+  return prisma.$transaction<UserMutationResult>(async (tx) => {
     await lockAdminRoleForUpdateRaw(tx);
 
-    const current = await tx.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        roleId: true,
-        isActive: true,
-        role: { select: { systemRole: true } },
-      },
-    });
-
+    const current = await tx.user.findUnique({ where: { id }, select: mutationTargetSelect });
     if (!current) return { status: 'not_found' };
 
-    if (!isActive && current.isActive && current.role.systemRole === 'ADMIN') {
-      const activeAdmins = await tx.user.count({
-        where: {
-          isActive: true,
-          role: { systemRole: 'ADMIN' },
-        },
-      });
-
-      if (activeAdmins <= 1) return { status: 'last_admin' };
+    if (!isActive && isActiveAdmin(current) && (await isLastActiveAdmin(tx))) {
+      return { status: 'last_admin' };
     }
 
-    const updated = await tx.user.update({
-      where: { id },
-      data: { isActive },
-      select: userSelect,
-    });
+    const user = await tx.user.update({ where: { id }, data: { isActive }, select: userSelect });
 
-    if (!isActive) {
-      await tx.refreshToken.updateMany({
-        where: { userId: id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-    }
+    if (!isActive) await revokeRefreshTokens(tx, id);
 
-    return { status: 'updated', user: updated };
+    return { status: 'updated', user };
   });
 }

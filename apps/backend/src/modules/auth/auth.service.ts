@@ -75,7 +75,7 @@ export interface AuthService {
 
 // One response for missing, unknown, expired, revoked and reused tokens: the cause is never revealed.
 const invalidRefreshToken = () =>
-  httpErrors.unauthorized('Sesión inválida', 'INVALID_REFRESH_TOKEN');
+  httpErrors.unauthorized('INVALID_REFRESH_TOKEN', 'Sesión inválida');
 
 function toAuthenticatedUser(user: SessionUser): AuthenticatedUser {
   return { id: user.id, email: user.email, name: user.name, role: user.role };
@@ -139,7 +139,7 @@ export function createAuthService(
       const passwordMatches = await verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, password);
 
       if (!user || !user.isActive || !passwordMatches) {
-        throw httpErrors.unauthorized(INVALID_CREDENTIALS, 'INVALID_CREDENTIALS');
+        throw httpErrors.unauthorized('INVALID_CREDENTIALS', INVALID_CREDENTIALS);
       }
 
       const authenticatedUser = toAuthenticatedUser(user);
