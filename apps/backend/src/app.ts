@@ -1,3 +1,4 @@
+import { createOrdersModule, type OrdersModuleOptions } from './modules/orders/orders.module.js';
 /**
  * @fileoverview Express application factory for the Naticake API.
  * Implements a dependency injection pattern to decouple the HTTP layer
@@ -32,6 +33,7 @@ import { createUsersModule } from './modules/users/users.module.js';
  */
 export interface AppDependencies {
   testPhones?: TestPhonesModuleOptions;
+  orders?: OrdersModuleOptions;
   /** Database ping function utilized by the health check endpoint */
   checkDatabase: DatabaseCheck;
   /** Structured logger instance for request tracing and error logging */
@@ -107,6 +109,8 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
   app.use('/users', createUsersModule());
   app.use(createCatalogModule());
+
+  app.use('/orders', createOrdersModule(deps.orders, deps.logger));
 
   app.use('/test-phones', createTestPhonesModule(deps.testPhones));
 

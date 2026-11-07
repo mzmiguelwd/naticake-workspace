@@ -452,3 +452,13 @@ La prueba de retiro verifica que persistencia emite exclusivamente el borrado de
 TestPhone. No demuestra cascadas físicas en PostgreSQL ni una carrera con HU-08.
 La revisión visual interactiva no se ejecutó. No se añadieron dependencias ni se
 modificó el lockfile; se reinstaló la instalación local desde el lockfile existente.
+
+### HU-12 — Cancelación persistente
+
+El módulo `orders` implementa cancelación y consulta mínima para POS, con transacción
+Serializable, historial y confirmación de reembolso externo. El núcleo de transiciones
+solo cubre CANCELLED; no completa HT-11. El aislamiento explícito local deriva del rol
+(DEV: prueba; demás: real), sin depender de X-Sandbox ni implementar HT-10.
+Los contratos de integración y límites se describen en [HU-12](hu12_cancellation.md).
+El puerto `order.removed` queda disponible, pero todavía no tiene transporte SSE ni
+actualiza la pantalla KDS de prototipo.

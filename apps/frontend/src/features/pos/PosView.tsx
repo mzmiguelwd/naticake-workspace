@@ -1,3 +1,4 @@
+import { CancelOrderPanel } from './components/CancelOrderPanel';
 import { useState } from 'react';
 import { Store, History } from 'lucide-react';
 
@@ -53,6 +54,8 @@ export function PosView() {
           </button>
         </div>
       </div>
+
+      <CancelOrderPanel />
 
       {/* CONDITIONAL TAB RENDERING */}
       <div className="flex-1 mt-2">
