@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from '../../shared/errors/error-handler.js';
 import { InMemoryUserPermissionCache } from '../auth/auth.cache.js';
-import { createAuthenticate, createRequireAdmin } from '../auth/auth.middleware.js';
+import {
+  createAuthenticate,
+  createRequireAdmin,
+  createRequirePermission,
+} from '../auth/auth.middleware.js';
 import type { UserWithPermissions } from '../auth/auth.repository.js';
 import type { CatalogService } from './catalog.service.js';
 import { createCatalogRouter } from './catalog.routes.js';
@@ -39,7 +43,23 @@ const users: Record<string, UserWithPermissions> = {
     name: 'Cashier',
     isActive: true,
     role: { id: 'cashier-role', name: 'Cashier', systemRole: null },
+    permissions: ['orders:create'],
+  },
+  catalogManager: {
+    id: 'catalog-manager',
+    email: 'catalog-manager@example.test',
+    name: 'Catalog Manager',
+    isActive: true,
+    role: { id: 'catalog-role', name: 'Catalog Manager', systemRole: null },
     permissions: ['products:manage'],
+  },
+  kitchen: {
+    id: 'kitchen',
+    email: 'kitchen@example.test',
+    name: 'Kitchen',
+    isActive: true,
+    role: { id: 'kitchen-role', name: 'Kitchen', systemRole: null },
+    permissions: ['orders:view', 'orders:advance_kitchen'],
   },
   dev: {
     id: 'dev',
@@ -94,7 +114,13 @@ function createTestApp(service: CatalogService) {
   });
   const app = express();
   app.use(express.json({ limit: '5mb' }));
-  app.use(createCatalogRouter(service, { authenticate, requireAdmin: createRequireAdmin() }));
+  app.use(
+    createCatalogRouter(service, {
+      authenticate,
+      requireAdmin: createRequireAdmin(),
+      requireMenuPermission: createRequirePermission()(['orders:create', 'products:manage']),
+    }),
+  );
   app.use(errorHandler);
   return app;
 }
@@ -134,6 +160,56 @@ describe('catalog route authorization', () => {
     expect((await request(app).get('/categories')).status).toBe(401);
     expect((await request(app).get('/products')).status).toBe(401);
     expect((await request(app).get('/menu')).status).toBe(401);
+  });
+
+  it('allows the menu to users with either required permission', async () => {
+    for (const userId of ['cashier', 'catalogManager']) {
+      const response = await request(app)
+        .get('/menu')
+        .set('Authorization', `Bearer ${bearer(userId)}`);
+
+      expect(response.status, userId).toBe(200);
+      expect(service.getMenu).toHaveBeenCalled();
+    }
+  });
+
+  it('returns menu products with category and menu fields', async () => {
+    const response = await request(app)
+      .get('/menu')
+      .set('Authorization', `Bearer ${bearer('cashier')}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject([
+      {
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        imageUrl: product.imageUrl,
+        prepTimeMinutes: product.prepTimeMinutes,
+        category: { id: category.id, name: category.name },
+      },
+    ]);
+  });
+
+  it('returns an empty menu with status 200', async () => {
+    vi.mocked(service.getMenu).mockResolvedValue([]);
+
+    const response = await request(app)
+      .get('/menu')
+      .set('Authorization', `Bearer ${bearer('cashier')}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([]);
+  });
+
+  it('rejects users without either menu permission', async () => {
+    const response = await request(app)
+      .get('/menu')
+      .set('Authorization', `Bearer ${bearer('kitchen')}`);
+
+    expect(response.status).toBe(403);
+    expect(service.getMenu).not.toHaveBeenCalled();
   });
 
   it('allows authenticated non-admins to list categories and products only', async () => {

@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 
-import { authenticate, requireAdmin } from '../auth/auth.middleware.js';
+import { authenticate, requireAdmin, requirePermission } from '../auth/auth.middleware.js';
 import type { CatalogService } from './catalog.service.js';
 import { createCatalogController } from './catalog.controller.js';
 
 export interface CatalogRouteGuards {
   authenticate?: RequestHandler;
   requireAdmin?: RequestHandler;
+  requireMenuPermission?: RequestHandler;
 }
 
 export function createCatalogRouter(
@@ -18,9 +19,16 @@ export function createCatalogRouter(
   const controller = createCatalogController(service);
   const authenticateHandler = guards.authenticate ?? authenticate;
   const requireAdminHandler = guards.requireAdmin ?? requireAdmin;
+  const requireMenuPermissionHandler =
+    guards.requireMenuPermission ?? requirePermission(['orders:create', 'products:manage']);
 
-  router.get('/menu', authenticateHandler, controller.getMenu);
-  router.get('/catalog/menu', authenticateHandler, controller.getMenu);
+  router.get('/menu', authenticateHandler, requireMenuPermissionHandler, controller.getMenu);
+  router.get(
+    '/catalog/menu',
+    authenticateHandler,
+    requireMenuPermissionHandler,
+    controller.getMenu,
+  );
 
   router.get('/categories', authenticateHandler, controller.listCategories);
   router.post('/categories', authenticateHandler, requireAdminHandler, controller.createCategory);
