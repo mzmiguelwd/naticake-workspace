@@ -1151,26 +1151,42 @@ Escenario: Campo de personalización
 - **RF-HU07-4** El servicio de menú deberá ser reutilizable por el bot sin duplicar lógica.
 - **RF-HU07-5** El sistema deberá responder en p95 ≤ 300 ms.
 
+**Contrato de respuesta:** `GET /menu` devuelve una lista (vacía cuando no hay resultados) de productos activos. Cada producto incluye `id`, `name`, `description`, `price`, `imageUrl`, `prepTimeMinutes` y `category` (`id`, `name`, `sortOrder`). El resultado se ordena por `category.sortOrder` y luego por nombre del producto. La disponibilidad de esta historia significa que el producto está activo en el menú; no representa existencias físicas.
+
 **Criterios de aceptación**
 
 ```gherkin
 Escenario: Solo productos activos
   Dado 5 productos activos y 2 desactivados
   Cuando un Cajero consulta GET /menu
-  Entonces recibe 5 productos agrupados por categoría
+  Entonces recibe solo los 5 productos activos con su categoría
+  Y cada producto incluye id, nombre, descripción, precio, imagen y prepTimeMinutes
+  Y el resultado está ordenado por sortOrder de categoría y nombre del producto
 
 Escenario: Menú vacío
   Dado que no hay productos activos
   Cuando un Cajero consulta GET /menu
   Entonces recibe una lista vacía con status 200
 
+Escenario: Usuario autorizado por orders:create
+  Dado un usuario con el permiso "orders:create"
+  Cuando consulta GET /menu
+  Entonces recibe status 200
+
+Escenario: Usuario autorizado por products:manage
+  Dado un usuario con el permiso "products:manage"
+  Cuando consulta GET /menu
+  Entonces recibe status 200
+
 Escenario: Usuario sin permiso
-  Dado un usuario con cargo "Cocina"
+  Dado un usuario autenticado sin "orders:create" ni "products:manage"
   Cuando consulta GET /menu
   Entonces la respuesta es 403
 ```
 
 **Estados de carga:** **EC-01** _skeleton_ de tarjetas; **EC-02** "No hay productos disponibles. Avisa al administrador"; **EC-03** con reintento.
+
+**Medición de rendimiento:** verificar p95 ≤ 300 ms con 50 usuarios concurrentes (RNF-G1), registrando el tamaño del catálogo y el entorno de ejecución utilizados.
 
 ---
 

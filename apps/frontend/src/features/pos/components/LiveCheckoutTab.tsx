@@ -1,64 +1,164 @@
-import { ArrowRight, Plus, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { PackageSearch, Search } from 'lucide-react';
 
-// 1. LiveCheckoutTab (Venta en Mostrador)
+import { ErrorState } from '../../../components/ui/states/ErrorState';
+import { catalogApi, type MenuProduct } from '../../catalog/catalogApi';
+import { formatCatalogPrice } from '../../catalog/catalogFormat';
+
 export function LiveCheckoutTab() {
+  const [products, setProducts] = useState<MenuProduct[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadMenu() {
+      setLoading(true);
+      setError(null);
+      try {
+        const menu = await catalogApi.getMenu();
+        if (active) setProducts(menu);
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'No se pudo cargar el menú.');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadMenu();
+    return () => {
+      active = false;
+    };
+  }, [retryKey]);
+
+  const categories = useMemo(() => {
+    const query = searchTerm.trim().toLocaleLowerCase();
+    const visibleProducts = query
+      ? products.filter((product) => product.name.toLocaleLowerCase().includes(query))
+      : products;
+    const grouped = new Map<number, { name: string; products: MenuProduct[] }>();
+
+    for (const product of visibleProducts) {
+      const category = grouped.get(product.category.id) ?? {
+        name: product.category.name,
+        products: [],
+      };
+      category.products.push(product);
+      grouped.set(product.category.id, category);
+    }
+
+    return [...grouped.entries()].map(([id, category]) => ({ id, ...category }));
+  }, [products, searchTerm]);
+
+  if (loading) {
+    return (
+      <div className="px-4 py-4">
+        <div className="mb-4 grid grid-cols-2 gap-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="animate-pulse rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-3"
+            >
+              <div className="mb-3 aspect-4/3 rounded-xl bg-surface-variant/30" />
+              <div className="mb-2 h-3 w-1/3 rounded bg-surface-variant/30" />
+              <div className="mb-3 h-4 w-3/4 rounded bg-surface-variant/30" />
+              <div className="h-4 w-1/2 rounded bg-surface-variant/30" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="px-4 py-4">
+        <ErrorState message={error} onRetry={() => setRetryKey((current) => current + 1)} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col animate-in fade-in slide-in-from-left-2 duration-300">
-      {/* Quick Search */}
       <div className="px-4 py-2">
         <div className="relative flex items-center bg-surface-variant/20 rounded-2xl border border-surface-variant/30">
           <Search className="text-on-surface-variant/70 ml-3.5 w-5 h-5" />
           <input
             className="w-full bg-transparent py-3 pl-2.5 pr-4 text-sm placeholder:text-on-surface-variant/60 focus:outline-none"
-            placeholder="Search product..."
+            aria-label="Buscar productos del menú"
+            placeholder="Buscar producto..."
             type="text"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
           />
         </div>
       </div>
 
-      {/* Products Grid */}
-      <div className="px-4 mt-2 grid grid-cols-2 gap-4">
-        {/* Sample Card */}
-        <div className="flex flex-col bg-surface-container-lowest rounded-2xl p-3 shadow-sm border border-surface-variant/20 active:scale-95 transition-transform cursor-pointer">
-          <div className="relative w-full aspect-4/3 rounded-xl overflow-hidden bg-surface-variant/20 mb-3">
-            <img
-              src="https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=300&q=80"
-              alt="Galleta Choco Chips"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="flex flex-col flex-1 justify-between">
-            <span className="text-[10px] text-on-surface-variant font-medium uppercase tracking-wider mb-1">
-              Clásicas
-            </span>
-            <h2 className="text-sm font-bold text-on-surface leading-tight">Galleta Choco Chips</h2>
-            <div className="flex items-end justify-between mt-3">
-              <span className="text-base font-bold text-primary leading-none">$4.500</span>
-              <button className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+      {categories.length === 0 ? (
+        <div className="mx-4 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-surface-variant/30 bg-surface-container-lowest px-6 py-10 text-center">
+          <PackageSearch className="h-8 w-8 text-on-surface-variant" aria-hidden="true" />
+          <p className="font-semibold text-on-surface">
+            {products.length === 0
+              ? 'No hay productos disponibles. Avisa al administrador'
+              : 'No se encontraron productos.'}
+          </p>
         </div>
-      </div>
-
-      {/* Checkout Drawer (Fixed bottom) */}
-      <div className="fixed inset-x-0 bottom-18 z-40 px-4">
-        <div className="bg-surface/95 backdrop-blur-xl border border-surface-variant/30 rounded-2xl shadow-2xl p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold w-max mb-1">
-                1 item
-              </span>
-              <span className="text-2xl font-bold text-on-surface leading-none">$4.500</span>
-            </div>
-            <button className="h-12 bg-primary text-on-primary rounded-xl flex items-center gap-2 px-6 shadow-md active:scale-95">
-              <span className="font-bold text-sm">Cobrar</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+      ) : (
+        <div className="space-y-6 px-4 pb-6">
+          {categories.map((category) => (
+            <section key={category.id} aria-labelledby={`menu-category-${category.id}`}>
+              <h2
+                id={`menu-category-${category.id}`}
+                className="mb-3 text-sm font-bold uppercase tracking-wider text-on-surface-variant"
+              >
+                {category.name}
+              </h2>
+              <div className="grid grid-cols-2 gap-4">
+                {category.products.map((product) => (
+                  <article
+                    key={product.id}
+                    className="flex flex-col overflow-hidden rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-3 shadow-sm"
+                  >
+                    <div className="mb-3 aspect-4/3 overflow-hidden rounded-xl bg-surface-variant/20">
+                      {product.imageUrl ? (
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-on-surface-variant/60">
+                          <PackageSearch className="h-8 w-8" aria-hidden="true" />
+                        </div>
+                      )}
+                    </div>
+                    <h3 className="text-sm font-bold leading-tight text-on-surface">
+                      {product.name}
+                    </h3>
+                    {product.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-on-surface-variant">
+                        {product.description}
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs text-on-surface-variant">
+                      Preparación: {product.prepTimeMinutes} min
+                    </p>
+                    <p className="mt-auto pt-3 text-base font-bold leading-none text-primary">
+                      ${formatCatalogPrice(product.price)}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }

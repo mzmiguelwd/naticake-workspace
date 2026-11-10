@@ -19,6 +19,10 @@ export type Product = {
   updatedAt?: string;
 };
 
+export type MenuProduct = Product & {
+  category: Category;
+};
+
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await authenticatedApiFetch(`/api${path}`, {
     ...init,
@@ -80,6 +84,9 @@ export const catalogApi = {
   },
   async listProducts(): Promise<Product[]> {
     return apiFetch<Product[]>('/products');
+  },
+  async getMenu(): Promise<MenuProduct[]> {
+    return apiFetch<MenuProduct[]>('/menu');
   },
   async createProduct(payload: Record<string, unknown>): Promise<Product> {
     return apiFetch<Product>('/products', {
