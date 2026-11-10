@@ -1,29 +1,35 @@
 import { create } from 'zustand';
 
 import { AuthApiError, authApi } from './auth.api';
+import {
+  AUTH_MESSAGES,
+  HTTP_UNAUTHORIZED,
+  LANDING_ROUTES,
+  NETWORK_ERROR_STATUS,
+  ROLE_NAMES,
+} from './auth.constants';
 import type { AuthUser } from './auth.types';
+
+type SessionEndReason = 'user' | 'expired';
 
 export interface AuthState {
   accessToken: string | null;
   user: AuthUser | null;
   /** Effective permissions from GET /auth/me. Empty for Admin: see can(). */
   permissions: string[];
-  /** Derived from the Dev role by the server; never chosen by the client. */
-  sandbox: boolean;
   isLoading: boolean;
   isInitialized: boolean;
   error: AuthApiError | null;
   /** Set when the session is valid but /auth/me failed. */
   permissionsError: AuthApiError | null;
   /** How the last session ended; decides whether the login page remembers the old route. */
-  endedBy: 'user' | 'expired' | null;
+  endedBy: SessionEndReason | null;
 }
 
 const initialState: AuthState = {
   accessToken: null,
   user: null,
   permissions: [],
-  sandbox: false,
   isLoading: false,
   isInitialized: false,
   error: null,
@@ -41,7 +47,7 @@ function update(patch: Partial<AuthState>): void {
 function toAuthError(error: unknown): AuthApiError {
   return error instanceof AuthApiError
     ? error
-    : new AuthApiError('No fue posible iniciar sesión', 0);
+    : new AuthApiError(AUTH_MESSAGES.loginFailed, NETWORK_ERROR_STATUS);
 }
 
 let initializationPromise: Promise<void> | null = null;
@@ -50,13 +56,12 @@ let refreshPromise: Promise<string> | null = null;
 // (a refresh or a permissions request) must not touch a session that has since ended.
 let sessionEpoch = 0;
 
-function clearSession(endedBy: 'user' | 'expired'): void {
+function clearSession(endedBy: SessionEndReason): void {
   sessionEpoch += 1;
   update({
     accessToken: null,
     user: null,
     permissions: [],
-    sandbox: false,
     isLoading: false,
     error: null,
     permissionsError: null,
@@ -68,11 +73,11 @@ async function loadPermissions(token: string, epoch: number): Promise<void> {
   try {
     const me = await authApi.fetchMe(token);
     if (epoch !== sessionEpoch) return;
-    update({ permissions: me.permissions, sandbox: me.sandbox, permissionsError: null });
+    update({ permissions: me.permissions, permissionsError: null });
   } catch (error) {
     if (epoch !== sessionEpoch) return;
     // The session stays open: the user can retry with reloadPermissions().
-    update({ permissions: [], sandbox: false, permissionsError: toAuthError(error) });
+    update({ permissions: [], permissionsError: toAuthError(error) });
   }
 }
 
@@ -112,7 +117,7 @@ export const authStore = {
           user: null,
           isLoading: false,
           isInitialized: true,
-          error: authError.status === 401 ? null : authError,
+          error: authError.status === HTTP_UNAUTHORIZED ? null : authError,
         });
       }
     })();
@@ -134,13 +139,15 @@ export const authStore = {
     refreshPromise = (async () => {
       try {
         const response = await authApi.refresh();
-        if (epoch !== sessionEpoch) throw new AuthApiError('Sesión inválida', 401);
+        if (epoch !== sessionEpoch)
+          throw new AuthApiError(AUTH_MESSAGES.invalidSession, HTTP_UNAUTHORIZED);
         update({ accessToken: response.accessToken, user: response.user, error: null });
         void loadPermissions(response.accessToken, epoch);
         return response.accessToken;
       } catch (error) {
         const authError = toAuthError(error);
-        if (authError.status === 401 && epoch === sessionEpoch) clearSession('expired');
+        if (authError.status === HTTP_UNAUTHORIZED && epoch === sessionEpoch)
+          clearSession('expired');
         throw authError;
       } finally {
         refreshPromise = null;
@@ -207,11 +214,10 @@ export function useCan(permission: string): boolean {
 }
 
 export function getLandingRoute(user: AuthUser): string {
-  if (user.role.systemRole === 'ADMIN') return '/dashboard';
-  if (user.role.systemRole === 'DEV') return '/sandbox';
+  if (user.role.systemRole === 'ADMIN') return LANDING_ROUTES.admin;
+  if (user.role.systemRole === 'DEV') return LANDING_ROUTES.dev;
+  if (user.role.name === ROLE_NAMES.kitchen) return LANDING_ROUTES.kitchen;
 
-  if (user.role.name === 'Kitchen') return '/kds';
-  if (user.role.name === 'Cashier') return '/pos';
-
-  return '/pos';
+  // Cashier and any other role land on the point of sale.
+  return LANDING_ROUTES.cashier;
 }

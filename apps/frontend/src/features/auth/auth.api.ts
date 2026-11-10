@@ -1,14 +1,8 @@
 import { ApiError } from '../../lib/api-error';
-import type { ApiErrorResponse, LoginResponse, MeResponse } from './auth.types';
+import { AUTH_API_PATH, AUTH_MESSAGES, NETWORK_ERROR_STATUS } from './auth.constants';
+import type { LoginResponse, MeResponse } from './auth.types';
 
-const AUTH_PATH = '/api/auth';
-const NETWORK_ERROR_STATUS = 0;
-
-const USER_MESSAGES = {
-  network: 'Sin conexión',
-  loginFailed: 'No fue posible iniciar sesión',
-  profileFailed: 'No fue posible cargar tu perfil',
-} as const;
+type ErrorEnvelope = { error?: { code?: string; message?: string } };
 
 export class AuthApiError extends ApiError {
   readonly retryAfterSeconds: number | undefined;
@@ -39,15 +33,15 @@ async function authRequest<T>(
   let response: Response;
 
   try {
-    response = await fetch(`${AUTH_PATH}${path}`, { ...init, credentials: 'include' });
+    response = await fetch(`${AUTH_API_PATH}${path}`, { ...init, credentials: 'include' });
   } catch {
-    throw new AuthApiError(USER_MESSAGES.network, NETWORK_ERROR_STATUS);
+    throw new AuthApiError(AUTH_MESSAGES.network, NETWORK_ERROR_STATUS);
   }
 
-  const data = (await response.json().catch(() => null)) as T | ApiErrorResponse | null;
+  const data = (await response.json().catch(() => null)) as T | ErrorEnvelope | null;
 
   if (!response.ok) {
-    const error = (data as ApiErrorResponse | null)?.error;
+    const error = (data as ErrorEnvelope | null)?.error;
 
     throw new AuthApiError(
       error?.message ?? fallbackMessage,
@@ -68,7 +62,7 @@ function post<T>(path: string, body?: unknown): Promise<T> {
       headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     },
-    USER_MESSAGES.loginFailed,
+    AUTH_MESSAGES.loginFailed,
   );
 }
 
@@ -86,6 +80,6 @@ export const authApi = {
     authRequest<MeResponse>(
       '/me',
       { headers: { Authorization: `Bearer ${accessToken}` } },
-      USER_MESSAGES.profileFailed,
+      AUTH_MESSAGES.profileFailed,
     ),
 };

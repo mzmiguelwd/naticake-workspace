@@ -1,30 +1,29 @@
-export interface AuthUser {
+/** Mirrors the backend contract (apps/backend/src/modules/auth/auth.types.ts). */
+
+export type SystemRole = 'ADMIN' | 'DEV';
+
+export type AuthRole = {
+  id: string;
+  name: string;
+  systemRole: SystemRole | null;
+};
+
+export type AuthUser = {
   id: string;
   email: string;
   name: string;
-  role: {
-    id: string;
-    name: string;
-    systemRole: 'ADMIN' | 'DEV' | null;
-  };
-}
+  role: AuthRole;
+};
 
-export interface LoginResponse {
+/** The refresh token travels only in an HttpOnly cookie, so it is not part of the body. */
+export type LoginResponse = {
   accessToken: string;
   expiresIn: number;
   user: AuthUser;
-}
+};
 
-export interface ApiErrorResponse {
-  error?: {
-    code?: string;
-    message?: string;
-  };
-}
-
-export interface MeResponse {
-  user: { id: string; email: string; name: string };
-  role: AuthUser['role'];
+export type MeResponse = {
+  user: Pick<AuthUser, 'id' | 'email' | 'name'>;
+  role: AuthRole;
   permissions: string[];
-  sandbox: boolean;
-}
+};

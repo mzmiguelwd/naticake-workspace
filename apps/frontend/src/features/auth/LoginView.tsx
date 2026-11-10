@@ -1,5 +1,6 @@
 import { LifeBuoy } from 'lucide-react';
 
+import { APP_LOGO_SRC } from './auth.constants';
 import { LoginForm } from './components/LoginForm';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -18,11 +19,7 @@ export function LoginView() {
 
           <div className="p-1.5 rounded-3xl bg-surface-container-lowest shadow-xl shadow-primary/5 border border-surface-container-high mb-5">
             <div className="w-20 h-20 rounded-[18px] overflow-hidden bg-surface-container-low flex items-center justify-center">
-              <img
-                alt="Naticake Logo"
-                className="w-full h-full object-cover"
-                src="https://scontent.cdninstagram.com/v/t51.2885-19/461765090_3873708039539286_8043343302202324824_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=109&ccb=7-5&_nc_sid=f7ccc5&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy44NTQuQzMifQ%3D%3D&_nc_ohc=pW3O2NmMH04Q7kNvwGKblP3&_nc_oc=AdqnWFP4JSGFnIdwFf-QJoka9oUZ_x0FCX-ewaMT1k7xc2ntj420qwG6qyz1T4Zl3Xs&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_ss=7b6a8&oh=00_AQREx6TUNdc7LLWtYWJ-ka89zws-9eEwKAam0kqiZrVx1Q&oe=6AEB5780"
-              />
+              <img alt="Naticake Logo" className="w-full h-full object-cover" src={APP_LOGO_SRC} />
             </div>
           </div>
 
