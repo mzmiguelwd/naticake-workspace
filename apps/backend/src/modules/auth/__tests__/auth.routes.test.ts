@@ -1,377 +1,347 @@
-import request from 'supertest';
-import express from 'express';
 import cookieParser from 'cookie-parser';
+import express, { type RequestHandler } from 'express';
+import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
+import { errorHandler } from '../../../shared/errors/error-handler.js';
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  LOGIN_RATE_LIMIT,
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_PATH,
+  REFRESH_TOKEN_TTL_SECONDS,
+} from '../auth.constants.js';
 import { createAuthController } from '../auth.controller.js';
+import { authErrors } from '../auth.errors.js';
+import { createLoginRateLimiter } from '../auth.rate-limit.js';
 import { createAuthRouter } from '../auth.routes.js';
 import type { AuthService } from '../auth.service.js';
-import { errorHandler } from '../../../shared/errors/error-handler.js';
-import { httpErrors } from '../../../shared/errors/app-error.js';
-import { createLoginRateLimiter } from '../auth.rate-limit.js';
+import type { AuthSession } from '../auth.types.js';
+
+const allowAll: RequestHandler = (_req, _res, next) => next();
 
 function createApp(service: AuthService, allowedOrigins?: string[]) {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
   app.set('trust proxy', 1);
+  // errorHandler logs 5xx errors through req.log.
+  app.use((req, _res, next) => {
+    req.log = { error: vi.fn() } as unknown as typeof req.log;
+    next();
+  });
   app.use(
     '/auth',
-    createAuthRouter(createAuthController(service), createLoginRateLimiter(), allowedOrigins),
+    createAuthRouter(
+      createAuthController(service),
+      createLoginRateLimiter(),
+      allowAll,
+      allowedOrigins,
+    ),
   );
   app.use(errorHandler);
+
   return app;
 }
 
-const loginInput = { email: 'staff@naticake.test', password: 'Password123!' };
+function buildService(overrides: Partial<AuthService> = {}): AuthService {
+  return { login: vi.fn(), refresh: vi.fn(), logout: vi.fn(), ...overrides };
+}
 
-describe('POST /auth/login', () => {
-  it('returns 200 for valid credentials', async () => {
-    const user = {
-      id: 'user-1',
-      email: 'staff@naticake.test',
-      name: 'Staff Member',
-      role: { id: 'role-1', name: 'Kitchen', systemRole: null },
-    };
-    const session = {
-      accessToken: 'signed-access-token',
-      expiresIn: 15 * 60,
-      refreshToken: 'opaque-refresh-token',
-      refreshExpiresAt: new Date('2030-01-01T00:00:00.000Z'),
-      user,
-    };
-    const service = {
-      login: vi.fn().mockResolvedValue(session),
-      refresh: vi.fn(),
-      logout: vi.fn(),
-    } satisfies AuthService;
-
-    const response = await request(createApp(service)).post('/auth/login').send({
-      email: 'staff@naticake.test',
-      password: 'Password123!',
-    });
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({
-      accessToken: session.accessToken,
-      expiresIn: session.expiresIn,
-      user,
-    });
-    expect(response.headers['set-cookie']).toHaveLength(1);
-    const refreshCookie = response.headers['set-cookie']?.[0];
-    expect(refreshCookie).toBeDefined();
-    expect(refreshCookie).toContain('refreshToken=opaque-refresh-token');
-    expect(refreshCookie).toContain('HttpOnly');
-    expect(refreshCookie).toContain('Secure');
-    expect(refreshCookie).toContain('SameSite=Strict');
-    expect(refreshCookie).toContain('Path=/api/auth');
-    expect(refreshCookie).toContain('Max-Age=604800');
-    expect(JSON.stringify(response.body)).not.toContain(session.refreshToken);
-  });
-
-  it('normalizes email before calling the service', async () => {
-    const service = {
-      refresh: vi.fn(),
-      login: vi.fn().mockResolvedValue({
-        accessToken: 'signed-access-token',
-        expiresIn: 15 * 60,
-        refreshToken: 'opaque-refresh-token',
-        refreshExpiresAt: new Date('2030-01-01T00:00:00.000Z'),
-        user: {
-          id: 'user-1',
-          email: 'staff@naticake.test',
-          name: 'Staff Member',
-          role: { id: 'role-1', name: 'Kitchen', systemRole: null },
-        },
-      }),
-      logout: vi.fn(),
-    } satisfies AuthService;
-
-    await request(createApp(service)).post('/auth/login').send({
-      email: '  STAFF@NATICAKE.TEST  ',
-      password: 'Password123!',
-    });
-
-    expect(service.login).toHaveBeenCalledWith({
-      email: 'staff@naticake.test',
-      password: 'Password123!',
-    });
-  });
-
-  it('allows five failed attempts and blocks the sixth', async () => {
-    const service = {
-      refresh: vi.fn(),
-      login: vi
-        .fn()
-        .mockRejectedValue(
-          httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas'),
-        ),
-      logout: vi.fn(),
-    } satisfies AuthService;
-    const app = createApp(service);
-
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const response = await request(app).post('/auth/login').send(loginInput);
-      expect(response.status).toBe(401);
-    }
-
-    const blocked = await request(app).post('/auth/login').send(loginInput);
-
-    expect(blocked.status).toBe(429);
-    expect(blocked.headers['retry-after']).toBeDefined();
-    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
-    expect(blocked.body).toMatchObject({
-      error: {
-        code: 'TOO_MANY_LOGIN_ATTEMPTS',
-        message: 'Demasiados intentos',
-      },
-    });
-    expect(service.login).toHaveBeenCalledTimes(5);
-  });
-
-  it('uses the client IP from X-Forwarded-For when the proxy is trusted', async () => {
-    const service = {
-      login: vi
-        .fn()
-        .mockRejectedValue(
-          httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas'),
-        ),
-      refresh: vi.fn(),
-      logout: vi.fn(),
-    } satisfies AuthService;
-    const app = createApp(service);
-
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const response = await request(app)
-        .post('/auth/login')
-        .set('X-Forwarded-For', '203.0.113.10')
-        .send(loginInput);
-      expect(response.status).toBe(401);
-    }
-
-    const blocked = await request(app)
-      .post('/auth/login')
-      .set('X-Forwarded-For', '203.0.113.10')
-      .send(loginInput);
-    expect(blocked.status).toBe(429);
-
-    const differentClient = await request(app)
-      .post('/auth/login')
-      .set('X-Forwarded-For', '203.0.113.11')
-      .send(loginInput);
-    expect(differentClient.status).toBe(401);
-  });
-
-  it('keeps IP and email as separate limiter keys', async () => {
-    const service = {
-      login: vi
-        .fn()
-        .mockRejectedValue(
-          httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas'),
-        ),
-      refresh: vi.fn(),
-      logout: vi.fn(),
-    } satisfies AuthService;
-    const app = createApp(service);
-
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const response = await request(app).post('/auth/login').send(loginInput);
-      expect(response.status).toBe(401);
-    }
-
-    const differentEmail = await request(app)
-      .post('/auth/login')
-      .send({ ...loginInput, email: 'another@naticake.test' });
-
-    expect(differentEmail.status).toBe(401);
-    expect(differentEmail.headers['retry-after']).toBeUndefined();
-  });
-
-  it('does not count successful requests against failed attempts', async () => {
-    const user = {
-      id: 'user-1',
-      email: loginInput.email,
-      name: 'Staff Member',
-      role: { id: 'role-1', name: 'Kitchen', systemRole: null },
-    };
-    const session = {
-      accessToken: 'signed-access-token',
-      expiresIn: 15 * 60,
-      refreshToken: 'opaque-refresh-token',
-      refreshExpiresAt: new Date('2030-01-01T00:00:00.000Z'),
-      user,
-    };
-    const unauthorized = httpErrors.unauthorized('INVALID_CREDENTIALS', 'Credenciales inválidas');
-    const service = {
-      login: vi.fn().mockResolvedValueOnce(session).mockRejectedValue(unauthorized),
-      refresh: vi.fn(),
-      logout: vi.fn(),
-    } satisfies AuthService;
-    const app = createApp(service);
-
-    expect((await request(app).post('/auth/login').send(loginInput)).status).toBe(200);
-
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const response = await request(app).post('/auth/login').send(loginInput);
-      expect(response.status).toBe(401);
-    }
-
-    expect((await request(app).post('/auth/login').send(loginInput)).status).toBe(429);
-  });
-
-  it('refreshes from the HttpOnly cookie and rotates it', async () => {
-    const user = {
-      id: 'user-1',
-      email: loginInput.email,
-      name: 'Staff Member',
-      role: { id: 'role-1', name: 'Kitchen', systemRole: null },
-    };
-    const session = {
-      accessToken: 'new-access-token',
-      expiresIn: 15 * 60,
-      refreshToken: 'new-refresh-token',
-      refreshExpiresAt: new Date('2030-01-08T00:00:00.000Z'),
-      user,
-    };
-    const service = {
-      login: vi.fn(),
-      refresh: vi.fn().mockResolvedValue(session),
-      logout: vi.fn(),
-    } satisfies AuthService;
-
-    const response = await request(createApp(service))
-      .post('/auth/refresh')
-      .set('Cookie', 'refreshToken=old-refresh-token');
-
-    expect(response.status).toBe(200);
-    expect(service.refresh).toHaveBeenCalledWith('old-refresh-token');
-    expect(response.body).toEqual({
-      accessToken: session.accessToken,
-      expiresIn: session.expiresIn,
-      user,
-    });
-    expect(response.headers['set-cookie']).toHaveLength(1);
-    expect(response.headers['set-cookie']?.[0]).toContain('refreshToken=new-refresh-token');
-  });
-
-  it('returns 401 when the refresh cookie is missing', async () => {
-    const service = {
-      login: vi.fn(),
-      refresh: vi
-        .fn()
-        .mockRejectedValue(httpErrors.unauthorized('INVALID_REFRESH_TOKEN', 'Sesión inválida')),
-      logout: vi.fn(),
-    } satisfies AuthService;
-
-    const response = await request(createApp(service)).post('/auth/refresh');
-
-    expect(response.status).toBe(401);
-    expect(service.refresh).toHaveBeenCalledWith('');
-  });
-
-  it('rejects unexpected origins for refresh requests', async () => {
-    const service = {
-      login: vi.fn(),
-      refresh: vi.fn().mockResolvedValue({
-        accessToken: 'new-access-token',
-        expiresIn: 15 * 60,
-        refreshToken: 'new-refresh-token',
-        refreshExpiresAt: new Date('2030-01-08T00:00:00.000Z'),
-        user: {
-          id: 'user-1',
-          email: 'staff@naticake.test',
-          name: 'Staff Member',
-          role: { id: 'role-1', name: 'Kitchen', systemRole: null },
-        },
-      }),
-      logout: vi.fn(),
-    } satisfies AuthService;
-
-    const response = await request(createApp(service))
-      .post('/auth/refresh')
-      .set('Origin', 'https://evil.example')
-      .set('Cookie', 'refreshToken=old-refresh-token');
-
-    expect(response.status).toBe(403);
-    expect(response.body).toMatchObject({
-      error: {
-        code: 'FORBIDDEN_ORIGIN',
-        message: 'Origen no permitido',
-      },
-    });
-    expect(service.refresh).not.toHaveBeenCalled();
-  });
-
-  it('returns 422 for an invalid request', async () => {
-    const service = { login: vi.fn(), refresh: vi.fn(), logout: vi.fn() } satisfies AuthService;
-
-    const response = await request(createApp(service)).post('/auth/login').send({
-      email: 'not-an-email',
-      password: '',
-    });
-
-    expect(response.status).toBe(422);
-    expect(service.login).not.toHaveBeenCalled();
-  });
-});
-
-describe('origin guard on POST /auth/refresh', () => {
-  const session = {
-    accessToken: 'new-access-token',
-    expiresIn: 15 * 60,
-    refreshToken: 'new-refresh-token',
-    refreshExpiresAt: new Date('2030-01-08T00:00:00.000Z'),
+function buildSession(overrides: Partial<AuthSession> = {}): AuthSession {
+  return {
+    accessToken: 'signed-access-token',
+    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    refreshToken: 'opaque-refresh-token',
+    refreshExpiresAt: new Date('2030-01-01T00:00:00.000Z'),
     user: {
       id: 'user-1',
       email: 'staff@naticake.test',
       name: 'Staff Member',
       role: { id: 'role-1', name: 'Kitchen', systemRole: null },
     },
+    ...overrides,
   };
-  const buildService = () =>
-    ({
-      login: vi.fn(),
-      refresh: vi.fn().mockResolvedValue(session),
-      logout: vi.fn(),
-    }) satisfies AuthService;
+}
 
-  it('accepts an origin on the default local list', async () => {
+const loginInput = { email: 'staff@naticake.test', password: 'Password123!' };
+const REFRESH_COOKIE = `${REFRESH_COOKIE_NAME}=old-refresh-token`;
+const ALLOWED_ORIGIN = 'https://naticake.example';
+
+const failingLogin = () => vi.fn().mockRejectedValue(authErrors.invalidCredentials());
+
+async function failLogins(
+  app: express.Express,
+  times: number,
+  headers: Record<string, string> = {},
+) {
+  for (let attempt = 0; attempt < times; attempt += 1) {
+    const response = await request(app).post('/auth/login').set(headers).send(loginInput);
+
+    expect(response.status).toBe(401);
+  }
+}
+
+describe('POST /auth/login', () => {
+  it('answers 200 with the session and sets the refresh cookie', async () => {
+    const session = buildSession();
+    const service = buildService({ login: vi.fn().mockResolvedValue(session) });
+
+    const response = await request(createApp(service)).post('/auth/login').send(loginInput);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user: session.user,
+    });
+
+    const cookies = response.headers['set-cookie'];
+    expect(cookies).toHaveLength(1);
+    expect(cookies?.[0]).toContain(`${REFRESH_COOKIE_NAME}=${session.refreshToken}`);
+    expect(cookies?.[0]).toContain('HttpOnly');
+    expect(cookies?.[0]).toContain('Secure');
+    expect(cookies?.[0]).toContain('SameSite=Strict');
+    expect(cookies?.[0]).toContain(`Path=${REFRESH_COOKIE_PATH}`);
+    expect(cookies?.[0]).toContain(`Max-Age=${REFRESH_TOKEN_TTL_SECONDS}`);
+  });
+
+  it('never sends the refresh token in the body', async () => {
+    const session = buildSession();
+    const service = buildService({ login: vi.fn().mockResolvedValue(session) });
+
+    const response = await request(createApp(service)).post('/auth/login').send(loginInput);
+
+    expect(JSON.stringify(response.body)).not.toContain(session.refreshToken);
+  });
+
+  it('normalizes the email before calling the service', async () => {
+    const service = buildService({ login: vi.fn().mockResolvedValue(buildSession()) });
+
+    await request(createApp(service))
+      .post('/auth/login')
+      .send({ email: '  STAFF@NATICAKE.TEST  ', password: 'Password123!' });
+
+    expect(service.login).toHaveBeenCalledWith(loginInput);
+  });
+
+  it('answers 422 with field errors for an invalid request', async () => {
     const service = buildService();
+
+    const response = await request(createApp(service))
+      .post('/auth/login')
+      .send({ email: 'not-an-email', password: '' });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+
+    const fields = response.body.error.details.map((detail: { field: string }) => detail.field);
+    expect(fields).toEqual(expect.arrayContaining(['email', 'password']));
+    expect(service.login).not.toHaveBeenCalled();
+  });
+
+  it('rejects unknown fields and oversized passwords', async () => {
+    const service = buildService();
+    const app = createApp(service);
+
+    const unknownField = await request(app)
+      .post('/auth/login')
+      .send({ ...loginInput, remember: true });
+    const hugePassword = await request(app)
+      .post('/auth/login')
+      .send({ ...loginInput, password: 'a'.repeat(129) });
+
+    expect(unknownField.status).toBe(422);
+    expect(hugePassword.status).toBe(422);
+    expect(service.login).not.toHaveBeenCalled();
+  });
+
+  it('does not require a minimum password length, so older accounts can sign in', async () => {
+    const service = buildService({ login: vi.fn().mockResolvedValue(buildSession()) });
+
+    const response = await request(createApp(service))
+      .post('/auth/login')
+      .send({ ...loginInput, password: 'short' });
+
+    expect(response.status).toBe(200);
+  });
+});
+
+describe('login rate limit', () => {
+  const { limit } = LOGIN_RATE_LIMIT;
+
+  it('allows the failed attempts up to the limit and blocks the next one', async () => {
+    const service = buildService({ login: failingLogin() });
+    const app = createApp(service);
+
+    await failLogins(app, limit);
+    const blocked = await request(app).post('/auth/login').send(loginInput);
+
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    expect(blocked.body.error).toMatchObject({
+      code: 'TOO_MANY_LOGIN_ATTEMPTS',
+      message: 'Demasiados intentos',
+    });
+    expect(service.login).toHaveBeenCalledTimes(limit);
+  });
+
+  it('uses the client IP from X-Forwarded-For when the proxy is trusted', async () => {
+    const app = createApp(buildService({ login: failingLogin() }));
+    const client = { 'X-Forwarded-For': '203.0.113.10' };
+
+    await failLogins(app, limit, client);
+
+    const blocked = await request(app).post('/auth/login').set(client).send(loginInput);
+    const otherClient = await request(app)
+      .post('/auth/login')
+      .set('X-Forwarded-For', '203.0.113.11')
+      .send(loginInput);
+
+    expect(blocked.status).toBe(429);
+    expect(otherClient.status).toBe(401);
+  });
+
+  it('keeps IP and email as separate limiter keys', async () => {
+    const app = createApp(buildService({ login: failingLogin() }));
+
+    await failLogins(app, limit);
+    const otherEmail = await request(app)
+      .post('/auth/login')
+      .send({ ...loginInput, email: 'another@naticake.test' });
+
+    expect(otherEmail.status).toBe(401);
+    expect(otherEmail.headers['retry-after']).toBeUndefined();
+  });
+
+  it('does not count successful requests against the failed attempts', async () => {
+    const service = buildService({
+      login: vi
+        .fn()
+        .mockResolvedValueOnce(buildSession())
+        .mockRejectedValue(authErrors.invalidCredentials()),
+    });
+    const app = createApp(service);
+
+    expect((await request(app).post('/auth/login').send(loginInput)).status).toBe(200);
+    await failLogins(app, limit);
+
+    expect((await request(app).post('/auth/login').send(loginInput)).status).toBe(429);
+  });
+});
+
+describe('POST /auth/refresh', () => {
+  it('refreshes from the HttpOnly cookie and rotates it', async () => {
+    const session = buildSession({
+      accessToken: 'new-access-token',
+      refreshToken: 'new-refresh-token',
+    });
+    const service = buildService({ refresh: vi.fn().mockResolvedValue(session) });
+
     const response = await request(createApp(service))
       .post('/auth/refresh')
-      .set('Origin', 'http://localhost:5173')
-      .set('Cookie', 'refreshToken=old-refresh-token');
+      .set('Cookie', REFRESH_COOKIE);
+
+    expect(response.status).toBe(200);
+    expect(service.refresh).toHaveBeenCalledWith('old-refresh-token');
+    expect(response.body).toEqual({
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user: session.user,
+    });
+    expect(response.headers['set-cookie']).toHaveLength(1);
+    expect(response.headers['set-cookie']?.[0]).toContain(
+      `${REFRESH_COOKIE_NAME}=new-refresh-token`,
+    );
+  });
+
+  it('answers 401 when the refresh cookie is missing', async () => {
+    const service = buildService({
+      refresh: vi.fn().mockRejectedValue(authErrors.invalidRefreshToken()),
+    });
+
+    const response = await request(createApp(service)).post('/auth/refresh');
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('INVALID_REFRESH_TOKEN');
+    expect(service.refresh).toHaveBeenCalledWith('');
+  });
+
+  it('hides unexpected failures behind INTERNAL_ERROR', async () => {
+    const service = buildService({
+      refresh: vi.fn().mockRejectedValue(new Error('database down')),
+    });
+
+    const response = await request(createApp(service))
+      .post('/auth/refresh')
+      .set('Cookie', REFRESH_COOKIE);
+
+    expect(response.status).toBe(500);
+    expect(response.body.error.code).toBe('INTERNAL_ERROR');
+    expect(JSON.stringify(response.body)).not.toContain('database down');
+  });
+});
+
+describe('origin guard', () => {
+  const refreshFrom = (app: express.Express, origin?: string) => {
+    const req = request(app).post('/auth/refresh').set('Cookie', REFRESH_COOKIE);
+
+    return origin === undefined ? req : req.set('Origin', origin);
+  };
+
+  const buildRefreshService = () =>
+    buildService({ refresh: vi.fn().mockResolvedValue(buildSession()) });
+
+  it('accepts an origin on the default local list', async () => {
+    const service = buildRefreshService();
+
+    const response = await refreshFrom(createApp(service), 'http://localhost:5173');
+
     expect(response.status).toBe(200);
     expect(service.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('accepts an origin from the injected list', async () => {
-    const service = buildService();
-    const response = await request(createApp(service, ['https://naticake.example']))
-      .post('/auth/refresh')
-      .set('Origin', 'https://naticake.example')
-      .set('Cookie', 'refreshToken=old-refresh-token');
+    const response = await refreshFrom(
+      createApp(buildRefreshService(), [ALLOWED_ORIGIN]),
+      ALLOWED_ORIGIN,
+    );
+
     expect(response.status).toBe(200);
   });
 
   it('replaces the local defaults when a list is injected', async () => {
-    const service = buildService();
-    const response = await request(createApp(service, ['https://naticake.example']))
-      .post('/auth/refresh')
-      .set('Origin', 'http://localhost:5173')
-      .set('Cookie', 'refreshToken=old-refresh-token');
+    const service = buildRefreshService();
+
+    const response = await refreshFrom(
+      createApp(service, [ALLOWED_ORIGIN]),
+      'http://localhost:5173',
+    );
+
     expect(response.status).toBe(403);
+    expect(service.refresh).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unexpected origin with the standard error', async () => {
+    const service = buildRefreshService();
+
+    const response = await refreshFrom(createApp(service), 'https://evil.example');
+
+    expect(response.status).toBe(403);
+    expect(response.body.error).toMatchObject({
+      code: 'FORBIDDEN_ORIGIN',
+      message: 'Origen no permitido',
+    });
     expect(service.refresh).not.toHaveBeenCalled();
   });
 
   it.each(['null', 'not a url', 'https://naticake.example.evil.test'])(
     'answers 403, not 500, for the origin "%s"',
     async (origin) => {
-      const service = buildService();
-      const response = await request(createApp(service, ['https://naticake.example']))
-        .post('/auth/refresh')
-        .set('Origin', origin)
-        .set('Cookie', 'refreshToken=old-refresh-token');
+      const service = buildRefreshService();
+
+      const response = await refreshFrom(createApp(service, [ALLOWED_ORIGIN]), origin);
+
       expect(response.status).toBe(403);
       expect(response.body.error.code).toBe('FORBIDDEN_ORIGIN');
       expect(service.refresh).not.toHaveBeenCalled();
@@ -379,10 +349,20 @@ describe('origin guard on POST /auth/refresh', () => {
   );
 
   it('lets a request without Origin through (non-browser clients)', async () => {
-    const service = buildService();
-    const response = await request(createApp(service))
-      .post('/auth/refresh')
-      .set('Cookie', 'refreshToken=old-refresh-token');
+    const response = await refreshFrom(createApp(buildRefreshService()));
+
     expect(response.status).toBe(200);
+  });
+
+  it('applies to logout as well', async () => {
+    const service = buildService();
+
+    const response = await request(createApp(service))
+      .post('/auth/logout')
+      .set('Origin', 'https://evil.example')
+      .set('Cookie', REFRESH_COOKIE);
+
+    expect(response.status).toBe(403);
+    expect(service.logout).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { authenticate, requirePermission } from '../auth/auth.middleware.js';
+import { authenticate, requirePermission } from '../auth/index.js';
 import type { TestPhonesController } from './test-phones.controller.js';
 
 export function createTestPhonesRouter(

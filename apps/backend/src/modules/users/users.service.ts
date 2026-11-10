@@ -1,6 +1,6 @@
 import argon2 from 'argon2';
 
-import { invalidateUserCache } from '../auth/auth.cache.js';
+import { invalidateUserCache } from '../auth/index.js';
 import { usersErrors } from './users.errors.js';
 import * as usersRepository from './users.repository.js';
 import type { CreateUserInput, UpdateUserInput, UserListFilters } from './users.types.js';

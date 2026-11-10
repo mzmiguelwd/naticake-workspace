@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '../../../generated/prisma/client.js';
-import { prisma } from '../prisma.js';
-import { createTestPhonesRepository } from '../../../modules/test-phones/test-phones.repository.js';
+import { Prisma } from '../../../generated/prisma-client-js';
+import { prisma } from '../../../shared/db/prisma.js';
+import { createTestPhonesRepository } from '../test-phones.repository.js';
 
 vi.mock('../prisma.js', () => ({
   prisma: {

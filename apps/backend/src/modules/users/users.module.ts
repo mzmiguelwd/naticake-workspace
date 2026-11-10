@@ -1,6 +1,6 @@
 import type { Router } from 'express';
 
-import { authenticate, requirePermission } from '../auth/auth.middleware.js';
+import { authenticate, requirePermission } from '../auth/index.js';
 import { createUsersController } from './users.controller.js';
 import { createUsersRouter } from './users.routes.js';
 

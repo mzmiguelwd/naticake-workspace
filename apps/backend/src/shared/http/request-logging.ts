@@ -28,8 +28,9 @@ function loggedPath(originalUrl: string): string {
 /**
  * Assigns a requestId to every request, returns it in the X-Request-Id header,
  * creates req.log (with the requestId on every line) and logs the request when it ends.
+ * It does not create the AsyncLocalStorage context: that is done by `authenticate`.
  */
-export function requestContext(logger: Logger): RequestHandler {
+export function requestLogging(logger: Logger): RequestHandler {
   return (req, res, next) => {
     // Client-supplied identifiers are untrusted and are never reused.
     const requestId = randomUUID();

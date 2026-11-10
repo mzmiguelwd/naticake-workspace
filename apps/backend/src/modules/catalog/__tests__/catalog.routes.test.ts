@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorHandler } from '../../../shared/errors/error-handler.js';
 import { InMemoryUserPermissionCache } from '../../auth/auth.cache.js';
 import { createAuthenticate, createRequireAdmin } from '../../auth/auth.middleware.js';
-import type { UserWithPermissions } from '../../auth/auth.repository.js';
+import type { UserWithPermissions } from '../../auth/auth.types.js';
 import type { CatalogService } from '../catalog.service.js';
 import { createCatalogRouter } from '../catalog.routes.js';
 
@@ -88,7 +88,7 @@ function createTestApp(service: CatalogService) {
   const authenticate = createAuthenticate({
     jwtSecret: JWT_SECRET,
     repository: {
-      findByIdWithPermissions: vi.fn(async (id) => users[id] ?? null),
+      findUserWithPermissions: vi.fn(async (id) => users[id] ?? null),
     },
     cache: new InMemoryUserPermissionCache(60),
   });

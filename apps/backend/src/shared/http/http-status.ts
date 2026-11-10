@@ -11,4 +11,5 @@ export const HTTP_STATUS = {
   unprocessable: 422,
   tooManyRequests: 429,
   internalServerError: 500,
+  serviceUnavailable: 503,
 } as const;

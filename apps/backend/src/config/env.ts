@@ -4,6 +4,26 @@ import { z } from 'zod';
 // Keep it in sync with apps/backend/.env.example and render.yaml.
 // Note: an empty string is NOT treated as "unset", so a variable such as LOG_LEVEL=""
 // fails validation instead of falling back to its default.
+
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+const NODE_ENVIRONMENTS = ['development', 'test', 'production'] as const;
+const IMAGE_STORAGE_DRIVERS = ['local', 'supabase'] as const;
+
+const DEFAULT_LOG_LEVEL = 'info';
+const DEFAULT_NODE_ENV = 'development';
+const DEFAULT_PORT = 3000;
+const DEFAULT_IMAGE_STORAGE_DRIVER = 'local';
+const MIN_JWT_SECRET_LENGTH = 32;
+const MAX_TRUSTED_PROXY_HOPS = 128;
+
+const ISSUE_MESSAGES = {
+  invalidOrigin: 'must be an exact origin such as https://example.com',
+  requiredWithSupabase: 'is required when IMAGE_STORAGE_DRIVER is supabase',
+  requiredInProduction: 'is required when NODE_ENV is production',
+  supabaseInProduction:
+    'must be supabase when NODE_ENV is production (the local disk is ephemeral)',
+} as const;
+
 // An allowed origin must be exactly what a browser sends in the Origin header:
 // scheme + host (+ port), with no path and no trailing slash.
 function isExactOrigin(value: string): boolean {
@@ -23,71 +43,60 @@ const originList = z
       .map((origin) => origin.trim())
       .filter((origin) => origin.length > 0),
   )
-  .pipe(
-    z
-      .array(
-        z.string().refine(isExactOrigin, 'must be an exact origin such as https://example.com'),
-      )
-      .min(1),
-  );
+  .pipe(z.array(z.string().refine(isExactOrigin, ISSUE_MESSAGES.invalidOrigin)).min(1));
 
 const envSchema = z
   .object({
-    LOG_LEVEL: z
-      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-      .default('info'),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
     // Commit SHA of the running build. Render sets it automatically; locally it is unset.
     // /health reports it as `version`, and the deploy workflow waits for it to match.
     // An empty value is invalid: it would make /health report an empty version.
     RENDER_GIT_COMMIT: z.string().min(1).optional(),
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().positive().default(3000),
+    NODE_ENV: z.enum(NODE_ENVIRONMENTS).default(DEFAULT_NODE_ENV),
+    PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
     // Used by the application at runtime.
     DATABASE_URL: z.string().min(1),
     // Only the Prisma CLI needs it, but it is required here too so a missing value
     // fails at startup instead of at the next migration.
     DIRECT_URL: z.string().min(1),
-    IMAGE_STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
+    IMAGE_STORAGE_DRIVER: z.enum(IMAGE_STORAGE_DRIVERS).default(DEFAULT_IMAGE_STORAGE_DRIVER),
     IMAGE_STORAGE_LOCAL_DIR: z.string().min(1).optional(),
-    SUPABASE_URL: z.string().url().optional(),
+    SUPABASE_URL: z.url().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
     SUPABASE_STORAGE_BUCKET: z.string().min(1).optional(),
-    JWT_SECRET: z.string().min(32),
+    JWT_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH),
     // Number of trusted proxy hops in front of the app. Required in production: a wrong value
     // breaks per-IP rate limiting. Outside production it is optional and the app uses 0.
-    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().max(128).optional(),
+    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().max(MAX_TRUSTED_PROXY_HOPS).optional(),
     // Browser origins allowed to call cookie routes (POST /auth/refresh and /auth/logout).
     // Comma separated, e.g. "https://naticake.vercel.app". Optional outside production,
     // where the auth router falls back to the local Vite origins.
     ALLOWED_ORIGINS: originList.optional(),
   })
   .superRefine((env, ctx) => {
+    const fail = (key: string, message: string): void => {
+      ctx.addIssue({ code: 'custom', path: [key], message });
+    };
+    const isProduction = env.NODE_ENV === 'production';
+
     if (env.IMAGE_STORAGE_DRIVER === 'supabase') {
-      for (const key of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'] as const) {
-        if (!env[key]) {
-          ctx.addIssue({
-            code: 'custom',
-            path: [key],
-            message: `is required when IMAGE_STORAGE_DRIVER is supabase`,
-          });
-        }
+      if (!env.SUPABASE_URL) fail('SUPABASE_URL', ISSUE_MESSAGES.requiredWithSupabase);
+      if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+        fail('SUPABASE_SERVICE_ROLE_KEY', ISSUE_MESSAGES.requiredWithSupabase);
       }
     }
 
-    // Without it, production would silently accept only localhost and refresh would answer 403.
-    if (env.NODE_ENV === 'production' && env.ALLOWED_ORIGINS === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['ALLOWED_ORIGINS'],
-        message: 'is required when NODE_ENV is production',
-      });
+    // BEHAVIOR CHANGE: production no longer boots with the local disk driver.
+    if (isProduction && env.IMAGE_STORAGE_DRIVER !== 'supabase') {
+      fail('IMAGE_STORAGE_DRIVER', ISSUE_MESSAGES.supabaseInProduction);
     }
-    if (env.NODE_ENV === 'production' && env.TRUST_PROXY_HOPS === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['TRUST_PROXY_HOPS'],
-        message: 'is required when NODE_ENV is production',
-      });
+
+    // Without it, production would silently accept only localhost and refresh would answer 403.
+    if (isProduction && env.ALLOWED_ORIGINS === undefined) {
+      fail('ALLOWED_ORIGINS', ISSUE_MESSAGES.requiredInProduction);
+    }
+    if (isProduction && env.TRUST_PROXY_HOPS === undefined) {
+      fail('TRUST_PROXY_HOPS', ISSUE_MESSAGES.requiredInProduction);
     }
   });
 

@@ -4,7 +4,7 @@ vi.mock('argon2', () => ({
   default: { hash: vi.fn().mockResolvedValue('hashed-password') },
 }));
 
-vi.mock('../../auth/auth.cache.js', () => ({
+vi.mock('../../auth/index.js', () => ({
   invalidateUserCache: vi.fn(),
 }));
 
@@ -20,7 +20,7 @@ vi.mock('../users.repository.js', () => ({
 
 import argon2 from 'argon2';
 
-import { invalidateUserCache } from '../../auth/auth.cache.js';
+import { invalidateUserCache } from '../../auth/index.js';
 import * as usersRepository from '../users.repository.js';
 import {
   createUser,

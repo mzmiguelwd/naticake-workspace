@@ -11,14 +11,6 @@ export interface CreateLoggerOptions {
   destination?: DestinationStream;
 }
 
-export interface CreateLoggerOptions {
-  level: string;
-  /** Human-readable output for development (requires pino-pretty). */
-  pretty?: boolean;
-  /** Custom destination (used in tests to capture the output). */
-  destination?: DestinationStream;
-}
-
 /**
  * Builds a pino logger that redacts credentials and masks phone numbers.
  * Use the shared instance from `./index.js` in application code;

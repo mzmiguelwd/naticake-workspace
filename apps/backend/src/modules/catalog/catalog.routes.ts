@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 
-import { authenticate, requireAdmin } from '../auth/auth.middleware.js';
+import { authenticate, requireAdmin } from '../auth/index.js';
 import type { CatalogService } from './catalog.service.js';
 import { createCatalogController } from './catalog.controller.js';
 

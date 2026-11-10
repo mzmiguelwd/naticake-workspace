@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { requestContext } from '../../http/request-context.js';
+import { requestLogging } from '../../http/request-logging.js';
 import { createLogger } from '../../logger/create-logger.js';
 import { AppError } from '../app-error.js';
 import { errorHandler, notFoundHandler } from '../error-handler.js';
@@ -19,7 +19,7 @@ function buildApp(jsonLimit = '100kb') {
   });
 
   const app = express();
-  app.use(requestContext(logger));
+  app.use(requestLogging(logger));
   app.use(express.json({ limit: jsonLimit }));
 
   app.get('/boom-app', () => {

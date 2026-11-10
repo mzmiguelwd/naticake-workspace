@@ -1,10 +1,5 @@
-export * from './auth.tokens.js';
-export * from './auth.repository.js';
-export * from './auth.service.js';
-export * from './auth.controller.js';
-export * from './auth.routes.js';
-export * from './auth.schemas.js';
-export * from './auth.rate-limit.js';
-export * from './auth.cache.js';
-export * from './auth.middleware.js';
-export * from './auth.module.js';
+/** Public API of the auth module: what other modules and app.ts may import. */
+export { invalidateRoleCache, invalidateUserCache } from './auth.cache.js';
+export { authenticate, requireAdmin, requirePermission } from './auth.middleware.js';
+export type { RequestUser } from './auth.middleware.js';
+export { createAuthModule } from './auth.module.js';

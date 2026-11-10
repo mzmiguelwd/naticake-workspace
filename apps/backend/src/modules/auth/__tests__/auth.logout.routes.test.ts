@@ -1,13 +1,16 @@
 import cookieParser from 'cookie-parser';
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from '../../../shared/errors/error-handler.js';
+import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH } from '../auth.constants.js';
 import { createAuthController } from '../auth.controller.js';
 import { createLoginRateLimiter } from '../auth.rate-limit.js';
 import { createAuthRouter } from '../auth.routes.js';
 import type { AuthService } from '../auth.service.js';
+
+const allowAll: RequestHandler = (_req, _res, next) => next();
 
 function createApp(service: AuthService, allowedOrigins?: string[]) {
   const app = express();
@@ -15,18 +18,23 @@ function createApp(service: AuthService, allowedOrigins?: string[]) {
   app.use(cookieParser());
   app.use(
     '/auth',
-    createAuthRouter(createAuthController(service), createLoginRateLimiter(), allowedOrigins),
+    createAuthRouter(
+      createAuthController(service),
+      createLoginRateLimiter(),
+      allowAll,
+      allowedOrigins,
+    ),
   );
   app.use(errorHandler);
+
   return app;
 }
 
-const buildService = () =>
-  ({
-    login: vi.fn(),
-    refresh: vi.fn(),
-    logout: vi.fn().mockResolvedValue(undefined),
-  }) satisfies AuthService;
+const buildService = (): AuthService => ({
+  login: vi.fn(),
+  refresh: vi.fn(),
+  logout: vi.fn().mockResolvedValue(undefined),
+});
 
 describe('POST /auth/logout', () => {
   it('revokes the current refresh token and deletes the cookie with the same attributes', async () => {
@@ -34,13 +42,14 @@ describe('POST /auth/logout', () => {
 
     const response = await request(createApp(service))
       .post('/auth/logout')
-      .set('Cookie', 'refreshToken=current-token');
+      .set('Cookie', `${REFRESH_COOKIE_NAME}=current-token`);
 
     expect(response.status).toBe(204);
     expect(service.logout).toHaveBeenCalledWith('current-token');
+
     const cookie = response.headers['set-cookie']?.[0];
-    expect(cookie).toContain('refreshToken=;');
-    expect(cookie).toContain('Path=/api/auth');
+    expect(cookie).toContain(`${REFRESH_COOKIE_NAME}=;`);
+    expect(cookie).toContain(`Path=${REFRESH_COOKIE_PATH}`);
     expect(cookie).toContain('Expires=Thu, 01 Jan 1970');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('Secure');
@@ -62,7 +71,7 @@ describe('POST /auth/logout', () => {
     const response = await request(createApp(service))
       .post('/auth/logout')
       .set('Origin', 'https://evil.example')
-      .set('Cookie', 'refreshToken=current-token');
+      .set('Cookie', `${REFRESH_COOKIE_NAME}=current-token`);
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe('FORBIDDEN_ORIGIN');

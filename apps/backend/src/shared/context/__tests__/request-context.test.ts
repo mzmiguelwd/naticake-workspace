@@ -3,10 +3,11 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createAuthenticate } from '../../../modules/auth/auth.middleware.js';
-import type { AuthRepository, UserWithPermissions } from '../../../modules/auth/auth.repository.js';
+import type { AuthRepository } from '../../../modules/auth/auth.repository.js';
+import type { UserWithPermissions } from '../../../modules/auth/auth.types.js';
 import { createTokenIssuer } from '../../../modules/auth/auth.tokens.js';
 import { errorHandler } from '../../errors/error-handler.js';
-import { requestContext } from '../../http/request-context.js';
+import { requestLogging } from '../../http/request-logging.js';
 import { createLogger } from '../../logger/create-logger.js';
 import { createRequestContextMiddleware } from '../request-context.middleware.js';
 import {
@@ -23,6 +24,7 @@ import {
 } from '../request-context.types.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters-long';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const tokenIssuer = createTokenIssuer(JWT_SECRET);
 
 describe('HT-09: RequestContext & AsyncLocalStorage Store', () => {
@@ -101,8 +103,8 @@ describe('HT-09: RequestContext & AsyncLocalStorage Store', () => {
         permissions: ['orders:view'],
       };
 
-      const mockRepo: Pick<AuthRepository, 'findByIdWithPermissions'> = {
-        findByIdWithPermissions: vi.fn().mockImplementation(async (id: string) => {
+      const mockRepo: Pick<AuthRepository, 'findUserWithPermissions'> = {
+        findUserWithPermissions: vi.fn().mockImplementation(async (id: string) => {
           if (id === devUser.id) return devUser;
           if (id === cashierUser.id) return cashierUser;
           return null;
@@ -139,14 +141,8 @@ describe('HT-09: RequestContext & AsyncLocalStorage Store', () => {
       }).accessToken;
 
       const [resDev, resCashier] = await Promise.all([
-        request(app)
-          .get('/api/orders/context')
-          .set('Authorization', `Bearer ${tokenDevSandbox}`)
-          .set('X-Request-Id', 'req-dev-concurrent-uuid-1'),
-        request(app)
-          .get('/api/orders/context')
-          .set('Authorization', `Bearer ${tokenCashierLive}`)
-          .set('X-Request-Id', 'req-cashier-concurrent-uuid-2'),
+        request(app).get('/api/orders/context').set('Authorization', `Bearer ${tokenDevSandbox}`),
+        request(app).get('/api/orders/context').set('Authorization', `Bearer ${tokenCashierLive}`),
       ]);
 
       expect(resDev.status).toBe(200);
@@ -154,7 +150,7 @@ describe('HT-09: RequestContext & AsyncLocalStorage Store', () => {
         userId: 'user-dev-concurrent',
         systemRole: 'DEV',
         isSandbox: true,
-        requestId: 'req-dev-concurrent-uuid-1',
+        requestId: expect.stringMatching(UUID_PATTERN),
         actor: 'user',
       });
 
@@ -163,9 +159,43 @@ describe('HT-09: RequestContext & AsyncLocalStorage Store', () => {
         userId: 'user-cashier-concurrent',
         systemRole: null,
         isSandbox: false,
-        requestId: 'req-cashier-concurrent-uuid-2',
+        requestId: expect.stringMatching(UUID_PATTERN),
         actor: 'user',
       });
+
+      // Each request gets its own id.
+      expect(resDev.body.requestId).not.toBe(resCashier.body.requestId);
+    });
+
+    it('ignores a client-supplied X-Request-Id', async () => {
+      const user: UserWithPermissions = {
+        id: 'user-request-id',
+        email: 'staff@naticake.test',
+        name: 'Staff',
+        isActive: true,
+        role: { id: 'role-cashier', name: 'Cashier', systemRole: null },
+        permissions: [],
+      };
+
+      const authMiddleware = createAuthenticate({
+        jwtSecret: JWT_SECRET,
+        repository: { findUserWithPermissions: vi.fn().mockResolvedValue(user) },
+      });
+
+      const app = express();
+      app.get('/context', authMiddleware, (_req, res) => {
+        res.json({ requestId: getRequestContext().requestId });
+      });
+      app.use(errorHandler);
+
+      const res = await request(app)
+        .get('/context')
+        .set('Authorization', `Bearer ${tokenIssuer.createSession(user).accessToken}`)
+        .set('X-Request-Id', 'client-chosen-id');
+
+      expect(res.status).toBe(200);
+      expect(res.body.requestId).not.toBe('client-chosen-id');
+      expect(res.body.requestId).toMatch(UUID_PATTERN);
     });
   });
 

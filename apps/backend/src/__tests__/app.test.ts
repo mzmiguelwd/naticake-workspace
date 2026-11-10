@@ -48,7 +48,7 @@ describe('trusted proxy configuration', () => {
 describe('GET /health', () => {
   /**
    * Happy Path: Validates that the application boots correctly and the database is reachable.
-   * Also implicitly tests the requestContext middleware by asserting the presence
+   * Also implicitly tests the requestLogging middleware by asserting the presence
    * of the 'x-request-id' header in the response.
    */
   it('responds with 200 and status "ok" when the database is responsive', async () => {

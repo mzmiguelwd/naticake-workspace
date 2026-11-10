@@ -1,8 +1,8 @@
 import type { Logger } from 'pino';
-import type { RequestUser } from '../modules/auth/auth.middleware.js';
+import type { RequestUser } from '../modules/auth/index.js';
 
-// Adds the fields set by the requestContext middleware (src/shared/http/request-context.ts).
-// They are always present only if requestContext is registered before any route or other
+// Adds the fields set by the requestLogging middleware (src/shared/http/request-logging.ts).
+// They are always present only if requestLogging is registered before any route or other
 // middleware that reads them. It must stay the first middleware in createApp.
 declare global {
   namespace Express {

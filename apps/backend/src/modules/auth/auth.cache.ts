@@ -1,11 +1,12 @@
-import type { UserWithPermissions } from './auth.repository.js';
+import { MILLISECONDS_PER_SECOND, PERMISSION_CACHE_TTL_SECONDS } from './auth.constants.js';
+import type { UserWithPermissions } from './auth.types.js';
 
 export type CachedUserPermissions = UserWithPermissions;
 
-interface CacheEntry {
+type CacheEntry = {
   data: CachedUserPermissions;
   expiresAt: number;
-}
+};
 
 export interface UserPermissionCache {
   get(userId: string): CachedUserPermissions | null;
@@ -17,22 +18,21 @@ export interface UserPermissionCache {
 }
 
 /**
- * In-memory per-process cache for authenticated user permissions and roles.
- * Default TTL: 60 seconds.
+ * In-memory cache of authenticated users' roles and permissions.
+ * It is per process: with several instances, an invalidation only reaches its own
+ * instance, so a change can take up to the TTL to apply on the others.
  */
 export class InMemoryUserPermissionCache implements UserPermissionCache {
   private readonly store = new Map<string, CacheEntry>();
   private readonly defaultTtlMs: number;
 
-  constructor(defaultTtlSeconds = 60) {
-    this.defaultTtlMs = defaultTtlSeconds * 1_000;
+  constructor(defaultTtlSeconds = PERMISSION_CACHE_TTL_SECONDS) {
+    this.defaultTtlMs = defaultTtlSeconds * MILLISECONDS_PER_SECOND;
   }
 
   get(userId: string): CachedUserPermissions | null {
     const entry = this.store.get(userId);
-    if (!entry) {
-      return null;
-    }
+    if (!entry) return null;
 
     if (Date.now() > entry.expiresAt) {
       this.store.delete(userId);
@@ -43,11 +43,10 @@ export class InMemoryUserPermissionCache implements UserPermissionCache {
   }
 
   set(userId: string, data: CachedUserPermissions, ttlSeconds?: number): void {
-    const ttlMs = ttlSeconds !== undefined ? ttlSeconds * 1_000 : this.defaultTtlMs;
-    this.store.set(userId, {
-      data,
-      expiresAt: Date.now() + ttlMs,
-    });
+    const ttlMs =
+      ttlSeconds === undefined ? this.defaultTtlMs : ttlSeconds * MILLISECONDS_PER_SECOND;
+
+    this.store.set(userId, { data, expiresAt: Date.now() + ttlMs });
   }
 
   invalidate(userId: string): void {
@@ -55,10 +54,8 @@ export class InMemoryUserPermissionCache implements UserPermissionCache {
   }
 
   invalidateRole(roleId: string): void {
-    for (const [userId, entry] of this.store.entries()) {
-      if (entry.data.role.id === roleId) {
-        this.store.delete(userId);
-      }
+    for (const [userId, entry] of this.store) {
+      if (entry.data.role.id === roleId) this.store.delete(userId);
     }
   }
 
@@ -66,37 +63,32 @@ export class InMemoryUserPermissionCache implements UserPermissionCache {
     this.store.clear();
   }
 
+  /** Counts live entries. Side effect: it also purges the expired ones. */
   size(): number {
     const now = Date.now();
-    for (const [userId, entry] of this.store.entries()) {
-      if (now > entry.expiresAt) {
-        this.store.delete(userId);
-      }
+
+    for (const [userId, entry] of this.store) {
+      if (now > entry.expiresAt) this.store.delete(userId);
     }
+
     return this.store.size;
   }
 }
 
-/** Default singleton instance used by the application */
-export const userPermissionCache = new InMemoryUserPermissionCache(60);
+/** Default instance used by the application. */
+export const userPermissionCache = new InMemoryUserPermissionCache();
 
-/**
- * Invalidates the cached permissions and role for a specific user immediately.
- */
+/** Drops one user's cached role and permissions immediately. */
 export function invalidateUserCache(userId: string): void {
   userPermissionCache.invalidate(userId);
 }
 
-/**
- * Invalidates cached permissions for all users assigned to a specific role.
- */
+/** Drops the cached permissions of every user that has the given role. */
 export function invalidateRoleCache(roleId: string): void {
   userPermissionCache.invalidateRole(roleId);
 }
 
-/**
- * Clears the entire user permissions cache (useful for tests or full syncs).
- */
+/** Empties the whole cache (tests and full resyncs). */
 export function clearUserCache(): void {
   userPermissionCache.clear();
 }

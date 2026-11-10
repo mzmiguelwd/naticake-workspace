@@ -3,7 +3,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createLogger } from '../../logger/create-logger.js';
 import { errorHandler } from '../../errors/error-handler.js';
-import { requestContext } from '../request-context.js';
+import { requestLogging } from '../request-logging.js';
 
 function buildApp() {
   const lines: string[] = [];
@@ -17,7 +17,7 @@ function buildApp() {
   });
 
   const app = express();
-  app.use(requestContext(logger));
+  app.use(requestLogging(logger));
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -85,7 +85,7 @@ it('correlates independent and concurrent requests using internal UUIDs', async 
     },
   });
   const app = express();
-  app.use(requestContext(logger));
+  app.use(requestLogging(logger));
   app.get('/fail', async (req) => {
     await Promise.resolve();
     req.log.info({ phone: '573001234567' }, 'business event');

@@ -41,7 +41,7 @@ function setup(role: 'ADMIN' | 'DEV' | null = 'DEV', permissions = ['sandbox:acc
   const authentication = createAuthenticate({
     jwtSecret: secret,
     cache: new InMemoryUserPermissionCache(),
-    repository: { findByIdWithPermissions: async () => user },
+    repository: { findUserWithPermissions: async () => user },
   });
   const token = createTokenIssuer(secret).createSession(user).accessToken;
   const lines: string[] = [];

@@ -5,454 +5,319 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from '../../../shared/errors/error-handler.js';
 import { InMemoryUserPermissionCache } from '../auth.cache.js';
+import { TOKEN_AUDIENCE, TOKEN_ISSUER } from '../auth.constants.js';
 import { createAuthenticate, createRequirePermission } from '../auth.middleware.js';
-import type { AuthRepository, UserWithPermissions } from '../auth.repository.js';
+import type { AuthRepository } from '../auth.repository.js';
+import type { UserWithPermissions } from '../auth.types.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters-long';
 
-function signToken(
-  user: { id: string; email: string; role: string; systemRole: 'ADMIN' | 'DEV' | null },
-  options: {
-    expiresIn?: jwt.SignOptions['expiresIn'];
-    algorithm?: jwt.Algorithm;
-    secret?: string;
-  } = {},
-): string {
-  const payload: Record<string, unknown> = {
-    email: user.email,
-    role: user.role,
-    systemRole: user.systemRole,
-  };
+type SignOptions = {
+  expiresIn?: jwt.SignOptions['expiresIn'];
+  secret?: string;
+};
 
-  const signOptions: jwt.SignOptions = {
-    algorithm: options.algorithm ?? 'HS256',
-    subject: user.id,
-    expiresIn: options.expiresIn ?? '15m',
-    issuer: 'naticake',
-    audience: 'naticake-web',
-  };
-
-  return jwt.sign(payload, options.secret ?? JWT_SECRET, signOptions);
+function signToken(user: UserWithPermissions, options: SignOptions = {}): string {
+  return jwt.sign(
+    { email: user.email, role: user.role.name, systemRole: user.role.systemRole },
+    options.secret ?? JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      subject: user.id,
+      expiresIn: options.expiresIn ?? '15m',
+      issuer: TOKEN_ISSUER,
+      audience: TOKEN_AUDIENCE,
+    },
+  );
 }
 
-describe('Auth Middleware (HT-06: authenticate & requirePermission)', () => {
-  let mockRepository: Pick<AuthRepository, 'findByIdWithPermissions'>;
+function buildUser(overrides: Partial<UserWithPermissions> = {}): UserWithPermissions {
+  return {
+    id: 'user-1',
+    email: 'staff@naticake.test',
+    name: 'Staff Member',
+    isActive: true,
+    role: { id: 'role-cashier', name: 'Cashier', systemRole: null },
+    permissions: [],
+    ...overrides,
+  };
+}
+
+const bearerFor = (user: UserWithPermissions, options?: SignOptions) =>
+  `Bearer ${signToken(user, options)}`;
+
+const UNAUTHORIZED = { status: 401, code: 'UNAUTHORIZED' };
+const FORBIDDEN = { status: 403, code: 'FORBIDDEN' };
+
+describe('authenticate and requirePermission', () => {
+  let repository: Pick<AuthRepository, 'findUserWithPermissions'>;
   let cache: InMemoryUserPermissionCache;
-  let authenticateMiddleware: express.RequestHandler;
-  let requirePermissionMiddleware: ReturnType<typeof createRequirePermission>;
+  let authenticate: express.RequestHandler;
+  let requirePermission: ReturnType<typeof createRequirePermission>;
 
   beforeEach(() => {
     cache = new InMemoryUserPermissionCache(60);
-    mockRepository = {
-      findByIdWithPermissions: vi.fn(),
-    };
-    authenticateMiddleware = createAuthenticate({
-      jwtSecret: JWT_SECRET,
-      repository: mockRepository,
-      cache,
-    });
-    requirePermissionMiddleware = createRequirePermission();
+    repository = { findUserWithPermissions: vi.fn() };
+    authenticate = createAuthenticate({ jwtSecret: JWT_SECRET, repository, cache });
+    requirePermission = createRequirePermission();
   });
+
+  const loadsUser = (user: UserWithPermissions) =>
+    vi.mocked(repository.findUserWithPermissions).mockResolvedValue(user);
 
   function buildTestApp() {
     const app = express();
     app.use(express.json());
-
-    // Public route
-    app.get('/public', (_req, res) => res.json({ ok: true }));
-
-    // Protected route: require authenticate
-    app.get('/me', authenticateMiddleware, (req, res) => {
-      res.json({ user: req.user });
+    // errorHandler logs 5xx errors through req.log.
+    app.use((req, _res, next) => {
+      req.log = { error: vi.fn() } as unknown as typeof req.log;
+      next();
     });
 
-    // Protected route: requires "payments:confirm"
+    app.get('/me', authenticate, (req, res) => {
+      res.json({ user: req.user });
+    });
+    app.get('/orders', authenticate, requirePermission('orders:view'), (_req, res) => {
+      res.json({ orders: [] });
+    });
     app.post(
       '/payments/confirm',
-      authenticateMiddleware,
-      requirePermissionMiddleware('payments:confirm'),
-      (_req, res) => res.status(200).json({ confirmed: true }),
+      authenticate,
+      requirePermission('payments:confirm'),
+      (_req, res) => {
+        res.json({ confirmed: true });
+      },
     );
-
-    // Protected route: requires "orders:view"
-    app.get(
-      '/orders',
-      authenticateMiddleware,
-      requirePermissionMiddleware('orders:view'),
-      (_req, res) => res.status(200).json({ orders: [] }),
-    );
-
-    // Protected route: requires at least one of ["orders:deliver", "payments:confirm"]
     app.post(
       '/operations/flexible',
-      authenticateMiddleware,
-      requirePermissionMiddleware(['orders:deliver', 'payments:confirm']),
-      (_req, res) => res.status(200).json({ success: true }),
+      authenticate,
+      requirePermission(['orders:deliver', 'payments:confirm']),
+      (_req, res) => {
+        res.json({ success: true });
+      },
     );
 
     app.use(errorHandler);
+
     return app;
   }
 
-  // =========================================================================
-  // CRITERIO 1: Usuario sin el permiso -> 403 FORBIDDEN
-  // =========================================================================
-  it('Criterio 1: responde 403 FORBIDDEN cuando un usuario con cargo Cocina intenta confirmar pagos', async () => {
-    const kitchenUser: UserWithPermissions = {
-      id: 'user-kitchen',
-      email: 'kitchen@naticake.test',
-      name: 'Cocinero 1',
-      isActive: true,
-      role: { id: 'role-kitchen', name: 'Cocina', systemRole: null },
-      permissions: ['orders:view', 'orders:advance_kitchen'],
-    };
+  describe('permissions', () => {
+    it('answers 403 FORBIDDEN when the user lacks the permission', async () => {
+      const kitchen = buildUser({ permissions: ['orders:view', 'orders:advance_kitchen'] });
+      loadsUser(kitchen);
 
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(kitchenUser);
+      const res = await request(buildTestApp())
+        .post('/payments/confirm')
+        .set('Authorization', bearerFor(kitchen));
 
-    const token = signToken({
-      id: kitchenUser.id,
-      email: kitchenUser.email,
-      role: kitchenUser.role.name,
-      systemRole: null,
+      expect(res.status).toBe(FORBIDDEN.status);
+      expect(res.body.error.code).toBe(FORBIDDEN.code);
     });
 
-    const app = buildTestApp();
-    const res = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
+    it('does not reveal which permission the route requires', async () => {
+      const kitchen = buildUser({ permissions: [] });
+      loadsUser(kitchen);
 
-    expect(res.status).toBe(403);
-    expect(res.body.error.code).toBe('FORBIDDEN');
-  });
+      const res = await request(buildTestApp())
+        .post('/payments/confirm')
+        .set('Authorization', bearerFor(kitchen));
 
-  // =========================================================================
-  // CRITERIO 2: Bypass del Administrador -> 200 Authorized
-  // =========================================================================
-  it('Criterio 2: usuario con cargo Admin accede a cualquier ruta protegida sin consultar array de permisos', async () => {
-    const adminUser: UserWithPermissions = {
-      id: 'user-admin',
-      email: 'admin@naticake.test',
-      name: 'Administrador',
-      isActive: true,
-      role: { id: 'role-admin', name: 'Admin', systemRole: 'ADMIN' },
-      permissions: [], // Admin has empty permissions array by design
-    };
-
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(adminUser);
-
-    const token = signToken({
-      id: adminUser.id,
-      email: adminUser.email,
-      role: adminUser.role.name,
-      systemRole: 'ADMIN',
+      expect(JSON.stringify(res.body)).not.toContain('payments:confirm');
     });
 
-    const app = buildTestApp();
+    it('lets an Admin through every route without permission rows', async () => {
+      const admin = buildUser({
+        role: { id: 'role-admin', name: 'Admin', systemRole: 'ADMIN' },
+        permissions: [],
+      });
+      loadsUser(admin);
+      const app = buildTestApp();
 
-    // Admin calling payments:confirm
-    const resPayment = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
+      const payment = await request(app)
+        .post('/payments/confirm')
+        .set('Authorization', bearerFor(admin));
+      const orders = await request(app).get('/orders').set('Authorization', bearerFor(admin));
 
-    expect(resPayment.status).toBe(200);
-    expect(resPayment.body).toEqual({ confirmed: true });
-
-    // Admin calling orders
-    const resOrders = await request(app).get('/orders').set('Authorization', `Bearer ${token}`);
-
-    expect(resOrders.status).toBe(200);
-    expect(resOrders.body).toEqual({ orders: [] });
-  });
-
-  // =========================================================================
-  // CRITERIO 3: Cambio de cargo / Invalidación de caché
-  // =========================================================================
-  it('Criterio 3: al invalidar la caché tras un cambio de cargo, la siguiente solicitud obtiene los permisos actualizados de inmediato', async () => {
-    // 1. Initial position: Cajero (has payments:confirm)
-    const initialUser: UserWithPermissions = {
-      id: 'user-staff-1',
-      email: 'staff@naticake.test',
-      name: 'Staff Versátil',
-      isActive: true,
-      role: { id: 'role-cashier', name: 'Cajero', systemRole: null },
-      permissions: ['orders:view', 'payments:confirm'],
-    };
-
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(initialUser);
-
-    const token = signToken({
-      id: initialUser.id,
-      email: initialUser.email,
-      role: initialUser.role.name,
-      systemRole: null,
+      expect(payment.status).toBe(200);
+      expect(orders.status).toBe(200);
     });
 
-    const app = buildTestApp();
+    it('authorizes a Dev with the permissions of its role, without sandbox headers', async () => {
+      const dev = buildUser({
+        role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
+        permissions: ['payments:confirm'],
+      });
+      loadsUser(dev);
 
-    // First request: can confirm payments
-    const res1 = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
-    expect(res1.status).toBe(200);
-    expect(mockRepository.findByIdWithPermissions).toHaveBeenCalledTimes(1);
+      const res = await request(buildTestApp())
+        .post('/payments/confirm')
+        .set('Authorization', bearerFor(dev));
 
-    // Second request: hits the cache (0 additional DB calls)
-    const res2 = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
-    expect(res2.status).toBe(200);
-    expect(mockRepository.findByIdWithPermissions).toHaveBeenCalledTimes(1);
-
-    // 2. Change position to Cocina (does NOT have payments:confirm)
-    const updatedUser: UserWithPermissions = {
-      ...initialUser,
-      role: { id: 'role-kitchen', name: 'Cocina', systemRole: null },
-      permissions: ['orders:view', 'orders:advance_kitchen'],
-    };
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(updatedUser);
-
-    // Invalidate cache immediately for this user (RF-HT06-4)
-    cache.invalidate(initialUser.id);
-
-    // Third request: cache miss, fetches updated user from repository, fails with 403
-    const res3 = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
-
-    expect(res3.status).toBe(403);
-    expect(res3.body.error.code).toBe('FORBIDDEN');
-    expect(mockRepository.findByIdWithPermissions).toHaveBeenCalledTimes(2);
-  });
-
-  // =========================================================================
-  // CRITERIO 4: Token manipulado / Algoritmo incorrecto / Expirado -> 401 UNAUTHORIZED
-  // =========================================================================
-  it('Criterio 4a: responde 401 UNAUTHORIZED cuando el token tiene la firma alterada', async () => {
-    const validToken = signToken({
-      id: 'u-1',
-      email: 'user@naticake.test',
-      role: 'Cashier',
-      systemRole: null,
-    });
-    // Tamper the signature part
-    const tamperedToken = `${validToken.slice(0, -6)}xxxxxx`;
-
-    const app = buildTestApp();
-    const res = await request(app).get('/orders').set('Authorization', `Bearer ${tamperedToken}`);
-
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHORIZED');
-    expect(mockRepository.findByIdWithPermissions).not.toHaveBeenCalled();
-  });
-
-  it('Criterio 4b: responde 401 UNAUTHORIZED cuando el token usa un algoritmo distinto a HS256', async () => {
-    // Generate token signed with 'none' algorithm
-    const payload = {
-      sub: 'u-1',
-      email: 'user@naticake.test',
-      role: 'Admin',
-      systemRole: 'ADMIN',
-      iss: 'naticake',
-      aud: 'naticake-web',
-    };
-    const unsignedToken = jwt.sign(payload, '', { algorithm: 'none' });
-
-    const app = buildTestApp();
-    const res = await request(app).get('/orders').set('Authorization', `Bearer ${unsignedToken}`);
-
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHORIZED');
-    expect(mockRepository.findByIdWithPermissions).not.toHaveBeenCalled();
-  });
-
-  it('Criterio 4c: responde 401 UNAUTHORIZED cuando el token ha expirado', async () => {
-    const expiredToken = signToken(
-      { id: 'u-1', email: 'user@naticake.test', role: 'Cashier', systemRole: null },
-      { expiresIn: -10 },
-    );
-
-    const app = buildTestApp();
-    const res = await request(app).get('/orders').set('Authorization', `Bearer ${expiredToken}`);
-
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHORIZED');
-    expect(mockRepository.findByIdWithPermissions).not.toHaveBeenCalled();
-  });
-
-  it('Criterio 4d: responde 401 UNAUTHORIZED cuando el header Authorization está ausente o malformado', async () => {
-    const app = buildTestApp();
-
-    const resNoHeader = await request(app).get('/orders');
-    expect(resNoHeader.status).toBe(401);
-    expect(resNoHeader.body.error.code).toBe('UNAUTHORIZED');
-
-    const resMalformed = await request(app).get('/orders').set('Authorization', 'Basic 123456');
-    expect(resMalformed.status).toBe(401);
-    expect(resMalformed.body.error.code).toBe('UNAUTHORIZED');
-  });
-
-  // =========================================================================
-  // CRITERIO 5: Usuario desactivado con token vigente -> 401 UNAUTHORIZED
-  // =========================================================================
-  it('Criterio 5: responde 401 UNAUTHORIZED si el usuario está inactivo aunque el access token no haya expirado', async () => {
-    const inactiveUser: UserWithPermissions = {
-      id: 'user-inactive',
-      email: 'inactive@naticake.test',
-      name: 'Usuario Desactivado',
-      isActive: false, // Inactive!
-      role: { id: 'role-cashier', name: 'Cajero', systemRole: null },
-      permissions: ['orders:view'],
-    };
-
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(inactiveUser);
-
-    const token = signToken({
-      id: inactiveUser.id,
-      email: inactiveUser.email,
-      role: inactiveUser.role.name,
-      systemRole: null,
+      expect(res.status).toBe(200);
     });
 
-    const app = buildTestApp();
-    const res = await request(app).get('/orders').set('Authorization', `Bearer ${token}`);
+    it('does not let X-Sandbox grant permissions a Dev does not have', async () => {
+      const dev = buildUser({
+        role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
+        permissions: ['orders:view'],
+      });
+      loadsUser(dev);
 
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHORIZED');
-  });
+      const res = await request(buildTestApp())
+        .post('/payments/confirm')
+        .set('Authorization', bearerFor(dev))
+        .set('X-Sandbox', 'true');
 
-  // =========================================================================
-  // CRITERIO 6: Admin desactivado con token vigente -> 401 UNAUTHORIZED
-  // =========================================================================
-  it('Criterio 6: responde 401 UNAUTHORIZED a un Administrador desactivado (el bypass de admin NO omite verificación de activo)', async () => {
-    const inactiveAdmin: UserWithPermissions = {
-      id: 'admin-inactive',
-      email: 'admin.inactive@naticake.test',
-      name: 'Admin Bloqueado',
-      isActive: false, // Inactive Admin!
-      role: { id: 'role-admin', name: 'Admin', systemRole: 'ADMIN' },
-      permissions: [],
-    };
-
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(inactiveAdmin);
-
-    const token = signToken({
-      id: inactiveAdmin.id,
-      email: inactiveAdmin.email,
-      role: inactiveAdmin.role.name,
-      systemRole: 'ADMIN',
+      expect(res.status).toBe(FORBIDDEN.status);
+      expect(res.body.error.code).toBe(FORBIDDEN.code);
     });
 
-    const app = buildTestApp();
-    const res = await request(app)
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
+    it('authorizes when the user has at least one of several required permissions', async () => {
+      const courier = buildUser({ permissions: ['orders:deliver'] });
+      loadsUser(courier);
 
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHORIZED');
+      const res = await request(buildTestApp())
+        .post('/operations/flexible')
+        .set('Authorization', bearerFor(courier));
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ success: true });
+    });
   });
 
-  // =========================================================================
-  // CRITERIO 7: Dev sin sandbox -> 403 FORBIDDEN
-  // =========================================================================
-  it('Criterio 7: a Dev se le autoriza con los permisos de su cargo, sin cabeceras de sandbox', async () => {
-    const devUser: UserWithPermissions = {
-      id: 'user-dev',
-      email: 'dev@naticake.test',
-      name: 'Dev Soporte',
-      isActive: true,
-      role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
-      permissions: ['orders:view', 'payments:confirm'],
-    };
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(devUser);
-    const token = signToken({
-      id: devUser.id,
-      email: devUser.email,
-      role: devUser.role.name,
-      systemRole: 'DEV',
+  describe('cache', () => {
+    it('serves repeated requests from the cache and reloads after an invalidation', async () => {
+      const cashier = buildUser({ permissions: ['payments:confirm'] });
+      loadsUser(cashier);
+      const app = buildTestApp();
+      const confirm = () =>
+        request(app).post('/payments/confirm').set('Authorization', bearerFor(cashier));
+
+      expect((await confirm()).status).toBe(200);
+      expect((await confirm()).status).toBe(200);
+      expect(repository.findUserWithPermissions).toHaveBeenCalledTimes(1);
+
+      // The user moves to a role without the permission and the cache is invalidated.
+      loadsUser({
+        ...cashier,
+        role: { id: 'role-kitchen', name: 'Kitchen', systemRole: null },
+        permissions: ['orders:view'],
+      });
+      cache.invalidate(cashier.id);
+
+      const afterChange = await confirm();
+
+      expect(afterChange.status).toBe(FORBIDDEN.status);
+      expect(repository.findUserWithPermissions).toHaveBeenCalledTimes(2);
     });
 
-    const res = await request(buildTestApp())
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`);
+    it('never caches an inactive user', async () => {
+      const inactive = buildUser({ isActive: false });
+      loadsUser(inactive);
 
-    expect(res.status).toBe(200);
+      await request(buildTestApp()).get('/me').set('Authorization', bearerFor(inactive));
+
+      expect(cache.get(inactive.id)).toBeNull();
+    });
+
+    it('drops a cached user that has become inactive', async () => {
+      const user = buildUser({ permissions: ['orders:view'] });
+      cache.set(user.id, { ...user, isActive: false });
+
+      const res = await request(buildTestApp())
+        .get('/orders')
+        .set('Authorization', bearerFor(user));
+
+      expect(res.status).toBe(UNAUTHORIZED.status);
+      expect(cache.get(user.id)).toBeNull();
+    });
   });
 
-  it('Criterio 7b: un Dev sin el permiso exigido recibe 403, aunque mande X-Sandbox', async () => {
-    const devUser: UserWithPermissions = {
-      id: 'user-dev',
-      email: 'dev@naticake.test',
-      name: 'Dev Soporte',
-      isActive: true,
-      role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
-      permissions: ['orders:view'],
+  describe('token validation', () => {
+    const rejectedWithoutLookup = async (authorization?: string) => {
+      const req = request(buildTestApp()).get('/orders');
+      const res = await (authorization ? req.set('Authorization', authorization) : req);
+
+      expect(res.status).toBe(UNAUTHORIZED.status);
+      expect(res.body.error.code).toBe(UNAUTHORIZED.code);
+      expect(repository.findUserWithPermissions).not.toHaveBeenCalled();
     };
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(devUser);
-    const token = signToken({
-      id: devUser.id,
-      email: devUser.email,
-      role: devUser.role.name,
-      systemRole: 'DEV',
+
+    it('rejects a token with a tampered signature', async () => {
+      const valid = signToken(buildUser());
+
+      await rejectedWithoutLookup(`Bearer ${valid.slice(0, -6)}xxxxxx`);
     });
 
-    const res = await request(buildTestApp())
-      .post('/payments/confirm')
-      .set('Authorization', `Bearer ${token}`)
-      .set('X-Sandbox', 'true');
+    it('rejects a token signed with another secret', async () => {
+      await rejectedWithoutLookup(
+        bearerFor(buildUser(), { secret: 'another-secret-at-least-32-characters' }),
+      );
+    });
 
-    expect(res.status).toBe(403);
-    expect(res.body.error.code).toBe('FORBIDDEN');
+    it('rejects an unsigned token (algorithm "none")', async () => {
+      const unsigned = jwt.sign({ sub: 'u-1', iss: TOKEN_ISSUER, aud: TOKEN_AUDIENCE }, '', {
+        algorithm: 'none',
+      });
+
+      await rejectedWithoutLookup(`Bearer ${unsigned}`);
+    });
+
+    it('rejects an expired token', async () => {
+      await rejectedWithoutLookup(bearerFor(buildUser(), { expiresIn: -10 }));
+    });
+
+    it('rejects a missing, malformed or empty Authorization header', async () => {
+      await rejectedWithoutLookup();
+      await rejectedWithoutLookup('Basic 123456');
+      await rejectedWithoutLookup('Bearer ');
+    });
   });
 
-  // =========================================================================
-  // Verificación de arreglo de permisos (al menos uno requerido)
-  // =========================================================================
-  it('autoriza si el usuario cuenta con al menos uno de los permisos requeridos cuando se pasa un arreglo', async () => {
-    const courierUser: UserWithPermissions = {
-      id: 'user-courier',
-      email: 'courier@naticake.test',
-      name: 'Repartidor',
-      isActive: true,
-      role: { id: 'role-courier', name: 'Repartidor', systemRole: null },
-      permissions: ['orders:deliver'], // Has orders:deliver, but not payments:confirm
-    };
+  describe('inactive users', () => {
+    it('rejects an inactive user even with a valid access token', async () => {
+      const inactive = buildUser({ isActive: false, permissions: ['orders:view'] });
+      loadsUser(inactive);
 
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(courierUser);
+      const res = await request(buildTestApp())
+        .get('/orders')
+        .set('Authorization', bearerFor(inactive));
 
-    const token = signToken({
-      id: courierUser.id,
-      email: courierUser.email,
-      role: courierUser.role.name,
-      systemRole: null,
+      expect(res.status).toBe(UNAUTHORIZED.status);
+      expect(res.body.error.code).toBe(UNAUTHORIZED.code);
     });
 
-    const app = buildTestApp();
-    const res = await request(app)
-      .post('/operations/flexible')
-      .set('Authorization', `Bearer ${token}`);
+    it('rejects an inactive Admin: the admin bypass does not skip the active check', async () => {
+      const inactiveAdmin = buildUser({
+        isActive: false,
+        role: { id: 'role-admin', name: 'Admin', systemRole: 'ADMIN' },
+      });
+      loadsUser(inactiveAdmin);
 
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ success: true });
+      const res = await request(buildTestApp())
+        .post('/payments/confirm')
+        .set('Authorization', bearerFor(inactiveAdmin));
+
+      expect(res.status).toBe(UNAUTHORIZED.status);
+    });
+
+    it('rejects a token whose user no longer exists', async () => {
+      vi.mocked(repository.findUserWithPermissions).mockResolvedValue(null);
+
+      const res = await request(buildTestApp())
+        .get('/me')
+        .set('Authorization', bearerFor(buildUser()));
+
+      expect(res.status).toBe(UNAUTHORIZED.status);
+    });
   });
 
-  it('no expone el hash de contraseña en req.user', async () => {
-    const user: UserWithPermissions = {
-      id: 'user-1',
-      email: 'staff@naticake.test',
-      name: 'Staff',
-      isActive: true,
-      role: { id: 'role-1', name: 'Cajero', systemRole: null },
-      permissions: [],
-    };
-    vi.mocked(mockRepository.findByIdWithPermissions).mockResolvedValue(user);
-    const token = signToken({
-      id: user.id,
-      email: user.email,
-      role: user.role.name,
-      systemRole: null,
-    });
+  it('does not expose the password hash in req.user', async () => {
+    const user = buildUser();
+    loadsUser(user);
 
-    const res = await request(buildTestApp()).get('/me').set('Authorization', `Bearer ${token}`);
+    const res = await request(buildTestApp()).get('/me').set('Authorization', bearerFor(user));
 
     expect(res.status).toBe(200);
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
