@@ -23,7 +23,12 @@ export function createCatalogRouter(
     guards.requireMenuPermission ?? requirePermission(['orders:create', 'products:manage']);
 
   router.get('/menu', authenticateHandler, requireMenuPermissionHandler, controller.getMenu);
-  router.get('/catalog/menu', authenticateHandler, requireMenuPermissionHandler, controller.getMenu);
+  router.get(
+    '/catalog/menu',
+    authenticateHandler,
+    requireMenuPermissionHandler,
+    controller.getMenu,
+  );
 
   router.get('/categories', authenticateHandler, controller.listCategories);
   router.post('/categories', authenticateHandler, requireAdminHandler, controller.createCategory);
