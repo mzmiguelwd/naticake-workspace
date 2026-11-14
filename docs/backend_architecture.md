@@ -452,3 +452,97 @@ La prueba de retiro verifica que persistencia emite exclusivamente el borrado de
 TestPhone. No demuestra cascadas físicas en PostgreSQL ni una carrera con HU-08.
 La revisión visual interactiva no se ejecutó. No se añadieron dependencias ni se
 modificó el lockfile; se reinstaló la instalación local desde el lockfile existente.
+
+## HU-08 — Alta automática de clientes
+
+`createCustomersModule()` ensambla un servicio interno con
+`findOrCreateCustomer(phone, name?)`. Puede inyectar repositorio y lector de contexto;
+no registra rutas HTTP ni requiere cambios de Prisma, migraciones o dependencias.
+HU-09, HU-10 y HT-14 deberán consumirlo desde sus respectivos módulos. El POS actual
+consulta el menú, pero todavía no persiste pedidos; no se añadió un alta aislada en UI.
+
+### Entrada e identidad
+
+Se reutiliza exclusivamente `shared/phone/normalize-phone.ts`: teléfono internacional
+explícito de 8 a 15 dígitos, primer dígito distinto de cero, espacios ASCII y `+` inicial
+opcionales. Se almacena sin espacios ni `+`; no se infiere país ni se eliminan caracteres
+arbitrarios. Un teléfono inválido produce `AppError` 422 `VALIDATION_ERROR`.
+Zod valida los tipos de entrada; sus errores conservan la conversión HTTP 422 existente
+cuando una futura ruta consuma el servicio.
+
+El teléfono es la PK global: no hay clientes separados por ámbito para un mismo teléfono.
+Nombre omitido, `null`, vacío o solo espacios significa ausencia. Se completa un nombre
+existente nulo, vacío o solo espacios; se conserva cualquier nombre con contenido, sin
+recortarlo, capitalizarlo ni reemplazarlo. No hay correo ni apellidos en este contrato.
+No se alteran métricas de retención, pedidos ni sesiones.
+
+### Clasificación y ámbito
+
+- Para un proceso interno con `actor: system`, una identidad nueva usa
+  `context.isSandbox || existeTestPhone`. Un cliente existente conserva su clasificación,
+  incluso si se retiró TestPhone; el ingreso del bot deberá decidir cómo atender ese caso.
+- Para un usuario autenticado (`actor: user` y `userId`), DEV opera en pruebas; los demás
+  roles, incluido ADMIN, operan sobre datos reales. El servicio ignora `isSandbox` del
+  contexto de usuario porque el middleware actual puede derivarlo de `X-Sandbox`.
+- Un cliente existente del otro ámbito produce 404 `CUSTOMER_NOT_FOUND`, sin actualizar
+  su nombre. Un usuario real que intenta crear un teléfono reservado en TestPhone recibe
+  409 `CUSTOMER_SCOPE_CONFLICT`; no se crea ningún cliente.
+- Sin contexto interno se falla; no se presupone producción. Sin identidad en contexto
+  de usuario se devuelve 401. No hay conversiones automáticas de `isTest`.
+
+Este servicio es interno: el consumidor debe autenticar y comprobar los permisos de su
+operación antes de invocarlo. Los contextos `system` solo pueden establecerse desde código
+confiable, nunca desde datos del navegador o del webhook. Esto no implementa HT-10 ni
+protege consultas realizadas fuera de este módulo. Tampoco cambia autenticación global.
+
+### Transacciones y coordinación con HU-05
+
+Cada operación adquiere `pg_advisory_xact_lock(hashtextextended(phone, 80408))` mediante
+SQL parametrizado en `shared/db/raw`, antes de leer la identidad, dentro de la misma
+transacción `ReadCommitted`. El bloqueo se libera al commit o rollback; sus colisiones
+solo serializan teléfonos adicionales. Las lecturas posteriores ven los commits que
+preceden a la adquisición del bloqueo.
+
+El repositorio HU-05 también adquiere ese bloqueo y vuelve a comprobar `Customer.isTest`
+antes de insertar TestPhone, dentro de su transacción. Su comprobación previa de servicio
+se conserva, pero la comprobación transaccional es la que cierra la carrera:
+
+- Si el alta real gana, registrar TestPhone responde 409 `PHONE_IN_USE_BY_REAL_CUSTOMER`.
+- Si TestPhone gana, el alta de sistema crea un cliente de prueba; un usuario real recibe
+  el conflicto de ámbito indicado anteriormente.
+- Varias altas del mismo teléfono se serializan y reutilizan una sola identidad.
+- Los nombres se completan bajo el bloqueo y con una actualización condicionada al valor
+  observado, de modo que una escritura externa que ya cambió el nombre no se sobrescribe.
+
+La PK sigue siendo la última protección contra duplicados. HU-08 reintenta toda la
+transacción hasta tres intentos ante Prisma `P2002` o `P2034`; agotarlos produce 409
+`CUSTOMER_CONFLICT`. Los errores inesperados de persistencia se sustituyen por un error
+sin datos personales ni causa cruda. Los errores de dominio se conservan.
+
+El protocolo protege a los participantes que lo utilizan: futuros escritores de Customer
+que eludan el servicio o el bloqueo deben revisarse. No se cambió el retiro de TestPhone:
+solo borra su registro y nunca reclasifica al cliente. Una retirada concurrente puede
+ordenarse antes o después de la lectura del registro; la clasificación del cliente creado
+permanece histórica. No se ejecutaron operaciones sobre bases locales ni remotas.
+
+### Verificación y límites
+
+Las pruebas automatizadas cubren normalización, reutilización, nombres, TestPhone,
+contextos internos, ámbito por rol, contexto manipulable, errores y reintentos. Una prueba
+con un repositorio en memoria serializa diez llamadas para verificar la lógica de servicio;
+las pruebas de persistencia comprueban transacción, orden de adquisición del bloqueo,
+consulta mínima de HU-05, escritura condicionada y SQL parametrizado mediante dobles.
+**Estas pruebas no demuestran bloqueo, rollback ni concurrencia física en PostgreSQL.**
+La verificación física requiere una propuesta y autorización adicional para un entorno
+local aislado; Supabase y la base temporal de HU-12 quedan excluidas.
+
+La sección anterior de HU-05 describe su entrega original; HU-08 añade la coordinación
+transaccional allí pendiente. HT-09 sí existe actualmente; la extensión HT-10 continúa
+pendiente. CI ya incluye PR hacia `develop` y verifica migraciones e integridad SQL en
+PostgreSQL 17, aunque esos pasos no ejecutan escenarios de concurrencia de HU-08.
+
+Verificación de esta entrega con Node.js 24.18.0: `npm run check` completado,
+con Prettier, ESLint, TypeScript, 401 pruebas backend, 38 frontend y ambos builds
+correctos. `git diff --check` también pasó. La ejecución inicial dentro del sandbox
+falló por `listen EPERM` en pruebas HTTP; la repetición con puertos locales habilitados
+pasó. Prisma generate utilizó una URL ficticia; no hubo migraciones, seeds ni acceso a BD.

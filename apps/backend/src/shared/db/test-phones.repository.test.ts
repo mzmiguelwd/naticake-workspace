@@ -5,6 +5,7 @@ import { createTestPhonesRepository } from '../../modules/test-phones/test-phone
 
 vi.mock('./prisma.js', () => ({
   prisma: {
+    $transaction: vi.fn(),
     customer: { findUnique: vi.fn() },
     testPhone: { create: vi.fn(), findMany: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
   },
@@ -13,7 +14,15 @@ const phone = '12345678';
 const knownError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError('private database data', { code, clientVersion: '7' });
 const repository = createTestPhonesRepository();
-beforeEach(() => vi.resetAllMocks());
+vi.mock('./raw/queries.js', () => ({ lockPhoneIdentityRaw: vi.fn() }));
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(prisma.$transaction).mockImplementation(
+    async (operation) =>
+      (operation as unknown as (tx: typeof prisma) => Promise<unknown>)(prisma) as never,
+  );
+  vi.mocked(prisma.customer.findUnique).mockResolvedValue(null);
+});
 describe('test phones persistence boundary', () => {
   it.each([
     [null, 'ABSENT'],

@@ -1,11 +1,13 @@
 import { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../shared/db/prisma.js';
+import { lockPhoneIdentityRaw } from '../../shared/db/raw/queries.js';
+import { AppError, httpErrors } from '../../shared/errors/app-error.js';
 import { testPhoneDuplicate } from './test-phones.errors.js';
 import type { TestPhonesRepository } from './test-phones.types.js';
 
 /** This dependency is private to the repository; no unrestricted client is exported. */
 export function createTestPhonesRepository(
-  db: Pick<typeof prisma, 'customer' | 'testPhone'> = prisma,
+  db: Pick<typeof prisma, 'customer' | 'testPhone' | '$transaction'> = prisma,
 ): TestPhonesRepository {
   return {
     async classifyPhone(phone) {
@@ -23,8 +25,25 @@ export function createTestPhonesRepository(
       }),
     async create(phone, label) {
       try {
-        return await db.testPhone.create({ data: { phone, label } });
+        return await db.$transaction(
+          async (tx) => {
+            await lockPhoneIdentityRaw(tx, phone);
+            const customer = await tx.customer.findUnique({
+              where: { phone },
+              select: { isTest: true },
+            });
+            if (customer && !customer.isTest) {
+              throw httpErrors.conflict(
+                'PHONE_IN_USE_BY_REAL_CUSTOMER',
+                'El teléfono no puede registrarse como prueba porque pertenece a un cliente real',
+              );
+            }
+            return tx.testPhone.create({ data: { phone, label } });
+          },
+          { isolationLevel: 'ReadCommitted' },
+        );
       } catch (error) {
+        if (error instanceof AppError) throw error;
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
           throw testPhoneDuplicate();
         // Do not log raw database errors: they may contain phones or labels.

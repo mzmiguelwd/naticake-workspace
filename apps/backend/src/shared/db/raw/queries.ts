@@ -14,3 +14,11 @@ export async function lockAdminRoleForUpdateRaw(executor: RawQueryExecutor): Pro
     FOR UPDATE
   `;
 }
+
+/** Shared by customer creation and TestPhone registration. Hash collisions only serialize work. */
+export async function lockPhoneIdentityRaw(
+  executor: RawQueryExecutor,
+  phone: string,
+): Promise<void> {
+  await executor.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${phone}, 80408))::text`;
+}
