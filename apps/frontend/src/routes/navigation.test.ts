@@ -15,7 +15,7 @@ describe('visibleNavigation', () => {
       user: user('Kitchen'),
       permissions: ['orders:view', 'orders:advance_kitchen'],
     };
-    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Cocina']);
+    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Pedidos', 'Cocina']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Catálogo de Productos']);
   });
 
@@ -24,13 +24,18 @@ describe('visibleNavigation', () => {
       user: user('Cashier'),
       permissions: ['orders:view', 'orders:create', 'payments:confirm'],
     };
-    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja']);
+    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Pedidos']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Catálogo de Productos']);
   });
 
   it('shows Admin everything without any permission rows', () => {
     const state = { user: user('Admin', 'ADMIN'), permissions: [] };
-    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Cocina', 'Métricas']);
+    expect(labels(visibleNavigation(state, 'bottom'))).toEqual([
+      'Caja',
+      'Pedidos',
+      'Cocina',
+      'Métricas',
+    ]);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
       'Catálogo de Productos',
       'Usuarios',
