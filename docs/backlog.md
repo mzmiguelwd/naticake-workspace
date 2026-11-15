@@ -3071,3 +3071,14 @@ Los contratos, decisiones y límites de integración con HU-08 y HT-10 se docume
 en [HU-05 — Registro de teléfonos de prueba](backend_architecture.md#hu-05--registro-de-teléfonos-de-prueba).
 La clasificación del bot y la carrera con creación de clientes siguen pendientes;
 no se consideran implementadas por completar este registro.
+
+### Nota de implementación — HU-08
+
+Se incorpora el servicio backend interno `findOrCreateCustomer(phone, name?)` para
+RF-HU08-1 a RF-HU08-5. Reutiliza `normalizePhone`, conserva nombres con contenido y
+clasificación histórica, y coordina el alta con HU-05 mediante un bloqueo transaccional
+compartido por teléfono. No se añaden endpoints ni UI. El contrato, los conflictos de
+ámbito y los límites de HT-10 están en `backend_architecture.md`, sección HU-08.
+Las pruebas con dependencias simuladas no sustituyen la comprobación física de
+concurrencia en PostgreSQL, pendiente de autorización local. HU-09, HU-10 y HT-14
+deben consumir este servicio cuando se implementen o integren sus flujos.
