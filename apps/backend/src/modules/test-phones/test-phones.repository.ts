@@ -1,4 +1,4 @@
-import { Prisma } from '../../generated/prisma/client.js';
+import { isRecordNotFound, isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { testPhoneDuplicate } from './test-phones.errors.js';
 import type { TestPhonesRepository } from './test-phones.types.js';
@@ -25,8 +25,7 @@ export function createTestPhonesRepository(
       try {
         return await db.testPhone.create({ data: { phone, label } });
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
-          throw testPhoneDuplicate();
+        if (isUniqueViolation(error)) throw testPhoneDuplicate();
         // Do not log raw database errors: they may contain phones or labels.
         // eslint-disable-next-line preserve-caught-error -- Raw Prisma causes can expose phone and label in logs.
         throw new Error('No fue posible registrar el teléfono de prueba');
@@ -36,8 +35,7 @@ export function createTestPhonesRepository(
       try {
         return await db.testPhone.update({ where: { phone }, data: { label } });
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025')
-          return null;
+        if (isRecordNotFound(error)) return null;
         // eslint-disable-next-line preserve-caught-error -- Raw Prisma causes can expose phone and label in logs.
         throw new Error('No fue posible actualizar el teléfono de prueba');
       }

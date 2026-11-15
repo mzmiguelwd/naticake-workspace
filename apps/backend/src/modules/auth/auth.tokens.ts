@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import jwt, { type JwtPayload } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
+import type { z } from 'zod';
 
-import type { SystemRole } from '../../generated/prisma/client.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_BYTES,
@@ -10,9 +10,10 @@ import {
   TOKEN_ALGORITHM,
   TOKEN_AUDIENCE,
   TOKEN_ISSUER,
-  MILLISECONDS_PER_SECOND,
 } from './auth.constants.js';
+import { accessTokenPayloadSchema } from './auth.schemas.js';
 import type { AuthenticatedUser } from './auth.types.js';
+import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 
 export interface SessionTokens {
   accessToken: string;
@@ -20,12 +21,7 @@ export interface SessionTokens {
   refreshExpiresAt: Date;
 }
 
-export interface AccessTokenPayload extends JwtPayload {
-  sub: string;
-  email: string;
-  role: string;
-  systemRole: SystemRole | null;
-}
+export type AccessTokenPayload = z.infer<typeof accessTokenPayloadSchema>;
 
 export interface TokenIssuer {
   createSession(user: AuthenticatedUser): SessionTokens;
@@ -69,6 +65,10 @@ export function createTokenIssuer(jwtSecret: string): TokenIssuer {
   };
 }
 
+/**
+ * Verifies signature, algorithm, issuer, audience and expiry, then the shape of the claims.
+ * Throws on any failure; `authenticate` turns every failure into a 401.
+ */
 export function verifyAccessToken(token: string, jwtSecret: string): AccessTokenPayload {
-  return jwt.verify(token, jwtSecret, VERIFY_OPTIONS) as AccessTokenPayload;
+  return accessTokenPayloadSchema.parse(jwt.verify(token, jwtSecret, VERIFY_OPTIONS));
 }

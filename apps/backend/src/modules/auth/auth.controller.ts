@@ -2,7 +2,6 @@ import type { CookieOptions, Request, Response } from 'express';
 
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import {
-  MILLISECONDS_PER_SECOND,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_PATH,
   REFRESH_TOKEN_TTL_SECONDS,
@@ -11,6 +10,7 @@ import { authErrors } from './auth.errors.js';
 import { loginSchema } from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
 import type { AuthSession } from './auth.types.js';
+import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 
 // The browser only deletes a cookie when name, path, secure and sameSite match the ones
 // it was set with, so setting and clearing share this single definition.

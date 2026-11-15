@@ -2,17 +2,14 @@ import type { Request } from 'express';
 import { ipKeyGenerator, rateLimit, type RateLimitRequestHandler } from 'express-rate-limit';
 
 import { httpErrors } from '../errors/app-error.js';
-
-const MILLISECONDS_PER_SECOND = 1_000;
-const SECONDS_PER_MINUTE = 60;
-
-export const MINUTE_MS = SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
+import { COMMON_ERROR_CODES, ERROR_MESSAGES } from '../errors/errors.constants.js';
+import { MINUTE_MS } from '../time/time.constants.js';
 
 export const GLOBAL_RATE_LIMIT = { windowMs: MINUTE_MS, limit: 100 } as const;
-export const GLOBAL_RATE_LIMIT_ERROR_CODE = 'TOO_MANY_REQUESTS';
+export const GLOBAL_RATE_LIMIT_ERROR_CODE = COMMON_ERROR_CODES.tooManyRequests;
 
 /** Message shown to the end user (Spanish). */
-export const TOO_MANY_REQUESTS_MESSAGE = 'Demasiadas solicitudes';
+export const TOO_MANY_REQUESTS_MESSAGE = ERROR_MESSAGES.tooManyRequests;
 
 const UNKNOWN_IP = 'unknown';
 const HEALTH_PATH = '/health';

@@ -1,27 +1,15 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 
-import { AppError, httpErrors } from './app-error.js';
 import { HTTP_STATUS } from '../http/http-status.js';
-
-const CLIENT_ERROR_MIN_STATUS = 400;
-const SERVER_ERROR_MIN_STATUS = 500;
-
-/** Error types set by Express body parsers. */
-const BODY_PARSER_ERROR = {
-  invalidJson: 'entity.parse.failed',
-  tooLarge: 'entity.too.large',
-} as const;
-
-/** Messages shown to the end user (Spanish). */
-const USER_MESSAGES = {
-  internal: 'Error interno del servidor',
-  validation: 'Los datos enviados no son válidos',
-  invalidJson: 'El cuerpo de la solicitud no es un JSON válido',
-  payloadTooLarge: 'El cuerpo de la solicitud es demasiado grande',
-  badRequest: 'Solicitud inválida',
-  routeNotFound: 'Ruta no encontrada',
-} as const;
+import { AppError, httpErrors } from './app-error.js';
+import {
+  BODY_PARSER_ERROR_TYPES,
+  COMMON_ERROR_CODES,
+  ERROR_MESSAGES,
+  MIN_ERROR_STATUS,
+  MIN_SERVER_ERROR_STATUS,
+} from './errors.constants.js';
 
 interface HttpErrorBody {
   status: number;
@@ -36,9 +24,9 @@ interface HttpStatusError {
 }
 
 const isClientError = (status: number): boolean =>
-  status >= CLIENT_ERROR_MIN_STATUS && status < SERVER_ERROR_MIN_STATUS;
+  status >= MIN_ERROR_STATUS && status < MIN_SERVER_ERROR_STATUS;
 
-const isServerError = (status: number): boolean => status >= SERVER_ERROR_MIN_STATUS;
+const isServerError = (status: number): boolean => status >= MIN_SERVER_ERROR_STATUS;
 
 function hasHttpStatus(err: unknown): err is HttpStatusError {
   return (
@@ -51,7 +39,7 @@ function hasHttpStatus(err: unknown): err is HttpStatusError {
 
 /** Anything unexpected: its details are never sent to the client. */
 function internalError(status: number = HTTP_STATUS.internalServerError): HttpErrorBody {
-  return { status, code: 'INTERNAL_ERROR', message: USER_MESSAGES.internal };
+  return { status, code: COMMON_ERROR_CODES.internal, message: ERROR_MESSAGES.internal };
 }
 
 function fromAppError(err: AppError): HttpErrorBody {
@@ -63,8 +51,8 @@ function fromAppError(err: AppError): HttpErrorBody {
 function fromZodError(err: ZodError): HttpErrorBody {
   return {
     status: HTTP_STATUS.unprocessable,
-    code: 'VALIDATION_ERROR',
-    message: USER_MESSAGES.validation,
+    code: COMMON_ERROR_CODES.validation,
+    message: ERROR_MESSAGES.validation,
     details: err.issues.map((issue) => ({
       field: issue.path.map(String).join('.'),
       message: issue.message,
@@ -74,24 +62,28 @@ function fromZodError(err: ZodError): HttpErrorBody {
 
 /** Express body parser errors and other errors that carry an HTTP status. */
 function fromHttpStatusError(err: HttpStatusError): HttpErrorBody | undefined {
-  if (err.type === BODY_PARSER_ERROR.invalidJson) {
+  if (err.type === BODY_PARSER_ERROR_TYPES.invalidJson) {
     return {
       status: HTTP_STATUS.badRequest,
-      code: 'INVALID_JSON',
-      message: USER_MESSAGES.invalidJson,
+      code: COMMON_ERROR_CODES.invalidJson,
+      message: ERROR_MESSAGES.invalidJson,
     };
   }
 
-  if (err.type === BODY_PARSER_ERROR.tooLarge) {
+  if (err.type === BODY_PARSER_ERROR_TYPES.tooLarge) {
     return {
       status: HTTP_STATUS.payloadTooLarge,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: USER_MESSAGES.payloadTooLarge,
+      code: COMMON_ERROR_CODES.payloadTooLarge,
+      message: ERROR_MESSAGES.payloadTooLarge,
     };
   }
 
   if (isClientError(err.status)) {
-    return { status: err.status, code: 'BAD_REQUEST', message: USER_MESSAGES.badRequest };
+    return {
+      status: err.status,
+      code: COMMON_ERROR_CODES.badRequest,
+      message: ERROR_MESSAGES.badRequest,
+    };
   }
 
   return undefined;
@@ -108,7 +100,7 @@ function toHttpError(err: unknown): HttpErrorBody {
 
 /** Turns unmatched routes into a 404 AppError. */
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {
-  next(httpErrors.notFound('NOT_FOUND', USER_MESSAGES.routeNotFound));
+  next(httpErrors.notFound(COMMON_ERROR_CODES.notFound, ERROR_MESSAGES.routeNotFound));
 };
 
 /** Global error handler. Must be registered last, after all routes. */

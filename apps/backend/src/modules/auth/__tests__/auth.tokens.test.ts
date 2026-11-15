@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ACCESS_TOKEN_TTL_SECONDS,
-  MILLISECONDS_PER_SECOND,
   REFRESH_TOKEN_TTL_SECONDS,
   TOKEN_AUDIENCE,
   TOKEN_ISSUER,
 } from '../auth.constants.js';
 import { createTokenIssuer, hashRefreshToken, verifyAccessToken } from '../auth.tokens.js';
 import type { AuthenticatedUser } from '../auth.types.js';
+import { MILLISECONDS_PER_SECOND } from '../../../shared/time/time.constants.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters';
 

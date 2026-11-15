@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { lockAdminRoleForUpdateRaw } from '../../shared/db/raw/queries.js';
@@ -41,6 +42,8 @@ export type UserRecord = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
 export type UserMutationResult =
   { status: 'updated'; user: UserRecord } | { status: 'not_found' } | { status: 'last_admin' };
+
+export type CreateUserResult = { status: 'created'; user: UserRecord } | { status: 'email_taken' };
 
 /** Data needed to persist a user. The plain password never reaches this layer. */
 export type CreateUserData = Pick<CreateUserInput, 'name' | 'email' | 'roleId'>;
@@ -111,11 +114,26 @@ export function findAssignableRoles(): Promise<AssignableRoleDto[]> {
   });
 }
 
-export function createUser(data: CreateUserData, passwordHash: string): Promise<UserRecord> {
-  return prisma.user.create({
-    data: { name: data.name, email: data.email, roleId: data.roleId, passwordHash },
-    select: userSelect,
-  });
+/**
+ * Persists a user. A duplicate email is a business outcome, not an exception: two concurrent
+ * requests can both pass the service's pre-check, so the unique index is the final guard.
+ */
+export async function createUser(
+  data: CreateUserData,
+  passwordHash: string,
+): Promise<CreateUserResult> {
+  try {
+    const user = await prisma.user.create({
+      data: { name: data.name, email: data.email, roleId: data.roleId, passwordHash },
+      select: userSelect,
+    });
+
+    return { status: 'created', user };
+  } catch (error) {
+    if (isUniqueViolation(error)) return { status: 'email_taken' };
+
+    throw error;
+  }
 }
 
 /**

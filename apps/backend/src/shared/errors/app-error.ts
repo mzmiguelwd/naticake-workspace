@@ -1,19 +1,14 @@
-import { type PublicErrorDetails, toPublicDetails } from './public-details.js';
 import { HTTP_STATUS } from '../http/http-status.js';
+import {
+  COMMON_ERROR_CODES,
+  ERROR_CODE_PATTERN,
+  ERROR_MESSAGES,
+  MAX_ERROR_STATUS,
+  MIN_ERROR_STATUS,
+} from './errors.constants.js';
+import { type PublicErrorDetails, toPublicDetails } from './public-details.js';
 
 export type { PublicErrorDetails };
-
-const ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9_]*$/;
-const MIN_ERROR_STATUS = 400;
-const MAX_ERROR_STATUS = 599;
-
-/** Default user-facing messages (Spanish). */
-const DEFAULT_MESSAGES = {
-  unauthorized: 'No autenticado',
-  forbidden: 'No tienes permiso para realizar esta acción',
-  notFound: 'Recurso no encontrado',
-  tooManyRequests: 'Demasiadas solicitudes',
-} as const;
 
 /**
  * Business or request error with a stable code and an HTTP status.
@@ -70,15 +65,19 @@ export const httpErrors = {
     new AppError(code, HTTP_STATUS.badRequest, message, details),
 
   unauthorized: (
-    code: ErrorCode = 'UNAUTHORIZED',
-    message: string = DEFAULT_MESSAGES.unauthorized,
+    code: ErrorCode = COMMON_ERROR_CODES.unauthorized,
+    message: string = ERROR_MESSAGES.unauthorized,
   ) => new AppError(code, HTTP_STATUS.unauthorized, message),
 
-  forbidden: (code: ErrorCode = 'FORBIDDEN', message: string = DEFAULT_MESSAGES.forbidden) =>
-    new AppError(code, HTTP_STATUS.forbidden, message),
+  forbidden: (
+    code: ErrorCode = COMMON_ERROR_CODES.forbidden,
+    message: string = ERROR_MESSAGES.forbidden,
+  ) => new AppError(code, HTTP_STATUS.forbidden, message),
 
-  notFound: (code: ErrorCode = 'NOT_FOUND', message: string = DEFAULT_MESSAGES.notFound) =>
-    new AppError(code, HTTP_STATUS.notFound, message),
+  notFound: (
+    code: ErrorCode = COMMON_ERROR_CODES.notFound,
+    message: string = ERROR_MESSAGES.notFound,
+  ) => new AppError(code, HTTP_STATUS.notFound, message),
 
   conflict: (code: ErrorCode, message: string, details?: unknown) =>
     new AppError(code, HTTP_STATUS.conflict, message, details),
@@ -87,7 +86,7 @@ export const httpErrors = {
     new AppError(code, HTTP_STATUS.unprocessable, message, details),
 
   tooManyRequests: (
-    code: ErrorCode = 'TOO_MANY_REQUESTS',
-    message: string = DEFAULT_MESSAGES.tooManyRequests,
+    code: ErrorCode = COMMON_ERROR_CODES.tooManyRequests,
+    message: string = ERROR_MESSAGES.tooManyRequests,
   ) => new AppError(code, HTTP_STATUS.tooManyRequests, message),
 };

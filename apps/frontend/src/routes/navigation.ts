@@ -1,6 +1,9 @@
 import { can, type AuthState } from '../features/auth/auth.store';
 
-/** Permission required by each protected route. Used by the router and by the menu. */
+/**
+ * Permission required by each protected route. Used by the router and by the menu.
+ * Mirrors the backend catalog (apps/backend/src/shared/permissions/permissions.ts).
+ */
 export const ROUTE_PERMISSIONS = {
   pos: 'orders:create',
   kds: 'orders:advance_kitchen',

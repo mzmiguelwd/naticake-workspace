@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InMemoryUserPermissionCache } from '../auth.cache.js';
-import { MILLISECONDS_PER_SECOND } from '../auth.constants.js';
+import { MILLISECONDS_PER_SECOND } from '../../../shared/time/time.constants.js';
 import type { UserWithPermissions } from '../auth.types.js';
 
 const TTL_SECONDS = 60;

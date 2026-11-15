@@ -1,28 +1,19 @@
 import { hash } from 'argon2';
 
-export const SEED_PERMISSIONS: Record<string, string> = {
-  'orders:view': 'Ver pedidos',
-  'orders:create': 'Crear pedidos',
-  'orders:cancel': 'Cancelar pedidos',
-  'orders:advance_kitchen': 'Avanzar pedidos en cocina',
-  'orders:deliver': 'Marcar pedidos como entregados',
-  'orders:view_financials': 'Ver totales y pagos de los pedidos',
-  'payments:confirm': 'Confirmar pagos',
-  'products:manage': 'Gestionar productos',
-  'customers:view': 'Ver clientes',
-  'chats:view': 'Ver conversaciones',
-  'chats:handoff': 'Tomar el control de una conversación',
-  'reports:view': 'Ver reportes',
-  'users:manage': 'Gestionar usuarios',
-  'roles:manage': 'Gestionar cargos',
-  'sandbox:access': 'Acceder al modo de pruebas',
-};
+import {
+  PERMISSION_DESCRIPTIONS,
+  PERMISSIONS,
+  type PermissionKey,
+} from '../src/shared/permissions/permissions.js';
+import type { SystemRole } from '../src/generated/prisma/client.js';
+
+export const SEED_PERMISSIONS: Record<string, string> = PERMISSION_DESCRIPTIONS;
 
 export interface SeedRole {
   name: string;
   description: string;
-  systemRole?: 'ADMIN' | 'DEV';
-  permissions: string[];
+  systemRole?: SystemRole;
+  permissions: PermissionKey[];
 }
 
 export const SEED_ROLES: SeedRole[] = [
@@ -36,26 +27,26 @@ export const SEED_ROLES: SeedRole[] = [
     name: 'Dev',
     description: 'Soporte técnico. Solo opera en modo de pruebas.',
     systemRole: 'DEV',
-    permissions: ['sandbox:access'],
+    permissions: [PERMISSIONS.sandboxAccess],
   },
   {
     name: 'Cashier',
     description: 'Atiende el mostrador y confirma pagos.',
     permissions: [
-      'orders:view',
-      'orders:create',
-      'orders:cancel',
-      'orders:deliver',
-      'payments:confirm',
-      'customers:view',
-      'chats:view',
-      'chats:handoff',
+      PERMISSIONS.ordersView,
+      PERMISSIONS.ordersCreate,
+      PERMISSIONS.ordersCancel,
+      PERMISSIONS.ordersDeliver,
+      PERMISSIONS.paymentsConfirm,
+      PERMISSIONS.customersView,
+      PERMISSIONS.chatsView,
+      PERMISSIONS.chatsHandoff,
     ],
   },
   {
     name: 'Kitchen',
     description: 'Prepara los pedidos.',
-    permissions: ['orders:view', 'orders:advance_kitchen'],
+    permissions: [PERMISSIONS.ordersView, PERMISSIONS.ordersAdvanceKitchen],
   },
 ];
 

@@ -1,6 +1,4 @@
-import { MINUTE_MS } from '../../shared/http/rate-limit.js';
-
-export const MILLISECONDS_PER_SECOND = 1_000;
+import { MINUTE_MS } from '../../shared/time/time.constants.js';
 
 export const AUTH_EMAIL_MAX_LENGTH = 254;
 export const AUTH_PASSWORD_MAX_LENGTH = 128;

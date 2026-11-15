@@ -15,6 +15,7 @@ import { authErrors } from './auth.errors.js';
 import { type AuthRepository, authRepository } from './auth.repository.js';
 import { type AccessTokenPayload, verifyAccessToken } from './auth.tokens.js';
 import type { UserWithPermissions } from './auth.types.js';
+import type { PermissionKey } from '../../shared/permissions/permissions.js';
 
 /** The authenticated user attached to `req.user`. Never includes the password hash. */
 export type RequestUser = UserWithPermissions;
@@ -110,7 +111,7 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
  * and that is enforced by the data layer (isTest = true), not here (adjustment A-6).
  */
 export function createRequirePermission() {
-  return (permissionOrPermissions: string | string[]): RequestHandler => {
+  return (permissionOrPermissions: PermissionKey | PermissionKey[]): RequestHandler => {
     const required = Array.isArray(permissionOrPermissions)
       ? permissionOrPermissions
       : [permissionOrPermissions];

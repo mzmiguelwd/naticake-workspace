@@ -5,17 +5,6 @@ import { usersErrors } from './users.errors.js';
 import * as usersRepository from './users.repository.js';
 import type { CreateUserInput, UpdateUserInput, UserListFilters } from './users.types.js';
 
-const PRISMA_UNIQUE_VIOLATION = 'P2002';
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === PRISMA_UNIQUE_VIOLATION
-  );
-}
-
 async function assertAssignableRole(roleId: string): Promise<void> {
   const role = await usersRepository.findAssignableRole(roleId);
 
@@ -38,15 +27,11 @@ export async function createUser({ password, ...data }: CreateUserInput) {
   await assertAssignableRole(data.roleId);
 
   const passwordHash = await argon2.hash(password);
+  const result = await usersRepository.createUser(data, passwordHash);
 
-  try {
-    return await usersRepository.createUser(data, passwordHash);
-  } catch (error) {
-    // Two concurrent requests can both pass the check above: the database is the final guard.
-    if (isUniqueViolation(error)) throw usersErrors.emailAlreadyExists();
+  if (result.status === 'email_taken') throw usersErrors.emailAlreadyExists();
 
-    throw error;
-  }
+  return result.user;
 }
 
 /** Changes a user's name and/or role. */
