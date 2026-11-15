@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
@@ -397,7 +391,11 @@ export function OrdersView() {
   };
 
   const hasFilters =
-    statuses.length > 0 || deliveryMethod !== '' || scheduledFrom !== '' || scheduledTo !== '' || search !== '';
+    statuses.length > 0 ||
+    deliveryMethod !== '' ||
+    scheduledFrom !== '' ||
+    scheduledTo !== '' ||
+    search !== '';
 
   if (selectedOrderId) {
     return (
@@ -581,10 +579,7 @@ export function OrdersView() {
         </p>
       )}
       {!loading && error && !orders && (
-        <ErrorState
-          message={error}
-          onRetry={() => setReloadKey((current) => current + 1)}
-        />
+        <ErrorState message={error} onRetry={() => setReloadKey((current) => current + 1)} />
       )}
       {!loading && !error && orders?.items.length === 0 && (
         <EmptyState
@@ -606,13 +601,25 @@ export function OrdersView() {
           <table className="w-full min-w-[720px]">
             <thead>
               <tr className="border-b border-surface-variant/20 text-left text-xs text-on-surface-variant">
-                <th scope="col" className="px-4 py-3 font-semibold">Pedido</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Cliente</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Estado</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Modalidad</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Programado</th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Pedido
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Cliente
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Estado
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Modalidad
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Programado
+                </th>
                 {canViewFinancials && (
-                  <th scope="col" className="px-4 py-3 text-right font-semibold">Total</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">
+                    Total
+                  </th>
                 )}
               </tr>
             </thead>
@@ -632,7 +639,9 @@ export function OrdersView() {
                     </button>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-on-surface">{order.customer.name ?? 'Cliente'}</p>
+                    <p className="font-semibold text-on-surface">
+                      {order.customer.name ?? 'Cliente'}
+                    </p>
                     <p className="text-xs text-on-surface-variant">+{order.customer.phone}</p>
                   </td>
                   <td className="px-4 py-3">
@@ -692,7 +701,6 @@ export function OrdersView() {
           </button>
         </div>
       )}
-
     </div>
   );
 }

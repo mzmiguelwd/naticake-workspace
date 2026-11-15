@@ -5,10 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from '../../shared/errors/error-handler.js';
 import { InMemoryUserPermissionCache } from '../auth/auth.cache.js';
-import {
-  createAuthenticate,
-  createRequirePermission,
-} from '../auth/auth.middleware.js';
+import { createAuthenticate, createRequirePermission } from '../auth/auth.middleware.js';
 import type { UserWithPermissions } from '../auth/auth.repository.js';
 import type { OrdersService } from './orders.types.js';
 import { createOrdersRouter } from './orders.routes.js';

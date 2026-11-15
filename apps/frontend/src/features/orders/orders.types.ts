@@ -1,10 +1,5 @@
 export type OrderStatus =
-  | 'PENDING_PAYMENT'
-  | 'PAID'
-  | 'IN_PREPARATION'
-  | 'READY'
-  | 'DELIVERED'
-  | 'CANCELLED';
+  'PENDING_PAYMENT' | 'PAID' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' | 'CANCELLED';
 
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
 

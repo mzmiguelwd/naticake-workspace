@@ -42,10 +42,7 @@ describe('HU-11 order-list repository', () => {
       status: { in: ['PENDING_PAYMENT', 'PAID'] },
       deliveryMethod: 'DELIVERY',
       scheduledFor: { gte: scheduledFrom, lte: scheduledTo },
-      OR: [
-        { customerPhone: { contains: '573001234567' } },
-        { orderNumber: 573001234567 },
-      ],
+      OR: [{ customerPhone: { contains: '573001234567' } }, { orderNumber: 573001234567 }],
     };
     expect(prismaMock.order.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -75,10 +75,7 @@ export function createOrdersService(
         context.systemRole === 'DEV',
         canViewFinancials,
       );
-      if (
-        !order ||
-        (!canViewFinancials && !FINANCIAL_STATUSES.includes(order.status))
-      ) {
+      if (!order || (!canViewFinancials && !FINANCIAL_STATUSES.includes(order.status))) {
         throw httpErrors.notFound('Pedido no encontrado', 'ORDER_NOT_FOUND');
       }
       if (canViewFinancials) return order;

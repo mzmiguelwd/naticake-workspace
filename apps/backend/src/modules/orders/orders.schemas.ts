@@ -30,9 +30,7 @@ const listOrdersQuerySchema = z
   .strict()
   .refine(
     ({ scheduledFrom, scheduledTo }) =>
-      scheduledFrom === undefined ||
-      scheduledTo === undefined ||
-      scheduledFrom <= scheduledTo,
+      scheduledFrom === undefined || scheduledTo === undefined || scheduledFrom <= scheduledTo,
     {
       path: ['scheduledTo'],
       message: 'La fecha final debe ser posterior o igual a la fecha inicial',

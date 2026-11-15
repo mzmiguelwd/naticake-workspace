@@ -140,10 +140,7 @@ describe('HU-11 order listing service', () => {
   });
 
   it('intersects requested statuses with the allowed list for users without financial access', async () => {
-    await service.listOrders(
-      { status: ['PENDING_PAYMENT', 'READY'] },
-      false,
-    );
+    await service.listOrders({ status: ['PENDING_PAYMENT', 'READY'] }, false);
 
     expect(repository.listOrders).toHaveBeenCalledWith(
       expect.objectContaining({ statuses: ['READY'] }),

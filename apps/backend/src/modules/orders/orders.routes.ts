@@ -10,15 +10,11 @@ export interface OrdersRouteGuards {
   requireViewOrders?: RequestHandler;
 }
 
-export function createOrdersRouter(
-  service: OrdersService,
-  guards: OrdersRouteGuards = {},
-): Router {
+export function createOrdersRouter(service: OrdersService, guards: OrdersRouteGuards = {}): Router {
   const router = Router();
   const controller = createOrdersController(service);
   const authenticateHandler = guards.authenticate ?? authenticate;
-  const requireViewOrdersHandler =
-    guards.requireViewOrders ?? requirePermission('orders:view');
+  const requireViewOrdersHandler = guards.requireViewOrders ?? requirePermission('orders:view');
 
   router.get('/', authenticateHandler, requireViewOrdersHandler, controller.listOrders);
   router.get('/:id', authenticateHandler, requireViewOrdersHandler, controller.getOrderDetail);

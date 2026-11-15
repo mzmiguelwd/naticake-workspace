@@ -26,10 +26,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return body as T;
 }
 
-export async function getOrders(
-  filters: OrdersFilters,
-  signal?: AbortSignal,
-): Promise<OrdersPage> {
+export async function getOrders(filters: OrdersFilters, signal?: AbortSignal): Promise<OrdersPage> {
   const response = await apiFetch(`${API_URL}/orders?${buildQuery(filters)}`, { signal });
   return handleResponse<OrdersPage>(response);
 }
