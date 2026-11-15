@@ -7,6 +7,7 @@ import {
   LineChart,
   FlaskConical,
   Users,
+  ListChecks,
   Menu,
   X,
   LogOut,
@@ -18,6 +19,7 @@ import { OfflineBanner } from './OfflineBanner';
 
 const ICONS: Record<NavIcon, typeof Store> = {
   pos: Calculator,
+  orders: ListChecks,
   kds: ChefHat,
   dashboard: LineChart,
   catalog: Store,

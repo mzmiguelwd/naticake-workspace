@@ -3,6 +3,7 @@ import { can, type AuthState } from '../features/auth/auth.store';
 /** Permission required by each protected route. Used by the router and by the menu. */
 export const ROUTE_PERMISSIONS = {
   pos: 'orders:create',
+  orders: 'orders:view',
   kds: 'orders:advance_kitchen',
   dashboard: 'reports:view',
   catalog: 'products:manage',
@@ -11,7 +12,7 @@ export const ROUTE_PERMISSIONS = {
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
-export type NavIcon = 'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users';
+export type NavIcon = 'pos' | 'orders' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users';
 
 export interface NavItem {
   to: string;
@@ -29,6 +30,13 @@ export const NAV_ITEMS: NavItem[] = [
     permission: ROUTE_PERMISSIONS.pos,
     placement: 'bottom',
     icon: 'pos',
+  },
+  {
+    to: '/orders',
+    label: 'Pedidos',
+    permission: ROUTE_PERMISSIONS.orders,
+    placement: 'bottom',
+    icon: 'orders',
   },
   {
     to: '/kds',

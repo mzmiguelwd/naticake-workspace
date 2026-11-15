@@ -24,6 +24,7 @@ import { createCatalogModule } from './modules/catalog/catalog.module.js';
 import type { DatabaseCheck } from './modules/health/health.service.js';
 import { createAuthModule } from './modules/auth/auth.module.js';
 import { createUsersModule } from './modules/users/users.module.js';
+import { createOrdersModule } from './modules/orders/orders.module.js';
 
 /**
  * Core dependencies required to bootstrap the Express application.
@@ -106,6 +107,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
   app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
   app.use('/users', createUsersModule());
+  app.use('/orders', createOrdersModule());
   app.use(createCatalogModule());
 
   app.use('/test-phones', createTestPhonesModule(deps.testPhones));
