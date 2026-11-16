@@ -16,7 +16,11 @@ describe('visibleNavigation', () => {
       permissions: ['orders:view', 'orders:advance_kitchen'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Cocina']);
-    expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Catálogo de Productos']);
+    // 'orders:view' otorga acceso a 'Pedidos' en el drawer
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
+      'Catálogo de Productos',
+      'Pedidos',
+    ]);
   });
 
   it('shows the Cajero the till and read-only catalog', () => {
@@ -25,7 +29,11 @@ describe('visibleNavigation', () => {
       permissions: ['orders:view', 'orders:create', 'payments:confirm'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja']);
-    expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Catálogo de Productos']);
+    // 'orders:view' otorga acceso a 'Pedidos' en el drawer
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
+      'Catálogo de Productos',
+      'Pedidos',
+    ]);
   });
 
   it('shows Admin everything without any permission rows', () => {
@@ -35,6 +43,7 @@ describe('visibleNavigation', () => {
       'Catálogo de Productos',
       'Usuarios',
       'Sandbox',
+      'Pedidos',
     ]);
   });
 
