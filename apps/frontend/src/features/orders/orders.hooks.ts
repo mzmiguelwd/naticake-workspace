@@ -9,12 +9,9 @@ import {
   READY_ORDERS_MESSAGES,
   READY_ORDERS_POLL_MS,
 } from './orders.constants';
-import type { OrderListItem } from './orders.types';
+import type { OrderDetail, OrderFilters, OrderListItem, PaginatedOrders } from './orders.types';
 
 type DeliveryNotice = { type: 'conflict' | 'error'; message: string };
-
-// Añade esta importación arriba si no la tienes:
-import type { OrderFilters, OrderDetail, PaginatedOrders } from './orders.types';
 
 export function useOrders(initialFilters: OrderFilters = { page: FIRST_PAGE }) {
   const [filters, setFilters] = useState<OrderFilters>(initialFilters);
@@ -143,14 +140,26 @@ export function useReadyOrders() {
     const requestId = latestRequest.current;
 
     try {
+      setError(null);
+
       const { data, pagination } = await ordersApi.listReady(page);
       if (requestId !== latestRequest.current) return;
 
-      setOrders(data);
-      setTotalPages(Math.max(pagination.totalPages, FIRST_PAGE));
+      setOrders(
+        [...data].sort(
+          (a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime(),
+        ),
+      );
+
+      const lastPage = Math.max(pagination.totalPages, FIRST_PAGE);
+
+      setTotalPages(lastPage);
+
       setError(null);
       // The last orders of a page were delivered: go back to the last page that exists.
-      if (pagination.totalPages > 0 && page > pagination.totalPages) setPage(pagination.totalPages);
+      if (page > lastPage) {
+        setPage(lastPage);
+      }
     } catch (error_) {
       if (requestId === latestRequest.current) {
         setError(toApiError(error_, READY_ORDERS_MESSAGES.loadFailed));
@@ -183,7 +192,11 @@ export function useReadyOrders() {
 
       try {
         await ordersApi.deliver(orderId);
+
         setOrders((previous) => previous.filter((order) => order.id !== orderId));
+
+        // Sincronizar la paginación y confirmar el estado real del servidor.
+        void refresh();
       } catch (error_) {
         const apiError = toApiError(error_, READY_ORDERS_MESSAGES.deliverFailed);
         const isConflict = apiError.code === ORDERS_ERROR_CODES.stateConflict;
