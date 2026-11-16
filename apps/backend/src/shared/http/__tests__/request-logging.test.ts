@@ -17,7 +17,7 @@ function buildApp() {
   });
 
   const app = express();
-  app.use(requestLogging(logger));
+  app.use(requestLogging(logger, ['/test-phones', '/api/test-phones']));
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -85,7 +85,7 @@ it('correlates independent and concurrent requests using internal UUIDs', async 
     },
   });
   const app = express();
-  app.use(requestLogging(logger));
+  app.use(requestLogging(logger, ['/test-phones', '/api/test-phones']));
   app.get('/fail', async (req) => {
     await Promise.resolve();
     req.log.info({ phone: '573001234567' }, 'business event');

@@ -16,6 +16,7 @@ import { type AuthRepository, authRepository } from './auth.repository.js';
 import { type AccessTokenPayload, verifyAccessToken } from './auth.tokens.js';
 import type { UserWithPermissions } from './auth.types.js';
 import type { PermissionKey } from '../../shared/permissions/permissions.js';
+import { hasPermission } from './auth.permissions.js';
 
 /** The authenticated user attached to `req.user`. Never includes the password hash. */
 export type RequestUser = UserWithPermissions;
@@ -124,8 +125,7 @@ export function createRequirePermission() {
         return;
       }
 
-      const isAllowed =
-        user.role.systemRole === 'ADMIN' || required.some((key) => user.permissions.includes(key));
+      const isAllowed = required.some((key) => hasPermission(user, key));
 
       // Generic message: it does not list which permissions the route requires.
       next(isAllowed ? undefined : httpErrors.forbidden());

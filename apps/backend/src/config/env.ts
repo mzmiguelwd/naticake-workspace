@@ -16,6 +16,9 @@ const DEFAULT_IMAGE_STORAGE_DRIVER = 'local';
 const MIN_JWT_SECRET_LENGTH = 32;
 const MAX_TRUSTED_PROXY_HOPS = 128;
 
+const DEFAULT_LOCAL_IMAGE_DIR = 'uploads';
+const DEFAULT_SUPABASE_BUCKET = 'menu-images';
+
 const ISSUE_MESSAGES = {
   invalidOrigin: 'must be an exact origin such as https://example.com',
   requiredWithSupabase: 'is required when IMAGE_STORAGE_DRIVER is supabase',
@@ -60,10 +63,10 @@ const envSchema = z
     // fails at startup instead of at the next migration.
     DIRECT_URL: z.string().min(1),
     IMAGE_STORAGE_DRIVER: z.enum(IMAGE_STORAGE_DRIVERS).default(DEFAULT_IMAGE_STORAGE_DRIVER),
-    IMAGE_STORAGE_LOCAL_DIR: z.string().min(1).optional(),
+    IMAGE_STORAGE_LOCAL_DIR: z.string().min(1).default(DEFAULT_LOCAL_IMAGE_DIR),
     SUPABASE_URL: z.url().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
-    SUPABASE_STORAGE_BUCKET: z.string().min(1).optional(),
+    SUPABASE_STORAGE_BUCKET: z.string().min(1).default(DEFAULT_SUPABASE_BUCKET),
     JWT_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH),
     // Number of trusted proxy hops in front of the app. Required in production: a wrong value
     // breaks per-IP rate limiting. Outside production it is optional and the app uses 0.

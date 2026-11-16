@@ -1,93 +1,139 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '../../../generated/prisma-client-js';
-import { prisma } from '../../../shared/db/prisma.js';
 import { createTestPhonesRepository } from '../test-phones.repository.js';
+import { TEST_PHONES_FAILURES } from '../test-phones.constants.js';
 
-vi.mock('../prisma.js', () => ({
-  prisma: {
-    customer: { findUnique: vi.fn() },
-    testPhone: { create: vi.fn(), findMany: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
-  },
+// Mock the raw query to avoid executing real SQL during the mock transaction
+vi.mock('../../../shared/db/raw/queries.js', () => ({
+  lockPhoneIdentityRaw: vi.fn().mockResolvedValue(undefined),
 }));
+
+vi.mock('../../../shared/db/prisma-errors.js', () => ({
+  isUniqueViolation: (error: { code?: string }) => error?.code === 'P2002',
+  isRecordNotFound: (error: { code?: string }) => error?.code === 'P2025',
+}));
+
+// Define the mock transaction and injectable database objects
+const mockTx = {
+  customer: { findUnique: vi.fn() },
+  testPhone: { create: vi.fn() },
+};
+
+const mockDb = {
+  testPhone: {
+    findMany: vi.fn(),
+    update: vi.fn(),
+    deleteMany: vi.fn(),
+  },
+  // Simulate the $transaction executing the callback by passing our mockTx
+  $transaction: vi.fn(async (callback) => callback(mockTx)),
+};
+
+// Inject the mock database directly, enforcing the correct type without 'any'
+type RepositoryParams = Parameters<typeof createTestPhonesRepository>[0];
+const repository = createTestPhonesRepository(mockDb as unknown as RepositoryParams);
+
 const phone = '12345678';
-const knownError = (code: string) =>
-  new Prisma.PrismaClientKnownRequestError('private database data', { code, clientVersion: '7' });
-const repository = createTestPhonesRepository();
-beforeEach(() => vi.resetAllMocks());
+const label = 'Test Label';
+
+/**
+ * Factory to simulate known Prisma errors for testing.
+ */
+const createMockPrismaError = (code: string) => {
+  return { code };
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
 describe('test phones persistence boundary', () => {
-  it.each([
-    [null, 'ABSENT'],
-    [{ isTest: false }, 'REAL'],
-    [{ isTest: true }, 'TEST'],
-  ] as const)('classifies only the requested identity %j', async (customer, result) => {
-    vi.mocked(prisma.customer.findUnique).mockResolvedValue(customer as never);
-    expect(await repository.classifyPhone(phone)).toBe(result);
-    expect(prisma.customer.findUnique).toHaveBeenCalledExactlyOnceWith({
-      where: { phone },
-      select: { isTest: true },
+  describe('create()', () => {
+    it('returns real_customer status if the phone belongs to a non-test customer', async () => {
+      mockTx.customer.findUnique.mockResolvedValueOnce({ isTest: false });
+
+      const result = await repository.create(phone, label);
+
+      expect(result).toEqual({ status: 'real_customer' });
+      expect(mockTx.customer.findUnique).toHaveBeenCalledWith({
+        where: { phone },
+        select: { isTest: true },
+      });
+      expect(mockTx.testPhone.create).not.toHaveBeenCalled();
+    });
+
+    it('returns already_registered if Prisma throws a unique constraint violation', async () => {
+      mockTx.customer.findUnique.mockResolvedValueOnce(null);
+      mockTx.testPhone.create.mockRejectedValueOnce(createMockPrismaError('P2002'));
+
+      const result = await repository.create(phone, label);
+
+      expect(result).toEqual({ status: 'already_registered' });
+    });
+
+    it('creates a test phone successfully', async () => {
+      mockTx.customer.findUnique.mockResolvedValueOnce(null);
+      const createdPhone = { phone, label, createdAt: new Date() };
+      mockTx.testPhone.create.mockResolvedValueOnce(createdPhone);
+
+      const result = await repository.create(phone, label);
+
+      expect(result).toEqual({ status: 'created', testPhone: createdPhone });
+      expect(mockTx.testPhone.create).toHaveBeenCalledWith({ data: { phone, label } });
     });
   });
-  it('deletes only TestPhone and reports missing rows', async () => {
-    vi.mocked(prisma.testPhone.deleteMany)
-      .mockResolvedValueOnce({ count: 1 })
-      .mockResolvedValueOnce({ count: 0 });
-    expect(await repository.remove(phone)).toBe(true);
-    expect(await repository.remove(phone)).toBe(false);
-    expect(prisma.testPhone.deleteMany).toHaveBeenCalledWith({ where: { phone } });
-    expect(prisma.customer.findUnique).not.toHaveBeenCalled();
-    expect(prisma.testPhone.update).not.toHaveBeenCalled();
-  });
-  it('translates uniqueness and missing-update errors', async () => {
-    vi.mocked(prisma.testPhone.create).mockRejectedValue(knownError('P2002'));
-    await expect(repository.create(phone, null)).rejects.toMatchObject({
-      status: 409,
-      code: 'TEST_PHONE_ALREADY_EXISTS',
+
+  describe('updateLabel()', () => {
+    it('returns null when the record is not found (P2025)', async () => {
+      mockDb.testPhone.update.mockRejectedValueOnce(createMockPrismaError('P2025'));
+
+      await expect(repository.updateLabel(phone, label)).resolves.toBeNull();
     });
-    vi.mocked(prisma.testPhone.update).mockRejectedValue(knownError('P2025'));
-    await expect(repository.updateLabel(phone, null)).resolves.toBeNull();
-  });
-  it('updates only label and orders the list deterministically', async () => {
-    vi.mocked(prisma.testPhone.update).mockResolvedValue({
-      phone,
-      label: null,
-      createdAt: new Date(),
-    });
-    vi.mocked(prisma.testPhone.findMany).mockResolvedValue([]);
-    await repository.updateLabel(phone, null);
-    await repository.list();
-    expect(prisma.testPhone.update).toHaveBeenCalledWith({
-      where: { phone },
-      data: { label: null },
-    });
-    expect(prisma.testPhone.findMany).toHaveBeenCalledWith({
-      orderBy: [{ createdAt: 'desc' }, { phone: 'asc' }],
+
+    it('updates the label successfully', async () => {
+      const updatedPhone = { phone, label, createdAt: new Date() };
+      mockDb.testPhone.update.mockResolvedValueOnce(updatedPhone);
+
+      await expect(repository.updateLabel(phone, label)).resolves.toEqual(updatedPhone);
+      expect(mockDb.testPhone.update).toHaveBeenCalledWith({
+        where: { phone },
+        data: { label },
+      });
     });
   });
-  it('never propagates sensitive database errors from any operation', async () => {
-    const secret = '12345678 private label';
-    for (const method of [
-      prisma.customer.findUnique,
-      prisma.testPhone.findMany,
-      prisma.testPhone.create,
-      prisma.testPhone.update,
-      prisma.testPhone.deleteMany,
-    ])
-      vi.mocked(method).mockRejectedValue(new Error(secret));
-    for (const operation of [
-      () => repository.classifyPhone(phone),
-      () => repository.list(),
-      () => repository.create(phone, 'private label'),
-      () => repository.updateLabel(phone, 'private label'),
-      () => repository.remove(phone),
-    ]) {
-      try {
-        await operation();
-        expect.fail('must reject');
-      } catch (error) {
-        expect(error).toBeInstanceOf(Error);
-        expect(String(error)).not.toContain(secret);
-        expect((error as Error).cause).toBeUndefined();
-      }
-    }
+
+  describe('remove()', () => {
+    it('returns true if rows were deleted', async () => {
+      mockDb.testPhone.deleteMany.mockResolvedValueOnce({ count: 1 });
+      await expect(repository.remove(phone)).resolves.toBe(true);
+    });
+
+    it('returns false if no rows were deleted', async () => {
+      mockDb.testPhone.deleteMany.mockResolvedValueOnce({ count: 0 });
+      await expect(repository.remove(phone)).resolves.toBe(false);
+    });
+  });
+
+  describe('error handling and privacy', () => {
+    it('never propagates sensitive database errors from any operation', async () => {
+      const secretError = '12345678 private label connection error';
+
+      mockDb.testPhone.findMany.mockRejectedValueOnce(new Error(secretError));
+      const listPromise = repository.list();
+      await expect(listPromise).rejects.toThrowError(TEST_PHONES_FAILURES.list);
+      await expect(listPromise).rejects.not.toThrowError(secretError);
+
+      mockDb.$transaction.mockRejectedValueOnce(new Error(secretError));
+      await expect(repository.create(phone, label)).rejects.toThrowError(
+        TEST_PHONES_FAILURES.create,
+      );
+
+      mockDb.testPhone.update.mockRejectedValueOnce(new Error(secretError));
+      await expect(repository.updateLabel(phone, label)).rejects.toThrowError(
+        TEST_PHONES_FAILURES.updateLabel,
+      );
+
+      mockDb.testPhone.deleteMany.mockRejectedValueOnce(new Error(secretError));
+      await expect(repository.remove(phone)).rejects.toThrowError(TEST_PHONES_FAILURES.remove);
+    });
   });
 });

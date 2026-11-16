@@ -19,6 +19,10 @@ vi.mock('../../../shared/db/prisma.js', () => ({ prisma: db.prisma }));
 vi.mock('../../../shared/db/raw/queries.js', () => ({
   lockAdminRoleForUpdateRaw: db.lockAdminRole,
 }));
+vi.mock('../../../shared/db/prisma-errors.js', () => ({
+  isUniqueViolation: (error: unknown) =>
+    error instanceof Error && error.message === 'simulated unique violation',
+}));
 
 import { USERS_PAGE_SIZE } from '../users.constants.js';
 import {
@@ -140,6 +144,21 @@ describe('createUser', () => {
         },
       }),
     );
+  });
+
+  it('returns email_taken when the database reports a unique violation', async () => {
+    db.prisma.user.create.mockRejectedValue(new Error('simulated unique violation'));
+
+    const result = await createUser(
+      {
+        name: 'Cajero',
+        email: 'cajero@naticake.test',
+        roleId: 'role-1',
+      },
+      'hashed-password',
+    );
+
+    expect(result).toEqual({ status: 'email_taken' });
   });
 });
 

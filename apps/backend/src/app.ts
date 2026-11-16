@@ -12,9 +12,10 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 
 import { createAuthModule } from './modules/auth/index.js';
-import { createCatalogModule } from './modules/catalog/catalog.module.js';
-import { getLocalImageDirectory } from './modules/catalog/catalog.storage.js';
+import { createCatalogModule, isProductMutation } from './modules/catalog/index.js';
+import { createCustomersModule } from './modules/customers/index.js';
 import { createHealthModule, type DatabaseCheck } from './modules/health/index.js';
+import { createOrdersModule } from './modules/orders/index.js';
 import {
   createTestPhonesModule,
   type TestPhonesModuleOptions,
@@ -25,10 +26,8 @@ import { DEFAULT_JSON_BODY_LIMIT, PRODUCT_JSON_BODY_LIMIT } from './shared/http/
 import { createGlobalRateLimiter } from './shared/http/rate-limit.js';
 import { requestLogging } from './shared/http/request-logging.js';
 
-// TODO(catalog review): these three belong to the catalog module.
-const PRODUCT_MUTATION_PATH = /^\/(?:catalog\/)?products(?:\/[^/]*)?$/;
-const UPLOADS_ROUTE = '/uploads';
-const UPLOADS_MAX_AGE = '1y';
+// Routes whose next path segment is a phone number: it is masked in access logs.
+const PHONE_ROUTES = ['test-phones', 'customers'] as const;
 
 /**
  * Core dependencies required to bootstrap the Express application.
@@ -51,10 +50,6 @@ export interface AppDependencies {
   localImageDirectory?: string;
 }
 
-function isProductMutation(method: string, path: string): boolean {
-  return (method === 'POST' || method === 'PUT') && PRODUCT_MUTATION_PATH.test(path);
-}
-
 /**
  * Creates and configures the Express application instance.
  * The middleware pipeline is strictly ordered: Logging -> Security -> Parsing -> Routes -> Errors.
@@ -70,7 +65,7 @@ export function createApp(deps: AppDependencies): Express {
   app.disable('x-powered-by');
 
   // 1. Tracing: first, so every later middleware and handler has req.id and req.log.
-  app.use(requestLogging(deps.logger));
+  app.use(requestLogging(deps.logger, PHONE_ROUTES));
 
   app.use(
     helmet({
@@ -90,15 +85,6 @@ export function createApp(deps: AppDependencies): Express {
     express.json({ limit })(req, res, next);
   });
   app.use(cookieParser());
-  app.use(
-    UPLOADS_ROUTE,
-    express.static(deps.localImageDirectory ?? getLocalImageDirectory(), {
-      dotfiles: 'deny',
-      immutable: true,
-      index: false,
-      maxAge: UPLOADS_MAX_AGE,
-    }),
-  );
 
   // No CORS on purpose: the browser only talks to its own origin. Vercel (production)
   // and the Vite dev server proxy `/api` to this backend and strip the `/api` prefix,
@@ -112,8 +98,10 @@ export function createApp(deps: AppDependencies): Express {
   );
   app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
   app.use('/users', createUsersModule());
-  app.use(createCatalogModule());
+  app.use(createCatalogModule({ localImageDirectory: deps.localImageDirectory }));
   app.use('/test-phones', createTestPhonesModule(deps.testPhones));
+  app.use('/customers', createCustomersModule());
+  app.use('/orders', createOrdersModule());
 
   // 4. Fallbacks and errors: always last.
   app.use(notFoundHandler);

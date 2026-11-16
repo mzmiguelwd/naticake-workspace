@@ -21,6 +21,7 @@ import { ProfileView } from '../features/profile/ProfileView';
 import { CatalogView } from '../features/catalog/CatalogView';
 import { SandboxView } from '../features/sandbox/SandboxView';
 import { UsersView } from '../features/users/UsersView';
+import { CustomersView } from '../features/customers/CustomersView';
 
 /** A route that needs a permission: without it the user sees EC-05 (RF-HT08-2). */
 function guarded(path: string, permission: string, element: React.ReactElement): RouteObject {
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
           guarded('pos', ROUTE_PERMISSIONS.pos, <PosView />),
           guarded('kds', ROUTE_PERMISSIONS.kds, <KitchenView />),
           guarded('users', ROUTE_PERMISSIONS.users, <UsersView />),
+          guarded('customers', ROUTE_PERMISSIONS.customers, <CustomersView />),
           guarded('dashboard', ROUTE_PERMISSIONS.dashboard, <MetricsView />),
           { path: 'catalog', element: <CatalogView /> },
           guarded('sandbox', ROUTE_PERMISSIONS.sandbox, <SandboxView />),

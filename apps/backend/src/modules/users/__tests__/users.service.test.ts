@@ -18,6 +18,10 @@ vi.mock('../users.repository.js', () => ({
   updateUserStatus: vi.fn(),
 }));
 
+vi.mocked(usersRepository.createUser).mockResolvedValue({
+  status: 'email_taken',
+});
+
 import argon2 from 'argon2';
 
 import { invalidateUserCache } from '../../auth/index.js';
@@ -76,7 +80,7 @@ describe('createUser', () => {
   it('hashes the password and keeps it out of the repository data', async () => {
     vi.mocked(usersRepository.findUserByEmail).mockResolvedValue(null);
     vi.mocked(usersRepository.findAssignableRole).mockResolvedValue({ id: role.id });
-    vi.mocked(usersRepository.createUser).mockResolvedValue(user);
+    vi.mocked(usersRepository.createUser).mockResolvedValue({ status: 'created' as const, user });
 
     await expect(createUser(createInput)).resolves.toEqual(user);
 
@@ -90,7 +94,7 @@ describe('createUser', () => {
   it('looks the email up exactly as received: the schema already normalized it', async () => {
     vi.mocked(usersRepository.findUserByEmail).mockResolvedValue(null);
     vi.mocked(usersRepository.findAssignableRole).mockResolvedValue({ id: role.id });
-    vi.mocked(usersRepository.createUser).mockResolvedValue(user);
+    vi.mocked(usersRepository.createUser).mockResolvedValue({ status: 'created' as const, user });
 
     await createUser(createInput);
 
@@ -121,10 +125,12 @@ describe('createUser', () => {
     expect(usersRepository.createUser).not.toHaveBeenCalled();
   });
 
-  it('maps a unique violation from a concurrent request to the duplicate email error', async () => {
+  it('maps an email_taken repository result to the duplicate email error', async () => {
     vi.mocked(usersRepository.findUserByEmail).mockResolvedValue(null);
     vi.mocked(usersRepository.findAssignableRole).mockResolvedValue({ id: role.id });
-    vi.mocked(usersRepository.createUser).mockRejectedValue({ code: 'P2002' });
+    vi.mocked(usersRepository.createUser).mockResolvedValue({
+      status: 'email_taken',
+    });
 
     await expect(createUser(createInput)).rejects.toMatchObject({
       status: 409,

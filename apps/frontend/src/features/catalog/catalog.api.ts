@@ -1,6 +1,13 @@
 import { jsonRequest, request } from '../../lib/http';
-import type { Category, CategoryPayload, Product, ProductPayload } from './catalog.types';
+import type {
+  Category,
+  CategoryPayload,
+  Product,
+  ProductPayload,
+  MenuProduct,
+} from './catalog.types';
 
+const MENU_PATH = '/menu';
 const CATEGORIES_PATH = '/categories';
 const PRODUCTS_PATH = '/products';
 
@@ -24,4 +31,6 @@ export const catalogApi = {
     request<Product>(`${PRODUCTS_PATH}/${id}`, jsonRequest('PUT', payload)),
 
   deleteProduct: (id: string) => request<void>(`${PRODUCTS_PATH}/${id}`, { method: 'DELETE' }),
+
+  getMenu: () => request<MenuProduct[]>(MENU_PATH),
 };

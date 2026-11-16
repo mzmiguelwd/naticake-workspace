@@ -19,7 +19,7 @@ function buildApp(jsonLimit = '100kb') {
   });
 
   const app = express();
-  app.use(requestLogging(logger));
+  app.use(requestLogging(logger, []));
   app.use(express.json({ limit: jsonLimit }));
 
   app.get('/boom-app', () => {

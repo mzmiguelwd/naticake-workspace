@@ -48,7 +48,7 @@ export function LoginView() {
 
         {/* Status Indicators */}
         <div className="mt-8 text-center">
-          <p className="text-xs font-medium text-outline">Naticake Repostería • {CURRENT_YEAR}</p>
+          <p className="text-xs font-medium text-outline">Naticake Pastelería • {CURRENT_YEAR}</p>
         </div>
       </div>
     </main>

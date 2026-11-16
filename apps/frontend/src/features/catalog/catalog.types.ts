@@ -17,5 +17,8 @@ export type Product = {
   updatedAt?: string;
 };
 
+/** An active product with its category, as returned by GET /menu. */
+export type MenuProduct = Product & { category: Category };
+
 export type CategoryPayload = { name: string; sortOrder: number };
 export type ProductPayload = Record<string, unknown>;

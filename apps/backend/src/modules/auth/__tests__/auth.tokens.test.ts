@@ -26,22 +26,27 @@ describe('access token', () => {
   it('is verifiable and carries the user data', () => {
     const before = Math.floor(Date.now() / MILLISECONDS_PER_SECOND);
     const { accessToken } = issuer.createSession(user);
-    const payload = verifyAccessToken(accessToken, JWT_SECRET);
 
+    // verifyAccessToken asserts validity and returns the typed domain payload
+    const payload = verifyAccessToken(accessToken, JWT_SECRET);
     expect(payload.sub).toBe(user.id);
     expect(payload.email).toBe(user.email);
     expect(payload.role).toBe('Admin');
     expect(payload.systemRole).toBe('ADMIN');
-    expect(payload.iss).toBe(TOKEN_ISSUER);
-    expect(payload.aud).toBe(TOKEN_AUDIENCE);
-    expect(payload.iat).toBeGreaterThanOrEqual(before);
+
+    // Decode raw token to test standard JWT claims (iss, aud, iat)
+    // which are validated by jsonwebtoken but stripped from our domain schema
+    const rawPayload = jwt.decode(accessToken) as jwt.JwtPayload;
+    expect(rawPayload.iss).toBe(TOKEN_ISSUER);
+    expect(rawPayload.aud).toBe(TOKEN_AUDIENCE);
+    expect(rawPayload.iat).toBeGreaterThanOrEqual(before);
   });
 
   it('expires after the configured lifetime', () => {
     const { accessToken } = issuer.createSession(user);
-    const { exp, iat } = verifyAccessToken(accessToken, JWT_SECRET);
+    const rawPayload = jwt.decode(accessToken) as jwt.JwtPayload;
 
-    expect((exp ?? 0) - (iat ?? 0)).toBe(ACCESS_TOKEN_TTL_SECONDS);
+    expect((rawPayload.exp ?? 0) - (rawPayload.iat ?? 0)).toBe(ACCESS_TOKEN_TTL_SECONDS);
   });
 
   it('never contains the password hash or the refresh token', () => {
@@ -50,16 +55,6 @@ describe('access token', () => {
 
     expect(payload).not.toHaveProperty('passwordHash');
     expect(JSON.stringify(payload)).not.toContain(tokens.refreshToken);
-  });
-
-  it('includes the sandbox flag only when it is given', () => {
-    const without = jwt.decode(issuer.createSession(user).accessToken) as Record<string, unknown>;
-    const withFlag = jwt.decode(
-      issuer.createSession(user, { sandbox: true }).accessToken,
-    ) as Record<string, unknown>;
-
-    expect(without).not.toHaveProperty('sandbox');
-    expect(withFlag.sandbox).toBe(true);
   });
 
   it('rejects a token signed with another secret', () => {

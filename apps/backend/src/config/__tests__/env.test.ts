@@ -7,6 +7,14 @@ const valid = {
   JWT_SECRET: 'x'.repeat(32),
 };
 
+const validProduction = {
+  ...valid,
+  NODE_ENV: 'production',
+  IMAGE_STORAGE_DRIVER: 'supabase',
+  SUPABASE_URL: 'https://storage.example.test',
+  SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+};
+
 describe('parseEnv', () => {
   it('accepts a valid configuration and applies defaults', () => {
     const env = parseEnv(valid);
@@ -83,7 +91,6 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
   });
 
-  // RF-HT01-2: an empty value counts as invalid, not as absent.
   it.each(['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET', 'PORT', 'LOG_LEVEL', 'NODE_ENV'])(
     'does not treat an empty %s as unset',
     (name) => {
@@ -123,13 +130,12 @@ describe('parseEnv', () => {
   );
 
   it('requires ALLOWED_ORIGINS in production', () => {
-    expect(() => parseEnv({ ...valid, NODE_ENV: 'production', TRUST_PROXY_HOPS: '1' })).toThrow(
+    expect(() => parseEnv({ ...validProduction, TRUST_PROXY_HOPS: '1' })).toThrow(
       /ALLOWED_ORIGINS/,
     );
     expect(
       parseEnv({
-        ...valid,
-        NODE_ENV: 'production',
+        ...validProduction,
         ALLOWED_ORIGINS: 'https://naticake.vercel.app',
         TRUST_PROXY_HOPS: '1',
       }).ALLOWED_ORIGINS,
@@ -138,8 +144,7 @@ describe('parseEnv', () => {
 
   it('requires TRUST_PROXY_HOPS in production', () => {
     const production = {
-      ...valid,
-      NODE_ENV: 'production',
+      ...validProduction,
       ALLOWED_ORIGINS: 'https://naticake.vercel.app',
     };
     expect(() => parseEnv(production)).toThrow(/TRUST_PROXY_HOPS/);

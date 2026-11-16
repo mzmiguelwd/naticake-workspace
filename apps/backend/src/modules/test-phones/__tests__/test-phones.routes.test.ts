@@ -6,19 +6,17 @@ import { createAuthenticate } from '../../auth/auth.middleware.js';
 import { InMemoryUserPermissionCache } from '../../auth/auth.cache.js';
 import { createTokenIssuer } from '../../auth/auth.tokens.js';
 import type { TestPhonesRepository, TestPhone } from '../test-phones.types.js';
-import { testPhoneDuplicate } from '../test-phones.errors.js';
 
 const phone = '12345678';
 function setup(role: 'ADMIN' | 'DEV' | null = 'DEV', permissions = ['sandbox:access']) {
   const items = new Map<string, TestPhone>();
   const repository: TestPhonesRepository = {
-    classifyPhone: vi.fn(async () => 'ABSENT' as const),
     list: vi.fn(async () => [...items.values()]),
-    create: vi.fn(async (number, label) => {
-      if (items.has(number)) throw testPhoneDuplicate();
+    create: vi.fn(async (number: string, label: string | null) => {
+      if (items.has(number)) return { status: 'already_registered' as const };
       const item = { phone: number, label, createdAt: new Date() };
       items.set(number, item);
-      return item;
+      return { status: 'created' as const, testPhone: item };
     }),
     updateLabel: vi.fn(async (number, label) => {
       const item = items.get(number);
@@ -84,6 +82,7 @@ describe('HU-05 HTTP', () => {
     ).toBe(204);
     expect(repository.remove).toHaveBeenCalledWith(phone);
   });
+
   it.each(['get', 'post', 'patch', 'delete'] as const)(
     '%s rejects anonymous and unauthorized users',
     async (method) => {
@@ -95,30 +94,34 @@ describe('HU-05 HTTP', () => {
       expect(repository.create).not.toHaveBeenCalled();
     },
   );
+
   it('allows ADMIN without assigned permissions', async () => {
     const { app, token } = setup('ADMIN', []);
     expect((await request(app).get('/test-phones').auth(token, { type: 'bearer' })).status).toBe(
       200,
     );
   });
-  it('rejects real identities and fails closed on classification errors', async () => {
+
+  it('rejects real identities and fails closed on creation errors', async () => {
     const { app, token, repository } = setup();
-    vi.mocked(repository.classifyPhone)
-      .mockResolvedValueOnce('REAL')
+    vi.mocked(repository.create)
+      .mockResolvedValueOnce({ status: 'real_customer' })
       .mockRejectedValueOnce(new Error('unavailable'));
+
     const send = () =>
       request(app).post('/test-phones').auth(token, { type: 'bearer' }).send({ phone });
+
     const conflict = await send();
     expect(conflict.status).toBe(409);
     expect(conflict.body.error.code).toBe('PHONE_IN_USE_BY_REAL_CUSTOMER');
+
     const failure = await send();
     expect(failure.status).toBe(500);
     expect(failure.body.error.message).toBe('Error interno del servidor');
-    expect(repository.create).not.toHaveBeenCalled();
   });
+
   it('allows historical test identities and handles duplicate races', async () => {
-    const { app, token, repository } = setup();
-    vi.mocked(repository.classifyPhone).mockResolvedValue('TEST');
+    const { app, token } = setup();
     const results = await Promise.all(
       [phone, '+12 345 678'].map((number) =>
         request(app).post('/test-phones').auth(token, { type: 'bearer' }).send({ phone: number }),
@@ -129,6 +132,7 @@ describe('HU-05 HTTP', () => {
       'TEST_PHONE_ALREADY_EXISTS',
     );
   });
+
   it.each([
     { phone: 'abc123' },
     { phone: '123' },
@@ -141,6 +145,7 @@ describe('HU-05 HTTP', () => {
       (await request(app).post('/test-phones').auth(token, { type: 'bearer' }).send(body)).status,
     ).toBe(422);
   });
+
   it('rejects phone mutation and returns 404 for absent records', async () => {
     const { app, token } = setup();
     for (const body of [{}, { phone }, { label: null, phone }])
@@ -164,6 +169,7 @@ describe('HU-05 HTTP', () => {
       (await request(app).delete(`/test-phones/${phone}`).auth(token, { type: 'bearer' })).status,
     ).toBe(404);
   });
+
   it('never logs URL phones, labels or query strings', async () => {
     const { app, token, lines } = setup();
     await request(app)

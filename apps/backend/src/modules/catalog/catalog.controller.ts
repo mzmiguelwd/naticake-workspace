@@ -1,103 +1,70 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 
-import { httpErrors } from '../../shared/errors/app-error.js';
-import type { CatalogService } from './catalog.service.js';
+import { HTTP_STATUS } from '../../shared/http/http-status.js';
+import {
+  categoryIdParamSchema,
+  createCategorySchema,
+  createProductSchema,
+  productIdParamSchema,
+  updateCategorySchema,
+  updateProductSchema,
+} from './catalog.schemas.js';
+import * as catalogService from './catalog.service.js';
 
-function parseCategoryId(value: string | string[] | undefined): number {
-  const id = typeof value === 'string' ? Number(value) : Number.NaN;
-  if (!Number.isSafeInteger(id) || id < 1) {
-    throw httpErrors.unprocessable('VALIDATION_ERROR', 'El id de la categoría no es válido', [
-      { field: 'id', message: 'Debe ser un entero positivo' },
-    ]);
-  }
-  return id;
-}
-
-export function createCatalogController(service: CatalogService) {
+export function createCatalogController() {
   return {
-    async listCategories(_req: Request, res: Response, next: NextFunction) {
-      try {
-        const categories = await service.listCategories();
-        res.status(200).json(categories);
-      } catch (error) {
-        next(error);
-      }
+    async listCategories(_req: Request, res: Response): Promise<void> {
+      res.status(HTTP_STATUS.ok).json(await catalogService.listCategories());
     },
 
-    async createCategory(req: Request, res: Response, next: NextFunction) {
-      try {
-        const category = await service.createCategory(req.body);
-        res.status(201).json(category);
-      } catch (error) {
-        next(error);
-      }
+    async createCategory(req: Request, res: Response): Promise<void> {
+      const input = createCategorySchema.parse(req.body);
+
+      res.status(HTTP_STATUS.created).json(await catalogService.createCategory(input));
     },
 
-    async updateCategory(req: Request, res: Response, next: NextFunction) {
-      try {
-        const categoryId = parseCategoryId(req.params.id);
-        const category = await service.updateCategory(categoryId, req.body);
-        res.status(200).json(category);
-      } catch (error) {
-        next(error);
-      }
+    async updateCategory(req: Request, res: Response): Promise<void> {
+      const { id } = categoryIdParamSchema.parse(req.params);
+      const input = updateCategorySchema.parse(req.body);
+
+      res.status(HTTP_STATUS.ok).json(await catalogService.updateCategory(id, input));
     },
 
-    async deleteCategory(req: Request, res: Response, next: NextFunction) {
-      try {
-        const categoryId = parseCategoryId(req.params.id);
-        await service.deleteCategory(categoryId);
-        res.status(204).send();
-      } catch (error) {
-        next(error);
-      }
+    async deleteCategory(req: Request, res: Response): Promise<void> {
+      const { id } = categoryIdParamSchema.parse(req.params);
+
+      await catalogService.deleteCategory(id);
+      res.status(HTTP_STATUS.noContent).end();
     },
 
-    async listProducts(_req: Request, res: Response, next: NextFunction) {
-      try {
-        const products = await service.listProducts();
-        res.status(200).json(products);
-      } catch (error) {
-        next(error);
-      }
+    async listProducts(_req: Request, res: Response): Promise<void> {
+      res.status(HTTP_STATUS.ok).json(await catalogService.listProducts());
     },
 
-    async createProduct(req: Request, res: Response, next: NextFunction) {
-      try {
-        const product = await service.createProduct(req.body);
-        res.status(201).json(product);
-      } catch (error) {
-        next(error);
-      }
+    async createProduct(req: Request, res: Response): Promise<void> {
+      const input = createProductSchema.parse(req.body);
+
+      res.status(HTTP_STATUS.created).json(await catalogService.createProduct(input));
     },
 
-    async updateProduct(req: Request, res: Response, next: NextFunction) {
-      try {
-        const productId = String(req.params.id);
-        const product = await service.updateProduct(productId, req.body);
-        res.status(200).json(product);
-      } catch (error) {
-        next(error);
-      }
+    async updateProduct(req: Request, res: Response): Promise<void> {
+      const { id } = productIdParamSchema.parse(req.params);
+      const input = updateProductSchema.parse(req.body);
+
+      res.status(HTTP_STATUS.ok).json(await catalogService.updateProduct(id, input));
     },
 
-    async deleteProduct(req: Request, res: Response, next: NextFunction) {
-      try {
-        const productId = String(req.params.id);
-        await service.deleteProduct(productId);
-        res.status(204).send();
-      } catch (error) {
-        next(error);
-      }
+    async deleteProduct(req: Request, res: Response): Promise<void> {
+      const { id } = productIdParamSchema.parse(req.params);
+
+      await catalogService.deleteProduct(id);
+      res.status(HTTP_STATUS.noContent).end();
     },
 
-    async getMenu(_req: Request, res: Response, next: NextFunction) {
-      try {
-        const menu = await service.getMenu();
-        res.status(200).json(menu);
-      } catch (error) {
-        next(error);
-      }
+    async getMenu(_req: Request, res: Response): Promise<void> {
+      res.status(HTTP_STATUS.ok).json(await catalogService.getMenu());
     },
   };
 }
+
+export type CatalogController = ReturnType<typeof createCatalogController>;

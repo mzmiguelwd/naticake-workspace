@@ -2,27 +2,43 @@ import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Logger } from 'pino';
 
-/** Inspect URL escapes only for logging; never change the URL consumed by Express.
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Builds the function that turns a URL into the path that is safe to log.
+ * Inspect URL escapes only for logging; never change the URL consumed by Express.
  * Decode bytes tolerantly so malformed escapes cannot bypass masking or throw.
  * Each successful pass shortens the string, including nested escapes such as %252F.
  */
-function loggedPath(originalUrl: string): string {
-  const rawPath = originalUrl.split('?')[0] ?? '';
-  let inspected = rawPath;
-  for (;;) {
-    const decoded = inspected.replace(/%([0-9a-f]{2})/gi, (_match, hex: string) =>
-      String.fromCharCode(Number.parseInt(hex, 16)),
-    );
-    if (decoded === inspected) break;
-    inspected = decoded;
-  }
-  const route = /(?:^|\/)test-phones(?=[^a-z0-9_-]|$)/i.exec(inspected);
-  if (!route) return rawPath;
-  const end = route.index + route[0].length;
-  const suffix = inspected.slice(end);
-  // Collection paths (including trailing slashes) contain no phone identifier.
-  if (!suffix || /^\/+$/.test(suffix)) return rawPath;
-  return `${inspected.slice(0, end)}/[REDACTED]`;
+function createPathRedactor(redactedRoutes: readonly string[]): (originalUrl: string) => string {
+  const routePattern =
+    redactedRoutes.length === 0
+      ? null
+      : new RegExp(
+          `(?:^|/)(?:${redactedRoutes.map(escapeRegExp).join('|')})(?=[^a-z0-9_-]|$)`,
+          'i',
+        );
+
+  return (originalUrl) => {
+    const rawPath = originalUrl.split('?')[0] ?? '';
+    if (!routePattern) return rawPath;
+
+    let inspected = rawPath;
+    for (;;) {
+      const decoded = inspected.replace(/%([0-9a-f]{2})/gi, (_match, hex: string) =>
+        String.fromCharCode(Number.parseInt(hex, 16)),
+      );
+      if (decoded === inspected) break;
+      inspected = decoded;
+    }
+    const route = routePattern.exec(inspected);
+    if (!route) return rawPath;
+    const end = route.index + route[0].length;
+    const suffix = inspected.slice(end);
+    // Collection paths (including trailing slashes) contain no phone identifier.
+    if (!suffix || /^\/+$/.test(suffix)) return rawPath;
+    return `${inspected.slice(0, end)}/[REDACTED]`;
+  };
 }
 
 /**
@@ -30,7 +46,9 @@ function loggedPath(originalUrl: string): string {
  * creates req.log (with the requestId on every line) and logs the request when it ends.
  * It does not create the AsyncLocalStorage context: that is done by `authenticate`.
  */
-export function requestLogging(logger: Logger): RequestHandler {
+export function requestLogging(logger: Logger, redactedRoutes: readonly string[]): RequestHandler {
+  const loggedPath = createPathRedactor(redactedRoutes);
+
   return (req, res, next) => {
     // Client-supplied identifiers are untrusted and are never reused.
     const requestId = randomUUID();

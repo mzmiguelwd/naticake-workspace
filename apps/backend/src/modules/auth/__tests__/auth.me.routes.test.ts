@@ -17,13 +17,21 @@ const JWT_SECRET = 'test-secret-at-least-32-characters-long';
 const findUserWithPermissions = vi.fn();
 
 function tokenFor(userId: string): string {
-  return jwt.sign({ email: 'x@naticake.test' }, JWT_SECRET, {
-    algorithm: 'HS256',
-    subject: userId,
-    expiresIn: '15m',
-    issuer: TOKEN_ISSUER,
-    audience: TOKEN_AUDIENCE,
-  });
+  return jwt.sign(
+    {
+      email: 'x@naticake.test',
+      role: 'Cashier',
+      systemRole: null,
+    },
+    JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      subject: userId,
+      expiresIn: '15m',
+      issuer: TOKEN_ISSUER,
+      audience: TOKEN_AUDIENCE,
+    },
+  );
 }
 
 function buildApp() {
@@ -36,7 +44,6 @@ function buildApp() {
 
   const app = express();
   app.use(express.json());
-  // errorHandler logs 5xx errors through req.log.
   app.use((req, _res, next) => {
     req.log = { error: vi.fn() } as unknown as typeof req.log;
     next();
@@ -69,7 +76,7 @@ const getMe = (
 describe('GET /auth/me', () => {
   beforeEach(() => findUserWithPermissions.mockReset());
 
-  it('returns the user, role, permissions and sandbox flag', async () => {
+  it('returns the user, role and permissions', async () => {
     findUserWithPermissions.mockResolvedValue(buildUser());
 
     const res = await getMe();
@@ -79,37 +86,9 @@ describe('GET /auth/me', () => {
       user: { id: 'user-1', email: 'staff@naticake.test', name: 'Staff' },
       role: { id: 'role-1', name: 'Cashier', systemRole: null },
       permissions: ['orders:view', 'payments:confirm'],
-      sandbox: false,
     });
     expect(res.headers['cache-control']).toBe('no-store');
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
-  });
-
-  it('derives sandbox from the Dev role, not from anything the client sends', async () => {
-    findUserWithPermissions.mockResolvedValue(
-      buildUser({ role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' }, permissions: [] }),
-    );
-
-    const res = await getMe();
-
-    expect(res.body.sandbox).toBe(true);
-  });
-
-  it('does not enable sandbox for a non-Dev role that sends X-Sandbox', async () => {
-    findUserWithPermissions.mockResolvedValue(
-      buildUser({
-        role: { id: 'role-admin', name: 'Admin', systemRole: 'ADMIN' },
-        permissions: [],
-      }),
-    );
-
-    const res = await getMe({
-      Authorization: `Bearer ${tokenFor('user-1')}`,
-      'X-Sandbox': 'true',
-    });
-
-    expect(res.body.sandbox).toBe(false);
-    expect(res.body.permissions).toEqual([]);
   });
 
   it('answers 401 without a token and does not touch the repository', async () => {

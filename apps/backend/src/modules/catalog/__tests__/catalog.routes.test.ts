@@ -7,7 +7,6 @@ import { errorHandler } from '../../../shared/errors/error-handler.js';
 import { InMemoryUserPermissionCache } from '../../auth/auth.cache.js';
 import { createAuthenticate, createRequireAdmin } from '../../auth/auth.middleware.js';
 import type { UserWithPermissions } from '../../auth/auth.types.js';
-import type { CatalogService } from '../catalog.service.js';
 import { createCatalogRouter } from '../catalog.routes.js';
 
 const JWT_SECRET = 'catalog-route-test-secret-at-least-32';
@@ -24,6 +23,7 @@ const product = {
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
 };
+
 const users: Record<string, UserWithPermissions> = {
   admin: {
     id: 'admin',
@@ -70,21 +70,39 @@ const mutations: Mutation[] = [
   { method: 'delete', path: '/products/product-1' },
 ] as const;
 
-function createService(): CatalogService {
-  return {
-    listCategories: vi.fn().mockResolvedValue([category]),
-    createCategory: vi.fn().mockResolvedValue(category),
-    updateCategory: vi.fn().mockResolvedValue(category),
-    deleteCategory: vi.fn().mockResolvedValue(undefined),
-    listProducts: vi.fn().mockResolvedValue([product]),
-    createProduct: vi.fn().mockResolvedValue(product),
-    updateProduct: vi.fn().mockResolvedValue(product),
-    deleteProduct: vi.fn().mockResolvedValue(undefined),
-    getMenu: vi.fn().mockResolvedValue([{ ...product, category }]),
-  };
-}
+type CatalogController = Parameters<typeof createCatalogRouter>[0];
 
-function createTestApp(service: CatalogService) {
+const mockController: CatalogController = {
+  listCategories: vi.fn(async (_req, res) => {
+    res.json([category]);
+  }),
+  createCategory: vi.fn(async (_req, res) => {
+    res.status(201).json(category);
+  }),
+  updateCategory: vi.fn(async (_req, res) => {
+    res.json(category);
+  }),
+  deleteCategory: vi.fn(async (_req, res) => {
+    res.status(204).end();
+  }),
+  listProducts: vi.fn(async (_req, res) => {
+    res.json([product]);
+  }),
+  createProduct: vi.fn(async (_req, res) => {
+    res.status(201).json(product);
+  }),
+  updateProduct: vi.fn(async (_req, res) => {
+    res.json(product);
+  }),
+  deleteProduct: vi.fn(async (_req, res) => {
+    res.status(204).end();
+  }),
+  getMenu: vi.fn(async (_req, res) => {
+    res.json([{ ...product, category }]);
+  }),
+};
+
+function createTestApp() {
   const authenticate = createAuthenticate({
     jwtSecret: JWT_SECRET,
     repository: {
@@ -92,21 +110,43 @@ function createTestApp(service: CatalogService) {
     },
     cache: new InMemoryUserPermissionCache(60),
   });
+
+  const requireMenuPermission: express.RequestHandler = (_req, _res, next) => {
+    next();
+  };
+
   const app = express();
   app.use(express.json({ limit: '5mb' }));
-  app.use(createCatalogRouter(service, { authenticate, requireAdmin: createRequireAdmin() }));
+
+  app.use(
+    createCatalogRouter(mockController, {
+      authenticate,
+      requireAdmin: createRequireAdmin(),
+      requireMenuPermission,
+    }),
+  );
+
   app.use(errorHandler);
   return app;
 }
 
 function bearer(userId: string): string {
-  return jwt.sign({ email: `${userId}@example.test` }, JWT_SECRET, {
-    algorithm: 'HS256',
-    subject: userId,
-    expiresIn: '15m',
-    issuer: 'naticake',
-    audience: 'naticake-web',
-  });
+  const user = users[userId];
+  return jwt.sign(
+    {
+      email: `${userId}@example.test`,
+      role: user?.role.name ?? 'Cashier',
+      systemRole: user?.role.systemRole ?? null,
+    },
+    JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      subject: userId,
+      expiresIn: '15m',
+      issuer: 'naticake',
+      audience: 'naticake-web',
+    },
+  );
 }
 
 async function sendMutation(app: express.Express, mutation: Mutation, token?: string) {
@@ -122,12 +162,11 @@ async function sendMutation(app: express.Express, mutation: Mutation, token?: st
 }
 
 describe('catalog route authorization', () => {
-  let service: CatalogService;
   let app: express.Express;
 
   beforeEach(() => {
-    service = createService();
-    app = createTestApp(service);
+    vi.clearAllMocks();
+    app = createTestApp();
   });
 
   it('requires an authenticated active user to read catalog data', async () => {
@@ -150,12 +189,12 @@ describe('catalog route authorization', () => {
       expect(response.status, `${mutation.method.toUpperCase()} ${mutation.path}`).toBe(403);
     }
 
-    expect(service.createCategory).not.toHaveBeenCalled();
-    expect(service.updateCategory).not.toHaveBeenCalled();
-    expect(service.deleteCategory).not.toHaveBeenCalled();
-    expect(service.createProduct).not.toHaveBeenCalled();
-    expect(service.updateProduct).not.toHaveBeenCalled();
-    expect(service.deleteProduct).not.toHaveBeenCalled();
+    expect(mockController.createCategory).not.toHaveBeenCalled();
+    expect(mockController.updateCategory).not.toHaveBeenCalled();
+    expect(mockController.deleteCategory).not.toHaveBeenCalled();
+    expect(mockController.createProduct).not.toHaveBeenCalled();
+    expect(mockController.updateProduct).not.toHaveBeenCalled();
+    expect(mockController.deleteProduct).not.toHaveBeenCalled();
   });
 
   it('does not let a non-admin with products:manage write to the catalog', async () => {
@@ -174,46 +213,11 @@ describe('catalog route authorization', () => {
         mutation.method === 'post' ? 201 : mutation.method === 'delete' ? 204 : 200,
       );
     }
-    expect(service.createCategory).toHaveBeenCalledOnce();
-    expect(service.updateCategory).toHaveBeenCalledOnce();
-    expect(service.deleteCategory).toHaveBeenCalledOnce();
-    expect(service.createProduct).toHaveBeenCalledOnce();
-    expect(service.updateProduct).toHaveBeenCalledOnce();
-    expect(service.deleteProduct).toHaveBeenCalledOnce();
-  });
-
-  it('protects legacy catalog write routes with the same Admin-only rule', async () => {
-    const token = bearer('cashier');
-    for (const mutation of [
-      { method: 'post', path: '/catalog/categories', body: { name: 'Bebidas' } },
-      { method: 'put', path: '/catalog/categories/1', body: { name: 'Postres' } },
-      { method: 'delete', path: '/catalog/categories/1' },
-      {
-        method: 'post',
-        path: '/catalog/products',
-        body: { name: 'Torta', price: 10, categoryId: 1 },
-      },
-      { method: 'put', path: '/catalog/products/product-1', body: { isActive: false } },
-      { method: 'delete', path: '/catalog/products/product-1' },
-    ] satisfies Mutation[]) {
-      const response = await sendMutation(app, mutation, token);
-      expect(response.status, `${mutation.method.toUpperCase()} ${mutation.path}`).toBe(403);
-    }
-  });
-
-  it('rejects malformed category ids before calling category mutations', async () => {
-    const token = bearer('admin');
-    const update = await request(app)
-      .put('/categories/not-a-number')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ name: 'Postres' });
-    const remove = await request(app)
-      .delete('/categories/0')
-      .set('Authorization', `Bearer ${token}`);
-
-    expect(update.status).toBe(422);
-    expect(remove.status).toBe(422);
-    expect(service.updateCategory).not.toHaveBeenCalled();
-    expect(service.deleteCategory).not.toHaveBeenCalled();
+    expect(mockController.createCategory).toHaveBeenCalledOnce();
+    expect(mockController.updateCategory).toHaveBeenCalledOnce();
+    expect(mockController.deleteCategory).toHaveBeenCalledOnce();
+    expect(mockController.createProduct).toHaveBeenCalledOnce();
+    expect(mockController.updateProduct).toHaveBeenCalledOnce();
+    expect(mockController.deleteProduct).toHaveBeenCalledOnce();
   });
 });

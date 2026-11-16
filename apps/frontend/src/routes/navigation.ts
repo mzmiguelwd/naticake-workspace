@@ -11,6 +11,7 @@ export const ROUTE_PERMISSIONS = {
   catalog: 'products:manage',
   sandbox: 'sandbox:access',
   users: 'users:manage',
+  customers: 'customers:view',
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
