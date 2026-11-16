@@ -1,6 +1,11 @@
 import type { z } from 'zod';
 
-import type { DeliveryMethod, OrderStatus } from '../../generated/prisma/client.js';
+import type {
+  DeliveryMethod,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 import type { PaginationMetaDto } from '../../shared/http/pagination.js';
 import type { PermissionKey } from '../../shared/permissions/permissions.js';
@@ -80,6 +85,44 @@ export type OrderListItemDto = {
 };
 
 export type PaginatedOrdersDto = { data: OrderListItemDto[]; pagination: PaginationMetaDto };
+
+export type OrderStatusChangeDto = {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  reason: string | null;
+  createdAt: Date;
+  /** `null` when the system (not a person) made the change. */
+  changedBy: { id: string; name: string } | null;
+};
+
+export type OrderPaymentDto = {
+  id: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  reference: string | null;
+  createdAt: Date;
+  confirmedAt: Date | null;
+  confirmedBy: { id: string; name: string } | null;
+};
+
+/** `unitPrice` and `lineTotal` are present only with `orders:view_financials`. */
+export type OrderDetailItemDto = {
+  id: string;
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice?: number;
+  lineTotal?: number;
+};
+
+/** Amounts and `payments` are present only with `orders:view_financials` (RF-HU11-3). */
+export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
+  items: OrderDetailItemDto[];
+  statusHistory: OrderStatusChangeDto[];
+  payments?: OrderPaymentDto[];
+};
 
 /** Everything the repository needs to write one transition atomically. */
 export type TransitionCommand = StatusChange & {

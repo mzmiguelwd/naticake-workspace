@@ -56,6 +56,13 @@ export function createOrdersController(orderCreationService: OrderCreationServic
       res.status(HTTP_STATUS.ok).json(await ordersService.listOrders(query, includeFinancials));
     },
 
+    async detail(req: Request, res: Response): Promise<void> {
+      const { id } = orderIdParamSchema.parse(req.params);
+      const includeFinancials = hasPermission(requireUser(req), PERMISSIONS.ordersViewFinancials);
+
+      res.status(HTTP_STATUS.ok).json(await ordersService.getOrderDetail(id, includeFinancials));
+    },
+
     async cancellationContext(req: Request, res: Response): Promise<void> {
       const { orderNumber } = cancellationQuerySchema.parse(req.query);
 

@@ -7,6 +7,7 @@ import {
   ORDERS_LOG_MESSAGES,
   STATUSES_WITHOUT_FINANCIALS,
 } from './orders.constants.js';
+import * as ordersDetailRepository from './orders.detail.repository.js';
 import { ordersErrors } from './orders.errors.js';
 import { orderEvents } from './orders.events.js';
 import * as ordersListRepository from './orders.list.repository.js';
@@ -87,12 +88,26 @@ function visibleStatuses(
   return requested.filter((status) => STATUSES_WITHOUT_FINANCIALS.includes(status));
 }
 
-export function listOrders({ status, page }: ListOrdersQuery, includeFinancials: boolean) {
+export function listOrders({ status, ...filters }: ListOrdersQuery, includeFinancials: boolean) {
   return ordersListRepository.findOrders(
-    { statuses: visibleStatuses(status, includeFinancials), page },
+    { ...filters, statuses: visibleStatuses(status, includeFinancials) },
     getDataScope(),
     includeFinancials,
   );
+}
+
+/** 404 also for an order of the other mode or one the caller may not see (RF-HU11-4). */
+export async function getOrderDetail(id: string, includeFinancials: boolean) {
+  const order = await ordersDetailRepository.findOrderDetail(
+    id,
+    getDataScope(),
+    includeFinancials,
+    visibleStatuses(undefined, includeFinancials),
+  );
+
+  if (!order) throw ordersErrors.orderNotFound();
+
+  return order;
 }
 
 export async function getCancellationContext(orderNumber: number) {

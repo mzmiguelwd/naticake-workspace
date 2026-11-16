@@ -12,10 +12,11 @@ export const ROUTE_PERMISSIONS = {
   sandbox: 'sandbox:access',
   users: 'users:manage',
   customers: 'customers:view',
+  orders: 'orders:view',
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
-export type NavIcon = 'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users';
+export type NavIcon = 'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users' | 'orders';
 
 export interface NavItem {
   to: string;
@@ -69,6 +70,13 @@ export const NAV_ITEMS: NavItem[] = [
     permission: ROUTE_PERMISSIONS.sandbox,
     placement: 'drawer',
     icon: 'sandbox',
+  },
+  {
+    to: '/orders',
+    label: 'Pedidos',
+    permission: ROUTE_PERMISSIONS.orders,
+    placement: 'drawer',
+    icon: 'orders',
   },
 ];
 

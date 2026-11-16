@@ -2,10 +2,15 @@ import type { OrderStatus, Prisma } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { buildPagination } from '../../shared/http/pagination.js';
-import { ORDERS_PAGE_SIZE } from './orders.constants.js';
-import type { OrderListItemDto, PaginatedOrdersDto } from './orders.types.js';
+import {
+  MAX_ORDER_NUMBER,
+  ORDERS_PAGE_SIZE,
+  POSITIVE_INTEGER_PATTERN,
+} from './orders.constants.js';
+import type { ListOrdersQuery, OrderListItemDto, PaginatedOrdersDto } from './orders.types.js';
 
-const listSelect = {
+/** Shared with the detail query, which extends it. */
+export const listSelect = {
   id: true,
   orderNumber: true,
   customerPhone: true,
@@ -36,10 +41,10 @@ const LIST_ORDER = [
 
 type OrderRecord = Prisma.OrderGetPayload<{ select: typeof listSelect }>;
 
-export type FindOrdersParams = {
+/** The query already validated by the schema, with the statuses the caller may see. */
+export type FindOrdersParams = Omit<ListOrdersQuery, 'status'> & {
   /** `undefined` means every status. */
   statuses: OrderStatus[] | undefined;
-  page: number;
 };
 
 /** Amounts are read but only exposed when the caller may see them (RF-HU11-3). */
@@ -61,16 +66,45 @@ function toListItem(record: OrderRecord, includeFinancials: boolean): OrderListI
     : visible;
 }
 
+/** `digits` may be part of a phone number or a whole order number (RF-HU11-1). */
+function searchFilter(digits: string): Prisma.OrderWhereInput {
+  const conditions: Prisma.OrderWhereInput[] = [{ customerPhone: { contains: digits } }];
+
+  // A longer number would overflow the Int32 column and make the query fail.
+  if (POSITIVE_INTEGER_PATTERN.test(digits) && Number(digits) <= MAX_ORDER_NUMBER) {
+    conditions.push({ orderNumber: Number(digits) });
+  }
+
+  return { OR: conditions };
+}
+
+function buildWhere(
+  { statuses, deliveryMethod, scheduledFrom, scheduledTo, search }: Omit<FindOrdersParams, 'page'>,
+  scope: DataScope,
+): Prisma.OrderWhereInput {
+  return {
+    isTest: scope.isTest,
+    ...(statuses ? { status: { in: statuses } } : {}),
+    ...(deliveryMethod ? { deliveryMethod } : {}),
+    ...(scheduledFrom || scheduledTo
+      ? {
+          scheduledFor: {
+            ...(scheduledFrom ? { gte: scheduledFrom } : {}),
+            ...(scheduledTo ? { lte: scheduledTo } : {}),
+          },
+        }
+      : {}),
+    ...(search ? searchFilter(search) : {}),
+  };
+}
+
 /** Orders of the other mode are never listed (RN-06). */
 export async function findOrders(
-  { statuses, page }: FindOrdersParams,
+  { page, ...filters }: FindOrdersParams,
   scope: DataScope,
   includeFinancials: boolean,
 ): Promise<PaginatedOrdersDto> {
-  const where: Prisma.OrderWhereInput = {
-    isTest: scope.isTest,
-    ...(statuses ? { status: { in: statuses } } : {}),
-  };
+  const where = buildWhere(filters, scope);
 
   const [orders, total] = await Promise.all([
     prisma.order.findMany({

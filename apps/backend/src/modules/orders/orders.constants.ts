@@ -1,4 +1,4 @@
-import type { OrderStatus } from '../../generated/prisma/client.js';
+import type { DeliveryMethod, OrderStatus } from '../../generated/prisma/client.js';
 
 export const ORDER_STATUSES = [
   'PENDING_PAYMENT',
@@ -9,10 +9,17 @@ export const ORDER_STATUSES = [
   'CANCELLED',
 ] as const satisfies readonly OrderStatus[];
 
+export const DELIVERY_METHODS = ['PICKUP', 'DELIVERY'] as const satisfies readonly DeliveryMethod[];
+
 export const CANCEL_REASON_MIN_LENGTH = 5;
 export const CANCEL_REASON_MAX_LENGTH = 200;
 /** Order numbers are Int32 in the database. */
 export const MAX_ORDER_NUMBER = 2_147_483_647;
+/** A positive integer without leading zeros. */
+export const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
+
+/** Raw length of the search box; a phone with spaces and a prefix fits easily. */
+export const SEARCH_MAX_LENGTH = 32;
 
 export const ORDERS_PAGE_SIZE = 20;
 
@@ -27,6 +34,7 @@ export const ORDERS_PATHS = {
   list: '/',
   create: '/',
   cancellationContext: '/cancellation-context',
+  detail: '/:id',
   cancel: '/:id/cancel',
   transition: '/:id/transition',
 } as const;

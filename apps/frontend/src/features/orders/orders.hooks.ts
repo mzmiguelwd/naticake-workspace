@@ -13,6 +13,119 @@ import type { OrderListItem } from './orders.types';
 
 type DeliveryNotice = { type: 'conflict' | 'error'; message: string };
 
+// Añade esta importación arriba si no la tienes:
+import type { OrderFilters, OrderDetail, PaginatedOrders } from './orders.types';
+
+export function useOrders(initialFilters: OrderFilters = { page: FIRST_PAGE }) {
+  const [filters, setFilters] = useState<OrderFilters>(initialFilters);
+  const [data, setData] = useState<PaginatedOrders | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+
+  const previousData = useRef<PaginatedOrders | null>(null);
+  const latestRequest = useRef(0);
+
+  const loadData = useCallback(async () => {
+    latestRequest.current += 1;
+    const requestId = latestRequest.current;
+
+    try {
+      setIsLoading(true);
+      const response = await ordersApi.list(filters);
+
+      if (requestId !== latestRequest.current) return;
+
+      setData(response);
+      previousData.current = response;
+      setError(null);
+      setIsOffline(false);
+    } catch (err) {
+      if (requestId !== latestRequest.current) return;
+
+      if (!navigator.onLine) {
+        setIsOffline(true);
+        setData(previousData.current); // EC-07: Keep previous data
+      } else {
+        setError(toApiError(err, 'No fue posible cargar los pedidos.'));
+      }
+    } finally {
+      if (requestId === latestRequest.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [filters]);
+
+  useEffect(() => {
+    const loadInitial = async () => {
+      await loadData();
+    };
+    void loadInitial();
+  }, [loadData]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOffline(false);
+      const load = async () => {
+        await loadData();
+      };
+      void load();
+    };
+    const handleOffline = () => setIsOffline(true);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [loadData]);
+
+  const updateFilters = useCallback((newFilters: Partial<OrderFilters>) => {
+    setFilters((prev) => ({ ...prev, ...newFilters, page: newFilters.page ?? FIRST_PAGE }));
+  }, []);
+
+  return {
+    data,
+    isLoading,
+    error,
+    isOffline,
+    filters,
+    updateFilters,
+    refresh: loadData,
+  };
+}
+
+export function useOrderDetail(orderId: string) {
+  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  const loadDetail = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const data = await ordersApi.getDetail(orderId);
+      setOrder(data);
+    } catch (err) {
+      setError(toApiError(err, 'No fue posible cargar el detalle del pedido.'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [orderId]);
+
+  useEffect(() => {
+    if (orderId) {
+      const loadInitial = async () => {
+        await loadDetail();
+      };
+      void loadInitial();
+    }
+  }, [loadDetail, orderId]);
+
+  return { order, isLoading, error, refresh: loadDetail };
+}
+
 /** Ready orders, refreshed every READY_ORDERS_POLL_MS, with the delivery action (HU-13). */
 export function useReadyOrders() {
   const [orders, setOrders] = useState<OrderListItem[]>([]);

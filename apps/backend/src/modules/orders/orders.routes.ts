@@ -5,7 +5,7 @@ import type { OrdersController } from './orders.controller.js';
 
 export interface OrdersRouteGuards {
   authenticate: RequestHandler;
-  /** Listing orders requires `orders:view`. */
+  /** Listing and reading orders requires `orders:view`. */
   requireView: RequestHandler;
   /** Creating orders requires `orders:create`. */
   requireCreate: RequestHandler;
@@ -24,8 +24,9 @@ export function createOrdersRouter(
   router.get(ORDERS_PATHS.list, requireView, controller.list);
   router.post(ORDERS_PATHS.create, requireCreate, controller.create);
 
-  // Declared before any `/:id` route so "cancellation-context" is never read as an id.
+  // Declared before the `/:id` route so "cancellation-context" is never read as an id.
   router.get(ORDERS_PATHS.cancellationContext, requireCancel, controller.cancellationContext);
+  router.get(ORDERS_PATHS.detail, requireView, controller.detail);
   router.post(ORDERS_PATHS.cancel, requireCancel, controller.cancel);
   // Each transition checks its own permission inside the state machine.
   router.post(ORDERS_PATHS.transition, controller.transition);

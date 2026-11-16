@@ -97,3 +97,50 @@ export type CreatedOrder = {
   createdAt: string;
   items: CreatedOrderItem[];
 };
+
+export type OrderFilters = {
+  status?: OrderStatus[];
+  deliveryMethod?: DeliveryMethod;
+  scheduledFrom?: string;
+  scheduledTo?: string;
+  search?: string;
+  page?: number;
+};
+
+export type OrderStatusChange = {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  reason: string | null;
+  createdAt: string;
+  changedBy: { id: string; name: string } | null;
+};
+
+export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
+export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER';
+
+export type OrderPayment = {
+  id: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  reference: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+  confirmedBy: { id: string; name: string } | null;
+};
+
+export type OrderDetailItem = {
+  id: string;
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice?: number;
+  lineTotal?: number;
+};
+
+export type OrderDetail = Omit<OrderListItem, 'items'> & {
+  items: OrderDetailItem[];
+  statusHistory: OrderStatusChange[];
+  payments?: OrderPayment[];
+};
