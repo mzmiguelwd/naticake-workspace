@@ -1,87 +1,42 @@
-import { ipKeyGenerator, rateLimit, type RateLimitRequestHandler } from 'express-rate-limit';
 import type { Request } from 'express';
+import type { RateLimitRequestHandler } from 'express-rate-limit';
 
-import { AppError } from '../../shared/errors/app-error.js';
+import {
+  clientIp,
+  createRouteRateLimiter,
+  TOO_MANY_REQUESTS_MESSAGE,
+} from '../../shared/http/rate-limit.js';
+import { LOGIN_RATE_LIMIT, RATE_LIMIT_ERROR_CODES, REFRESH_RATE_LIMIT } from './auth.constants.js';
 
-export const GLOBAL_WINDOW_MS = 60 * 1_000;
-export const GLOBAL_LIMIT = 100;
-export const LOGIN_WINDOW_MS = 15 * 60 * 1_000;
-export const LOGIN_FAILURE_LIMIT = 5;
-export const REFRESH_WINDOW_MS = 60 * 1_000;
-export const REFRESH_LIMIT = 60;
+/** Message shown to the end user (Spanish). */
+const TOO_MANY_LOGIN_ATTEMPTS_MESSAGE = 'Demasiados intentos';
 
-interface CreateRateLimitConfig {
-  windowMs: number;
-  limit: number;
-  errorCode: string;
-  message: string;
-  keyGenerator?: (req: Request) => string;
-  skipSuccessfulRequests?: boolean;
-  skip?: (req: Request) => boolean;
+/** Key part used when the body has no usable email, so those requests share one counter. */
+const MISSING_EMAIL_KEY = 'invalid-email';
+
+/** The email is read before validation on purpose: this limiter runs ahead of the schema. */
+function loginKey(req: Request): string {
+  const email =
+    typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : MISSING_EMAIL_KEY;
+
+  return `${clientIp(req)}:${email}`;
 }
 
-/** Client IP as seen through the configured trusted proxies (see trust proxy in app.ts). */
-function clientIp(req: Request): string {
-  return ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown');
-}
-
-export function createRouteRateLimiter({
-  windowMs,
-  limit,
-  errorCode,
-  message,
-  keyGenerator = clientIp,
-  skipSuccessfulRequests = true,
-  skip,
-}: CreateRateLimitConfig): RateLimitRequestHandler {
-  return rateLimit({
-    windowMs,
-    limit,
-    skipSuccessfulRequests,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    keyGenerator,
-    skip,
-    // Goes through errorHandler: standard envelope, errorCode in the request log.
-    handler: (_req, _res, next) => {
-      next(new AppError(errorCode, 429, message));
-    },
-  });
-}
-
-/** General API limit per IP. /health is excluded: Render probes it and must never get a 429. */
-export function createGlobalRateLimiter(): RateLimitRequestHandler {
-  return createRouteRateLimiter({
-    windowMs: GLOBAL_WINDOW_MS,
-    limit: GLOBAL_LIMIT,
-    errorCode: 'TOO_MANY_REQUESTS',
-    message: 'Demasiadas solicitudes',
-    skipSuccessfulRequests: false,
-    skip: (req) => req.path === '/health',
-  });
-}
-
+/** Counts only failed attempts, per IP and email. */
 export function createLoginRateLimiter(): RateLimitRequestHandler {
   return createRouteRateLimiter({
-    windowMs: LOGIN_WINDOW_MS,
-    limit: LOGIN_FAILURE_LIMIT,
-    errorCode: 'TOO_MANY_LOGIN_ATTEMPTS',
-    message: 'Demasiados intentos',
-    keyGenerator: (req) => {
-      const email =
-        typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : 'invalid-email';
-      return `${clientIp(req)}:${email}`;
-    },
-    skipSuccessfulRequests: true,
+    ...LOGIN_RATE_LIMIT,
+    errorCode: RATE_LIMIT_ERROR_CODES.login,
+    message: TOO_MANY_LOGIN_ATTEMPTS_MESSAGE,
+    keyGenerator: loginKey,
   });
 }
 
 export function createRefreshRateLimiter(): RateLimitRequestHandler {
   return createRouteRateLimiter({
-    windowMs: REFRESH_WINDOW_MS,
-    limit: REFRESH_LIMIT,
-    errorCode: 'TOO_MANY_REFRESH_ATTEMPTS',
-    message: 'Demasiadas solicitudes',
+    ...REFRESH_RATE_LIMIT,
+    errorCode: RATE_LIMIT_ERROR_CODES.refresh,
+    message: TOO_MANY_REQUESTS_MESSAGE,
     skipSuccessfulRequests: false,
   });
 }

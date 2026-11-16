@@ -1,11 +1,16 @@
 import type { CookieOptions, Request, Response } from 'express';
 
+import { HTTP_STATUS } from '../../shared/http/http-status.js';
+import {
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_PATH,
+  REFRESH_TOKEN_TTL_SECONDS,
+} from './auth.constants.js';
+import { authErrors } from './auth.errors.js';
 import { loginSchema } from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
-import { REFRESH_TOKEN_TTL_SECONDS } from './auth.tokens.js';
-import { httpErrors } from '../../shared/errors/app-error.js';
-
-export const REFRESH_COOKIE_NAME = 'refreshToken';
+import type { AuthSession } from './auth.types.js';
+import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 
 // The browser only deletes a cookie when name, path, secure and sameSite match the ones
 // it was set with, so setting and clearing share this single definition.
@@ -13,31 +18,24 @@ const REFRESH_COOKIE_BASE: CookieOptions = {
   httpOnly: true,
   secure: true,
   sameSite: 'strict',
-  path: '/api/auth',
+  path: REFRESH_COOKIE_PATH,
 };
 
 const REFRESH_COOKIE_SET_OPTIONS: CookieOptions = {
   ...REFRESH_COOKIE_BASE,
-  maxAge: REFRESH_TOKEN_TTL_SECONDS * 1_000,
+  maxAge: REFRESH_TOKEN_TTL_SECONDS * MILLISECONDS_PER_SECOND,
 };
 
 function readRefreshCookie(req: Request): string {
   const value: unknown = req.cookies?.[REFRESH_COOKIE_NAME];
+
   return typeof value === 'string' ? value : '';
 }
 
-function sendSession(
-  res: Response,
-  session: {
-    accessToken: string;
-    expiresIn: number;
-    refreshToken: string;
-    user: unknown;
-  },
-): void {
+function sendSession(res: Response, session: AuthSession): void {
   res.cookie(REFRESH_COOKIE_NAME, session.refreshToken, REFRESH_COOKIE_SET_OPTIONS);
   // The refresh token travels only in the cookie, never in the body.
-  res.status(200).json({
+  res.status(HTTP_STATUS.ok).json({
     accessToken: session.accessToken,
     expiresIn: session.expiresIn,
     user: session.user,
@@ -48,6 +46,7 @@ export function createAuthController(service: AuthService) {
   return {
     async login(req: Request, res: Response): Promise<void> {
       const input = loginSchema.parse(req.body);
+
       sendSession(res, await service.login(input));
     },
 
@@ -57,24 +56,23 @@ export function createAuthController(service: AuthService) {
 
     async logout(req: Request, res: Response): Promise<void> {
       await service.logout(readRefreshCookie(req));
+
       res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_BASE);
-      res.status(204).end();
+      res.status(HTTP_STATUS.noContent).end();
     },
 
     /** GET /auth/me: who is calling, their role and effective permissions (RF-HT08-6). */
     me(req: Request, res: Response): void {
       const current = req.user;
       // authenticate always sets req.user; this guards against a route mounted without it.
-      if (!current) throw httpErrors.unauthorized();
+      if (!current) throw authErrors.unauthenticated();
 
       res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({
+      res.status(HTTP_STATUS.ok).json({
         user: { id: current.id, email: current.email, name: current.name },
         role: current.role,
         // ADMIN has no permission rows: the server applies a bypass instead.
         permissions: current.permissions,
-        // Dev always works in the sandbox; it is derived from the role, never chosen.
-        sandbox: current.role.systemRole === 'DEV',
       });
     },
   };

@@ -962,16 +962,15 @@ Escenario: Consulta SQL cruda fuera de la carpeta permitida
 | **Requiere**   | HT-10, HT-06, HT-08                                                   |
 | **Habilita**   | HU-05 y la validación en producción de todas las historias operativas |
 
-**Historia:** Como desarrollador, quiero activar un modo sandbox con indicador visible, para probar el sistema en producción con datos de prueba sin riesgo para la operación real.
+**Historia:** como desarrollador, quiero operar siempre con datos de prueba aislados e indicador visible, para validar el sistema en producción sin riesgo para la operación real.
 
 **Requisitos (IEEE 830)**
 
-- **RF-HU04-1** El sistema deberá exponer `POST /sandbox/enable` y `POST /sandbox/disable`, que devuelvan un nuevo access token con la marca `sandbox` correspondiente.
-- **RF-HU04-2** El sistema deberá rechazar con `403` ambas rutas a usuarios sin `sandbox:access`.
-- **RF-HU04-3** Un Dev con sandbox desactivado deberá recibir `403` en todos los módulos operativos (pedidos, pagos, clientes, chats, reportes, KDS).
-- **RF-HU04-4** La UI deberá mostrar mientras el sandbox esté activo una barra superior persistente, de color distintivo, con el texto "MODO SANDBOX — datos de prueba" y un control para salir.
-- **RF-HU04-5** La UI deberá prefijar con "T-" el número de los pedidos de prueba (ej. `T-105`).
-- **RF-HU04-6** El sistema deberá registrar en log cada activación y desactivación con el usuario y la hora.
+- **RF-HU04-1** el sistema derivará el modo de prueba del cargo Dev, nunca de un dato enviado por el cliente.
+- **RF-HU04-2** todo lo que cree un Dev se marcará con isTest = true, y un Dev solo verá datos con isTest = true.
+- **RF-HU04-3** ningún usuario con otro cargo verá datos de prueba.
+- **RF-HU04-4** la UI mostrará una barra persistente “MODO SANDBOX — datos de prueba” mientras el usuario sea Dev.
+- **RF-HU04-5** la UI prefijará con “T-” los pedidos de prueba.
 
 **Criterios de aceptación**
 
@@ -1151,42 +1150,26 @@ Escenario: Campo de personalización
 - **RF-HU07-4** El servicio de menú deberá ser reutilizable por el bot sin duplicar lógica.
 - **RF-HU07-5** El sistema deberá responder en p95 ≤ 300 ms.
 
-**Contrato de respuesta:** `GET /menu` devuelve una lista (vacía cuando no hay resultados) de productos activos. Cada producto incluye `id`, `name`, `description`, `price`, `imageUrl`, `prepTimeMinutes` y `category` (`id`, `name`, `sortOrder`). El resultado se ordena por `category.sortOrder` y luego por nombre del producto. La disponibilidad de esta historia significa que el producto está activo en el menú; no representa existencias físicas.
-
 **Criterios de aceptación**
 
 ```gherkin
 Escenario: Solo productos activos
   Dado 5 productos activos y 2 desactivados
   Cuando un Cajero consulta GET /menu
-  Entonces recibe solo los 5 productos activos con su categoría
-  Y cada producto incluye id, nombre, descripción, precio, imagen y prepTimeMinutes
-  Y el resultado está ordenado por sortOrder de categoría y nombre del producto
+  Entonces recibe 5 productos agrupados por categoría
 
 Escenario: Menú vacío
   Dado que no hay productos activos
   Cuando un Cajero consulta GET /menu
   Entonces recibe una lista vacía con status 200
 
-Escenario: Usuario autorizado por orders:create
-  Dado un usuario con el permiso "orders:create"
-  Cuando consulta GET /menu
-  Entonces recibe status 200
-
-Escenario: Usuario autorizado por products:manage
-  Dado un usuario con el permiso "products:manage"
-  Cuando consulta GET /menu
-  Entonces recibe status 200
-
 Escenario: Usuario sin permiso
-  Dado un usuario autenticado sin "orders:create" ni "products:manage"
+  Dado un usuario con cargo "Cocina"
   Cuando consulta GET /menu
   Entonces la respuesta es 403
 ```
 
 **Estados de carga:** **EC-01** _skeleton_ de tarjetas; **EC-02** "No hay productos disponibles. Avisa al administrador"; **EC-03** con reintento.
-
-**Medición de rendimiento:** verificar p95 ≤ 300 ms con 50 usuarios concurrentes (RNF-G1), registrando el tamaño del catálogo y el entorno de ejecución utilizados.
 
 ---
 
@@ -3071,14 +3054,3 @@ Los contratos, decisiones y límites de integración con HU-08 y HT-10 se docume
 en [HU-05 — Registro de teléfonos de prueba](backend_architecture.md#hu-05--registro-de-teléfonos-de-prueba).
 La clasificación del bot y la carrera con creación de clientes siguen pendientes;
 no se consideran implementadas por completar este registro.
-
-### Nota de implementación — HU-08
-
-Se incorpora el servicio backend interno `findOrCreateCustomer(phone, name?)` para
-RF-HU08-1 a RF-HU08-5. Reutiliza `normalizePhone`, conserva nombres con contenido y
-clasificación histórica, y coordina el alta con HU-05 mediante un bloqueo transaccional
-compartido por teléfono. No se añaden endpoints ni UI. El contrato, los conflictos de
-ámbito y los límites de HT-10 están en `backend_architecture.md`, sección HU-08.
-Las pruebas con dependencias simuladas no sustituyen la comprobación física de
-concurrencia en PostgreSQL, pendiente de autorización local. HU-09, HU-10 y HT-14
-deben consumir este servicio cuando se implementen o integren sus flujos.

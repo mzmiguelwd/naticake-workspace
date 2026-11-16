@@ -1,53 +1,23 @@
-/**
- * Supported actor types operating within the execution context.
- */
+import type { SystemRole } from '../../generated/prisma/client.js';
+
+/** Who is acting: a signed-in user, or the system itself (jobs, webhooks). */
 export type RequestActor = 'user' | 'system';
 
-/**
- * Standard execution context for the request lifecycle or background tasks.
- * Follows RF-HT09-1 and RF-HT09-3 specifications.
- */
+/** Data every layer may need about the request being served. */
 export interface RequestContext {
-  /**
-   * Unique identifier of the authenticated user.
-   * `null` for background jobs, system tasks, or unauthenticated contexts.
-   */
+  /** Authenticated user id, or `null` when there is none. */
   userId: string | null;
-
-  /**
-   * Special system role with specific business rules (ADMIN, DEV), or `null`.
-   */
-  systemRole: 'ADMIN' | 'DEV' | null;
-
-  /**
-   * Indicates whether this execution operates on sandbox / test data (isTest = true).
-   */
-  isSandbox: boolean;
-
-  /**
-   * Tracing identifier for the current request or background task.
-   */
+  systemRole: SystemRole | null;
+  /** True when the actor is Dev: everything it writes is test data (isTest = true). */
+  isTest: boolean;
   requestId: string;
-
-  /**
-   * Actor category: 'user' for user requests, 'system' for jobs, webhooks, or scheduled tasks.
-   */
   actor: RequestActor;
 }
 
-/**
- * Thrown whenever code attempts to read execution context outside of an active store.
- * Never defaults or assumes implicit values (RF-HT09-3).
- */
+/** Thrown when the context is read outside an active request or task. Never assumes defaults. */
 export class OutOfContextError extends Error {
   constructor(message = 'No request context is currently active') {
     super(message);
     this.name = 'OutOfContextError';
   }
 }
-
-/**
- * Alias matching the exact naming in task specification.
- */
-export const OutofContextError = OutOfContextError;
-export type OutofContextError = OutOfContextError;

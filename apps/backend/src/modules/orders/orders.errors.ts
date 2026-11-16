@@ -1,0 +1,68 @@
+import { httpErrors } from '../../shared/errors/app-error.js';
+
+/** Stable identifiers the frontend can rely on. */
+export const ORDERS_ERROR_CODES = {
+  orderNotFound: 'ORDER_NOT_FOUND',
+  invalidTransition: 'INVALID_TRANSITION',
+  stateConflict: 'STATE_CONFLICT',
+  refundRequired: 'REFUND_REQUIRED',
+  insufficientPayments: 'INSUFFICIENT_CONFIRMED_PAYMENTS',
+  invalidCancellationReason: 'INVALID_CANCELLATION_REASON',
+  systemTransitionNotAllowed: 'SYSTEM_TRANSITION_NOT_ALLOWED',
+  creationConflict: 'ORDER_CREATION_CONFLICT',
+} as const;
+
+/** Messages shown to the end user (Spanish). */
+const ERROR_MESSAGES = {
+  orderNotFound: 'Pedido no encontrado.',
+  invalidTransition: 'El pedido no admite ese cambio de estado.',
+  stateConflict: 'El pedido cambió. Consulta su estado actual antes de continuar.',
+  refundRequired: 'Confirma que ya devolviste externamente todos los pagos confirmados.',
+  insufficientPayments: 'Los pagos confirmados no cubren el total del pedido.',
+  invalidCancellationReason: 'El motivo de cancelación debe tener entre 5 y 200 caracteres.',
+  systemTransitionNotAllowed: 'El sistema no está autorizado para realizar esta transición.',
+  creationConflict:
+    'No fue posible crear el pedido por un conflicto de concurrencia. Intenta nuevamente.',
+} as const;
+
+/** Factories, not instances: each thrown error must capture its own stack trace. */
+export const ordersErrors = {
+  orderNotFound: () =>
+    httpErrors.notFound(ORDERS_ERROR_CODES.orderNotFound, ERROR_MESSAGES.orderNotFound),
+
+  invalidTransition: () =>
+    httpErrors.unprocessable(
+      ORDERS_ERROR_CODES.invalidTransition,
+      ERROR_MESSAGES.invalidTransition,
+    ),
+
+  stateConflict: () =>
+    httpErrors.conflict(ORDERS_ERROR_CODES.stateConflict, ERROR_MESSAGES.stateConflict),
+
+  refundRequired: () =>
+    httpErrors.unprocessable(ORDERS_ERROR_CODES.refundRequired, ERROR_MESSAGES.refundRequired),
+
+  insufficientPayments: () =>
+    httpErrors.unprocessable(
+      ORDERS_ERROR_CODES.insufficientPayments,
+      ERROR_MESSAGES.insufficientPayments,
+    ),
+
+  invalidCancellationReason: () =>
+    httpErrors.unprocessable(
+      ORDERS_ERROR_CODES.invalidCancellationReason,
+      ERROR_MESSAGES.invalidCancellationReason,
+    ),
+
+  /** A user without the permission gets the generic 403, like every other route. */
+  forbidden: () => httpErrors.forbidden(),
+
+  systemTransitionNotAllowed: () =>
+    httpErrors.forbidden(
+      ORDERS_ERROR_CODES.systemTransitionNotAllowed,
+      ERROR_MESSAGES.systemTransitionNotAllowed,
+    ),
+
+  creationConflict: () =>
+    httpErrors.conflict(ORDERS_ERROR_CODES.creationConflict, ERROR_MESSAGES.creationConflict),
+};

@@ -1,10 +1,19 @@
 import { createHash, randomBytes } from 'node:crypto';
-import jwt, { type JwtPayload } from 'jsonwebtoken';
 
-import type { AuthenticatedUser } from './auth.service.js';
+import jwt from 'jsonwebtoken';
+import type { z } from 'zod';
 
-export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
-export const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_BYTES,
+  REFRESH_TOKEN_TTL_SECONDS,
+  TOKEN_ALGORITHM,
+  TOKEN_AUDIENCE,
+  TOKEN_ISSUER,
+} from './auth.constants.js';
+import { accessTokenPayloadSchema } from './auth.schemas.js';
+import type { AuthenticatedUser } from './auth.types.js';
+import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 
 export interface SessionTokens {
   accessToken: string;
@@ -12,17 +21,17 @@ export interface SessionTokens {
   refreshExpiresAt: Date;
 }
 
-export interface AccessTokenPayload extends JwtPayload {
-  sub: string;
-  email: string;
-  role: string;
-  systemRole: 'ADMIN' | 'DEV' | null;
-  sandbox?: boolean;
-}
+export type AccessTokenPayload = z.infer<typeof accessTokenPayloadSchema>;
 
 export interface TokenIssuer {
-  createSession(user: AuthenticatedUser, options?: { sandbox?: boolean }): SessionTokens;
+  createSession(user: AuthenticatedUser): SessionTokens;
 }
+
+const VERIFY_OPTIONS = {
+  algorithms: [TOKEN_ALGORITHM],
+  issuer: TOKEN_ISSUER,
+  audience: TOKEN_AUDIENCE,
+} satisfies jwt.VerifyOptions;
 
 export function hashRefreshToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -30,40 +39,36 @@ export function hashRefreshToken(token: string): string {
 
 export function createTokenIssuer(jwtSecret: string): TokenIssuer {
   return {
-    createSession(user, options) {
-      const payload: Record<string, unknown> = {
+    createSession(user) {
+      const payload = {
         email: user.email,
         role: user.role.name,
         systemRole: user.role.systemRole,
       };
 
-      if (options?.sandbox !== undefined) {
-        payload.sandbox = options.sandbox;
-      }
-
       const accessToken = jwt.sign(payload, jwtSecret, {
-        algorithm: 'HS256',
+        algorithm: TOKEN_ALGORITHM,
         subject: user.id,
         expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-        issuer: 'naticake',
-        audience: 'naticake-web',
+        issuer: TOKEN_ISSUER,
+        audience: TOKEN_AUDIENCE,
       });
-
-      const refreshToken = randomBytes(64).toString('base64url');
 
       return {
         accessToken,
-        refreshToken,
-        refreshExpiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1_000),
+        refreshToken: randomBytes(REFRESH_TOKEN_BYTES).toString('base64url'),
+        refreshExpiresAt: new Date(
+          Date.now() + REFRESH_TOKEN_TTL_SECONDS * MILLISECONDS_PER_SECOND,
+        ),
       };
     },
   };
 }
 
+/**
+ * Verifies signature, algorithm, issuer, audience and expiry, then the shape of the claims.
+ * Throws on any failure; `authenticate` turns every failure into a 401.
+ */
 export function verifyAccessToken(token: string, jwtSecret: string): AccessTokenPayload {
-  return jwt.verify(token, jwtSecret, {
-    algorithms: ['HS256'],
-    issuer: 'naticake',
-    audience: 'naticake-web',
-  }) as AccessTokenPayload;
+  return accessTokenPayloadSchema.parse(jwt.verify(token, jwtSecret, VERIFY_OPTIONS));
 }

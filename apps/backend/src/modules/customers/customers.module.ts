@@ -1,18 +1,14 @@
-import { getRequestContext } from '../../shared/context/index.js';
-import type { RequestContext } from '../../shared/context/index.js';
-import { createCustomersRepository } from './customers.repository.js';
-import { createCustomersService } from './customers.service.js';
-import type { CustomersRepository } from './customers.types.js';
+import type { Router } from 'express';
 
-/** Internal service for future POS and webhook composition; no HTTP routes. */
-export function createCustomersModule(
-  options: {
-    repository?: CustomersRepository;
-    getContext?: () => RequestContext;
-  } = {},
-) {
-  return createCustomersService(
-    options.repository ?? createCustomersRepository(),
-    options.getContext ?? getRequestContext,
+import { PERMISSIONS } from '../../shared/permissions/permissions.js';
+import { authenticate, requirePermission } from '../auth/index.js';
+import { createCustomersController } from './customers.controller.js';
+import { createCustomersRouter } from './customers.routes.js';
+
+export function createCustomersModule(): Router {
+  return createCustomersRouter(
+    createCustomersController(),
+    authenticate,
+    requirePermission(PERMISSIONS.customersView),
   );
 }

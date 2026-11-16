@@ -1,158 +1,133 @@
-import { Prisma } from '../../generated/prisma/client.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import type { DataScope } from '../../shared/context/index.js';
+import { isTransactionConflict } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
-import type { OrderDetailRecord, OrdersRepository } from './orders.types.js';
+import type {
+  CancellationContextDto,
+  OrderSnapshot,
+  OrderStatusTimestampField,
+  TransitionCommand,
+  TransitionResult,
+} from './orders.types.js';
 
-export function createOrdersRepository(): OrdersRepository {
-  return {
-    async listOrders(input) {
-      const where: Prisma.OrderWhereInput = {
-        isTest: input.isTest,
-        ...(input.statuses ? { status: { in: input.statuses } } : {}),
-        ...(input.deliveryMethod ? { deliveryMethod: input.deliveryMethod } : {}),
-        ...(input.scheduledFrom || input.scheduledTo
-          ? {
-              scheduledFor: {
-                ...(input.scheduledFrom ? { gte: input.scheduledFrom } : {}),
-                ...(input.scheduledTo ? { lte: input.scheduledTo } : {}),
-              },
-            }
-          : {}),
-      };
+const snapshotSelect = {
+  id: true,
+  orderNumber: true,
+  status: true,
+} satisfies Prisma.OrderSelect;
 
-      if (input.search) {
-        const digits = input.search.replace(/\D/g, '');
-        const searchConditions: Prisma.OrderWhereInput[] = [
-          { customerPhone: { contains: digits } },
-        ];
-        const orderNumber = Number(digits);
-        if (Number.isSafeInteger(orderNumber)) searchConditions.push({ orderNumber });
-        where.OR = searchConditions;
-      }
+const transitionedSelect = {
+  ...snapshotSelect,
+  isTest: true,
+  paidAt: true,
+  preparationStartedAt: true,
+  readyAt: true,
+  deliveredAt: true,
+  cancelledAt: true,
+} satisfies Prisma.OrderSelect;
 
-      const [items, total] = await Promise.all([
-        prisma.order.findMany({
-          where,
-          select: {
-            id: true,
-            orderNumber: true,
-            status: true,
-            deliveryMethod: true,
-            scheduledFor: true,
-            createdAt: true,
-            readyAt: true,
-            readyNotifiedAt: true,
-            subtotal: true,
-            total: true,
-            deliveryFee: true,
-            customer: { select: { phone: true, name: true } },
-          },
-          orderBy: [{ scheduledFor: 'asc' }, { id: 'asc' }],
-          skip: input.skip,
-          take: input.take,
-        }),
-        prisma.order.count({ where }),
-      ]);
+/** An order of the other mode is reported as missing (RN-06). */
+export function findOrderForTransition(
+  id: string,
+  scope: DataScope,
+): Promise<OrderSnapshot | null> {
+  return prisma.order.findFirst({
+    where: { id, isTest: scope.isTest },
+    select: snapshotSelect,
+  });
+}
 
-      return { items, total };
+export async function findCancellationContext(
+  orderNumber: number,
+  scope: DataScope,
+): Promise<CancellationContextDto | null> {
+  const order = await prisma.order.findFirst({
+    where: { orderNumber, isTest: scope.isTest },
+    select: {
+      ...snapshotSelect,
+      payments: { where: { status: 'CONFIRMED' }, select: { id: true }, take: 1 },
     },
-    async findOrderById(id, isTest, includeFinancials) {
-      const order = await prisma.order.findFirst({
-        where: { id, isTest },
-        select: {
-          id: true,
-          orderNumber: true,
-          status: true,
-          deliveryMethod: true,
-          scheduledFor: true,
-          createdAt: true,
-          readyAt: true,
-          readyNotifiedAt: true,
-          deliveryAddress: true,
-          deliveryNotes: true,
-          subtotal: true,
-          total: true,
-          deliveryFee: true,
-          customer: { select: { phone: true, name: true } },
-          items: {
-            select: {
-              id: true,
-              productId: true,
-              quantity: true,
-              unitPrice: true,
-              lineTotal: true,
-              product: { select: { name: true } },
-            },
-          },
-          statusHistory: {
-            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-            select: {
-              id: true,
-              fromStatus: true,
-              toStatus: true,
-              reason: true,
-              createdAt: true,
-              changedBy: { select: { id: true, name: true } },
-            },
-          },
-          payments: {
-            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-            select: {
-              id: true,
-              method: true,
-              status: true,
-              amount: true,
-              reference: true,
-              createdAt: true,
-              confirmedAt: true,
-              confirmedBy: { select: { id: true, name: true } },
-            },
-          },
-        },
-      });
+  });
+  if (!order) return null;
 
-      if (!order) return null;
+  const { payments, ...snapshot } = order;
 
-      const detail: OrderDetailRecord = {
-        id: order.id,
-        orderNumber: order.orderNumber,
-        status: order.status,
-        deliveryMethod: order.deliveryMethod,
-        scheduledFor: order.scheduledFor,
-        createdAt: order.createdAt,
-        readyAt: order.readyAt,
-        readyNotifiedAt: order.readyNotifiedAt,
-        deliveryAddress: order.deliveryAddress,
-        deliveryNotes: order.deliveryNotes,
-        customer: order.customer,
-        items: order.items.map((item) => ({
-          id: item.id,
-          productId: item.productId,
-          productName: item.product.name,
-          quantity: item.quantity,
-          ...(includeFinancials
-            ? { unitPrice: Number(item.unitPrice), lineTotal: Number(item.lineTotal) }
-            : {}),
-        })),
-        statusHistory: order.statusHistory,
-      };
+  return { ...snapshot, requiresRefundConfirmation: payments.length > 0 };
+}
 
-      if (includeFinancials) {
-        detail.subtotal = Number(order.subtotal);
-        detail.total = Number(order.total);
-        detail.deliveryFee = Number(order.deliveryFee);
-        detail.payments = order.payments.map((payment) => ({
-          id: payment.id,
-          method: payment.method,
-          status: payment.status,
-          amount: Number(payment.amount),
-          reference: payment.reference,
-          createdAt: payment.createdAt,
-          confirmedAt: payment.confirmedAt,
-          confirmedBy: payment.confirmedBy,
-        }));
-      }
+/** Prisma cannot type a computed timestamp key, so the cast is limited to these columns. */
+const timestamp = (field: OrderStatusTimestampField, at: Date) =>
+  ({ [field]: at }) as Pick<Prisma.OrderUpdateManyMutationInput, OrderStatusTimestampField>;
 
-      return detail;
+async function applyTransition(
+  tx: Prisma.TransactionClient,
+  command: TransitionCommand,
+): Promise<TransitionResult> {
+  // Only an order still in `from` can move; anything else lost the race (RF-HT11-5).
+  const current = await tx.order.findFirst({
+    where: { id: command.id, isTest: command.scope.isTest, status: command.from },
+    select: { total: true },
+  });
+  if (!current) return { status: 'state_conflict' };
+
+  if (command.to === 'PAID') {
+    const { _sum } = await tx.payment.aggregate({
+      where: { orderId: command.id, status: 'CONFIRMED' },
+      _sum: { amount: true },
+    });
+    if (!_sum.amount?.gte(current.total)) return { status: 'insufficient_payments' };
+  }
+
+  const hasConfirmedPayments =
+    command.to === 'CANCELLED' &&
+    (await tx.payment.count({ where: { orderId: command.id, status: 'CONFIRMED' } })) > 0;
+  if (hasConfirmedPayments && !command.refundConfirmed) return { status: 'refund_required' };
+
+  const at = new Date();
+  const updated = await tx.order.updateMany({
+    where: { id: command.id, isTest: command.scope.isTest, status: command.from },
+    data: { status: command.to, ...timestamp(command.timestampField, at) },
+  });
+  if (updated.count === 0) return { status: 'state_conflict' };
+
+  if (hasConfirmedPayments) {
+    await tx.payment.updateMany({
+      where: { orderId: command.id, status: 'CONFIRMED' },
+      data: { status: 'REFUNDED' },
+    });
+  }
+
+  await tx.orderStatusHistory.create({
+    data: {
+      orderId: command.id,
+      fromStatus: command.from,
+      toStatus: command.to,
+      reason: command.reason,
+      changedById: command.changedById,
+      createdAt: at,
     },
-  };
+  });
+
+  const order = await tx.order.findUniqueOrThrow({
+    where: { id: command.id },
+    select: transitionedSelect,
+  });
+
+  return { status: 'transitioned', order };
+}
+
+/**
+ * The only place that writes `Order.status` (RF-HT11-1). State, timestamp, refund and history
+ * are written in one serializable transaction: a failure in any step rolls everything back.
+ */
+export async function transitionOrder(command: TransitionCommand): Promise<TransitionResult> {
+  try {
+    return await prisma.$transaction((tx) => applyTransition(tx, command), {
+      isolationLevel: 'Serializable',
+    });
+  } catch (error) {
+    if (isTransactionConflict(error)) return { status: 'state_conflict' };
+
+    throw error;
+  }
 }

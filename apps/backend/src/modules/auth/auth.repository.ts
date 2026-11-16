@@ -1,48 +1,15 @@
 import { prisma } from '../../shared/db/prisma.js';
+import type { LoginUser, StoredRefreshToken, UserWithPermissions } from './auth.types.js';
 
-export interface LoginUser {
-  id: string;
-  email: string;
-  name: string;
-  passwordHash: string;
-  isActive: boolean;
-  role: {
-    id: string;
-    name: string;
-    systemRole: 'ADMIN' | 'DEV' | null;
-  };
-}
-
-/** The user as the session flow needs it: never includes the password hash. */
-export type SessionUser = Omit<LoginUser, 'passwordHash'>;
-
-export interface StoredRefreshToken {
-  id: string;
-  userId: string;
-  expiresAt: Date;
-  revokedAt: Date | null;
-  /** Set only when the token was rotated; revoked-by-logout tokens keep it null. */
-  replacedById: string | null;
-  user: SessionUser;
-}
-
-export interface UserWithPermissions {
-  id: string;
-  email: string;
-  name: string;
-  isActive: boolean;
-  role: {
-    id: string;
-    name: string;
-    systemRole: 'ADMIN' | 'DEV' | null;
-  };
-  permissions: string[];
-}
-
+/**
+ * Object with an interface, unlike the function modules of `users`, on purpose:
+ * the service and the middleware receive it as a parameter so tests can replace it.
+ */
 export interface AuthRepository {
-  findByEmail(email: string): Promise<LoginUser | null>;
-  findByIdWithPermissions(userId: string): Promise<UserWithPermissions | null>;
-  markLogin(id: string): Promise<void>;
+  /** `email` must already be normalized (trimmed, lowercase) by the schema. */
+  findUserByEmail(email: string): Promise<LoginUser | null>;
+  findUserWithPermissions(userId: string): Promise<UserWithPermissions | null>;
+  updateLastLoginAt(userId: string): Promise<void>;
   createRefreshToken(input: { userId: string; tokenHash: string; expiresAt: Date }): Promise<void>;
   /** Finds a token by hash whatever its state, so the service can tell reuse from absence. */
   findRefreshTokenByHash(tokenHash: string): Promise<StoredRefreshToken | null>;
@@ -57,85 +24,58 @@ export interface AuthRepository {
     expiresAt: Date;
   }): Promise<boolean>;
   isRefreshTokenActive(id: string): Promise<boolean>;
-  revokeAllForUser(userId: string): Promise<void>;
-  revokeByHash(tokenHash: string): Promise<void>;
+  revokeUserRefreshTokens(userId: string): Promise<void>;
+  revokeRefreshTokenByHash(tokenHash: string): Promise<void>;
 }
+
+const ROLE_SELECT = { id: true, name: true, systemRole: true } as const;
 
 const SESSION_USER_SELECT = {
   id: true,
   email: true,
   name: true,
   isActive: true,
-  role: { select: { id: true, name: true, systemRole: true } },
+  role: { select: ROLE_SELECT },
 } as const;
 
+/** A token is active while it is not revoked and has not expired. */
+const activeTokenFilter = (now: Date) => ({ revokedAt: null, expiresAt: { gt: now } });
+
 export const authRepository: AuthRepository = {
-  async findByEmail(email) {
+  findUserByEmail(email) {
     return prisma.user.findUnique({
       where: { email },
       select: { ...SESSION_USER_SELECT, passwordHash: true },
     });
   },
 
-  async findByIdWithPermissions(userId) {
+  async findUserWithPermissions(userId) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
-        id: true,
-        email: true,
-        name: true,
-        isActive: true,
+        ...SESSION_USER_SELECT,
         role: {
-          select: {
-            id: true,
-            name: true,
-            systemRole: true,
-            permissions: {
-              select: {
-                permissionKey: true,
-              },
-            },
-          },
+          select: { ...ROLE_SELECT, permissions: { select: { permissionKey: true } } },
         },
       },
     });
 
-    if (!user) {
-      return null;
-    }
+    if (!user) return null;
 
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      isActive: user.isActive,
-      role: {
-        id: user.role.id,
-        name: user.role.name,
-        systemRole: user.role.systemRole,
-      },
-      permissions: user.role.permissions.map((p) => p.permissionKey),
-    };
+    const { permissions, ...role } = user.role;
+
+    return { ...user, role, permissions: permissions.map(({ permissionKey }) => permissionKey) };
   },
 
-  async markLogin(id) {
-    await prisma.user.update({
-      where: { id },
-      data: { lastLoginAt: new Date() },
-    });
+  async updateLastLoginAt(userId) {
+    await prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
   },
 
-  async createRefreshToken(input) {
-    await prisma.refreshToken.create({
-      data: {
-        userId: input.userId,
-        tokenHash: input.tokenHash,
-        expiresAt: input.expiresAt,
-      },
-    });
+  async createRefreshToken({ userId, tokenHash, expiresAt }) {
+    await prisma.refreshToken.create({ data: { userId, tokenHash, expiresAt } });
   },
 
-  async findRefreshTokenByHash(tokenHash) {
+  findRefreshTokenByHash(tokenHash) {
     return prisma.refreshToken.findUnique({
       where: { tokenHash },
       select: {
@@ -149,12 +89,13 @@ export const authRepository: AuthRepository = {
     });
   },
 
-  async rotateRefreshToken({ refreshTokenId, userId, tokenHash, expiresAt }) {
+  rotateRefreshToken({ refreshTokenId, userId, tokenHash, expiresAt }) {
     return prisma.$transaction(async (tx) => {
       const now = new Date();
+
       // The conditional update is the lock: only one concurrent caller can claim the token.
       const claimed = await tx.refreshToken.updateMany({
-        where: { id: refreshTokenId, revokedAt: null, expiresAt: { gt: now } },
+        where: { id: refreshTokenId, ...activeTokenFilter(now) },
         data: { revokedAt: now },
       });
       if (claimed.count !== 1) return false;
@@ -167,26 +108,28 @@ export const authRepository: AuthRepository = {
         where: { id: refreshTokenId },
         data: { replacedById: replacement.id },
       });
+
       return true;
     });
   },
 
   async isRefreshTokenActive(id) {
     const token = await prisma.refreshToken.findFirst({
-      where: { id, revokedAt: null, expiresAt: { gt: new Date() } },
+      where: { id, ...activeTokenFilter(new Date()) },
       select: { id: true },
     });
+
     return token !== null;
   },
 
-  async revokeAllForUser(userId) {
+  async revokeUserRefreshTokens(userId) {
     await prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
   },
 
-  async revokeByHash(tokenHash) {
+  async revokeRefreshTokenByHash(tokenHash) {
     await prisma.refreshToken.updateMany({
       where: { tokenHash, revokedAt: null },
       data: { revokedAt: new Date() },

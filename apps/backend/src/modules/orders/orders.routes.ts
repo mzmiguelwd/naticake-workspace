@@ -1,22 +1,35 @@
-import { Router } from 'express';
-import type { RequestHandler } from 'express';
+import { Router, type RequestHandler } from 'express';
 
-import { authenticate, requirePermission } from '../auth/auth.middleware.js';
-import { createOrdersController } from './orders.controller.js';
-import type { OrdersService } from './orders.types.js';
+import { ORDERS_PATHS } from './orders.constants.js';
+import type { OrdersController } from './orders.controller.js';
 
 export interface OrdersRouteGuards {
-  authenticate?: RequestHandler;
-  requireViewOrders?: RequestHandler;
+  authenticate: RequestHandler;
+  /** Listing and reading orders requires `orders:view`. */
+  requireView: RequestHandler;
+  /** Creating orders requires `orders:create`. */
+  requireCreate: RequestHandler;
+  /** Rejects with 403 before validating the body, for the cancellation routes. */
+  requireCancel: RequestHandler;
 }
 
-export function createOrdersRouter(service: OrdersService, guards: OrdersRouteGuards = {}): Router {
+export function createOrdersRouter(
+  controller: OrdersController,
+  { authenticate, requireView, requireCreate, requireCancel }: OrdersRouteGuards,
+): Router {
   const router = Router();
-  const controller = createOrdersController(service);
-  const authenticateHandler = guards.authenticate ?? authenticate;
-  const requireViewOrdersHandler = guards.requireViewOrders ?? requirePermission('orders:view');
 
-  router.get('/', authenticateHandler, requireViewOrdersHandler, controller.listOrders);
-  router.get('/:id', authenticateHandler, requireViewOrdersHandler, controller.getOrderDetail);
+  router.use(authenticate);
+
+  router.get(ORDERS_PATHS.list, requireView, controller.list);
+  router.post(ORDERS_PATHS.create, requireCreate, controller.create);
+
+  // Declared before the `/:id` route so "cancellation-context" is never read as an id.
+  router.get(ORDERS_PATHS.cancellationContext, requireCancel, controller.cancellationContext);
+  router.get(ORDERS_PATHS.detail, requireView, controller.detail);
+  router.post(ORDERS_PATHS.cancel, requireCancel, controller.cancel);
+  // Each transition checks its own permission inside the state machine.
+  router.post(ORDERS_PATHS.transition, controller.transition);
+
   return router;
 }

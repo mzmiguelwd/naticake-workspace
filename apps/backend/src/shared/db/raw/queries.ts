@@ -15,7 +15,10 @@ export async function lockAdminRoleForUpdateRaw(executor: RawQueryExecutor): Pro
   `;
 }
 
-/** Shared by customer creation and TestPhone registration. Hash collisions only serialize work. */
+/**
+ * Serializes work on one phone number (customer creation and TestPhone registration).
+ * Hash collisions only serialize unrelated work. The seed stays inline: it is a SQL literal.
+ */
 export async function lockPhoneIdentityRaw(
   executor: RawQueryExecutor,
   phone: string,

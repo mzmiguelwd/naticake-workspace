@@ -1,29 +1,50 @@
 import { hash } from 'argon2';
 
-export const SEED_PERMISSIONS: Record<string, string> = {
-  'orders:view': 'Ver pedidos',
-  'orders:create': 'Crear pedidos',
-  'orders:cancel': 'Cancelar pedidos',
-  'orders:advance_kitchen': 'Avanzar pedidos en cocina',
-  'orders:deliver': 'Marcar pedidos como entregados',
-  'orders:view_financials': 'Ver totales y pagos de los pedidos',
-  'payments:confirm': 'Confirmar pagos',
-  'products:manage': 'Gestionar productos',
-  'customers:view': 'Ver clientes',
-  'chats:view': 'Ver conversaciones',
-  'chats:handoff': 'Tomar el control de una conversación',
-  'reports:view': 'Ver reportes',
-  'users:manage': 'Gestionar usuarios',
-  'roles:manage': 'Gestionar cargos',
-  'sandbox:access': 'Acceder al modo de pruebas',
-};
+import {
+  PERMISSION_DESCRIPTIONS,
+  PERMISSIONS,
+  type PermissionKey,
+} from '../src/shared/permissions/permissions.js';
+import type { SystemRole } from '../src/generated/prisma/client.js';
+
+export const SEED_PERMISSIONS: Record<string, string> = PERMISSION_DESCRIPTIONS;
 
 export interface SeedRole {
   name: string;
   description: string;
-  systemRole?: 'ADMIN' | 'DEV';
-  permissions: string[];
+  systemRole?: SystemRole;
+  permissions: PermissionKey[];
 }
+
+const CASHIER_PERMISSIONS: PermissionKey[] = [
+  PERMISSIONS.ordersView,
+  PERMISSIONS.ordersCreate,
+  PERMISSIONS.ordersCancel,
+  PERMISSIONS.ordersDeliver,
+  PERMISSIONS.ordersViewFinancials,
+  PERMISSIONS.paymentsConfirm,
+  PERMISSIONS.customersView,
+  PERMISSIONS.chatsView,
+  PERMISSIONS.chatsHandoff,
+];
+
+const KITCHEN_PERMISSIONS: PermissionKey[] = [
+  PERMISSIONS.ordersView,
+  PERMISSIONS.ordersAdvanceKitchen,
+];
+
+/**
+ * Dev operates everything the counter and the kitchen do, plus financials and reports,
+ * but never administers users, roles or the catalog. Its data is isolated by isTest.
+ */
+const DEV_PERMISSIONS: PermissionKey[] = [
+  ...new Set<PermissionKey>([
+    ...CASHIER_PERMISSIONS,
+    ...KITCHEN_PERMISSIONS,
+    PERMISSIONS.reportsView,
+    PERMISSIONS.sandboxAccess,
+  ]),
+];
 
 export const SEED_ROLES: SeedRole[] = [
   {
@@ -34,28 +55,20 @@ export const SEED_ROLES: SeedRole[] = [
   },
   {
     name: 'Dev',
-    description: 'Soporte técnico. Solo opera en modo de pruebas.',
+    description:
+      'Soporte técnico. Opera con todos los permisos operativos, solo con datos de prueba.',
     systemRole: 'DEV',
-    permissions: ['sandbox:access'],
+    permissions: DEV_PERMISSIONS,
   },
   {
     name: 'Cashier',
     description: 'Atiende el mostrador y confirma pagos.',
-    permissions: [
-      'orders:view',
-      'orders:create',
-      'orders:cancel',
-      'orders:deliver',
-      'payments:confirm',
-      'customers:view',
-      'chats:view',
-      'chats:handoff',
-    ],
+    permissions: CASHIER_PERMISSIONS,
   },
   {
     name: 'Kitchen',
     description: 'Prepara los pedidos.',
-    permissions: ['orders:view', 'orders:advance_kitchen'],
+    permissions: KITCHEN_PERMISSIONS,
   },
 ];
 
@@ -105,15 +118,19 @@ export async function seedDatabase(
       throw new Error(`Role "${role.name}" uses unknown permissions: ${unknown.join(', ')}`);
     }
 
+    const permissionRows = role.permissions.map((permissionKey) => ({ permissionKey }));
+
     await prisma.role.upsert({
       where: { name: role.name },
       create: {
         name: role.name,
         description: role.description,
         systemRole: role.systemRole,
-        permissions: { create: role.permissions.map((permissionKey) => ({ permissionKey })) },
+        permissions: { create: permissionRows },
       },
-      update: {},
+      // System roles are not editable from the UI, so the seed keeps them in sync.
+      // Editable roles (Cashier, Kitchen) are never overwritten: the Admin owns them.
+      update: role.systemRole ? { permissions: { deleteMany: {}, create: permissionRows } } : {},
     });
   }
 

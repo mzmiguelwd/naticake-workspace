@@ -8,8 +8,8 @@ import { PermissionRoute } from './PermissionRoute';
 import { ROUTE_PERMISSIONS } from './navigation';
 
 // Layouts
-import { PublicLayout } from '../components/layout/public/PublicLayout';
-import { AppLayout } from '../components/layout/app/AppLayout';
+import { PublicLayout } from '../components/layout/PublicLayout';
+import { AppLayout } from '../components/layout/AppLayout';
 
 // Views
 import { LoginView } from '../features/auth/LoginView';
@@ -20,8 +20,8 @@ import { NotFoundView } from '../features/error/NotFoundView';
 import { ProfileView } from '../features/profile/ProfileView';
 import { CatalogView } from '../features/catalog/CatalogView';
 import { SandboxView } from '../features/sandbox/SandboxView';
-import { StateDemoView } from '../features/states/StateDemoView';
 import { UsersView } from '../features/users/UsersView';
+import { CustomersView } from '../features/customers/CustomersView';
 import { OrdersView } from '../features/orders/OrdersView';
 
 /** A route that needs a permission: without it the user sees EC-05 (RF-HT08-2). */
@@ -61,9 +61,10 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="pos" replace /> },
           guarded('pos', ROUTE_PERMISSIONS.pos, <PosView />),
-          guarded('orders', ROUTE_PERMISSIONS.orders, <OrdersView />),
           guarded('kds', ROUTE_PERMISSIONS.kds, <KitchenView />),
+          guarded('orders', ROUTE_PERMISSIONS.orders, <OrdersView />),
           guarded('users', ROUTE_PERMISSIONS.users, <UsersView />),
+          guarded('customers', ROUTE_PERMISSIONS.customers, <CustomersView />),
           guarded('dashboard', ROUTE_PERMISSIONS.dashboard, <MetricsView />),
           { path: 'catalog', element: <CatalogView /> },
           guarded('sandbox', ROUTE_PERMISSIONS.sandbox, <SandboxView />),
@@ -73,7 +74,16 @@ export const router = createBrowserRouter([
           // Only needs a session.
           { path: 'profile', element: <ProfileView /> },
           // Internal state demo (RF-HT08-4): never shipped to production.
-          ...(import.meta.env.DEV ? [{ path: 'states', element: <StateDemoView /> }] : []),
+          ...(import.meta.env.DEV
+            ? [
+                {
+                  path: 'states',
+                  lazy: async () => ({
+                    Component: (await import('../features/dev/StateDemoView')).StateDemoView,
+                  }),
+                },
+              ]
+            : []),
         ],
       },
     ],

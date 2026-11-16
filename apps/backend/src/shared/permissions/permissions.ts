@@ -1,0 +1,39 @@
+/** Single catalog of permission keys. The seed, the route guards and the roles all read it. */
+export const PERMISSIONS = {
+  ordersView: 'orders:view',
+  ordersCreate: 'orders:create',
+  ordersCancel: 'orders:cancel',
+  ordersAdvanceKitchen: 'orders:advance_kitchen',
+  ordersDeliver: 'orders:deliver',
+  ordersViewFinancials: 'orders:view_financials',
+  paymentsConfirm: 'payments:confirm',
+  productsManage: 'products:manage',
+  customersView: 'customers:view',
+  chatsView: 'chats:view',
+  chatsHandoff: 'chats:handoff',
+  reportsView: 'reports:view',
+  usersManage: 'users:manage',
+  rolesManage: 'roles:manage',
+  sandboxAccess: 'sandbox:access',
+} as const;
+
+export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+/** Stored in the database as the permission description (Spanish: the UI may show it). */
+export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
+  [PERMISSIONS.ordersView]: 'Ver pedidos',
+  [PERMISSIONS.ordersCreate]: 'Crear pedidos',
+  [PERMISSIONS.ordersCancel]: 'Cancelar pedidos',
+  [PERMISSIONS.ordersAdvanceKitchen]: 'Avanzar pedidos en cocina',
+  [PERMISSIONS.ordersDeliver]: 'Marcar pedidos como entregados',
+  [PERMISSIONS.ordersViewFinancials]: 'Ver totales y pagos de los pedidos',
+  [PERMISSIONS.paymentsConfirm]: 'Confirmar pagos',
+  [PERMISSIONS.productsManage]: 'Gestionar productos',
+  [PERMISSIONS.customersView]: 'Ver clientes',
+  [PERMISSIONS.chatsView]: 'Ver conversaciones',
+  [PERMISSIONS.chatsHandoff]: 'Tomar el control de una conversación',
+  [PERMISSIONS.reportsView]: 'Ver reportes',
+  [PERMISSIONS.usersManage]: 'Gestionar usuarios',
+  [PERMISSIONS.rolesManage]: 'Gestionar cargos',
+  [PERMISSIONS.sandboxAccess]: 'Acceder al modo de pruebas',
+};

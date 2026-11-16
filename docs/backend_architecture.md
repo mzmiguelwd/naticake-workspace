@@ -453,96 +453,144 @@ TestPhone. No demuestra cascadas físicas en PostgreSQL ni una carrera con HU-08
 La revisión visual interactiva no se ejecutó. No se añadieron dependencias ni se
 modificó el lockfile; se reinstaló la instalación local desde el lockfile existente.
 
-## HU-08 — Alta automática de clientes
+## Estructura de carpetas y convención de tests
 
-`createCustomersModule()` ensambla un servicio interno con
-`findOrCreateCustomer(phone, name?)`. Puede inyectar repositorio y lector de contexto;
-no registra rutas HTTP ni requiere cambios de Prisma, migraciones o dependencias.
-HU-09, HU-10 y HT-14 deberán consumirlo desde sus respectivos módulos. El POS actual
-consulta el menú, pero todavía no persiste pedidos; no se añadió un alta aislada en UI.
+### Módulos (`src/modules/<nombre>/`)
 
-### Entrada e identidad
+Cada módulo mantiene sus archivos principales **planos**, identificados por un sufijo que indica su responsabilidad:
 
-Se reutiliza exclusivamente `shared/phone/normalize-phone.ts`: teléfono internacional
-explícito de 8 a 15 dígitos, primer dígito distinto de cero, espacios ASCII y `+` inicial
-opcionales. Se almacena sin espacios ni `+`; no se infiere país ni se eliminan caracteres
-arbitrarios. Un teléfono inválido produce `AppError` 422 `VALIDATION_ERROR`.
-Zod valida los tipos de entrada; sus errores conservan la conversión HTTP 422 existente
-cuando una futura ruta consuma el servicio.
+```
+modules/<nombre>/
+  <nombre>.routes.ts       ← definición de rutas y middlewares
+  <nombre>.controller.ts   ← capa HTTP: lee la request y responde
+  <nombre>.service.ts      ← lógica de negocio
+  <nombre>.repository.ts   ← acceso a datos (Prisma)
+  <nombre>.schemas.ts      ← validación de entrada
+  <nombre>.types.ts        ← tipos del módulo
+  <nombre>.errors.ts       ← errores propios del módulo
+  <nombre>.module.ts       ← composición e inyección de dependencias
+  index.ts                 ← API pública del módulo (si otros módulos lo consumen)
+  __tests__/               ← todos los tests del módulo
+```
 
-El teléfono es la PK global: no hay clientes separados por ámbito para un mismo teléfono.
-Nombre omitido, `null`, vacío o solo espacios significa ausencia. Se completa un nombre
-existente nulo, vacío o solo espacios; se conserva cualquier nombre con contenido, sin
-recortarlo, capitalizarlo ni reemplazarlo. No hay correo ni apellidos en este contrato.
-No se alteran métricas de retención, pedidos ni sesiones.
+Reglas:
 
-### Clasificación y ámbito
+- Un módulo nuevo sigue esta misma forma. Solo se crean los archivos que realmente se necesitan.
+- Las capas se respetan: `routes` → `controller` → `service` → `repository`. El SQL raw vive únicamente en `shared/db`.
+- Cuando un módulo supere aproximadamente 15 archivos de código (sin contar tests), se pueden agrupar piezas con identidad propia en subcarpetas (por ejemplo `tokens/` o `cache/`). Antes de eso, se mantiene plano.
 
-- Para un proceso interno con `actor: system`, una identidad nueva usa
-  `context.isSandbox || existeTestPhone`. Un cliente existente conserva su clasificación,
-  incluso si se retiró TestPhone; el ingreso del bot deberá decidir cómo atender ese caso.
-- Para un usuario autenticado (`actor: user` y `userId`), DEV opera en pruebas; los demás
-  roles, incluido ADMIN, operan sobre datos reales. El servicio ignora `isSandbox` del
-  contexto de usuario porque el middleware actual puede derivarlo de `X-Sandbox`.
-- Un cliente existente del otro ámbito produce 404 `CUSTOMER_NOT_FOUND`, sin actualizar
-  su nombre. Un usuario real que intenta crear un teléfono reservado en TestPhone recibe
-  409 `CUSTOMER_SCOPE_CONFLICT`; no se crea ningún cliente.
-- Sin contexto interno se falla; no se presupone producción. Sin identidad en contexto
-  de usuario se devuelve 401. No hay conversiones automáticas de `isTest`.
+### Código compartido (`src/shared/`, `src/config/`)
 
-Este servicio es interno: el consumidor debe autenticar y comprobar los permisos de su
-operación antes de invocarlo. Los contextos `system` solo pueden establecerse desde código
-confiable, nunca desde datos del navegador o del webhook. Esto no implementa HT-10 ni
-protege consultas realizadas fuera de este módulo. Tampoco cambia autenticación global.
+Cada carpeta (`errors`, `logger`, `http`, `db`, `context`, `phone`, etc.) agrupa una responsabilidad. Los módulos pueden importar de `shared`, pero `shared` no importa de `modules`.
 
-### Transacciones y coordinación con HU-05
+### Tests
 
-Cada operación adquiere `pg_advisory_xact_lock(hashtextextended(phone, 80408))` mediante
-SQL parametrizado en `shared/db/raw`, antes de leer la identidad, dentro de la misma
-transacción `ReadCommitted`. El bloqueo se libera al commit o rollback; sus colisiones
-solo serializan teléfonos adicionales. Las lecturas posteriores ven los commits que
-preceden a la adquisición del bloqueo.
+- Los tests viven en una carpeta `__tests__/` **dentro de la carpeta que prueban**: `modules/<nombre>/__tests__/`, `shared/<carpeta>/__tests__/`, `config/__tests__/` y `src/__tests__/`.
+- Se nombran `<archivo>.test.ts`. Si hay varios para un mismo archivo, se añade el tema: `auth.logout.routes.test.ts`.
+- Solo se crea `__tests__/` cuando hay al menos un test. No se dejan carpetas vacías.
+- Los **helpers, mocks y fixtures** de test van también dentro de `__tests__/` (por ejemplo `__tests__/helpers/`). Es obligatorio: el build de producción excluye `src/**/*.test.ts` y `src/**/__tests__/**`, y un helper fuera de esa carpeta se compilaría en `dist`.
+- Los imports dentro de `__tests__/` apuntan un nivel arriba (`../auth.service.js`). Se mantiene la extensión `.js`.
+- Las rutas de `vi.mock('...')` son texto y los editores no las actualizan al mover archivos. Hay que revisarlas a mano.
+- Excepción: `prisma/seed.logic.test.ts` se queda junto al seed, fuera de `src/`.
 
-El repositorio HU-05 también adquiere ese bloqueo y vuelve a comprobar `Customer.isTest`
-antes de insertar TestPhone, dentro de su transacción. Su comprobación previa de servicio
-se conserva, pero la comprobación transaccional es la que cierra la carrera:
+## Flujo de comunicación dentro de un módulo
 
-- Si el alta real gana, registrar TestPhone responde 409 `PHONE_IN_USE_BY_REAL_CUSTOMER`.
-- Si TestPhone gana, el alta de sistema crea un cliente de prueba; un usuario real recibe
-  el conflicto de ámbito indicado anteriormente.
-- Varias altas del mismo teléfono se serializan y reutilizan una sola identidad.
-- Los nombres se completan bajo el bloqueo y con una actualización condicionada al valor
-  observado, de modo que una escritura externa que ya cambió el nombre no se sobrescribe.
+Ejemplo: `modules/users/`. Todos los módulos siguen el mismo recorrido.
 
-La PK sigue siendo la última protección contra duplicados. HU-08 reintenta toda la
-transacción hasta tres intentos ante Prisma `P2002` o `P2034`; agotarlos produce 409
-`CUSTOMER_CONFLICT`. Los errores inesperados de persistencia se sustituyen por un error
-sin datos personales ni causa cruda. Los errores de dominio se conservan.
+### Recorrido de una petición
 
-El protocolo protege a los participantes que lo utilizan: futuros escritores de Customer
-que eludan el servicio o el bloqueo deben revisarse. No se cambió el retiro de TestPhone:
-solo borra su registro y nunca reclasifica al cliente. Una retirada concurrente puede
-ordenarse antes o después de la lectura del registro; la clasificación del cliente creado
-permanece histórica. No se ejecutaron operaciones sobre bases locales ni remotas.
+```
+HTTP request
+   │
+   ▼
+app.ts ───────── requestContext, parser JSON, monta el router del módulo
+   │
+   ▼
+users.module.ts ─ compone: controller + authenticate + permiso `users:manage`
+   │
+   ▼
+users.routes.ts ─ declara rutas y aplica los middlewares (autenticación y permiso)
+   │
+   ▼
+users.controller.ts ─ traduce HTTP: valida la entrada, llama al service, responde
+   │        │
+   │        └──► users.schemas.ts ─ Zod: valida y normaliza (trim, minúsculas)
+   ▼
+users.service.ts ─ reglas de negocio: correo único, cargo asignable, último admin,
+   │               hash de contraseña, invalidación de caché
+   │        └──► users.errors.ts ─ errores de negocio con código estable
+   ▼
+users.repository.ts ─ acceso a datos: Prisma, transacciones, bloqueos
+   │
+   ▼
+shared/db (prisma.ts, raw/queries.ts) ─► Base de datos
+```
 
-### Verificación y límites
+La respuesta vuelve por el mismo camino: el repository devuelve datos, el service los
+entrega y el controller responde con `res.status(...).json(...)`.
 
-Las pruebas automatizadas cubren normalización, reutilización, nombres, TestPhone,
-contextos internos, ámbito por rol, contexto manipulable, errores y reintentos. Una prueba
-con un repositorio en memoria serializa diez llamadas para verificar la lógica de servicio;
-las pruebas de persistencia comprueban transacción, orden de adquisición del bloqueo,
-consulta mínima de HU-05, escritura condicionada y SQL parametrizado mediante dobles.
-**Estas pruebas no demuestran bloqueo, rollback ni concurrencia física en PostgreSQL.**
-La verificación física requiere una propuesta y autorización adicional para un entorno
-local aislado; Supabase y la base temporal de HU-12 quedan excluidas.
+### Responsabilidad de cada archivo
 
-La sección anterior de HU-05 describe su entrega original; HU-08 añade la coordinación
-transaccional allí pendiente. HT-09 sí existe actualmente; la extensión HT-10 continúa
-pendiente. CI ya incluye PR hacia `develop` y verifica migraciones e integridad SQL en
-PostgreSQL 17, aunque esos pasos no ejecutan escenarios de concurrencia de HU-08.
+| Archivo               | Responsabilidad                                                | No debe                                            |
+| --------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| `users.module.ts`     | Componer controller, middlewares y permiso                     | Contener lógica                                    |
+| `users.routes.ts`     | Declarar rutas y orden de middlewares                          | Validar ni llamar al service                       |
+| `users.controller.ts` | Parsear la entrada con el schema, llamar al service, responder | Contener reglas de negocio ni tocar Prisma         |
+| `users.schemas.ts`    | Validar formato y normalizar (única frontera de entrada)       | Consultar la base de datos                         |
+| `users.types.ts`      | Tipos: `*Input` inferidos de los schemas y `*Dto` de salida    | Contener lógica                                    |
+| `users.constants.ts`  | Límites y valores con nombre (`USERS_PAGE_SIZE`, longitudes)   | Importar de otros archivos del módulo              |
+| `users.errors.ts`     | Fábricas de errores de negocio con código estable              | Conocer HTTP más allá de `httpErrors`              |
+| `users.service.ts`    | Reglas de negocio y orquestación                               | Conocer Express ni validar formato                 |
+| `users.repository.ts` | Consultas y transacciones con Prisma                           | Normalizar datos ni recibir la contraseña en claro |
+| `__tests__/`          | Tests del módulo, uno por capa                                 | Importar desde otro módulo                         |
 
-Verificación de esta entrega con Node.js 24.18.0: `npm run check` completado,
-con Prettier, ESLint, TypeScript, 401 pruebas backend, 38 frontend y ambos builds
-correctos. `git diff --check` también pasó. La ejecución inicial dentro del sandbox
-falló por `listen EPERM` en pruebas HTTP; la repetición con puertos locales habilitados
-pasó. Prisma generate utilizó una URL ficticia; no hubo migraciones, seeds ni acceso a BD.
+### Dirección de las dependencias
+
+Cada capa solo importa hacia abajo. Nunca hacia arriba.
+
+```
+module ─► routes ─► controller ─► service ─► repository ─► shared/db
+                        │            │
+                        ▼            ▼
+                     schemas       errors
+                        ▲
+                        │
+      types (usa z.infer del schema)      constants (lo usan schemas y repository)
+```
+
+- `schemas` no importa de `types`: es al revés. Los tipos de entrada se infieren del schema,
+  que es la única fuente de verdad.
+- `constants` no importa de ningún archivo del módulo.
+- Excepción conocida: `users.service.ts` importa `invalidateUserCache` de `auth`. Es una
+  dependencia entre módulos y debería exponerse desde `auth/index.ts`.
+
+### Tres formas del mismo dato
+
+| Forma                    | Nombre                  | Dónde vive                                        |
+| ------------------------ | ----------------------- | ------------------------------------------------- |
+| Fila de la base de datos | `UserRecord`            | `users.repository.ts` (tipo derivado de Prisma)   |
+| Lo que sale por HTTP     | `UserDto`               | `users.types.ts`                                  |
+| Lo que entra por HTTP    | `CreateUserInput`, etc. | `users.types.ts` (inferido de `users.schemas.ts`) |
+
+### Recorrido de un error
+
+```
+Zod falla en el controller ─► ZodError ──────────────┐
+service o repository lanza ─► AppError (usersErrors) ─┼─► errorHandler ─► respuesta JSON
+error inesperado ───────────► Error cualquiera ───────┘
+```
+
+- `ZodError` se convierte en `422 VALIDATION_ERROR` con `details: [{ field, message }]`.
+- Los errores de negocio (`EMAIL_ALREADY_EXISTS`, `INVALID_ROLE`, `LAST_ADMIN`,
+  `USER_NOT_FOUND`) conservan su código y su estado.
+- Los errores 5xx se registran con su stack, pero al cliente solo le llega `INTERNAL_ERROR`.
+- El controller nunca captura errores: los deja subir hasta `errorHandler`.
+
+### Cómo añadir un endpoint
+
+1. Si necesita datos de entrada, define el schema en `<modulo>.schemas.ts` y su tipo en `<modulo>.types.ts`.
+2. Añade la consulta en `<modulo>.repository.ts`.
+3. Añade la regla de negocio en `<modulo>.service.ts`. Los errores nuevos van en `<modulo>.errors.ts`.
+4. Añade el método en `<modulo>.controller.ts`: parsear, llamar al service, responder.
+5. Registra la ruta en `<modulo>.routes.ts`. Las rutas estáticas van antes que las de `/:id`.
+6. Escribe los tests de cada capa tocada.

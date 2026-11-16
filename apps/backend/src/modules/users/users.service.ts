@@ -1,131 +1,62 @@
 import argon2 from 'argon2';
 
-import { httpErrors } from '../../shared/errors/app-error.js';
-import { invalidateUserCache } from '../auth/auth.cache.js';
+import { invalidateUserCache } from '../auth/index.js';
+import { usersErrors } from './users.errors.js';
 import * as usersRepository from './users.repository.js';
 import type { CreateUserInput, UpdateUserInput, UserListFilters } from './users.types.js';
 
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+async function assertAssignableRole(roleId: string): Promise<void> {
+  const role = await usersRepository.findAssignableRole(roleId);
+
+  if (!role) throw usersErrors.invalidRole();
 }
 
-function isPrismaUniqueError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
-}
-
-export async function listUsers(filters: UserListFilters) {
+export function listUsers(filters: UserListFilters) {
   return usersRepository.findUsers(filters);
 }
 
-export async function createUser(input: CreateUserInput) {
-  const name = input.name.trim();
-  const email = normalizeEmail(input.email);
-
-  if (!name) {
-    throw httpErrors.badRequest('INVALID_NAME', 'El nombre es obligatorio.');
-  }
-
-  if (!email) {
-    throw httpErrors.badRequest('INVALID_EMAIL', 'El correo es obligatorio.');
-  }
-
-  if (input.password.length < 12) {
-    throw httpErrors.badRequest(
-      'WEAK_PASSWORD',
-      'La contraseña debe tener al menos 12 caracteres.',
-    );
-  }
-
-  const existingUser = await usersRepository.findUserByEmail(email);
-
-  if (existingUser) {
-    throw httpErrors.conflict('EMAIL_ALREADY_EXISTS', 'Ya existe un usuario con ese correo.');
-  }
-
-  const role = await usersRepository.findAssignableRole(input.roleId);
-
-  if (!role) {
-    throw httpErrors.badRequest(
-      'INVALID_ROLE',
-      'El cargo seleccionado no existe o no está permitido.',
-    );
-  }
-
-  const passwordHash = await argon2.hash(input.password);
-
-  try {
-    return await usersRepository.createUser({ ...input, name, email }, passwordHash);
-  } catch (error) {
-    if (isPrismaUniqueError(error)) {
-      throw httpErrors.conflict('EMAIL_ALREADY_EXISTS', 'Ya existe un usuario con ese correo.');
-    }
-
-    throw error;
-  }
+export function listAssignableRoles() {
+  return usersRepository.findAssignableRoles();
 }
 
-/**
- * Modifica el nombre o el cargo de un usuario.
- */
-export async function updateUser(id: string, input: UpdateUserInput) {
-  if (input.name !== undefined && !input.name.trim()) {
-    throw httpErrors.badRequest('INVALID_NAME', 'El nombre es obligatorio.');
+export async function createUser({ password, ...data }: CreateUserInput) {
+  if (await usersRepository.findUserByEmail(data.email)) {
+    throw usersErrors.emailAlreadyExists();
   }
 
-  if (input.roleId !== undefined) {
-    const role = await usersRepository.findAssignableRole(input.roleId);
+  await assertAssignableRole(data.roleId);
 
-    if (!role) {
-      throw httpErrors.badRequest(
-        'INVALID_ROLE',
-        'El cargo seleccionado no existe o no está permitido.',
-      );
-    }
-  }
+  const passwordHash = await argon2.hash(password);
+  const result = await usersRepository.createUser(data, passwordHash);
 
-  const result = await usersRepository.updateUserSafely(id, input);
-
-  if (result.status === 'not_found') {
-    throw httpErrors.notFound('El usuario no existe.', 'USER_NOT_FOUND');
-  }
-
-  if (result.status === 'last_admin') {
-    throw httpErrors.conflict(
-      'LAST_ADMIN',
-      'No se puede cambiar el cargo del último administrador activo.',
-    );
-  }
-
-  // Se invalida después de confirmar la transacción.
-  if (input.roleId !== undefined) {
-    invalidateUserCache(id);
-  }
+  if (result.status === 'email_taken') throw usersErrors.emailAlreadyExists();
 
   return result.user;
 }
 
-/**
- * Activa o desactiva un usuario.
- */
+/** Changes a user's name and/or role. */
+export async function updateUser(id: string, input: UpdateUserInput) {
+  if (input.roleId !== undefined) await assertAssignableRole(input.roleId);
+
+  const result = await usersRepository.updateUser(id, input);
+
+  if (result.status === 'not_found') throw usersErrors.userNotFound();
+  if (result.status === 'last_admin') throw usersErrors.lastAdminRoleChange();
+
+  // Invalidate only after the transaction has been confirmed.
+  if (input.roleId !== undefined) invalidateUserCache(id);
+
+  return result.user;
+}
+
+/** Activates or deactivates a user. */
 export async function updateUserStatus(id: string, isActive: boolean) {
-  const result = await usersRepository.updateUserStatusSafely(id, isActive);
+  const result = await usersRepository.updateUserStatus(id, isActive);
 
-  if (result.status === 'not_found') {
-    throw httpErrors.notFound('El usuario no existe.', 'USER_NOT_FOUND');
-  }
-
-  if (result.status === 'last_admin') {
-    throw httpErrors.conflict(
-      'LAST_ADMIN',
-      'No se puede desactivar el último administrador activo.',
-    );
-  }
+  if (result.status === 'not_found') throw usersErrors.userNotFound();
+  if (result.status === 'last_admin') throw usersErrors.lastAdminDeactivation();
 
   invalidateUserCache(id);
 
   return result.user;
-}
-
-export async function listAssignableRoles() {
-  return usersRepository.listAssignableRoles();
 }

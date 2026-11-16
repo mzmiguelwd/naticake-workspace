@@ -1,123 +1,205 @@
+import type { Prisma } from '../../generated/prisma/client.js';
+import {
+  isForeignKeyViolation,
+  isRecordNotFound,
+  isUniqueViolation,
+} from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
-import type { CatalogRepository, ProductRecord } from './catalog.service.js';
+import type {
+  CategoryDto,
+  CreateCategoryInput,
+  CreateProductInput,
+  ProductDto,
+  UpdateCategoryInput,
+  UpdateProductInput,
+} from './catalog.types.js';
 
-type DatabaseProduct = Omit<ProductRecord, 'price'> & {
-  price: number | string | { toString(): string };
-};
+const productInclude = { category: true } satisfies Prisma.ProductInclude;
 
-function serializeProduct(product: DatabaseProduct): ProductRecord {
-  return {
-    id: product.id,
-    name: product.name,
-    description: product.description ?? null,
-    price: Number(product.price),
-    imageUrl: product.imageUrl ?? null,
-    prepTimeMinutes: product.prepTimeMinutes,
-    isActive: product.isActive,
-    categoryId: product.categoryId,
-    createdAt: product.createdAt,
-    updatedAt: product.updatedAt,
-  };
+const PRODUCT_ORDER = [
+  { category: { sortOrder: 'asc' } },
+  { name: 'asc' },
+] satisfies Prisma.ProductOrderByWithRelationInput[];
+
+const CATEGORY_ORDER = [
+  { sortOrder: 'asc' },
+  { name: 'asc' },
+] satisfies Prisma.CategoryOrderByWithRelationInput[];
+
+type CategoryRecord = Prisma.CategoryGetPayload<object>;
+type ProductRecord = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+/** Data needed to persist a product. The image is already stored: only its URL arrives. */
+export type CreateProductData = Omit<CreateProductInput, 'image'> & { imageUrl: string | null };
+export type UpdateProductData = Omit<UpdateProductInput, 'image'> & { imageUrl?: string | null };
+
+export type CategoryMutationResult =
+  { status: 'saved'; category: CategoryDto } | { status: 'name_taken' } | { status: 'not_found' };
+
+export type CategoryDeleteResult =
+  { status: 'deleted' } | { status: 'not_found' } | { status: 'has_products' };
+
+export type ProductCreateResult =
+  { status: 'created'; product: ProductDto } | { status: 'category_not_found' };
+
+export type ProductUpdateResult =
+  | { status: 'updated'; product: ProductDto; previousImageUrl: string | null }
+  | { status: 'not_found' }
+  | { status: 'category_not_found' };
+
+export type ProductDeleteResult =
+  | { status: 'deleted'; imageUrl: string | null }
+  | { status: 'not_found' }
+  | { status: 'has_order_items' };
+
+const toCategoryDto = ({ id, name, sortOrder }: CategoryRecord): CategoryDto => ({
+  id,
+  name,
+  sortOrder,
+});
+
+/** Prisma returns price as Decimal: the API exposes it as a number. */
+const toProductDto = (record: ProductRecord): ProductDto => ({
+  id: record.id,
+  name: record.name,
+  description: record.description,
+  price: Number(record.price),
+  imageUrl: record.imageUrl,
+  prepTimeMinutes: record.prepTimeMinutes,
+  isActive: record.isActive,
+  categoryId: record.categoryId,
+  category: toCategoryDto(record.category),
+  createdAt: record.createdAt,
+  updatedAt: record.updatedAt,
+});
+
+export async function findCategories(): Promise<CategoryDto[]> {
+  const categories = await prisma.category.findMany({ orderBy: CATEGORY_ORDER });
+
+  return categories.map(toCategoryDto);
 }
 
-export const catalogRepository: CatalogRepository = {
-  async listCategories() {
-    const categories = await prisma.category.findMany({
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-    });
-    return categories.map((category) => ({
-      id: category.id,
-      name: category.name,
-      sortOrder: category.sortOrder,
-    }));
-  },
-  async findCategoryById(id) {
-    const category = await prisma.category.findUnique({ where: { id } });
-    return category
-      ? { id: category.id, name: category.name, sortOrder: category.sortOrder }
-      : null;
-  },
-  async findCategoryByName(name) {
-    const category = await prisma.category.findUnique({ where: { name } });
-    return category
-      ? { id: category.id, name: category.name, sortOrder: category.sortOrder }
-      : null;
-  },
-  async createCategory(input) {
-    const created = await prisma.category.create({ data: input });
-    return { id: created.id, name: created.name, sortOrder: created.sortOrder };
-  },
-  async updateCategory(id, input) {
-    const updated = await prisma.category.update({
-      where: { id },
-      data: input,
-    });
-    return { id: updated.id, name: updated.name, sortOrder: updated.sortOrder };
-  },
-  async deleteCategory(id) {
+export async function findProducts(): Promise<ProductDto[]> {
+  const products = await prisma.product.findMany({
+    include: productInclude,
+    orderBy: PRODUCT_ORDER,
+  });
+
+  return products.map(toProductDto);
+}
+
+/** Only active products, ordered by category and then by name. */
+export async function findMenu(): Promise<ProductDto[]> {
+  const products = await prisma.product.findMany({
+    where: { isActive: true },
+    include: productInclude,
+    orderBy: PRODUCT_ORDER,
+  });
+
+  return products.map(toProductDto);
+}
+
+/** Two concurrent requests can use the same name: the unique index is the final guard. */
+export async function createCategory(input: CreateCategoryInput): Promise<CategoryMutationResult> {
+  try {
+    const category = await prisma.category.create({ data: input });
+
+    return { status: 'saved', category: toCategoryDto(category) };
+  } catch (error) {
+    if (isUniqueViolation(error)) return { status: 'name_taken' };
+
+    throw error;
+  }
+}
+
+export async function updateCategory(
+  id: number,
+  input: UpdateCategoryInput,
+): Promise<CategoryMutationResult> {
+  try {
+    const category = await prisma.category.update({ where: { id }, data: input });
+
+    return { status: 'saved', category: toCategoryDto(category) };
+  } catch (error) {
+    if (isUniqueViolation(error)) return { status: 'name_taken' };
+    if (isRecordNotFound(error)) return { status: 'not_found' };
+
+    throw error;
+  }
+}
+
+/** The count guards the normal case; the foreign key covers a product created in between. */
+export async function deleteCategory(id: number): Promise<CategoryDeleteResult> {
+  if ((await prisma.product.count({ where: { categoryId: id } })) > 0) {
+    return { status: 'has_products' };
+  }
+
+  try {
     await prisma.category.delete({ where: { id } });
-  },
-  async countProductsInCategory(categoryId) {
-    return prisma.product.count({ where: { categoryId } });
-  },
-  async listProducts() {
-    const products = await prisma.product.findMany({
-      include: { category: true },
-      orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
+
+    return { status: 'deleted' };
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return { status: 'has_products' };
+    if (isRecordNotFound(error)) return { status: 'not_found' };
+
+    throw error;
+  }
+}
+
+export async function createProduct(data: CreateProductData): Promise<ProductCreateResult> {
+  try {
+    const product = await prisma.product.create({
+      data: { ...data, description: data.description ?? null },
+      include: productInclude,
     });
-    return products.map((product) => ({
-      ...serializeProduct(product),
-      category: { id: product.categoryId, name: product.category.name },
-    }));
-  },
-  async findProductById(id) {
-    const product = await prisma.product.findUnique({ where: { id }, include: { category: true } });
-    if (!product) return null;
+
+    return { status: 'created', product: toProductDto(product) };
+  } catch (error) {
+    // The only foreign key a product write can break is its category.
+    if (isForeignKeyViolation(error)) return { status: 'category_not_found' };
+
+    throw error;
+  }
+}
+
+/** Returns the previous image URL so the caller can remove the replaced file. */
+export async function updateProduct(
+  id: string,
+  data: UpdateProductData,
+): Promise<ProductUpdateResult> {
+  const current = await prisma.product.findUnique({ where: { id }, select: { imageUrl: true } });
+  if (!current) return { status: 'not_found' };
+
+  try {
+    const product = await prisma.product.update({ where: { id }, data, include: productInclude });
+
     return {
-      ...serializeProduct(product),
-      category: product.category,
+      status: 'updated',
+      product: toProductDto(product),
+      previousImageUrl: current.imageUrl,
     };
-  },
-  async createProduct(input) {
-    const created = await prisma.product.create({
-      data: {
-        name: input.name,
-        description: input.description ?? null,
-        price: input.price,
-        imageUrl: input.imageUrl ?? null,
-        categoryId: input.categoryId,
-        prepTimeMinutes: input.prepTimeMinutes,
-        isActive: input.isActive ?? true,
-      },
-    });
-    return serializeProduct(created);
-  },
-  async updateProduct(id, input) {
-    const updated = await prisma.product.update({
-      where: { id },
-      data: input,
-    });
-    return serializeProduct(updated);
-  },
-  async deleteProduct(id) {
-    await prisma.product.delete({ where: { id } });
-  },
-  async countOrderItemsForProduct(productId) {
-    return prisma.orderItem.count({ where: { productId } });
-  },
-  async listActiveMenu() {
-    const products = await prisma.product.findMany({
-      where: { isActive: true },
-      include: { category: true },
-      orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
-    });
-    return products.map((product) => ({
-      ...serializeProduct(product),
-      category: {
-        id: product.category.id,
-        name: product.category.name,
-        sortOrder: product.category.sortOrder,
-      },
-    }));
-  },
-};
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return { status: 'category_not_found' };
+    if (isRecordNotFound(error)) return { status: 'not_found' };
+
+    throw error;
+  }
+}
+
+/** Products with order history are never deleted (RF-HU06-5). */
+export async function deleteProduct(id: string): Promise<ProductDeleteResult> {
+  if ((await prisma.orderItem.count({ where: { productId: id } })) > 0) {
+    return { status: 'has_order_items' };
+  }
+
+  try {
+    const { imageUrl } = await prisma.product.delete({ where: { id } });
+
+    return { status: 'deleted', imageUrl };
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return { status: 'has_order_items' };
+    if (isRecordNotFound(error)) return { status: 'not_found' };
+
+    throw error;
+  }
+}

@@ -1,105 +1,119 @@
-import { getRequestContext } from '../../shared/context/index.js';
-import type { RequestContext } from '../../shared/context/index.js';
-import { httpErrors } from '../../shared/errors/app-error.js';
-import type { OrderStatus } from './orders.constants.js';
-import { validateListOrdersQuery } from './orders.schemas.js';
-import { createOrdersRepository } from './orders.repository.js';
-import type { OrdersRepository, OrdersService } from './orders.types.js';
+import type { OrderStatus } from '../../generated/prisma/client.js';
+import { getDataScope } from '../../shared/context/index.js';
+import { logger } from '../../shared/logger/index.js';
+import { resolveTransition } from './order-state-machine.js';
+import {
+  ORDER_EVENTS,
+  ORDERS_LOG_MESSAGES,
+  STATUSES_WITHOUT_FINANCIALS,
+} from './orders.constants.js';
+import * as ordersDetailRepository from './orders.detail.repository.js';
+import { ordersErrors } from './orders.errors.js';
+import { orderEvents } from './orders.events.js';
+import * as ordersListRepository from './orders.list.repository.js';
+import * as ordersRepository from './orders.repository.js';
+import type {
+  ListOrdersQuery,
+  OrderSnapshot,
+  OrderTransitionDto,
+  TransitionOrderInput,
+} from './orders.types.js';
 
-export const ORDERS_PAGE_SIZE = 20;
+/** Runs after the commit. A failing listener must never undo or fail a saved transition. */
+function publishEvents(
+  input: TransitionOrderInput,
+  previous: OrderSnapshot,
+  order: OrderTransitionDto,
+  reason: string | null,
+): void {
+  const base = { orderId: order.id, orderNumber: order.orderNumber, isTest: order.isTest };
 
-const FINANCIAL_STATUSES: OrderStatus[] = ['PAID', 'IN_PREPARATION', 'READY'];
+  try {
+    orderEvents.emit(ORDER_EVENTS.statusChanged, {
+      ...base,
+      from: previous.status,
+      to: order.status,
+      actor: {
+        type: input.actor.type,
+        userId: input.actor.type === 'user' ? input.actor.userId : null,
+      },
+      reason,
+      occurredAt: new Date(),
+    });
 
-export function createOrdersService(
-  repository: OrdersRepository = createOrdersRepository(),
-  getContext: () => RequestContext = getRequestContext,
-): OrdersService {
-  return {
-    async listOrders(input, canViewFinancials) {
-      const query = validateListOrdersQuery(input);
-      const context = getContext();
-      if (context.actor !== 'user' || !context.userId) throw httpErrors.unauthorized();
+    if (order.status === 'CANCELLED') {
+      orderEvents.emit(ORDER_EVENTS.removed, { ...base, status: 'CANCELLED' });
+    }
+  } catch (error) {
+    logger.error({ err: error, orderId: order.id }, ORDERS_LOG_MESSAGES.eventListenerFailed);
+  }
+}
 
-      const isTest = context.systemRole === 'DEV';
-      const allowedStatuses = canViewFinancials
-        ? query.statuses
-        : query.statuses
-          ? query.statuses.filter((status) => FINANCIAL_STATUSES.includes(status))
-          : FINANCIAL_STATUSES;
+/** The single entry point to change an order's status (RF-HT11-1). */
+export async function transitionOrder(input: TransitionOrderInput): Promise<OrderTransitionDto> {
+  const current = await ordersRepository.findOrderForTransition(input.orderId, input.scope);
+  if (!current) throw ordersErrors.orderNotFound();
 
-      const result = await repository.listOrders({
-        statuses: allowedStatuses,
-        deliveryMethod: query.deliveryMethod,
-        scheduledFrom: query.scheduledFrom,
-        scheduledTo: query.scheduledTo,
-        search: query.search,
-        isTest,
-        skip: (query.page - 1) * ORDERS_PAGE_SIZE,
-        take: ORDERS_PAGE_SIZE,
-      });
+  const rule = resolveTransition(current.status, input.to, input.actor, input.reason);
+  const reason = input.reason?.trim() || null;
 
-      return {
-        items: result.items.map((order) => ({
-          id: order.id,
-          orderNumber: order.orderNumber,
-          status: order.status,
-          deliveryMethod: order.deliveryMethod,
-          scheduledFor: order.scheduledFor,
-          createdAt: order.createdAt,
-          readyAt: order.readyAt,
-          readyNotifiedAt: order.readyNotifiedAt,
-          customer: order.customer,
-          ...(canViewFinancials
-            ? {
-                subtotal: Number(order.subtotal),
-                total: Number(order.total),
-                deliveryFee: Number(order.deliveryFee),
-              }
-            : {}),
-        })),
-        page: query.page,
-        pageSize: ORDERS_PAGE_SIZE,
-        total: result.total,
-        totalPages: Math.ceil(result.total / ORDERS_PAGE_SIZE),
-      };
-    },
-    async getOrderDetail(id, canViewFinancials) {
-      const context = getContext();
-      if (context.actor !== 'user' || !context.userId) throw httpErrors.unauthorized();
-      if (typeof id !== 'string' || !id) {
-        throw httpErrors.notFound('Pedido no encontrado', 'ORDER_NOT_FOUND');
-      }
+  const result = await ordersRepository.transitionOrder({
+    id: input.orderId,
+    scope: input.scope,
+    from: current.status,
+    to: input.to,
+    timestampField: rule.timestampField,
+    reason,
+    changedById: input.actor.type === 'user' ? input.actor.userId : null,
+    refundConfirmed: input.refundConfirmed === true,
+  });
 
-      const order = await repository.findOrderById(
-        id,
-        context.systemRole === 'DEV',
-        canViewFinancials,
-      );
-      if (!order || (!canViewFinancials && !FINANCIAL_STATUSES.includes(order.status))) {
-        throw httpErrors.notFound('Pedido no encontrado', 'ORDER_NOT_FOUND');
-      }
-      if (canViewFinancials) return order;
+  if (result.status === 'state_conflict') throw ordersErrors.stateConflict();
+  if (result.status === 'insufficient_payments') throw ordersErrors.insufficientPayments();
+  if (result.status === 'refund_required') throw ordersErrors.refundRequired();
 
-      return {
-        id: order.id,
-        orderNumber: order.orderNumber,
-        status: order.status,
-        deliveryMethod: order.deliveryMethod,
-        scheduledFor: order.scheduledFor,
-        createdAt: order.createdAt,
-        readyAt: order.readyAt,
-        readyNotifiedAt: order.readyNotifiedAt,
-        deliveryAddress: order.deliveryAddress,
-        deliveryNotes: order.deliveryNotes,
-        customer: order.customer,
-        items: order.items.map(({ id, productId, productName, quantity }) => ({
-          id,
-          productId,
-          productName,
-          quantity,
-        })),
-        statusHistory: order.statusHistory,
-      };
-    },
-  };
+  publishEvents(input, current, result.order, reason);
+
+  return result.order;
+}
+
+/** Without financial access only the statuses of adjustment A-7 can be requested. */
+function visibleStatuses(
+  requested: OrderStatus[] | undefined,
+  includeFinancials: boolean,
+): OrderStatus[] | undefined {
+  if (includeFinancials) return requested;
+  if (requested === undefined) return [...STATUSES_WITHOUT_FINANCIALS];
+
+  return requested.filter((status) => STATUSES_WITHOUT_FINANCIALS.includes(status));
+}
+
+export function listOrders({ status, ...filters }: ListOrdersQuery, includeFinancials: boolean) {
+  return ordersListRepository.findOrders(
+    { ...filters, statuses: visibleStatuses(status, includeFinancials) },
+    getDataScope(),
+    includeFinancials,
+  );
+}
+
+/** 404 also for an order of the other mode or one the caller may not see (RF-HU11-4). */
+export async function getOrderDetail(id: string, includeFinancials: boolean) {
+  const order = await ordersDetailRepository.findOrderDetail(
+    id,
+    getDataScope(),
+    includeFinancials,
+    visibleStatuses(undefined, includeFinancials),
+  );
+
+  if (!order) throw ordersErrors.orderNotFound();
+
+  return order;
+}
+
+export async function getCancellationContext(orderNumber: number) {
+  const context = await ordersRepository.findCancellationContext(orderNumber, getDataScope());
+
+  if (!context) throw ordersErrors.orderNotFound();
+
+  return context;
 }

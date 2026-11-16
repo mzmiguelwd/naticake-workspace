@@ -1,5 +1,7 @@
 import { authStore } from '../features/auth/auth.store';
 
+const HTTP_UNAUTHORIZED = 401;
+
 /**
  * fetch for authenticated API calls: sends the in-memory access token and, if the API
  * answers 401, renews the session once and retries the request once (RF-HU02-5).
@@ -8,21 +10,20 @@ import { authStore } from '../features/auth/auth.store';
  * Use string or JSON bodies: a stream body cannot be sent twice.
  */
 export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
-  const send = (token: string | null): Promise<Response> => {
+  const sendWithToken = (token: string | null): Promise<Response> => {
     const headers = new Headers(init.headers);
     if (token) headers.set('Authorization', `Bearer ${token}`);
+
     return fetch(input, { ...init, headers });
   };
 
-  const response = await send(authStore.getAccessToken());
-  if (response.status !== 401) return response;
+  const response = await sendWithToken(authStore.getAccessToken());
+  if (response.status !== HTTP_UNAUTHORIZED) return response;
 
-  let renewedToken: string;
   try {
-    renewedToken = await authStore.refreshSession();
+    const renewedToken = await authStore.refreshSession();
+    return await sendWithToken(renewedToken);
   } catch {
     return response;
   }
-
-  return send(renewedToken);
 }

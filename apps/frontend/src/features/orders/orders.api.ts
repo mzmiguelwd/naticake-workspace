@@ -1,37 +1,50 @@
-import { apiFetch } from '../../lib/apiFetch';
-import type { OrderDetail, OrdersFilters, OrdersPage } from './orders.types';
+import { jsonRequest, request } from '../../lib/http';
+import { FIRST_PAGE, ORDERS_PATH, READY_ORDERS_STATUS } from './orders.constants';
+import type {
+  CancelOrderInput,
+  CancellationContext,
+  CreateOrderInput,
+  CreatedOrder,
+  OrderFilters,
+  OrderTransition,
+  PaginatedOrders,
+  OrderDetail,
+} from './orders.types';
 
-const API_URL = import.meta.env.VITE_API_URL ?? '';
+export const ordersApi = {
+  getCancellationContext: (orderNumber: number) =>
+    request<CancellationContext>(`${ORDERS_PATH}/cancellation-context?orderNumber=${orderNumber}`),
 
-function buildQuery(filters: OrdersFilters): string {
-  const params = new URLSearchParams();
-  params.set('page', String(filters.page));
-  filters.status?.forEach((status) => params.append('status', status));
+  cancel: (id: string, input: CancelOrderInput) =>
+    request<OrderTransition>(
+      `${ORDERS_PATH}/${encodeURIComponent(id)}/cancel`,
+      jsonRequest('POST', input),
+    ),
 
-  if (filters.deliveryMethod) params.set('deliveryMethod', filters.deliveryMethod);
-  if (filters.scheduledFrom) params.set('scheduledFrom', filters.scheduledFrom);
-  if (filters.scheduledTo) params.set('scheduledTo', filters.scheduledTo);
-  if (filters.search) params.set('search', filters.search);
+  listReady: (page = FIRST_PAGE) =>
+    request<PaginatedOrders>(`${ORDERS_PATH}?status=${READY_ORDERS_STATUS}&page=${page}`),
 
-  return params.toString();
-}
+  deliver: (id: string) =>
+    request<OrderTransition>(
+      `${ORDERS_PATH}/${encodeURIComponent(id)}/transition`,
+      jsonRequest('POST', { to: 'DELIVERED' }),
+    ),
 
-async function handleResponse<T>(response: Response): Promise<T> {
-  const body = await response.json();
+  create: (input: CreateOrderInput) =>
+    request<CreatedOrder>(ORDERS_PATH, jsonRequest('POST', input)),
 
-  if (!response.ok) {
-    throw new Error(body.error?.message ?? 'Ocurrió un error inesperado.');
-  }
+  list: (filters: OrderFilters) => {
+    const params = new URLSearchParams();
+    if (filters.page && filters.page > 1) params.append('page', filters.page.toString());
+    if (filters.search) params.append('search', filters.search);
+    if (filters.deliveryMethod) params.append('deliveryMethod', filters.deliveryMethod);
+    if (filters.scheduledFrom) params.append('scheduledFrom', filters.scheduledFrom);
+    if (filters.scheduledTo) params.append('scheduledTo', filters.scheduledTo);
+    if (filters.status) {
+      filters.status.forEach((st) => params.append('status', st));
+    }
+    return request<PaginatedOrders>(`${ORDERS_PATH}?${params.toString()}`);
+  },
 
-  return body as T;
-}
-
-export async function getOrders(filters: OrdersFilters, signal?: AbortSignal): Promise<OrdersPage> {
-  const response = await apiFetch(`${API_URL}/orders?${buildQuery(filters)}`, { signal });
-  return handleResponse<OrdersPage>(response);
-}
-
-export async function getOrderDetail(id: string, signal?: AbortSignal): Promise<OrderDetail> {
-  const response = await apiFetch(`${API_URL}/orders/${encodeURIComponent(id)}`, { signal });
-  return handleResponse<OrderDetail>(response);
-}
+  getDetail: (id: string) => request<OrderDetail>(`${ORDERS_PATH}/${encodeURIComponent(id)}`),
+};

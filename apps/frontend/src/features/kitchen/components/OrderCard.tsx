@@ -9,7 +9,7 @@ import {
   CirclePlay,
 } from 'lucide-react';
 
-import type { Order, OrderStatus } from '../../../types/index';
+import type { Order, OrderStatus } from '../kitchen.types';
 
 interface OrderCardProps {
   order: Order;

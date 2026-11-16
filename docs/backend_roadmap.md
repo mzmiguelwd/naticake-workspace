@@ -105,12 +105,3 @@ Los contratos, decisiones y límites de integración con HU-08 y HT-10 se docume
 en [HU-05 — Registro de teléfonos de prueba](backend_architecture.md#hu-05--registro-de-teléfonos-de-prueba).
 La clasificación del bot y la carrera con creación de clientes siguen pendientes;
 no se consideran implementadas por completar este registro.
-
-### HU-08 — Servicio interno de identidad
-
-Se incorpora `createCustomersModule().findOrCreateCustomer(phone, name?)`, con
-normalización compartida, clasificación histórica, ámbito por rol y coordinación
-transaccional con el alta de TestPhone de HU-05. Contrato y límites en
-`backend_architecture.md`, sección HU-08. No incorpora las consultas de HU-09, la
-creación de pedidos de HU-10, el webhook HT-14 ni el aislamiento transversal HT-10.
-La concurrencia física en PostgreSQL queda pendiente de verificación local autorizada.

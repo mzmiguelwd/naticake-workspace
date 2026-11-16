@@ -1,55 +1,100 @@
 import { z } from 'zod';
 
-import { httpErrors } from '../../shared/errors/app-error.js';
-import { DELIVERY_METHODS, ORDER_STATUSES } from './orders.constants.js';
-import type { ListOrdersQuery } from './orders.types.js';
+import { DEFAULT_PAGE, MAX_PAGE } from '../../shared/http/pagination.js';
+import {
+  CANCEL_REASON_MAX_LENGTH,
+  CANCEL_REASON_MIN_LENGTH,
+  DELIVERY_METHODS,
+  MAX_ORDER_NUMBER,
+  ORDER_STATUSES,
+  POSITIVE_INTEGER_PATTERN,
+  SEARCH_MAX_LENGTH,
+} from './orders.constants.js';
 
-const statusSchema = z.enum(ORDER_STATUSES);
-const deliveryMethodSchema = z.enum(DELIVERY_METHODS);
-const statusesSchema = z.preprocess(
-  (value) => (value === undefined ? undefined : Array.isArray(value) ? value : [value]),
-  z.array(statusSchema).min(1).max(ORDER_STATUSES.length).optional(),
-);
-const dateSchema = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+/** Messages shown to the end user (Spanish). */
+const VALIDATION_MESSAGES = {
+  idInvalid: 'El identificador del pedido no es válido.',
+  orderNumberInvalid: 'Introduce un número de pedido válido.',
+  statusInvalid: 'El estado indicado no es válido.',
+  deliveryMethodInvalid: 'La modalidad indicada no es válida.',
+  dateInvalid: 'Introduce una fecha y hora válidas.',
+  dateRangeInvalid: 'La fecha final no puede ser anterior a la inicial.',
+  searchInvalid: 'Busca por número de pedido o por teléfono.',
+  searchTooLong: `La búsqueda admite hasta ${SEARCH_MAX_LENGTH} caracteres.`,
+  pageInvalid: 'La página debe ser un entero mayor o igual a 1.',
+  reasonType: 'El motivo debe ser texto.',
+  reasonTooShort: `El motivo debe tener al menos ${CANCEL_REASON_MIN_LENGTH} caracteres.`,
+  reasonTooLong: `El motivo admite hasta ${CANCEL_REASON_MAX_LENGTH} caracteres.`,
+  refundType: 'La confirmación del reembolso debe ser verdadero o falso.',
+} as const;
 
-const listOrdersQuerySchema = z
-  .object({
-    status: statusesSchema,
-    deliveryMethod: deliveryMethodSchema.optional(),
-    scheduledFrom: dateSchema.optional(),
-    scheduledTo: dateSchema.optional(),
-    search: z
-      .string()
-      .trim()
-      .min(1)
-      .max(64)
-      .refine((value) => /\d/.test(value), 'La búsqueda debe incluir un número')
-      .optional(),
-    page: z.coerce.number().int().min(1).max(100_000).default(1),
+const status = z.enum(ORDER_STATUSES, VALIDATION_MESSAGES.statusInvalid);
+
+/** ISO 8601 with an offset, so the server never guesses the client's time zone. */
+const scheduledDate = z.iso
+  .datetime({ offset: true, error: VALIDATION_MESSAGES.dateInvalid })
+  .transform((value) => new Date(value));
+
+/** Only the digits are kept: they can match a phone number or an order number. */
+const searchTerm = z
+  .string(VALIDATION_MESSAGES.searchInvalid)
+  .trim()
+  .max(SEARCH_MAX_LENGTH, VALIDATION_MESSAGES.searchTooLong)
+  .transform((value) => value.replace(/\D/g, ''))
+  .pipe(z.string().min(1, VALIDATION_MESSAGES.searchInvalid));
+
+export const orderIdParamSchema = z.object({ id: z.uuid(VALIDATION_MESSAGES.idInvalid) });
+
+/** Strict: a client can never send its own scope (for example `isTest`). */
+export const listOrdersQuerySchema = z
+  .strictObject({
+    status: z
+      .union([status, z.array(status)], VALIDATION_MESSAGES.statusInvalid)
+      .optional()
+      .transform((value) => (Array.isArray(value) || value === undefined ? value : [value])),
+    deliveryMethod: z.enum(DELIVERY_METHODS, VALIDATION_MESSAGES.deliveryMethodInvalid).optional(),
+    scheduledFrom: scheduledDate.optional(),
+    scheduledTo: scheduledDate.optional(),
+    search: searchTerm.optional(),
+    page: z.coerce
+      .number(VALIDATION_MESSAGES.pageInvalid)
+      .int(VALIDATION_MESSAGES.pageInvalid)
+      .min(1, VALIDATION_MESSAGES.pageInvalid)
+      .max(MAX_PAGE, VALIDATION_MESSAGES.pageInvalid)
+      .default(DEFAULT_PAGE),
   })
-  .strict()
   .refine(
     ({ scheduledFrom, scheduledTo }) =>
       scheduledFrom === undefined || scheduledTo === undefined || scheduledFrom <= scheduledTo,
-    {
-      path: ['scheduledTo'],
-      message: 'La fecha final debe ser posterior o igual a la fecha inicial',
-    },
+    { path: ['scheduledTo'], message: VALIDATION_MESSAGES.dateRangeInvalid },
   );
 
-export function validateListOrdersQuery(input: unknown): ListOrdersQuery {
-  const result = listOrdersQuerySchema.safeParse(input);
-  if (!result.success) {
-    throw httpErrors.unprocessable(
-      'VALIDATION_ERROR',
-      'Los filtros de pedidos no son válidos',
-      result.error.issues.map((issue) => ({
-        field: issue.path.join('.') || 'query',
-        message: issue.message,
-      })),
-    );
-  }
+export const cancellationQuerySchema = z.strictObject({
+  orderNumber: z
+    .string(VALIDATION_MESSAGES.orderNumberInvalid)
+    .regex(POSITIVE_INTEGER_PATTERN, VALIDATION_MESSAGES.orderNumberInvalid)
+    .transform(Number)
+    .pipe(z.number().int().max(MAX_ORDER_NUMBER, VALIDATION_MESSAGES.orderNumberInvalid)),
+});
 
-  const { status, ...query } = result.data;
-  return { ...query, statuses: status };
-}
+const refundConfirmed = z.boolean(VALIDATION_MESSAGES.refundType).optional();
+
+export const cancelOrderSchema = z.strictObject({
+  reason: z
+    .string(VALIDATION_MESSAGES.reasonType)
+    .trim()
+    .min(CANCEL_REASON_MIN_LENGTH, VALIDATION_MESSAGES.reasonTooShort)
+    .max(CANCEL_REASON_MAX_LENGTH, VALIDATION_MESSAGES.reasonTooLong),
+  refundConfirmed,
+});
+
+/** `reason` is only required for CANCELLED, which the state machine enforces. */
+export const transitionOrderSchema = z.strictObject({
+  to: status,
+  reason: z
+    .string(VALIDATION_MESSAGES.reasonType)
+    .trim()
+    .max(CANCEL_REASON_MAX_LENGTH, VALIDATION_MESSAGES.reasonTooLong)
+    .optional(),
+  refundConfirmed,
+});
