@@ -19,14 +19,15 @@ export const POS_MESSAGES = {
   subtotal: 'Subtotal aproximado',
 } as const;
 
-export const POS_TAB_IDS = ['live', 'manual', 'ready'] as const;
-export type PosTab = (typeof POS_TAB_IDS)[number];
-export const DEFAULT_POS_TAB: PosTab = 'live';
-/** The active tab lives in the URL (`/pos?tab=ready`) so it survives a reload. */
-export const POS_TAB_PARAM = 'tab';
+export type PosTab = 'live' | 'manual' | 'orders';
+
+export const POS_TAB_IDS: PosTab[] = ['live', 'manual', 'orders'];
 
 export const POS_TAB_LABELS: Record<PosTab, string> = {
   live: 'Mostrador',
   manual: 'Manual',
-  ready: 'Entregas',
+  orders: 'Pedidos del día',
 };
+
+export const DEFAULT_POS_TAB: PosTab = 'live';
+export const POS_TAB_PARAM = 'tab';

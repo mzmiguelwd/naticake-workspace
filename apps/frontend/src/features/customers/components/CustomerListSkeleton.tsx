@@ -28,7 +28,7 @@ export function CustomerListSkeleton({ rows = 6 }: CustomerListSkeletonProps) {
           <div className="w-16 h-6 rounded-lg bg-surface-variant/20 shrink-0" />
         </div>
       ))}
-      <span className="sr-only">Cargando clientesÔÇª</span>
+      <span className="sr-only">Cargando clientes...</span>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { X, User, MapPin, Package, CreditCard, History, Clock } from 'lucide-react';
 import { useOrderDetail } from '../orders.hooks';
 import type { OrderStatus } from '../orders.types';
 
@@ -21,9 +22,15 @@ export function OrderDetailDialog({ orderId, onClose }: Readonly<OrderDetailDial
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (dialogRef.current && !dialogRef.current.open) {
-      dialogRef.current.showModal();
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      document.body.style.overflow = 'hidden';
     }
+
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, []);
 
   const handleClose = () => {
@@ -34,101 +41,126 @@ export function OrderDetailDialog({ orderId, onClose }: Readonly<OrderDetailDial
   return (
     <dialog
       ref={dialogRef}
-      onCancel={handleClose}
-      className="backdrop:bg-black/50 p-0 rounded-t-xl sm:rounded-xl shadow-xl w-full max-w-lg m-auto mt-auto sm:my-auto bg-white overflow-hidden max-h-[90vh] flex flex-col"
+      onCancel={(e) => {
+        e.preventDefault();
+        handleClose();
+      }}
+      className="m-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface p-0 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm open:flex open:flex-col"
     >
-      {/* Header */}
-      <div className="bg-primary text-white p-4 flex justify-between items-center shrink-0">
-        <h2 className="text-lg font-bold">
+      {/* Header Fijo */}
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-surface-variant/20 bg-surface/95 backdrop-blur px-6 py-4">
+        <h2 className="text-lg font-bold text-on-surface">
           {order ? `Pedido #${order.orderNumber}` : 'Detalle del pedido'}
         </h2>
         <button
           onClick={handleClose}
-          className="p-1 hover:bg-white/10 rounded-full transition-colors"
+          className="rounded-full p-2 text-on-surface-variant hover:bg-surface-variant/20 transition-colors active:scale-95"
         >
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
+          <X className="w-5 h-5" />
         </button>
       </div>
 
-      <div className="p-4 overflow-y-auto flex-1">
+      {/* Contenido scrolleable */}
+      <div className="px-6 py-5">
         {isLoading ? (
-          <div className="flex flex-col gap-4 animate-pulse">
-            <div className="h-6 bg-gray-200 rounded w-1/3" />
-            <div className="h-32 bg-gray-100 rounded" />
-            <div className="h-4 bg-gray-200 rounded w-1/2" />
+          <div className="flex flex-col gap-6 animate-pulse">
+            <div className="h-16 bg-surface-variant/20 rounded-xl" />
+            <div className="h-32 bg-surface-variant/20 rounded-xl" />
+            <div className="h-24 bg-surface-variant/20 rounded-xl" />
           </div>
         ) : error ? (
-          <div className="text-center py-8 text-red-600">
-            <p className="font-medium">Ocurrió un error</p>
-            <p className="text-sm">{error.message}</p>
+          <div className="text-center py-10 bg-error/5 rounded-2xl border border-error/20">
+            <p className="font-bold text-error">Ocurrió un error</p>
+            <p className="text-sm text-error/80 mt-1">{error.message}</p>
           </div>
         ) : !order ? (
-          <div className="text-center py-8 text-gray-500">No se encontró el pedido.</div>
+          <div className="text-center py-10 text-on-surface-variant">No se encontró el pedido.</div>
         ) : (
-          <div className="flex flex-col gap-6">
-            {/* Info Básica */}
-            <section className="bg-gray-50 p-3 rounded-lg text-sm flex justify-between items-center">
-              <div>
-                <p className="text-gray-500">Cliente</p>
-                <p className="font-semibold text-gray-900">
-                  {order.customerName || order.customerPhone}
-                </p>
+          <div className="flex flex-col gap-8">
+            {/* Info Básica Actualizada */}
+            <section className="bg-surface-container-lowest border border-surface-variant/30 p-4 rounded-xl text-sm flex justify-between items-center shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  <User className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+                    Cliente
+                  </p>
+                  <div className="mt-0.5">
+                    {order.customerName && (
+                      <p className="font-bold text-on-surface">{order.customerName}</p>
+                    )}
+                    <p
+                      className={
+                        order.customerName
+                          ? 'text-xs text-on-surface-variant'
+                          : 'font-bold text-on-surface'
+                      }
+                    >
+                      {order.customerPhone}
+                    </p>
+                  </div>
+                </div>
               </div>
               <div className="text-right">
-                <p className="text-gray-500">Modalidad</p>
-                <p className="font-semibold text-gray-900">
-                  {order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'}
+                <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider flex items-center justify-end gap-1">
+                  <MapPin className="w-3.5 h-3.5" /> Modalidad
+                </p>
+                <p className="font-bold text-on-surface mt-0.5">
+                  {order.deliveryMethod === 'PICKUP' ? 'Recoge en tienda' : 'Envío a domicilio'}
                 </p>
               </div>
             </section>
 
             {/* Ítems */}
             <section>
-              <h3 className="font-bold text-gray-900 mb-2 border-b pb-1">Productos</h3>
-              <ul className="flex flex-col gap-2 text-sm">
+              <h3 className="flex items-center gap-2 font-bold text-on-surface mb-3 text-base">
+                <Package className="w-5 h-5 text-primary" /> Productos
+              </h3>
+              <ul className="flex flex-col gap-3 text-sm bg-surface-container-lowest border border-surface-variant/20 rounded-xl p-4">
                 {order.items.map((item) => (
                   <li key={item.id} className="flex justify-between items-start">
-                    <span className="flex gap-2">
-                      <span className="font-bold text-gray-700">{item.quantity}x</span>
-                      <span>{item.name}</span>
+                    <span className="flex gap-2.5 items-start">
+                      <span className="font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md text-xs">
+                        {item.quantity}x
+                      </span>
+                      <span className="font-medium text-on-surface mt-0.5">{item.name}</span>
                     </span>
                     {item.lineTotal !== undefined && (
-                      <span className="font-medium text-gray-900">
+                      <span className="font-bold text-on-surface mt-0.5">
                         ${item.lineTotal.toLocaleString('es-CO')}
                       </span>
                     )}
                   </li>
                 ))}
+
+                {order.total !== undefined && (
+                  <li className="mt-2 pt-3 border-t border-surface-variant/20 flex justify-between items-center text-base font-black text-primary">
+                    <span>Total a pagar</span>
+                    <span>${order.total.toLocaleString('es-CO')}</span>
+                  </li>
+                )}
               </ul>
-              {order.total !== undefined && (
-                <div className="mt-4 pt-3 border-t flex justify-between items-center text-base font-bold text-[#98443e]">
-                  <span>Total</span>
-                  <span>${order.total.toLocaleString('es-CO')}</span>
-                </div>
-              )}
             </section>
 
-            {/* Pagos (Requiere permisos financieros) */}
+            {/* Pagos */}
             {order.payments && order.payments.length > 0 && (
               <section>
-                <h3 className="font-bold text-gray-900 mb-2 border-b pb-1">Pagos</h3>
-                <ul className="flex flex-col gap-2 text-sm text-gray-600">
+                <h3 className="flex items-center gap-2 font-bold text-on-surface mb-3 text-base">
+                  <CreditCard className="w-5 h-5 text-primary" /> Pagos Registrados
+                </h3>
+                <ul className="flex flex-col gap-2 text-sm">
                   {order.payments.map((payment) => (
                     <li
                       key={payment.id}
-                      className="flex justify-between items-center bg-gray-50 p-2 rounded"
+                      className="flex justify-between items-center bg-surface-container-lowest border border-surface-variant/20 px-4 py-3 rounded-xl"
                     >
-                      <span>
-                        {payment.method} ({payment.status})
+                      <span className="font-medium text-on-surface flex flex-col">
+                        {payment.method}
+                        <span className="text-xs text-on-surface-variant">{payment.status}</span>
                       </span>
-                      <span className="font-semibold">
+                      <span className="font-bold text-on-surface">
                         ${payment.amount.toLocaleString('es-CO')}
                       </span>
                     </li>
@@ -139,18 +171,25 @@ export function OrderDetailDialog({ orderId, onClose }: Readonly<OrderDetailDial
 
             {/* Historial de Estados */}
             <section>
-              <h3 className="font-bold text-gray-900 mb-2 border-b pb-1">Historial</h3>
-              <div className="flex flex-col gap-3 border-l-2 border-gray-200 ml-2 pl-3 pb-2 text-sm">
-                {order.statusHistory.map((history) => (
+              <h3 className="flex items-center gap-2 font-bold text-on-surface mb-4 text-base">
+                <History className="w-5 h-5 text-primary" /> Historial de Cambios
+              </h3>
+              <div className="flex flex-col gap-4 border-l-2 border-surface-variant/30 ml-2.5 pl-4 pb-2 text-sm relative">
+                {order.statusHistory.map((history, index) => (
                   <div key={history.id} className="relative">
-                    <div className="absolute -left-[19px] top-1 w-3 h-3 bg-[#98443e] rounded-full ring-4 ring-white" />
-                    <p className="font-semibold text-gray-900">{STATUS_LABELS[history.toStatus]}</p>
-                    <p className="text-gray-500 text-xs">
+                    {/* Bullet point en la línea de tiempo */}
+                    <div
+                      className={`absolute -left-[23px] top-1 w-3 h-3 rounded-full ring-4 ring-surface ${index === 0 ? 'bg-primary' : 'bg-surface-variant/50'}`}
+                    />
+
+                    <p className="font-bold text-on-surface">{STATUS_LABELS[history.toStatus]}</p>
+                    <div className="flex items-center gap-1.5 text-xs text-on-surface-variant mt-0.5 font-medium">
+                      <Clock className="w-3.5 h-3.5" />
                       {new Date(history.createdAt).toLocaleString('es-CO')}
-                      {history.changedBy && ` · ${history.changedBy.name}`}
-                    </p>
+                      {history.changedBy && ` • ${history.changedBy.name}`}
+                    </div>
                     {history.reason && (
-                      <p className="text-gray-600 mt-1 italic text-xs bg-gray-50 p-1.5 rounded">
+                      <p className="text-on-surface-variant mt-2 italic text-xs bg-surface-container-lowest border border-surface-variant/20 p-2.5 rounded-lg">
                         "{history.reason}"
                       </p>
                     )}

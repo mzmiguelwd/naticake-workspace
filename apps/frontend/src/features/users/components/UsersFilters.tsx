@@ -1,3 +1,4 @@
+import { Filter, ChevronDown, ShieldAlert } from 'lucide-react';
 import { STATUS_FILTER_OPTIONS, roleLabel, toStatusFilter } from '../users.constants';
 import { useAssignableRoles } from '../users.hooks';
 import type { UserListFilters, UserStatusFilter } from '../users.types';
@@ -8,10 +9,6 @@ interface UsersFiltersProps {
   onRoleChange: (roleId: string | undefined) => void;
 }
 
-const LABEL_CLASS = 'block text-xs font-semibold text-on-surface-variant mb-1.5';
-const SELECT_CLASS =
-  'w-full bg-surface-container-lowest border border-surface-variant/30 rounded-xl px-3 py-3 text-sm text-on-surface';
-
 export function UsersFilters({
   filters,
   onStatusChange,
@@ -20,35 +17,34 @@ export function UsersFilters({
   const { roles } = useAssignableRoles();
 
   return (
-    <div className="px-4 pb-4 grid grid-cols-2 gap-3">
-      <div>
-        <label htmlFor="users-filter-status" className={LABEL_CLASS}>
-          Estado
-        </label>
+    <div className="px-4 pb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      {/* Filter: Estado */}
+      <div className="relative flex-1 sm:w-1/2">
+        <Filter className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant/70 pointer-events-none" />
         <select
-          id="users-filter-status"
           value={filters.status ?? ''}
           onChange={(event) => onStatusChange(toStatusFilter(event.target.value))}
-          className={SELECT_CLASS}
+          className="w-full appearance-none rounded-2xl border border-surface-variant/30 bg-surface-container-lowest py-2.5 pl-9 pr-10 text-sm text-on-surface shadow-sm transition-all focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+          aria-label="Filtrar por estado"
         >
-          <option value="">Todos</option>
+          <option value="">Cualquier estado</option>
           {STATUS_FILTER_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
         </select>
+        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant/70 pointer-events-none" />
       </div>
 
-      <div>
-        <label htmlFor="users-filter-role" className={LABEL_CLASS}>
-          Cargo
-        </label>
+      {/* Filter: Cargo */}
+      <div className="relative flex-1 sm:w-1/2">
+        <ShieldAlert className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant/70 pointer-events-none" />
         <select
-          id="users-filter-role"
           value={filters.roleId ?? ''}
           onChange={(event) => onRoleChange(event.target.value || undefined)}
-          className={SELECT_CLASS}
+          className="w-full appearance-none rounded-2xl border border-surface-variant/30 bg-surface-container-lowest py-2.5 pl-9 pr-10 text-sm text-on-surface shadow-sm transition-all focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+          aria-label="Filtrar por cargo"
         >
           <option value="">Todos los cargos</option>
           {roles.map((role) => (
@@ -57,6 +53,7 @@ export function UsersFilters({
             </option>
           ))}
         </select>
+        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant/70 pointer-events-none" />
       </div>
     </div>
   );

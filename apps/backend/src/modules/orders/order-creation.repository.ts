@@ -12,15 +12,17 @@ import { ordersErrors } from './orders.errors.js';
 
 const MAX_CREATION_RETRIES = 2;
 
-const createdOrderInclude = {
-  items: {
-    include: {
-      product: {
-        select: { name: true },
-      },
-    },
-  },
-} satisfies Prisma.OrderInclude;
+type OrderWithItems = Prisma.OrderGetPayload<{
+  include: {
+    items: {
+      include: {
+        product: {
+          select: { name: true };
+        };
+      };
+    };
+  };
+}>;
 
 export const orderCreationRepository: OrderCreationRepository = {
   async findProductsByIds(ids: string[]): Promise<OrderableProduct[]> {
@@ -42,6 +44,14 @@ export const orderCreationRepository: OrderCreationRepository = {
   },
 
   async createOrder(order: NewOrder): Promise<CreatedOrder> {
+    const totalPaid = order.initialPayments?.reduce((sum, p) => sum + p.amount, 0) ?? 0;
+
+    let initialStatus: 'PENDING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID' = 'PENDING_PAYMENT';
+    if (totalPaid > 0) {
+      if (totalPaid >= order.total) initialStatus = 'PAID';
+      else initialStatus = 'PARTIALLY_PAID';
+    }
+
     for (let attempt = 0; attempt <= MAX_CREATION_RETRIES; attempt += 1) {
       try {
         return await prisma.$transaction(
@@ -53,13 +63,14 @@ export const orderCreationRepository: OrderCreationRepository = {
               order.scope,
             );
 
-            const created = await tx.order.create({
+            const created = (await tx.order.create({
               data: {
                 customerPhone: customer.phone,
                 createdById: order.createdById,
                 source: order.source,
                 isTest: customer.isTest,
-                status: 'PENDING_PAYMENT',
+                status: initialStatus,
+                paidAt: initialStatus === 'PAID' ? new Date() : undefined,
                 deliveryMethod: order.deliveryMethod,
                 deliveryAddress: order.deliveryAddress,
                 deliveryNotes: order.deliveryNotes,
@@ -73,15 +84,39 @@ export const orderCreationRepository: OrderCreationRepository = {
                 statusHistory: {
                   create: {
                     fromStatus: null,
-                    toStatus: 'PENDING_PAYMENT',
+                    toStatus: initialStatus,
                     changedById: order.createdById,
                   },
                 },
+                ...(order.initialPayments && order.initialPayments.length > 0
+                  ? {
+                      payments: {
+                        create: order.initialPayments.map(
+                          (p) =>
+                            ({
+                              method: p.method,
+                              amount: p.amount,
+                              status: 'CONFIRMED',
+                              confirmedById: order.createdById,
+                              confirmedAt: new Date(),
+                            }) as Prisma.PaymentUncheckedCreateWithoutOrderInput,
+                        ),
+                      },
+                    }
+                  : {}),
               },
-              include: createdOrderInclude,
-            });
+              include: {
+                items: {
+                  include: {
+                    product: {
+                      select: { name: true },
+                    },
+                  },
+                },
+              },
+            })) as OrderWithItems;
 
-            if (created.status !== 'PENDING_PAYMENT') {
+            if (created.status !== initialStatus) {
               throw new Error('El pedido no fue creado con el estado inicial esperado.');
             }
 
@@ -90,7 +125,7 @@ export const orderCreationRepository: OrderCreationRepository = {
               orderNumber: created.orderNumber,
               customerPhone: created.customerPhone,
               customerName: customer.name,
-              status: created.status,
+              status: created.status as 'PENDING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID',
               isTest: created.isTest,
               source: created.source,
               deliveryMethod: created.deliveryMethod,
@@ -111,18 +146,12 @@ export const orderCreationRepository: OrderCreationRepository = {
               })),
             };
           },
-          {
-            isolationLevel: 'ReadCommitted',
-          },
+          { isolationLevel: 'ReadCommitted' },
         );
       } catch (error) {
         const retryable = isUniqueViolation(error) || isTransactionConflict(error);
-
         if (!retryable) throw error;
-
-        if (attempt === MAX_CREATION_RETRIES) {
-          throw ordersErrors.creationConflict();
-        }
+        if (attempt === MAX_CREATION_RETRIES) throw ordersErrors.creationConflict();
       }
     }
 

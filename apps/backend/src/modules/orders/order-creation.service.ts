@@ -73,15 +73,21 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       const latestPreparationMinutes = Math.max(
         ...items.map((item) => productsById.get(item.productId)!.prepTimeMinutes),
       );
-      const earliestSchedule = now + latestPreparationMinutes * MINUTE_MS;
-      const latestSchedule = now + MAX_SCHEDULE_DAYS * DAY_MS;
-      const scheduledAt = input.scheduledFor.getTime();
 
-      if (scheduledAt < earliestSchedule) {
-        throw fieldError(
-          'scheduledFor',
-          'La hora solicitada no permite completar la preparación del pedido.',
-        );
+      const scheduledAt = input.scheduledFor.getTime();
+      const latestSchedule = now + MAX_SCHEDULE_DAYS * DAY_MS;
+
+      if (actor.source !== 'POS') {
+        const earliestSchedule = now + latestPreparationMinutes * MINUTE_MS;
+
+        const earliestAllowed = earliestSchedule - 2 * MINUTE_MS;
+
+        if (scheduledAt < earliestAllowed) {
+          throw fieldError(
+            'scheduledFor',
+            'La hora solicitada no permite completar la preparación del pedido.',
+          );
+        }
       }
 
       if (scheduledAt > latestSchedule) {
@@ -123,6 +129,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         subtotal: fromCents(subtotal),
         total: fromCents(total),
         items: orderItems,
+        initialPayments: input.initialPayments,
       };
 
       return repository.createOrder(newOrder);

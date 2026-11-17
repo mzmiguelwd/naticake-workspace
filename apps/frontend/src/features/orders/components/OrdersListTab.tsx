@@ -1,3 +1,4 @@
+import { PackageSearch } from 'lucide-react';
 import { useOrders } from '../orders.hooks';
 import { OrderCard } from './OrderCard';
 import { OrderFilters } from './OrderFilters';
@@ -14,9 +15,9 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-gray-50">
+    <div className="flex flex-col h-full">
       {isOffline && (
-        <div className="bg-yellow-100 border-b border-yellow-200 text-yellow-800 text-sm py-2 text-center font-medium sticky top-0 z-20">
+        <div className="bg-amber-100 border-b border-amber-200 text-amber-900 text-xs py-2 text-center font-bold sticky top-0 z-20 shadow-sm">
           Sin conexión. Mostrando datos guardados.
         </div>
       )}
@@ -27,81 +28,71 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
         isLoading={isLoading && !isOffline}
       />
 
-      <div className="flex-1 p-4 overflow-y-auto">
+      <div className="flex-1 p-4 overflow-y-auto space-y-3 pb-24">
         {error && !isOffline ? (
-          <div className="flex flex-col items-center justify-center h-40 gap-3 text-center">
-            <p className="text-gray-600 font-medium">Ocurrió un error al cargar los pedidos.</p>
-            <p className="text-sm text-gray-500">{error.message}</p>
+          <div className="flex flex-col items-center justify-center py-10 gap-3 text-center bg-surface-container-lowest rounded-2xl border border-error/20 p-6">
+            <p className="text-error font-bold">Error al cargar</p>
+            <p className="text-xs text-on-surface-variant">{error.message}</p>
             <button
               onClick={refresh}
-              className="mt-2 bg-primary text-white px-5 py-2 rounded-lg font-medium active:scale-95 transition-transform"
+              className="mt-2 bg-primary text-on-primary px-4 py-2 rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all"
             >
               Reintentar
             </button>
           </div>
         ) : isLoading && !data ? (
           <div className="flex flex-col gap-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-28 bg-gray-200 rounded-lg animate-pulse" />
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-32 bg-surface-variant/20 rounded-2xl animate-pulse border border-surface-variant/10"
+              />
             ))}
           </div>
         ) : data?.data.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-40 gap-4 text-center">
-            <svg
-              className="w-12 h-12 text-gray-300"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1}
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-              />
-            </svg>
+          <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
+            <PackageSearch className="w-12 h-12 text-surface-variant/60" />
             <div>
-              <p className="text-gray-900 font-medium">No hay pedidos</p>
-              <p className="text-sm text-gray-500">No se encontraron pedidos con estos filtros.</p>
+              <p className="text-on-surface font-bold">No hay pedidos</p>
+              <p className="text-xs text-on-surface-variant mt-1">Intenta con otros filtros.</p>
             </div>
             {(filters.status?.length || filters.search || filters.deliveryMethod) && (
               <button
                 onClick={handleClearFilters}
-                className="text-primary text-sm font-medium border border-primary px-4 py-2 rounded-lg"
+                className="mt-2 text-primary text-sm font-bold hover:underline"
               >
                 Limpiar filtros
               </button>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <>
             {data?.data.map((order) => (
               <OrderCard key={order.id} order={order} onClick={() => onOrderClick(order.id)} />
             ))}
 
-            {/* Paginación simple (Anterior / Siguiente) */}
             {data && data.pagination.totalPages > 1 && (
-              <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-200">
+              <div className="flex justify-between items-center mt-6 pt-4 border-t border-surface-variant/20">
                 <button
                   disabled={data.pagination.page <= 1 || isLoading}
                   onClick={() => updateFilters({ page: data.pagination.page - 1 })}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-bold text-on-surface bg-surface-container border border-surface-variant/30 rounded-xl disabled:opacity-40 active:scale-95 transition-all"
                 >
                   Anterior
                 </button>
-                <span className="text-sm text-gray-500">
+                <span className="text-xs font-semibold text-on-surface-variant">
                   Página {data.pagination.page} de {data.pagination.totalPages}
                 </span>
                 <button
                   disabled={data.pagination.page >= data.pagination.totalPages || isLoading}
                   onClick={() => updateFilters({ page: data.pagination.page + 1 })}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-bold text-on-surface bg-surface-container border border-surface-variant/30 rounded-xl disabled:opacity-40 active:scale-95 transition-all"
                 >
                   Siguiente
                 </button>
               </div>
             )}
-          </div>
+          </>
         )}
       </div>
     </div>

@@ -47,7 +47,7 @@
           </div>
         ))}
       </div>
-      <span className="sr-only">Cargando informaci├│n del clienteÔÇª</span>
+      <span className="sr-only">Cargando información del cliente...</span>
     </div>
   );
 }
