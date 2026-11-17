@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { OrderListItem } from '../orders.types';
+import { Clock, ShoppingBag } from 'lucide-react';
+import type { OrderListItem, OrderStatus } from '../orders.types';
 
 interface OrderCardProps {
   order: OrderListItem;
   onClick: (id: string) => void;
 }
 
-const STATUS_LABELS: Record<string, string> = {
+const STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_PAYMENT: 'Pendiente pago',
   PAID: 'Pagado',
   IN_PREPARATION: 'En preparación',
@@ -15,7 +16,16 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Cancelado',
 };
 
-export function OrderCard({ order, onClick }: OrderCardProps) {
+const STATUS_COLORS: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: 'bg-surface-variant/30 text-on-surface-variant',
+  PAID: 'bg-blue-50 text-blue-700 border-blue-200',
+  IN_PREPARATION: 'bg-amber-50 text-amber-700 border-amber-200',
+  READY: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  DELIVERED: 'bg-surface-variant/20 text-on-surface-variant',
+  CANCELLED: 'bg-error/10 text-error border-error/20',
+};
+
+export function OrderCard({ order, onClick }: Readonly<OrderCardProps>) {
   const [isDelayed, setIsDelayed] = useState(false);
 
   useEffect(() => {
@@ -31,7 +41,6 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
       setIsDelayed(Date.now() - readyTime > fiveMinutes);
     };
 
-    // Al envolverlo en setTimeout, evitamos el setState síncrono dentro del efecto
     const timeoutId = setTimeout(checkDelay, 0);
     const intervalId = setInterval(checkDelay, 60000);
 
@@ -49,41 +58,55 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
   return (
     <article
       onClick={() => onClick(order.id)}
-      className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 active:scale-[0.98] transition-transform cursor-pointer flex flex-col gap-3"
+      className="bg-surface-container-lowest rounded-2xl border border-surface-variant/25 p-4 shadow-sm hover:shadow active:scale-[0.98] transition-all cursor-pointer flex flex-col gap-3"
     >
       <header className="flex justify-between items-start">
-        <div>
-          <h3 className="font-bold text-gray-900 text-lg">#{order.orderNumber}</h3>
-          <p className="text-sm text-gray-500">{order.customerName || order.customerPhone}</p>
+        <div className="min-w-0 pr-2">
+          <h3 className="font-display font-bold text-on-surface text-lg truncate">
+            #{order.orderNumber}
+          </h3>
+          <div className="flex flex-col mt-0.5">
+            {order.customerName && (
+              <span className="text-sm font-medium text-on-surface-variant truncate">
+                {order.customerName}
+              </span>
+            )}
+            <span
+              className={
+                order.customerName
+                  ? 'text-xs text-on-surface-variant/70 truncate mt-0.5'
+                  : 'text-sm font-medium text-on-surface-variant truncate'
+              }
+            >
+              {order.customerPhone}
+            </span>
+          </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <span className="text-xs font-semibold px-2 py-1 rounded bg-gray-100 text-gray-700">
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <span
+            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${STATUS_COLORS[order.status]}`}
+          >
             {STATUS_LABELS[order.status]}
           </span>
           {isDelayed && (
-            <span className="text-[10px] font-bold text-white bg-[#98443e] px-2 py-0.5 rounded-full animate-pulse">
-              No notificado
+            <span className="text-[10px] font-bold text-error bg-error/10 px-2 py-0.5 rounded-full animate-pulse border border-error/20">
+              Sin notificar
             </span>
           )}
         </div>
       </header>
 
-      <div className="flex justify-between text-sm text-gray-600 border-t border-gray-50 pt-2">
-        <span className="flex items-center gap-1">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          {scheduledTime} ({order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'})
+      <div className="flex justify-between items-center text-sm text-on-surface-variant border-t border-surface-variant/20 pt-3 mt-1">
+        <span className="flex items-center gap-1.5 font-medium">
+          <Clock className="w-4 h-4 text-on-surface-variant/70" />
+          {scheduledTime} <span className="opacity-50">•</span>{' '}
+          {order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'}
         </span>
 
-        {/* El backend garantiza que "total" solo llega si el usuario tiene permiso */}
         {order.total !== undefined && (
-          <span className="font-bold text-[#98443e]">${order.total.toLocaleString('es-CO')}</span>
+          <span className="font-bold text-primary flex items-center gap-1">
+            <ShoppingBag className="w-3.5 h-3.5 opacity-70" />${order.total.toLocaleString('es-CO')}
+          </span>
         )}
       </div>
     </article>

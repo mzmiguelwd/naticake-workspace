@@ -2,6 +2,7 @@ import type { DeliveryMethod } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 
 export type OrderSource = 'POS' | 'WHATSAPP';
+export type PaymentMethod = 'BANK_TRANSFER' | 'NEQUI' | 'CARD' | 'CASH';
 
 export type OrderCreationActor = {
   createdById: string | null;
@@ -37,6 +38,7 @@ export type NewOrder = {
   subtotal: number;
   total: number;
   items: NewOrderItem[];
+  initialPayments?: { method: PaymentMethod; amount: number }[];
 };
 
 export type CreatedOrderItem = {
@@ -53,7 +55,7 @@ export type CreatedOrder = {
   orderNumber: number;
   customerPhone: string;
   customerName: string | null;
-  status: 'PENDING_PAYMENT';
+  status: 'PENDING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID';
   isTest: boolean;
   source: OrderSource;
   deliveryMethod: DeliveryMethod;

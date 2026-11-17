@@ -16,7 +16,8 @@ export const ROUTE_PERMISSIONS = {
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
-export type NavIcon = 'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users' | 'orders';
+export type NavIcon =
+  'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users' | 'orders' | 'customers';
 
 export interface NavItem {
   to: string;
@@ -59,17 +60,17 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/users',
-    label: 'Usuarios',
+    label: 'Equipo de Trabajo',
     permission: ROUTE_PERMISSIONS.users,
     placement: 'drawer',
     icon: 'users',
   },
   {
-    to: '/sandbox',
-    label: 'Sandbox',
-    permission: ROUTE_PERMISSIONS.sandbox,
+    to: '/customers',
+    label: 'Clientes',
+    permission: ROUTE_PERMISSIONS.customers,
     placement: 'drawer',
-    icon: 'sandbox',
+    icon: 'customers',
   },
   {
     to: '/orders',
@@ -77,6 +78,13 @@ export const NAV_ITEMS: NavItem[] = [
     permission: ROUTE_PERMISSIONS.orders,
     placement: 'drawer',
     icon: 'orders',
+  },
+  {
+    to: '/sandbox',
+    label: 'Sandbox',
+    permission: ROUTE_PERMISSIONS.sandbox,
+    placement: 'drawer',
+    icon: 'sandbox',
   },
 ];
 

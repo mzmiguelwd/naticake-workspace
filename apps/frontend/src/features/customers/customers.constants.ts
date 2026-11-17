@@ -22,7 +22,7 @@ export const CUSTOMERS_ERROR_CODES = {
 /** Messages shown to the end user (Spanish). */
 export const CUSTOMERS_MESSAGES = {
   title: 'Búsqueda de Clientes',
-  subtitle: 'Consulta historial y fidelidad para atender con contexto',
+  subtitle: 'Consulta historial y fidelidad',
   searchPlaceholder: 'Buscar por teléfono (ej. 57300...) o nombre...',
   loadFailed: 'No se pudo cargar la información de clientes.',
   emptyTitle: 'No encontramos clientes con ese dato',

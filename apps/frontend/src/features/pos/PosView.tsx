@@ -1,8 +1,7 @@
-import { History, PackageCheck, Store, type LucideIcon } from 'lucide-react';
+import { History, ClipboardList, Store, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
-import { ReadyOrdersTab } from '../orders/components/ReadyOrdersTab';
-import { CancelOrderPanel } from './components/CancelOrderPanel';
+import { TodayOrdersTab } from './components/TodayOrdersTab';
 import { LiveCheckoutTab } from './components/LiveCheckoutTab';
 import { ManualEntryTab } from './components/ManualEntryTab';
 import {
@@ -16,7 +15,7 @@ import {
 const TAB_ICONS: Record<PosTab, LucideIcon> = {
   live: Store,
   manual: History,
-  ready: PackageCheck,
+  orders: ClipboardList,
 };
 
 const TAB_WIDTH_PERCENT = 100 / POS_TAB_IDS.length;
@@ -36,7 +35,6 @@ export function PosView() {
         const next = new URLSearchParams(previous);
         if (tab === DEFAULT_POS_TAB) next.delete(POS_TAB_PARAM);
         else next.set(POS_TAB_PARAM, tab);
-
         return next;
       },
       { replace: true },
@@ -45,12 +43,15 @@ export function PosView() {
 
   return (
     <div className="flex flex-col w-full bg-surface min-h-full pb-32">
-      <div className="sticky top-0 z-30 bg-surface/80 backdrop-blur-lg pt-2 pb-3 px-4 border-b border-surface-variant/10">
-        <div className="relative flex p-1 bg-surface-variant/30 rounded-2xl shadow-inner">
-          {/* Ghost container: the pill is exactly one tab wide and slides under the buttons. */}
+      <div className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-3 pb-4 px-4 border-b border-surface-variant/20 shadow-sm">
+        <h1 className="font-display text-xl font-bold text-on-surface mb-3 px-1">
+          Caja y Registro
+        </h1>
+
+        <div className="relative flex p-1 bg-surface-variant/30 rounded-xl">
           <div className="absolute inset-0 p-1 pointer-events-none">
             <div
-              className="h-full bg-surface rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.08)] border border-surface-variant/20 transition-transform duration-300 ease-out"
+              className="h-full bg-surface rounded-lg shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out"
               style={{
                 width: `${TAB_WIDTH_PERCENT}%`,
                 transform: `translateX(${activeIndex * 100}%)`,
@@ -67,24 +68,23 @@ export function PosView() {
                 key={tab}
                 type="button"
                 onClick={() => selectTab(tab)}
-                className={`relative flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors z-10 active:scale-[0.98] ${
+                className={`relative flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-bold transition-all z-10 active:scale-[0.97] ${
                   isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
                 <Icon className={`w-4 h-4 transition-transform ${isActive ? 'scale-110' : ''}`} />
-                {POS_TAB_LABELS[tab]}
+                <span className="hidden sm:inline">{POS_TAB_LABELS[tab]}</span>
+                <span className="sm:hidden">{POS_TAB_LABELS[tab].split(' ')[0]}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <CancelOrderPanel />
-
       <div className="flex-1 mt-2">
         {activeTab === 'live' && <LiveCheckoutTab />}
         {activeTab === 'manual' && <ManualEntryTab />}
-        {activeTab === 'ready' && <ReadyOrdersTab />}
+        {activeTab === 'orders' && <TodayOrdersTab />}
       </div>
     </div>
   );

@@ -24,6 +24,7 @@ const ICONS: Record<NavIcon, typeof Store> = {
   sandbox: FlaskConical,
   users: Users,
   orders: Store,
+  customers: Users,
 };
 
 export function AppLayout() {

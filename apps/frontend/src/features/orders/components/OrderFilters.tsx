@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useState, useEffect } from 'react';
 import type { OrderStatus, DeliveryMethod, OrderFilters as IOrderFilters } from '../orders.types';
@@ -9,15 +10,14 @@ interface OrderFiltersProps {
 }
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
-  { value: 'PENDING_PAYMENT', label: 'Pendiente pago' },
+  { value: 'PENDING_PAYMENT', label: 'Pendiente' },
   { value: 'PAID', label: 'Pagado' },
-  { value: 'IN_PREPARATION', label: 'En preparación' },
+  { value: 'IN_PREPARATION', label: 'Cocina' },
   { value: 'READY', label: 'Listo' },
   { value: 'DELIVERED', label: 'Entregado' },
 ];
 
 export function OrderFilters({ filters, onChange, isLoading }: Readonly<OrderFiltersProps>) {
-  // Local state for immediate typing feedback, synced to parent via debounce
   const [searchValue, setSearchValue] = useState(filters.search || '');
   const debouncedSearch = useDebounce(searchValue, 300);
 
@@ -44,37 +44,24 @@ export function OrderFilters({ filters, onChange, isLoading }: Readonly<OrderFil
   };
 
   return (
-    <div className="flex flex-col gap-4 bg-white p-4 shadow-sm border-b border-gray-100 z-10 sticky top-0">
+    <div className="flex flex-col gap-4 p-4 bg-surface-container-lowest border-b border-surface-variant/20 z-10 sticky top-0 shadow-sm">
       <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant/70" />
         <input
           type="search"
-          placeholder="Buscar nro de pedido o teléfono..."
+          placeholder="Buscar pedido o teléfono..."
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
           disabled={isLoading}
           maxLength={32}
-          className="w-full bg-gray-50 border border-gray-200 rounded-lg py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all disabled:opacity-50"
+          className="w-full rounded-2xl border border-surface-variant/30 bg-surface-container py-2.5 pl-9 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/60 shadow-sm transition-all focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
         />
-        <svg
-          className="w-5 h-5 text-gray-400 absolute left-3 top-2.5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-          Estados
-        </span>
-        <div className="flex flex-wrap gap-2">
+      {/* Filtros Rapidos (Scroll Horizontal si no caben) */}
+      <div className="flex flex-col gap-3">
+        {/* Filtros de Estado */}
+        <div className="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
           {STATUS_OPTIONS.map((opt) => {
             const isSelected = filters.status?.includes(opt.value);
             return (
@@ -82,40 +69,41 @@ export function OrderFilters({ filters, onChange, isLoading }: Readonly<OrderFil
                 key={opt.value}
                 onClick={() => toggleStatus(opt.value)}
                 disabled={isLoading}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
+                className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border ${
                   isSelected
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-                } disabled:opacity-50`}
+                    ? 'bg-primary text-on-primary border-primary shadow-sm'
+                    : 'bg-surface text-on-surface-variant border-surface-variant/30 hover:bg-surface-variant/10'
+                } disabled:opacity-50 active:scale-95`}
               >
                 {opt.label}
               </button>
             );
           })}
         </div>
-      </div>
 
-      <div className="flex gap-2">
-        <button
-          onClick={() => toggleDelivery('DELIVERY')}
-          className={`flex-1 py-2 text-sm font-medium rounded-lg border transition-colors ${
-            filters.deliveryMethod === 'DELIVERY'
-              ? 'bg-blue-50 text-blue-700 border-blue-200'
-              : 'bg-white text-gray-600 border-gray-200'
-          }`}
-        >
-          Envíos
-        </button>
-        <button
-          onClick={() => toggleDelivery('PICKUP')}
-          className={`flex-1 py-2 text-sm font-medium rounded-lg border transition-colors ${
-            filters.deliveryMethod === 'PICKUP'
-              ? 'bg-orange-50 text-orange-700 border-orange-200'
-              : 'bg-white text-gray-600 border-gray-200'
-          }`}
-        >
-          Recogida
-        </button>
+        {/* Filtros de Envío */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => toggleDelivery('DELIVERY')}
+            className={`flex-1 py-2 text-xs font-bold rounded-xl border transition-all active:scale-95 ${
+              filters.deliveryMethod === 'DELIVERY'
+                ? 'bg-primary/10 text-primary border-primary/30 shadow-sm'
+                : 'bg-surface text-on-surface-variant border-surface-variant/30'
+            }`}
+          >
+            Envíos
+          </button>
+          <button
+            onClick={() => toggleDelivery('PICKUP')}
+            className={`flex-1 py-2 text-xs font-bold rounded-xl border transition-all active:scale-95 ${
+              filters.deliveryMethod === 'PICKUP'
+                ? 'bg-tertiary/10 text-tertiary border-tertiary/30 shadow-sm'
+                : 'bg-surface text-on-surface-variant border-surface-variant/30'
+            }`}
+          >
+            Recogidas
+          </button>
+        </div>
       </div>
     </div>
   );

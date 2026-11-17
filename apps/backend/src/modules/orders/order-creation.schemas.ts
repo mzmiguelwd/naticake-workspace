@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 import { phoneSchema } from '../../shared/phone/phone-schema.js';
 
 export const MAX_QUANTITY_PER_PRODUCT = 50;
@@ -28,6 +27,14 @@ export const createOrderSchema = z
     deliveryNotes: optionalText(500),
     deliveryFee: z.number().finite().min(0).max(1_000_000).multipleOf(0.01).optional(),
     scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    initialPayments: z
+      .array(
+        z.object({
+          method: z.enum(['BANK_TRANSFER', 'NEQUI', 'CARD', 'CASH']),
+          amount: z.number().positive(),
+        }),
+      )
+      .optional(),
   })
   .superRefine((value, ctx) => {
     if (
