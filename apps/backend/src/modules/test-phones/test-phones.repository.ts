@@ -1,51 +1,69 @@
-import { Prisma } from '../../generated/prisma/client.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { isRecordNotFound, isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
-import { testPhoneDuplicate } from './test-phones.errors.js';
-import type { TestPhonesRepository } from './test-phones.types.js';
+import { lockPhoneIdentityRaw } from '../../shared/db/raw/queries.js';
+import { TEST_PHONES_FAILURES } from './test-phones.constants.js';
+import type { CreateTestPhoneResult, TestPhonesRepository } from './test-phones.types.js';
+
+const TEST_PHONE_ORDER = [
+  { createdAt: 'desc' },
+  { phone: 'asc' },
+] satisfies Prisma.TestPhoneOrderByWithRelationInput[];
 
 /** This dependency is private to the repository; no unrestricted client is exported. */
 export function createTestPhonesRepository(
-  db: Pick<typeof prisma, 'customer' | 'testPhone'> = prisma,
+  db: Pick<typeof prisma, 'testPhone' | '$transaction'> = prisma,
 ): TestPhonesRepository {
   return {
-    async classifyPhone(phone) {
-      // HT-10 must preserve this exact-identity check through a controlled internal adapter.
-      const customer = await db.customer
-        .findUnique({ where: { phone }, select: { isTest: true } })
-        .catch(() => {
-          throw new Error('No fue posible comprobar la identidad del teléfono');
-        });
-      return customer === null ? 'ABSENT' : customer.isTest ? 'TEST' : 'REAL';
-    },
     list: () =>
-      db.testPhone.findMany({ orderBy: [{ createdAt: 'desc' }, { phone: 'asc' }] }).catch(() => {
-        throw new Error('No fue posible listar los teléfonos de prueba');
+      db.testPhone.findMany({ orderBy: TEST_PHONE_ORDER }).catch(() => {
+        throw new Error(TEST_PHONES_FAILURES.list);
       }),
+
+    /**
+     * The phone lock is shared with customer creation, so a real customer cannot appear
+     * between the check and the insert.
+     */
     async create(phone, label) {
       try {
-        return await db.testPhone.create({ data: { phone, label } });
+        return await db.$transaction(
+          async (tx): Promise<CreateTestPhoneResult> => {
+            await lockPhoneIdentityRaw(tx, phone);
+
+            const customer = await tx.customer.findUnique({
+              where: { phone },
+              select: { isTest: true },
+            });
+            if (customer && !customer.isTest) return { status: 'real_customer' };
+
+            const testPhone = await tx.testPhone.create({ data: { phone, label } });
+
+            return { status: 'created', testPhone };
+          },
+          { isolationLevel: 'ReadCommitted' },
+        );
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
-          throw testPhoneDuplicate();
-        // Do not log raw database errors: they may contain phones or labels.
+        if (isUniqueViolation(error)) return { status: 'already_registered' };
         // eslint-disable-next-line preserve-caught-error -- Raw Prisma causes can expose phone and label in logs.
-        throw new Error('No fue posible registrar el teléfono de prueba');
+        throw new Error(TEST_PHONES_FAILURES.create);
       }
     },
+
     async updateLabel(phone, label) {
       try {
         return await db.testPhone.update({ where: { phone }, data: { label } });
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025')
-          return null;
+        if (isRecordNotFound(error)) return null;
         // eslint-disable-next-line preserve-caught-error -- Raw Prisma causes can expose phone and label in logs.
-        throw new Error('No fue posible actualizar el teléfono de prueba');
+        throw new Error(TEST_PHONES_FAILURES.updateLabel);
       }
     },
+
     async remove(phone) {
       const result = await db.testPhone.deleteMany({ where: { phone } }).catch(() => {
-        throw new Error('No fue posible retirar el teléfono de prueba');
+        throw new Error(TEST_PHONES_FAILURES.remove);
       });
+
       return result.count > 0;
     },
   };

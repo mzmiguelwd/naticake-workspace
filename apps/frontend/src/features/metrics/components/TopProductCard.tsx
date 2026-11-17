@@ -1,6 +1,6 @@
 import { ShoppingBasket } from 'lucide-react';
 
-import type { TopProduct } from '../../../types/index';
+import type { TopProduct } from '../metrics.types';
 
 interface Props {
   product: TopProduct;

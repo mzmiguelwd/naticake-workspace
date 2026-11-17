@@ -14,3 +14,14 @@ export async function lockAdminRoleForUpdateRaw(executor: RawQueryExecutor): Pro
     FOR UPDATE
   `;
 }
+
+/**
+ * Serializes work on one phone number (customer creation and TestPhone registration).
+ * Hash collisions only serialize unrelated work. The seed stays inline: it is a SQL literal.
+ */
+export async function lockPhoneIdentityRaw(
+  executor: RawQueryExecutor,
+  phone: string,
+): Promise<void> {
+  await executor.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${phone}, 80408))::text`;
+}

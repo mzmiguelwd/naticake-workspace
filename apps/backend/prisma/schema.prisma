@@ -34,6 +34,7 @@ enum OrderStatus {
   READY // Ready (customer notified by WhatsApp)
   DELIVERED // Delivered or picked up
   CANCELLED // Cancelled or refunded
+  PARTIALLY_PAID // Partial payment received
 }
 
 enum DeliveryMethod {
@@ -44,7 +45,6 @@ enum DeliveryMethod {
 enum PaymentMethod {
   BANK_TRANSFER
   NEQUI
-  DAVIPLATA
   CARD // Card terminal / payment link
   CASH // Cash paid in advance in store
 }

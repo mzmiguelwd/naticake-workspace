@@ -1,102 +1,87 @@
-import { httpErrors } from '../../shared/errors/app-error.js';
-import type {
-  CreateUserInput,
-  UpdateUserInput,
-  UpdateUserStatusInput,
-  UserListFilters,
-} from './users.types.js';
+import { z } from 'zod';
 
-function asObject(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw httpErrors.badRequest('INVALID_BODY', 'El cuerpo de la solicitud no es válido.');
-  }
+import {
+  USER_EMAIL_MAX_LENGTH,
+  USER_NAME_MAX_LENGTH,
+  USER_PASSWORD_MAX_LENGTH,
+  USER_PASSWORD_MIN_LENGTH,
+  USER_STATUS_FILTERS,
+  USERS_FIRST_PAGE,
+} from './users.constants.js';
 
-  return value as Record<string, unknown>;
-}
+/** Messages shown to the end user (Spanish). */
+const VALIDATION_MESSAGES = {
+  nameType: 'El nombre debe ser texto.',
+  nameRequired: 'El nombre es obligatorio.',
+  nameTooLong: `El nombre no puede superar los ${USER_NAME_MAX_LENGTH} caracteres.`,
+  emailType: 'El correo debe ser texto.',
+  emailInvalid: 'El correo no es válido.',
+  emailTooLong: `El correo no puede superar los ${USER_EMAIL_MAX_LENGTH} caracteres.`,
+  passwordType: 'La contraseña debe ser texto.',
+  passwordTooShort: `La contraseña debe tener al menos ${USER_PASSWORD_MIN_LENGTH} caracteres.`,
+  passwordTooLong: `La contraseña no puede superar los ${USER_PASSWORD_MAX_LENGTH} caracteres.`,
+  idInvalid: 'El identificador no es válido.',
+  roleInvalid: 'El cargo seleccionado no es válido.',
+  pageInvalid: `La página debe ser un entero mayor o igual a ${USERS_FIRST_PAGE}.`,
+  statusFilterInvalid: 'Selecciona un estado válido.',
+  isActiveInvalid: 'El estado del usuario debe ser verdadero o falso.',
+  emptyUpdate: 'Debes proporcionar al menos un campo para actualizar.',
+} as const;
 
-function requiredString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw httpErrors.badRequest('INVALID_INPUT', `El campo ${field} es obligatorio.`);
-  }
+const idSchema = z.uuid(VALIDATION_MESSAGES.idInvalid);
+const roleIdSchema = z.uuid(VALIDATION_MESSAGES.roleInvalid);
 
-  return value.trim();
-}
+const nameSchema = z
+  .string(VALIDATION_MESSAGES.nameType)
+  .trim()
+  .min(1, VALIDATION_MESSAGES.nameRequired)
+  .max(USER_NAME_MAX_LENGTH, VALIDATION_MESSAGES.nameTooLong);
 
-export function parseUserListQuery(query: unknown): UserListFilters {
-  const values = asObject(query);
+/** Emails are stored lowercase, so the schema is the single place that normalizes them. */
+const emailSchema = z
+  .string(VALIDATION_MESSAGES.emailType)
+  .trim()
+  .toLowerCase()
+  .pipe(
+    z
+      .email(VALIDATION_MESSAGES.emailInvalid)
+      .max(USER_EMAIL_MAX_LENGTH, VALIDATION_MESSAGES.emailTooLong),
+  );
 
-  const rawPage = values.page ?? '1';
-  const page = Number(rawPage);
+/** Passwords are never trimmed or otherwise altered: they must be stored exactly as typed. */
+const passwordSchema = z
+  .string(VALIDATION_MESSAGES.passwordType)
+  .min(USER_PASSWORD_MIN_LENGTH, VALIDATION_MESSAGES.passwordTooShort)
+  .max(USER_PASSWORD_MAX_LENGTH, VALIDATION_MESSAGES.passwordTooLong);
 
-  if (!Number.isInteger(page) || page < 1) {
-    throw httpErrors.badRequest('INVALID_PAGE', 'La página debe ser un entero mayor o igual a 1.');
-  }
+export const userIdParamsSchema = z.object({ id: idSchema });
 
-  const roleId = values.roleId === undefined ? undefined : requiredString(values.roleId, 'roleId');
+export const listUsersQuerySchema = z.object({
+  page: z.coerce
+    .number(VALIDATION_MESSAGES.pageInvalid)
+    .int(VALIDATION_MESSAGES.pageInvalid)
+    .min(USERS_FIRST_PAGE, VALIDATION_MESSAGES.pageInvalid)
+    .default(USERS_FIRST_PAGE),
+  roleId: roleIdSchema.optional(),
+  status: z.enum(USER_STATUS_FILTERS, VALIDATION_MESSAGES.statusFilterInvalid).optional(),
+});
 
-  const status = values.status;
+export const createUserSchema = z.strictObject({
+  name: nameSchema,
+  email: emailSchema,
+  password: passwordSchema,
+  roleId: roleIdSchema,
+});
 
-  if (status !== undefined && status !== 'active' && status !== 'inactive') {
-    throw httpErrors.badRequest('INVALID_STATUS', 'El estado debe ser active o inactive.');
-  }
+export const updateUserSchema = z
+  .strictObject({
+    name: nameSchema.optional(),
+    roleId: roleIdSchema.optional(),
+  })
+  .refine((input) => input.name !== undefined || input.roleId !== undefined, {
+    message: VALIDATION_MESSAGES.emptyUpdate,
+  });
 
-  return {
-    page,
-    ...(roleId ? { roleId } : {}),
-    ...(status ? { status } : {}),
-  };
-}
-
-export function parseCreateUserBody(body: unknown): CreateUserInput {
-  const values = asObject(body);
-
-  const name = requiredString(values.name, 'name');
-  const email = requiredString(values.email, 'email');
-  const password = requiredString(values.password, 'password');
-  const roleId = requiredString(values.roleId, 'roleId');
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw httpErrors.badRequest('INVALID_EMAIL', 'El correo no es válido.');
-  }
-
-  if (password.length < 12) {
-    throw httpErrors.badRequest(
-      'WEAK_PASSWORD',
-      'La contraseña debe tener al menos 12 caracteres.',
-    );
-  }
-
-  return { name, email, password, roleId };
-}
-
-export function parseUpdateUserBody(body: unknown): UpdateUserInput {
-  const values = asObject(body);
-  const input: UpdateUserInput = {};
-
-  if (values.name !== undefined) {
-    input.name = requiredString(values.name, 'name');
-  }
-
-  if (values.roleId !== undefined) {
-    input.roleId = requiredString(values.roleId, 'roleId');
-  }
-
-  if (Object.keys(input).length === 0) {
-    throw httpErrors.badRequest(
-      'EMPTY_UPDATE',
-      'Debes proporcionar al menos un campo para actualizar.',
-    );
-  }
-
-  return input;
-}
-
-export function parseUpdateUserStatusBody(body: unknown): UpdateUserStatusInput {
-  const values = asObject(body);
-
-  if (typeof values.isActive !== 'boolean') {
-    throw httpErrors.badRequest('INVALID_STATUS', 'El campo isActive debe ser booleano.');
-  }
-
-  return { isActive: values.isActive };
-}
+export const updateUserStatusSchema = z.strictObject({
+  isActive: z.boolean(VALIDATION_MESSAGES.isActiveInvalid),
+});

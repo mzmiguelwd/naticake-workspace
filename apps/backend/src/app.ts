@@ -5,25 +5,29 @@
  * @module app
  */
 
+import cookieParser from 'cookie-parser';
 import express from 'express';
+import type { Express } from 'express';
+import helmet from 'helmet';
+import type { Logger } from 'pino';
+
+import { createAuthModule } from './modules/auth/index.js';
+import { createCatalogModule, isProductMutation } from './modules/catalog/index.js';
+import { createCustomersModule } from './modules/customers/index.js';
+import { createHealthModule, type DatabaseCheck } from './modules/health/index.js';
+import { createOrdersModule } from './modules/orders/index.js';
 import {
   createTestPhonesModule,
   type TestPhonesModuleOptions,
 } from './modules/test-phones/test-phones.module.js';
-import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
-import { createGlobalRateLimiter } from './modules/auth/auth.rate-limit.js';
-import { getLocalImageDirectory } from './modules/catalog/catalog.storage.js';
-import type { Express } from 'express';
-import type { Logger } from 'pino';
-
-import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js';
-import { requestContext } from './shared/http/request-context.js';
-import { createHealthModule } from './modules/health/health.module.js';
-import { createCatalogModule } from './modules/catalog/catalog.module.js';
-import type { DatabaseCheck } from './modules/health/health.service.js';
-import { createAuthModule } from './modules/auth/auth.module.js';
 import { createUsersModule } from './modules/users/users.module.js';
+import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js';
+import { DEFAULT_JSON_BODY_LIMIT, PRODUCT_JSON_BODY_LIMIT } from './shared/http/body-limits.js';
+import { createGlobalRateLimiter } from './shared/http/rate-limit.js';
+import { requestLogging } from './shared/http/request-logging.js';
+
+// Routes whose next path segment is a phone number: it is masked in access logs.
+const PHONE_ROUTES = ['test-phones', 'customers'] as const;
 
 /**
  * Core dependencies required to bootstrap the Express application.
@@ -32,8 +36,8 @@ import { createUsersModule } from './modules/users/users.module.js';
  */
 export interface AppDependencies {
   testPhones?: TestPhonesModuleOptions;
-  /** Database ping function utilized by the health check endpoint */
-  checkDatabase: DatabaseCheck;
+  /** Database ping used by GET /health. Defaults to a real ping; tests inject a fake. */
+  checkDatabase?: DatabaseCheck;
   /** Structured logger instance for request tracing and error logging */
   logger: Logger;
   /** Version of the running build (commit SHA), returned by /health */
@@ -48,10 +52,7 @@ export interface AppDependencies {
 
 /**
  * Creates and configures the Express application instance.
- * The middleware pipeline is strictly ordered: Context -> Parsing -> Routes -> Errors.
- *
- * @param {AppDependencies} deps - The injected infrastructure dependencies.
- * @returns {Express} The fully configured Express application instance ready to listen.
+ * The middleware pipeline is strictly ordered: Logging -> Security -> Parsing -> Routes -> Errors.
  */
 export function createApp(deps: AppDependencies): Express {
   const app = express();
@@ -60,13 +61,11 @@ export function createApp(deps: AppDependencies): Express {
   // every caller and allows spoofed X-Forwarded-For values to bypass login throttling.
   app.set('trust proxy', deps.trustProxyHops ?? 0);
 
-  // Security: Remove the default Express header to avoid exposing the technology stack to potential attackers.
+  // Do not expose the technology stack.
   app.disable('x-powered-by');
 
-  // 1. Context & Tracing
-  // Injected first so that all subsequent middleware (including the JSON parser)
-  // and route handlers have access to the requestId and context-aware logger.
-  app.use(requestContext(deps.logger));
+  // 1. Tracing: first, so every later middleware and handler has req.id and req.log.
+  app.use(requestLogging(deps.logger, PHONE_ROUTES));
 
   app.use(
     helmet({
@@ -78,40 +77,33 @@ export function createApp(deps: AppDependencies): Express {
   // that read the body (login) are mounted inside their routers, after express.json.
   app.use(createGlobalRateLimiter());
 
-  // 2. Body Parsing
-  // Product mutations accept base64 images up to 2 MB (about 2.7 MB in JSON).
+  // 2. Body parsing and static files
   app.use((req, res, next) => {
-    const isProductMutation =
-      (req.method === 'POST' || req.method === 'PUT') &&
-      /^\/(?:catalog\/)?products(?:\/[^/]*)?$/.test(req.path);
-    express.json({ limit: isProductMutation ? '5mb' : '1mb' })(req, res, next);
+    const limit = isProductMutation(req.method, req.path)
+      ? PRODUCT_JSON_BODY_LIMIT
+      : DEFAULT_JSON_BODY_LIMIT;
+    express.json({ limit })(req, res, next);
   });
   app.use(cookieParser());
-  app.use(
-    '/uploads',
-    express.static(deps.localImageDirectory ?? getLocalImageDirectory(), {
-      dotfiles: 'deny',
-      immutable: true,
-      index: false,
-      maxAge: '1y',
-    }),
-  );
 
   // No CORS on purpose: the browser only talks to its own origin. Vercel (production)
   // and the Vite dev server proxy `/api` to this backend and strip the `/api` prefix,
   // so routes here are mounted without it (e.g. /health, not /api/health).
   // Do not call this API cross-origin.
 
-  // 3. Feature Routes
-  app.use('/health', createHealthModule(deps.checkDatabase, deps.version));
+  // 3. Feature routes
+  app.use(
+    '/health',
+    createHealthModule({ version: deps.version, checkDatabase: deps.checkDatabase }),
+  );
   app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
   app.use('/users', createUsersModule());
-  app.use(createCatalogModule());
-
+  app.use(createCatalogModule({ localImageDirectory: deps.localImageDirectory }));
   app.use('/test-phones', createTestPhonesModule(deps.testPhones));
+  app.use('/customers', createCustomersModule());
+  app.use('/orders', createOrdersModule());
 
-  // 4. Fallbacks & Error Handling
-  // These middleware must always remain at the very end of the pipeline to catch unmatched routes and thrown errors.
+  // 4. Fallbacks and errors: always last.
   app.use(notFoundHandler);
   app.use(errorHandler);
 

@@ -1,0 +1,60 @@
+import { z } from 'zod';
+import { phoneSchema } from '../../shared/phone/phone-schema.js';
+
+export const MAX_QUANTITY_PER_PRODUCT = 50;
+export const MIN_DELIVERY_ADDRESS_LENGTH = 10;
+
+const optionalText = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && !value.trim() ? undefined : value),
+    z.string().trim().max(max).optional(),
+  );
+
+const orderItemSchema = z
+  .object({
+    productId: z.uuid(),
+    quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
+  })
+  .strict();
+
+export const createOrderSchema = z
+  .object({
+    customerPhone: phoneSchema,
+    customerName: optionalText(120),
+    items: z.array(orderItemSchema).min(1).max(50),
+    deliveryMethod: z.enum(['PICKUP', 'DELIVERY']),
+    deliveryAddress: optionalText(500),
+    deliveryNotes: optionalText(500),
+    deliveryFee: z.number().finite().min(0).max(1_000_000).multipleOf(0.01).optional(),
+    scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    initialPayments: z
+      .array(
+        z.object({
+          method: z.enum(['BANK_TRANSFER', 'NEQUI', 'CARD', 'CASH']),
+          amount: z.number().positive(),
+        }),
+      )
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      value.deliveryMethod === 'DELIVERY' &&
+      (!value.deliveryAddress || value.deliveryAddress.length < MIN_DELIVERY_ADDRESS_LENGTH)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['deliveryAddress'],
+        message: `La dirección debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`,
+      });
+    }
+
+    if (value.deliveryMethod === 'DELIVERY' && value.deliveryFee === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['deliveryFee'],
+        message: 'La tarifa de domicilio es obligatoria.',
+      });
+    }
+  });
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;

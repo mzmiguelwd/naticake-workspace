@@ -1,94 +1,38 @@
 import { verify } from 'argon2';
 
-import { httpErrors } from '../../shared/errors/app-error.js';
-import type { AuthRepository, SessionUser, StoredRefreshToken } from './auth.repository.js';
-import type { LoginInput } from './auth.schemas.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
-  hashRefreshToken,
-  type SessionTokens,
-  type TokenIssuer,
-} from './auth.tokens.js';
+  DUMMY_PASSWORD_HASH,
+  REFRESH_GRACE_WINDOW_MS,
+} from './auth.constants.js';
+import { authErrors } from './auth.errors.js';
+import type { AuthRepository } from './auth.repository.js';
+import type { LoginInput } from './auth.schemas.js';
+import { hashRefreshToken, type TokenIssuer } from './auth.tokens.js';
+import type {
+  AuthenticatedUser,
+  AuthSession,
+  ReuseDetectedEvent,
+  SessionUser,
+  StoredRefreshToken,
+} from './auth.types.js';
 
-const INVALID_CREDENTIALS = 'Credenciales inválidas';
-
-/**
- * Two tabs share one refresh cookie, so both can present the same token at once.
- * A token rotated less than this long ago is accepted once more instead of being
- * treated as theft (RF-HU02-7). Trade-off: a stolen token also works inside this
- * window. It is a constant on purpose; it is not worth an environment variable.
- */
-export const REFRESH_GRACE_WINDOW_MS = 10_000;
-
-// Keeps unknown and inactive accounts on roughly the same Argon2 timing path.
-const DUMMY_PASSWORD_HASH =
-  '$argon2id$v=19$m=65536,p=4,t=3$v9eCLr6EeYsq7suBSP73TQ$ylHS73YIabyS/w0LtWljxXdMTJRt+0M5y4qqF9VGIdr0';
-
-export interface AuthenticatedUser {
-  id: string;
-  email: string;
-  name: string;
-  role: {
-    id: string;
-    name: string;
-    systemRole: 'ADMIN' | 'DEV' | null;
-  };
-}
-
-export interface LoginSession {
-  accessToken: string;
-  expiresIn: number;
-  refreshToken: string;
-  refreshExpiresAt: Date;
-  user: AuthenticatedUser;
-}
-
-export interface RefreshSessionResult {
-  accessToken: string;
-  expiresIn: number;
-  refreshToken: string;
-  refreshExpiresAt: Date;
-  user: AuthenticatedUser;
-}
-
-export type ReuseReason = 'rotated_token_reused' | 'revoked_token_presented';
-
-export interface ReuseDetectedEvent {
-  userId: string;
-  refreshTokenId: string;
-  reason: ReuseReason;
-}
-
-export interface AuthServiceOptions {
+export type AuthServiceOptions = {
   /** Clock, injectable so the grace window can be tested without waiting. */
   now?: () => Date;
   /** Called when a revoked refresh token is presented. Must never include secrets. */
   onReuseDetected?: (event: ReuseDetectedEvent) => void;
-}
+};
 
 export interface AuthService {
-  login(input: LoginInput): Promise<LoginSession>;
-  refresh(refreshToken: string): Promise<RefreshSessionResult>;
+  login(input: LoginInput): Promise<AuthSession>;
+  refresh(refreshToken: string): Promise<AuthSession>;
   /** Revokes the given refresh token. Idempotent: unknown or missing tokens are not an error. */
   logout(refreshToken: string): Promise<void>;
 }
 
-// One response for missing, unknown, expired, revoked and reused tokens: the cause is never revealed.
-const invalidRefreshToken = () =>
-  httpErrors.unauthorized('Sesión inválida', 'INVALID_REFRESH_TOKEN');
-
-function toAuthenticatedUser(user: SessionUser): AuthenticatedUser {
-  return { id: user.id, email: user.email, name: user.name, role: user.role };
-}
-
-function toSession(user: AuthenticatedUser, tokens: SessionTokens): LoginSession {
-  return {
-    accessToken: tokens.accessToken,
-    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-    refreshToken: tokens.refreshToken,
-    refreshExpiresAt: tokens.refreshExpiresAt,
-    user,
-  };
+function toAuthenticatedUser({ id, email, name, role }: SessionUser): AuthenticatedUser {
+  return { id, email, name, role };
 }
 
 export function createAuthService(
@@ -96,72 +40,81 @@ export function createAuthService(
   tokenIssuer: TokenIssuer,
   { now = () => new Date(), onReuseDetected }: AuthServiceOptions = {},
 ): AuthService {
-  /** A revoked token is either a recent rotation (grace) or reuse (revoke the whole family). */
-  async function resolveRevokedToken(token: StoredRefreshToken): Promise<RefreshSessionResult> {
-    const { revokedAt, replacedById } = token;
+  /** Creates the tokens of a new session and stores the refresh token. */
+  async function issueSession(user: AuthenticatedUser): Promise<AuthSession> {
+    const tokens = tokenIssuer.createSession(user);
 
-    // Grace only applies to ROTATED tokens whose replacement is still alive. A token revoked by
-    // logout or by a previous reuse detection has no replacement and must never be accepted.
-    if (
-      revokedAt !== null &&
-      replacedById !== null &&
-      now().getTime() - revokedAt.getTime() <= REFRESH_GRACE_WINDOW_MS &&
-      (await repository.isRefreshTokenActive(replacedById))
-    ) {
-      const user = toAuthenticatedUser(token.user);
-      const tokens = tokenIssuer.createSession(user);
-      await repository.createRefreshToken({
-        userId: token.userId,
-        tokenHash: hashRefreshToken(tokens.refreshToken),
-        expiresAt: tokens.refreshExpiresAt,
-      });
-      return toSession(user, tokens);
-    }
+    await repository.createRefreshToken({
+      userId: user.id,
+      tokenHash: hashRefreshToken(tokens.refreshToken),
+      expiresAt: tokens.refreshExpiresAt,
+    });
 
+    return {
+      accessToken: tokens.accessToken,
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      refreshToken: tokens.refreshToken,
+      refreshExpiresAt: tokens.refreshExpiresAt,
+      user,
+    };
+  }
+
+  /**
+   * Grace only applies to ROTATED tokens whose replacement is still alive. A token revoked by
+   * logout or by a previous reuse detection has no replacement and must never be accepted.
+   */
+  async function isWithinGraceWindow({ revokedAt, replacedById }: StoredRefreshToken) {
+    if (revokedAt === null || replacedById === null) return false;
+    if (now().getTime() - revokedAt.getTime() > REFRESH_GRACE_WINDOW_MS) return false;
+
+    return repository.isRefreshTokenActive(replacedById);
+  }
+
+  function reportReuse(token: StoredRefreshToken): void {
     try {
       onReuseDetected?.({
         userId: token.userId,
         refreshTokenId: token.id,
-        reason: replacedById === null ? 'revoked_token_presented' : 'rotated_token_reused',
+        reason: token.replacedById === null ? 'revoked_token_presented' : 'rotated_token_reused',
       });
     } catch {
       // Observability must never change the outcome of the request.
     }
+  }
 
+  /** A revoked token is either a recent rotation (grace) or reuse (revoke the whole family). */
+  async function resolveRevokedToken(token: StoredRefreshToken): Promise<AuthSession> {
+    if (await isWithinGraceWindow(token)) return issueSession(toAuthenticatedUser(token.user));
+
+    reportReuse(token);
     // Reuse of a rotated token: assume it leaked and close every session of the user.
-    await repository.revokeAllForUser(token.userId);
-    throw invalidRefreshToken();
+    await repository.revokeUserRefreshTokens(token.userId);
+
+    throw authErrors.invalidRefreshToken();
   }
 
   return {
     async login({ email, password }) {
-      const user = await repository.findByEmail(email);
+      const user = await repository.findUserByEmail(email);
+      // Always verify, even without a user, so unknown and inactive accounts take similar time.
       const passwordMatches = await verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, password);
 
-      if (!user || !user.isActive || !passwordMatches) {
-        throw httpErrors.unauthorized(INVALID_CREDENTIALS, 'INVALID_CREDENTIALS');
-      }
+      if (!user || !user.isActive || !passwordMatches) throw authErrors.invalidCredentials();
 
-      const authenticatedUser = toAuthenticatedUser(user);
-      const tokens = tokenIssuer.createSession(authenticatedUser);
+      const session = await issueSession(toAuthenticatedUser(user));
+      await repository.updateLastLoginAt(user.id);
 
-      await repository.markLogin(authenticatedUser.id);
-      await repository.createRefreshToken({
-        userId: authenticatedUser.id,
-        tokenHash: hashRefreshToken(tokens.refreshToken),
-        expiresAt: tokens.refreshExpiresAt,
-      });
-
-      return toSession(authenticatedUser, tokens);
+      return session;
     },
 
     async refresh(refreshToken) {
-      if (!refreshToken) throw invalidRefreshToken();
+      if (!refreshToken) throw authErrors.invalidRefreshToken();
 
       const tokenHash = hashRefreshToken(refreshToken);
       const stored = await repository.findRefreshTokenByHash(tokenHash);
+
       if (!stored || !stored.user.isActive || stored.expiresAt.getTime() <= now().getTime()) {
-        throw invalidRefreshToken();
+        throw authErrors.invalidRefreshToken();
       }
 
       if (stored.revokedAt !== null) return resolveRevokedToken(stored);
@@ -174,17 +127,28 @@ export function createAuthService(
         tokenHash: hashRefreshToken(tokens.refreshToken),
         expiresAt: tokens.refreshExpiresAt,
       });
-      if (rotated) return toSession(user, tokens);
+
+      if (rotated) {
+        return {
+          accessToken: tokens.accessToken,
+          expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+          refreshToken: tokens.refreshToken,
+          refreshExpiresAt: tokens.refreshExpiresAt,
+          user,
+        };
+      }
 
       // Lost a race against a concurrent refresh: re-read to decide between grace and reuse.
       const current = await repository.findRefreshTokenByHash(tokenHash);
-      if (!current || current.revokedAt === null) throw invalidRefreshToken();
+      if (current?.revokedAt == null) throw authErrors.invalidRefreshToken();
+
       return resolveRevokedToken(current);
     },
 
     async logout(refreshToken) {
       if (!refreshToken) return;
-      await repository.revokeByHash(hashRefreshToken(refreshToken));
+
+      await repository.revokeRefreshTokenByHash(hashRefreshToken(refreshToken));
     },
   };
 }

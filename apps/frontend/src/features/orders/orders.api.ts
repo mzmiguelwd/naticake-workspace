@@ -1,0 +1,50 @@
+import { jsonRequest, request } from '../../lib/http';
+import { FIRST_PAGE, ORDERS_PATH, READY_ORDERS_STATUS } from './orders.constants';
+import type {
+  CancelOrderInput,
+  CancellationContext,
+  CreateOrderInput,
+  CreatedOrder,
+  OrderFilters,
+  OrderTransition,
+  PaginatedOrders,
+  OrderDetail,
+} from './orders.types';
+
+export const ordersApi = {
+  getCancellationContext: (orderNumber: number) =>
+    request<CancellationContext>(`${ORDERS_PATH}/cancellation-context?orderNumber=${orderNumber}`),
+
+  cancel: (id: string, input: CancelOrderInput) =>
+    request<OrderTransition>(
+      `${ORDERS_PATH}/${encodeURIComponent(id)}/cancel`,
+      jsonRequest('POST', input),
+    ),
+
+  listReady: (page = FIRST_PAGE) =>
+    request<PaginatedOrders>(`${ORDERS_PATH}?status=${READY_ORDERS_STATUS}&page=${page}`),
+
+  deliver: (id: string) =>
+    request<OrderTransition>(
+      `${ORDERS_PATH}/${encodeURIComponent(id)}/transition`,
+      jsonRequest('POST', { to: 'DELIVERED' }),
+    ),
+
+  create: (input: CreateOrderInput) =>
+    request<CreatedOrder>(ORDERS_PATH, jsonRequest('POST', input)),
+
+  list: (filters: OrderFilters) => {
+    const params = new URLSearchParams();
+    if (filters.page && filters.page > 1) params.append('page', filters.page.toString());
+    if (filters.search) params.append('search', filters.search);
+    if (filters.deliveryMethod) params.append('deliveryMethod', filters.deliveryMethod);
+    if (filters.scheduledFrom) params.append('scheduledFrom', filters.scheduledFrom);
+    if (filters.scheduledTo) params.append('scheduledTo', filters.scheduledTo);
+    if (filters.status) {
+      filters.status.forEach((st) => params.append('status', st));
+    }
+    return request<PaginatedOrders>(`${ORDERS_PATH}?${params.toString()}`);
+  },
+
+  getDetail: (id: string) => request<OrderDetail>(`${ORDERS_PATH}/${encodeURIComponent(id)}`),
+};

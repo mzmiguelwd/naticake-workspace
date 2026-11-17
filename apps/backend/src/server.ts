@@ -5,28 +5,22 @@
  * @module server
  */
 
-import { env } from './config/index.js';
 import { createApp } from './app.js';
+import { env } from './config/index.js';
 import { prisma } from './shared/db/prisma.js';
-import { pingDatabase } from './modules/health/health.repository.js';
 import { logger } from './shared/logger/index.js';
 
-/**
- * Initialize the Express application factory by injecting infrastructure dependencies.
- * - checkDatabase: pings PostgreSQL to validate the connection health.
- * - logger: Pino instance for structured logging across the app.
- * - version: commit SHA of the running build (or "dev" locally).
- */
+const LOCAL_VERSION = 'dev';
+const SHUTDOWN_TIMEOUT_MS = 30_000;
+
 const app = createApp({
-  checkDatabase: pingDatabase,
   logger,
-  version: env.RENDER_GIT_COMMIT ?? 'dev',
+  version: env.RENDER_GIT_COMMIT ?? LOCAL_VERSION,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   allowedOrigins: env.ALLOWED_ORIGINS,
 });
 
 /**
- * Start the HTTP server binding to the configured port.
  * Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing,
  * so it must handle them or the process would log "listening" while not listening.
  */
@@ -40,47 +34,32 @@ const server = app.listen(env.PORT, (error?: Error) => {
 
 let shuttingDown = false;
 
-/**
- * Gracefully shuts down the server, closing active connections before exiting.
- * Includes a fail-safe timeout to force exit if processes hang.
- * Calling it again while a shutdown is already running does nothing.
- *
- * @param {string} signal - The termination signal received (e.g., 'SIGTERM', 'SIGINT').
- */
+/** Closes the server and the database, with a fail-safe timeout. Repeated calls do nothing. */
 function shutdown(signal: string): void {
   if (shuttingDown) return;
   shuttingDown = true;
 
   logger.info({ signal }, 'Termination signal received, shutting down server gracefully');
 
-  // Stop accepting new HTTP requests.
   server.close(() => {
     logger.info('HTTP server closed. Disconnecting from database...');
-
-    // Ensure database connections are drained safely.
     void prisma.$disconnect().finally(() => {
       logger.info('Database disconnected. Exiting process.');
       process.exit(0);
     });
   });
 
-  // Fail-safe: Force shutdown if graceful exit takes longer than 30 seconds.
-  // unref() allows the event loop to exit if this is the only active timer.
+  // unref() lets the event loop exit if this is the only active timer.
   setTimeout(() => {
-    logger.error('Forcing shutdown after 30 seconds timeout');
+    logger.error({ timeoutMs: SHUTDOWN_TIMEOUT_MS }, 'Forcing shutdown after timeout');
     process.exit(1);
-  }, 30_000).unref();
+  }, SHUTDOWN_TIMEOUT_MS).unref();
 }
 
-// Attach listeners for standard termination signals (e.g., from Render or Docker).
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
-/**
- * Global error handlers for uncaught exceptions and unhandled promise rejections.
- * These catch fatal errors and prevent the Node.js process from continuing in an unstable state,
- * forcing a restart by the orchestrator.
- */
+// Fatal errors: exit so the orchestrator restarts the process in a clean state.
 process.on('unhandledRejection', (reason: unknown) => {
   logger.fatal({ err: reason }, 'Unhandled Promise Rejection');
   process.exit(1);

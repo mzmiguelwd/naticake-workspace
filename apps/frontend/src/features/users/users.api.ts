@@ -1,20 +1,18 @@
-import { apiFetch } from '../../lib/apiFetch';
+import { jsonRequest, request } from '../../lib/http';
 import type {
+  AssignableRole,
   CreateUserInput,
   PaginatedUsers,
   UpdateUserInput,
   UpdateUserStatusInput,
-  UsersFilters,
   User,
-  AssignableRole,
+  UserListFilters,
 } from './users.types';
 
-const API_URL = import.meta.env.VITE_API_URL ?? '';
+const USERS_PATH = '/users';
 
-function buildQuery(filters: UsersFilters): string {
-  const params = new URLSearchParams();
-
-  params.set('page', String(filters.page));
+function buildQuery(filters: UserListFilters): string {
+  const params = new URLSearchParams({ page: String(filters.page) });
 
   if (filters.roleId) params.set('roleId', filters.roleId);
   if (filters.status) params.set('status', filters.status);
@@ -22,55 +20,37 @@ function buildQuery(filters: UsersFilters): string {
   return params.toString();
 }
 
-async function handleResponse<T>(response: Response): Promise<T> {
-  const body = await response.json();
+export const usersApi = {
+  list: (filters: UserListFilters) =>
+    request<PaginatedUsers>(`${USERS_PATH}?${buildQuery(filters)}`),
 
-  if (!response.ok) {
-    throw new Error(body.error?.message ?? 'Ocurrió un error inesperado.');
-  }
+  async listAssignableRoles(): Promise<AssignableRole[]> {
+    const { roles } = await request<{ roles: AssignableRole[] }>(`${USERS_PATH}/roles`);
 
-  return body as T;
-}
+    return roles;
+  },
 
-export async function getUsers(filters: UsersFilters): Promise<PaginatedUsers> {
-  const response = await apiFetch(`${API_URL}/users?${buildQuery(filters)}`);
+  async create(input: CreateUserInput): Promise<User> {
+    const { user } = await request<{ user: User }>(USERS_PATH, jsonRequest('POST', input));
 
-  return handleResponse<PaginatedUsers>(response);
-}
+    return user;
+  },
 
-export async function createUser(input: CreateUserInput): Promise<User> {
-  const response = await apiFetch(`${API_URL}/users`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
+  async update(id: string, input: UpdateUserInput): Promise<User> {
+    const { user } = await request<{ user: User }>(
+      `${USERS_PATH}/${id}`,
+      jsonRequest('PATCH', input),
+    );
 
-  return handleResponse<User>(response);
-}
+    return user;
+  },
 
-export async function listAssignableRoles(): Promise<AssignableRole[]> {
-  const response = await apiFetch(`${API_URL}/users/roles`);
-  const data = await handleResponse<{ roles: AssignableRole[] }>(response);
+  async updateStatus(id: string, input: UpdateUserStatusInput): Promise<User> {
+    const { user } = await request<{ user: User }>(
+      `${USERS_PATH}/${id}/status`,
+      jsonRequest('PATCH', input),
+    );
 
-  return data.roles;
-}
-
-export async function updateUser(id: string, input: UpdateUserInput): Promise<User> {
-  const response = await apiFetch(`${API_URL}/users/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
-
-  return handleResponse<User>(response);
-}
-
-export async function updateUserStatus(id: string, input: UpdateUserStatusInput): Promise<User> {
-  const response = await apiFetch(`${API_URL}/users/${id}/status`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
-
-  return handleResponse<User>(response);
-}
+    return user;
+  },
+};

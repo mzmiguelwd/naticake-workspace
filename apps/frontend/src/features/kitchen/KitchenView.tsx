@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Timer, Search, X, UtensilsCrossed } from 'lucide-react';
 
-import type { Order, OrderStatus } from './../../types/index';
+import type { Order, OrderStatus } from './kitchen.types';
 import { FilterButton } from './components/FilterButton';
 import { OrderCard } from './components/OrderCard';
 

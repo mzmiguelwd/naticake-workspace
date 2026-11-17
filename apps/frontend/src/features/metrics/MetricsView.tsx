@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RefreshCw, Calendar, ChevronRight, Download, Flag } from 'lucide-react';
 
-import type { Period, TopProduct } from './../../types/index';
+import type { Period, TopProduct } from './metrics.types';
 import { KpiSummary } from './components/KpiSummary';
 import { WeeklyTrendChart } from './components/WeeklyTrendChart';
 import { TopProductCard } from './components/TopProductCard';

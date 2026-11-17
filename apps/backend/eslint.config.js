@@ -54,4 +54,21 @@ export default [
     files: ['src/shared/db/raw/**/*.ts'],
     rules: { 'no-restricted-properties': 'off' },
   },
+  {
+    // RF-HT11-1: Order.status changes only through the state machine, whose single writer
+    // is orders.repository.ts. The cancellation of payments and the history live there too.
+    files: ['src/**/*.ts'],
+    ignores: ['src/modules/orders/orders.repository.ts', 'src/**/__tests__/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.object.property.name='order'][callee.property.name=/^(update|updateMany|upsert)$/]",
+          message:
+            'Order.status is written only by orders.repository.ts (RF-HT11-1). Use transitionOrder.',
+        },
+      ],
+    },
+  },
 ];

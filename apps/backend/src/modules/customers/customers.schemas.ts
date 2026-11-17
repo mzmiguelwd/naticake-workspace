@@ -1,0 +1,41 @@
+import { z } from 'zod';
+
+import { phoneSchema } from '../../shared/phone/phone-schema.js';
+import { MAX_PAGE } from '../../shared/http/pagination.js';
+import { SEARCH_MAX_LENGTH } from './customers.constants.js';
+
+/** Messages shown to the end user (Spanish). */
+const VALIDATION_MESSAGES = {
+  nameType: 'El nombre debe ser texto.',
+  searchType: 'La búsqueda debe ser texto.',
+  searchTooLong: `La búsqueda no puede superar los ${SEARCH_MAX_LENGTH} caracteres.`,
+  pageInvalid: 'La página debe ser un entero mayor o igual a 1.',
+} as const;
+
+const DEFAULT_PAGE = 1;
+
+export const phoneParamSchema = z.object({ phone: phoneSchema });
+
+/** A blank name carries no information, so it is stored as null. */
+export const findOrCreateCustomerSchema = z.object({
+  phone: phoneSchema,
+  name: z
+    .string(VALIDATION_MESSAGES.nameType)
+    .nullish()
+    .transform((name) => name?.trim() || null),
+});
+
+export const searchCustomersQuerySchema = z.object({
+  search: z
+    .string(VALIDATION_MESSAGES.searchType)
+    .trim()
+    .max(SEARCH_MAX_LENGTH, VALIDATION_MESSAGES.searchTooLong)
+    .optional()
+    .transform((value) => value || undefined),
+  page: z.coerce
+    .number(VALIDATION_MESSAGES.pageInvalid)
+    .int(VALIDATION_MESSAGES.pageInvalid)
+    .min(1, VALIDATION_MESSAGES.pageInvalid)
+    .max(MAX_PAGE, VALIDATION_MESSAGES.pageInvalid)
+    .default(DEFAULT_PAGE),
+});

@@ -11,5 +11,5 @@
   // Own include on purpose: it replaces the one in tsconfig.json.
   // Do not add files outside src here, or rootDir will reject them.
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/__tests__/**"]
 }

@@ -1,6 +1,9 @@
 import { can, type AuthState } from '../features/auth/auth.store';
 
-/** Permission required by each protected route. Used by the router and by the menu. */
+/**
+ * Permission required by each protected route. Used by the router and by the menu.
+ * Mirrors the backend catalog (apps/backend/src/shared/permissions/permissions.ts).
+ */
 export const ROUTE_PERMISSIONS = {
   pos: 'orders:create',
   kds: 'orders:advance_kitchen',
@@ -8,10 +11,13 @@ export const ROUTE_PERMISSIONS = {
   catalog: 'products:manage',
   sandbox: 'sandbox:access',
   users: 'users:manage',
+  customers: 'customers:view',
+  orders: 'orders:view',
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
-export type NavIcon = 'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users';
+export type NavIcon =
+  'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users' | 'orders' | 'customers';
 
 export interface NavItem {
   to: string;
@@ -54,10 +60,24 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/users',
-    label: 'Usuarios',
+    label: 'Equipo de Trabajo',
     permission: ROUTE_PERMISSIONS.users,
     placement: 'drawer',
     icon: 'users',
+  },
+  {
+    to: '/customers',
+    label: 'Clientes',
+    permission: ROUTE_PERMISSIONS.customers,
+    placement: 'drawer',
+    icon: 'customers',
+  },
+  {
+    to: '/orders',
+    label: 'Pedidos',
+    permission: ROUTE_PERMISSIONS.orders,
+    placement: 'drawer',
+    icon: 'orders',
   },
   {
     to: '/sandbox',

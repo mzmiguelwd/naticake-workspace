@@ -962,16 +962,15 @@ Escenario: Consulta SQL cruda fuera de la carpeta permitida
 | **Requiere**   | HT-10, HT-06, HT-08                                                   |
 | **Habilita**   | HU-05 y la validación en producción de todas las historias operativas |
 
-**Historia:** Como desarrollador, quiero activar un modo sandbox con indicador visible, para probar el sistema en producción con datos de prueba sin riesgo para la operación real.
+**Historia:** como desarrollador, quiero operar siempre con datos de prueba aislados e indicador visible, para validar el sistema en producción sin riesgo para la operación real.
 
 **Requisitos (IEEE 830)**
 
-- **RF-HU04-1** El sistema deberá exponer `POST /sandbox/enable` y `POST /sandbox/disable`, que devuelvan un nuevo access token con la marca `sandbox` correspondiente.
-- **RF-HU04-2** El sistema deberá rechazar con `403` ambas rutas a usuarios sin `sandbox:access`.
-- **RF-HU04-3** Un Dev con sandbox desactivado deberá recibir `403` en todos los módulos operativos (pedidos, pagos, clientes, chats, reportes, KDS).
-- **RF-HU04-4** La UI deberá mostrar mientras el sandbox esté activo una barra superior persistente, de color distintivo, con el texto "MODO SANDBOX — datos de prueba" y un control para salir.
-- **RF-HU04-5** La UI deberá prefijar con "T-" el número de los pedidos de prueba (ej. `T-105`).
-- **RF-HU04-6** El sistema deberá registrar en log cada activación y desactivación con el usuario y la hora.
+- **RF-HU04-1** el sistema derivará el modo de prueba del cargo Dev, nunca de un dato enviado por el cliente.
+- **RF-HU04-2** todo lo que cree un Dev se marcará con isTest = true, y un Dev solo verá datos con isTest = true.
+- **RF-HU04-3** ningún usuario con otro cargo verá datos de prueba.
+- **RF-HU04-4** la UI mostrará una barra persistente “MODO SANDBOX — datos de prueba” mientras el usuario sea Dev.
+- **RF-HU04-5** la UI prefijará con “T-” los pedidos de prueba.
 
 **Criterios de aceptación**
 
