@@ -1,9 +1,17 @@
 /** Mirrors the backend contract (apps/backend/src/modules/orders/orders.types.ts). */
 
 export type OrderStatus =
-  'PENDING_PAYMENT' | 'PAID' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+  | 'PENDING_PAYMENT'
+  | 'PARTIALLY_PAID'
+  | 'PAID'
+  | 'IN_PREPARATION'
+  | 'READY'
+  | 'DELIVERED'
+  | 'CANCELLED';
 
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
+export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH';
+export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'REFUNDED';
 
 export type CancellationContext = {
   id: string;
@@ -27,11 +35,11 @@ export type OrderTransition = {
   cancelledAt: string | null;
 };
 
-/** `subtotal`, `total` and `deliveryFee` are absent without `orders:view_financials`. */
+/** `subtotal`, `total`, `paidAmount` and `deliveryFee` are absent without `orders:view_financials`. */
 export type OrderListItem = {
   id: string;
   orderNumber: number;
-  customerPhone: string;
+  customerPhone: string | null;
   customerName: string | null;
   status: OrderStatus;
   isTest: boolean;
@@ -46,6 +54,7 @@ export type OrderListItem = {
   items: { id: string; productId: string; name: string; quantity: number }[];
   subtotal?: number;
   total?: number;
+  paidAmount?: number;
   deliveryFee?: number;
 };
 
@@ -60,7 +69,7 @@ export type CreateOrderItemInput = {
 };
 
 export type CreateOrderInput = {
-  customerPhone: string;
+  customerPhone?: string;
   customerName?: string;
   items: CreateOrderItemInput[];
   deliveryMethod: DeliveryMethod;
@@ -82,7 +91,7 @@ export type CreatedOrderItem = {
 export type CreatedOrder = {
   id: string;
   orderNumber: number;
-  customerPhone: string;
+  customerPhone: string | null;
   customerName: string | null;
   status: 'PENDING_PAYMENT';
   isTest: boolean;
@@ -116,9 +125,6 @@ export type OrderStatusChange = {
   changedBy: { id: string; name: string } | null;
 };
 
-export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
-export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER';
-
 export type OrderPayment = {
   id: string;
   method: PaymentMethod;
@@ -143,4 +149,26 @@ export type OrderDetail = Omit<OrderListItem, 'items'> & {
   items: OrderDetailItem[];
   statusHistory: OrderStatusChange[];
   payments?: OrderPayment[];
+};
+
+export type RecordOrderPaymentEntry = {
+  method: PaymentMethod;
+  amount: number;
+  reference?: string;
+};
+
+export type RecordOrderPaymentsInput = {
+  payments: RecordOrderPaymentEntry[];
+};
+
+export type RecordedOrderPayments = {
+  id: string;
+  orderNumber: number;
+  previousStatus: OrderStatus;
+  status: OrderStatus;
+  isTest: boolean;
+  total: number;
+  paidAmount: number;
+  balance: number;
+  paidAt: string | null;
 };

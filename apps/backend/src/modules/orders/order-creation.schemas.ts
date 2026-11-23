@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { phoneSchema } from '../../shared/phone/phone-schema.js';
+import { POS_PAYMENT_METHODS } from './orders.constants.js';
 
 export const MAX_QUANTITY_PER_PRODUCT = 50;
 export const MIN_DELIVERY_ADDRESS_LENGTH = 10;
@@ -10,6 +11,11 @@ const optionalText = (max: number) =>
     z.string().trim().max(max).optional(),
   );
 
+const optionalPhone = z.preprocess(
+  (value) => (typeof value === 'string' && !value.trim() ? undefined : value),
+  phoneSchema.optional(),
+);
+
 const orderItemSchema = z
   .object({
     productId: z.uuid(),
@@ -19,24 +25,32 @@ const orderItemSchema = z
 
 export const createOrderSchema = z
   .object({
-    customerPhone: phoneSchema,
+    customerPhone: optionalPhone,
     customerName: optionalText(120),
     items: z.array(orderItemSchema).min(1).max(50),
     deliveryMethod: z.enum(['PICKUP', 'DELIVERY']),
     deliveryAddress: optionalText(500),
     deliveryNotes: optionalText(500),
-    deliveryFee: z.number().finite().min(0).max(1_000_000).multipleOf(0.01).optional(),
+    deliveryFee: z.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
     scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
     initialPayments: z
       .array(
         z.object({
-          method: z.enum(['BANK_TRANSFER', 'NEQUI', 'CARD', 'CASH']),
+          method: z.enum(POS_PAYMENT_METHODS),
           amount: z.number().positive(),
         }),
       )
       .optional(),
   })
   .superRefine((value, ctx) => {
+    if (value.deliveryMethod === 'DELIVERY' && !value.customerPhone) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['customerPhone'],
+        message: 'El teléfono del cliente es obligatorio para envíos a domicilio.',
+      });
+    }
+
     if (
       value.deliveryMethod === 'DELIVERY' &&
       (!value.deliveryAddress || value.deliveryAddress.length < MIN_DELIVERY_ADDRESS_LENGTH)

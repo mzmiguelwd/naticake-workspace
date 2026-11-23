@@ -6,6 +6,7 @@ import type { OrderTransitionActor, TransitionRule } from './orders.types.js';
 
 const CANCELLABLE_FROM = [
   'PENDING_PAYMENT',
+  'PARTIALLY_PAID',
   'PAID',
   'IN_PREPARATION',
   'READY',
@@ -15,6 +16,18 @@ const CANCELLABLE_FROM = [
 const TRANSITIONS: readonly TransitionRule[] = [
   {
     from: 'PENDING_PAYMENT',
+    to: 'PAID',
+    permission: PERMISSIONS.paymentsConfirm,
+    timestampField: 'paidAt',
+  },
+  {
+    from: 'PENDING_PAYMENT',
+    to: 'PARTIALLY_PAID',
+    permission: PERMISSIONS.paymentsConfirm,
+    timestampField: null,
+  },
+  {
+    from: 'PARTIALLY_PAID',
     to: 'PAID',
     permission: PERMISSIONS.paymentsConfirm,
     timestampField: 'paidAt',

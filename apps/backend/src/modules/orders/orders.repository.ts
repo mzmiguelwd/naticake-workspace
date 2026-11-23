@@ -56,8 +56,10 @@ export async function findCancellationContext(
 }
 
 /** Prisma cannot type a computed timestamp key, so the cast is limited to these columns. */
-const timestamp = (field: OrderStatusTimestampField, at: Date) =>
-  ({ [field]: at }) as Pick<Prisma.OrderUpdateManyMutationInput, OrderStatusTimestampField>;
+const timestamp = (field: OrderStatusTimestampField | null, at: Date) =>
+  field
+    ? ({ [field]: at } as Pick<Prisma.OrderUpdateManyMutationInput, OrderStatusTimestampField>)
+    : {};
 
 async function applyTransition(
   tx: Prisma.TransactionClient,
@@ -130,4 +132,14 @@ export async function transitionOrder(command: TransitionCommand): Promise<Trans
 
     throw error;
   }
+}
+
+/** Sets `paidAt` when an order already in kitchen/delivered finishes paying its balance. */
+export async function markOrderPaidAt(id: string, scope: DataScope, paidAt: Date): Promise<Date> {
+  await prisma.order.updateMany({
+    where: { id, isTest: scope.isTest, paidAt: null },
+    data: { paidAt },
+  });
+
+  return paidAt;
 }

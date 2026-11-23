@@ -1,54 +1,51 @@
 import { useEffect, useState } from 'react';
 import { Clock, ShoppingBag } from 'lucide-react';
+import { ORDER_STATUS_LABELS } from '../orders.constants';
 import type { OrderListItem, OrderStatus } from '../orders.types';
+
+const READY_NOTIFICATION_DELAY_MS = 5 * 60 * 1000;
+const DELAY_CHECK_INTERVAL_MS = 60_000;
+
+const STATUS_COLORS: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: 'bg-amber-100 text-amber-800 border-amber-200',
+  PARTIALLY_PAID: 'bg-blue-100 text-blue-800 border-blue-200',
+  PAID: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  IN_PREPARATION: 'bg-orange-100 text-orange-800 border-orange-200',
+  READY: 'bg-teal-100 text-teal-800 border-teal-200',
+  DELIVERED: 'bg-surface-variant/20 text-on-surface-variant border-surface-variant/40',
+  CANCELLED: 'bg-error/10 text-error border-error/20',
+};
 
 interface OrderCardProps {
   order: OrderListItem;
   onClick: (id: string) => void;
 }
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Pendiente pago',
-  PAID: 'Pagado',
-  IN_PREPARATION: 'En preparación',
-  READY: 'Listo',
-  DELIVERED: 'Entregado',
-  CANCELLED: 'Cancelado',
-};
+function isReadyNotificationDelayed(
+  order: Pick<OrderListItem, 'status' | 'readyNotifiedAt' | 'readyAt'>,
+): boolean {
+  if (order.status !== 'READY' || order.readyNotifiedAt || !order.readyAt) {
+    return false;
+  }
 
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'bg-surface-variant/30 text-on-surface-variant',
-  PAID: 'bg-blue-50 text-blue-700 border-blue-200',
-  IN_PREPARATION: 'bg-amber-50 text-amber-700 border-amber-200',
-  READY: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  DELIVERED: 'bg-surface-variant/20 text-on-surface-variant',
-  CANCELLED: 'bg-error/10 text-error border-error/20',
-};
+  return Date.now() - new Date(order.readyAt).getTime() > READY_NOTIFICATION_DELAY_MS;
+}
 
 export function OrderCard({ order, onClick }: Readonly<OrderCardProps>) {
-  const [isDelayed, setIsDelayed] = useState(false);
+  const needsDelayWatch =
+    order.status === 'READY' && !order.readyNotifiedAt && Boolean(order.readyAt);
+  const [isDelayed, setIsDelayed] = useState(() => isReadyNotificationDelayed(order));
 
   useEffect(() => {
-    const checkDelay = () => {
-      if (order.status !== 'READY' || order.readyNotifiedAt || !order.readyAt) {
-        setIsDelayed(false);
-        return;
-      }
+    if (!needsDelayWatch) return;
 
-      const readyTime = new Date(order.readyAt).getTime();
-      const fiveMinutes = 5 * 60 * 1000;
+    const checkDelay = () => setIsDelayed(isReadyNotificationDelayed(order));
+    const intervalId = setInterval(checkDelay, DELAY_CHECK_INTERVAL_MS);
 
-      setIsDelayed(Date.now() - readyTime > fiveMinutes);
-    };
+    return () => clearInterval(intervalId);
+  }, [needsDelayWatch, order]);
 
-    const timeoutId = setTimeout(checkDelay, 0);
-    const intervalId = setInterval(checkDelay, 60000);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearInterval(intervalId);
-    };
-  }, [order.status, order.readyNotifiedAt, order.readyAt]);
+  const showDelayedBadge = needsDelayWatch && isDelayed;
 
   const scheduledTime = new Date(order.scheduledFor).toLocaleTimeString('es-CO', {
     hour: '2-digit',
@@ -56,59 +53,61 @@ export function OrderCard({ order, onClick }: Readonly<OrderCardProps>) {
   });
 
   return (
-    <article
+    <button
+      type="button"
       onClick={() => onClick(order.id)}
-      className="bg-surface-container-lowest rounded-2xl border border-surface-variant/25 p-4 shadow-sm hover:shadow active:scale-[0.98] transition-all cursor-pointer flex flex-col gap-3"
+      className="flex w-full cursor-pointer flex-col gap-3 rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 text-left shadow-sm transition-all hover:shadow active:scale-[0.98]"
     >
-      <header className="flex justify-between items-start">
+      <header className="flex w-full items-start justify-between">
         <div className="min-w-0 pr-2">
-          <h3 className="font-display font-bold text-on-surface text-lg truncate">
+          <h3 className="truncate font-display text-lg font-bold text-on-surface">
             #{order.orderNumber}
           </h3>
-          <div className="flex flex-col mt-0.5">
+          <div className="mt-0.5 flex flex-col">
             {order.customerName && (
-              <span className="text-sm font-medium text-on-surface-variant truncate">
+              <span className="truncate text-sm font-medium text-on-surface-variant">
                 {order.customerName}
               </span>
             )}
             <span
               className={
                 order.customerName
-                  ? 'text-xs text-on-surface-variant/70 truncate mt-0.5'
-                  : 'text-sm font-medium text-on-surface-variant truncate'
+                  ? 'mt-0.5 truncate text-xs text-on-surface-variant/70'
+                  : 'truncate text-sm font-medium text-on-surface-variant'
               }
             >
               {order.customerPhone}
             </span>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
+
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
           <span
-            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${STATUS_COLORS[order.status]}`}
+            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${STATUS_COLORS[order.status]}`}
           >
-            {STATUS_LABELS[order.status]}
+            {ORDER_STATUS_LABELS[order.status]}
           </span>
-          {isDelayed && (
-            <span className="text-[10px] font-bold text-error bg-error/10 px-2 py-0.5 rounded-full animate-pulse border border-error/20">
+          {showDelayedBadge && (
+            <span className="animate-pulse rounded-full border border-error/20 bg-error/10 px-2 py-0.5 text-[10px] font-bold text-error">
               Sin notificar
             </span>
           )}
         </div>
       </header>
 
-      <div className="flex justify-between items-center text-sm text-on-surface-variant border-t border-surface-variant/20 pt-3 mt-1">
+      <div className="mt-1 flex w-full items-center justify-between border-t border-surface-variant/20 pt-3 text-sm text-on-surface-variant">
         <span className="flex items-center gap-1.5 font-medium">
-          <Clock className="w-4 h-4 text-on-surface-variant/70" />
+          <Clock className="h-4 w-4 text-on-surface-variant/70" />
           {scheduledTime} <span className="opacity-50">•</span>{' '}
           {order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'}
         </span>
 
         {order.total !== undefined && (
-          <span className="font-bold text-primary flex items-center gap-1">
-            <ShoppingBag className="w-3.5 h-3.5 opacity-70" />${order.total.toLocaleString('es-CO')}
+          <span className="flex items-center gap-1 font-bold text-primary">
+            <ShoppingBag className="h-3.5 w-3.5 opacity-70" />${order.total.toLocaleString('es-CO')}
           </span>
         )}
       </div>
-    </article>
+    </button>
   );
 }

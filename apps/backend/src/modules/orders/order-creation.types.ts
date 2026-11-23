@@ -25,7 +25,7 @@ export type NewOrderItem = {
 };
 
 export type NewOrder = {
-  customerPhone: string;
+  customerPhone: string | null;
   customerName: string | null;
   createdById: string | null;
   source: OrderSource;
@@ -53,7 +53,7 @@ export type CreatedOrderItem = {
 export type CreatedOrder = {
   id: string;
   orderNumber: number;
-  customerPhone: string;
+  customerPhone: string | null;
   customerName: string | null;
   status: 'PENDING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID';
   isTest: boolean;

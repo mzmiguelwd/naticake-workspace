@@ -22,6 +22,7 @@ export const ORDERS_ERROR_CODES = {
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_PAYMENT: 'Pendiente de pago',
+  PARTIALLY_PAID: 'Pago parcial',
   PAID: 'Pagado',
   IN_PREPARATION: 'En preparación',
   READY: 'Listo',

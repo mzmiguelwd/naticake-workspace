@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Banknote, CreditCard, Smartphone, Building2, Trash2, type LucideIcon } from 'lucide-react';
+import { Banknote, CreditCard, Building2, Trash2, type LucideIcon } from 'lucide-react';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 
-export type PaymentMethod = 'BANK_TRANSFER' | 'NEQUI' | 'CARD' | 'CASH';
+export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH';
 
 export interface PaymentEntry {
   method: PaymentMethod;
@@ -21,11 +21,6 @@ const METHOD_CONFIG: Record<PaymentMethod, { icon: LucideIcon; label: string; co
     icon: Banknote,
     label: 'Efectivo',
     color: 'text-emerald-600 bg-emerald-50 border-emerald-200',
-  },
-  NEQUI: {
-    icon: Smartphone,
-    label: 'Nequi',
-    color: 'text-purple-700 bg-purple-50 border-purple-200',
   },
   BANK_TRANSFER: {
     icon: Building2,

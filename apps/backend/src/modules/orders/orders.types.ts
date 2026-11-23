@@ -35,7 +35,7 @@ export type OrderTransitionActor =
 
 export type TransitionRule = StatusChange & {
   permission: PermissionKey;
-  timestampField: OrderStatusTimestampField;
+  timestampField: OrderStatusTimestampField | null;
 };
 
 export type TransitionOrderInput = {
@@ -66,7 +66,7 @@ export type OrderTransitionDto = OrderSnapshot & {
 export type OrderListItemDto = {
   id: string;
   orderNumber: number;
-  customerPhone: string;
+  customerPhone: string | null;
   customerName: string | null;
   status: OrderStatus;
   isTest: boolean;
@@ -82,6 +82,7 @@ export type OrderListItemDto = {
   subtotal?: number;
   total?: number;
   deliveryFee?: number;
+  paidAmount?: number;
 };
 
 export type PaginatedOrdersDto = { data: OrderListItemDto[]; pagination: PaginationMetaDto };
@@ -128,7 +129,7 @@ export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
 export type TransitionCommand = StatusChange & {
   id: string;
   scope: DataScope;
-  timestampField: OrderStatusTimestampField;
+  timestampField: OrderStatusTimestampField | null;
   reason: string | null;
   changedById: string | null;
   refundConfirmed: boolean;

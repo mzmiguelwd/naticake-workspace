@@ -44,7 +44,6 @@ enum DeliveryMethod {
 
 enum PaymentMethod {
   BANK_TRANSFER
-  NEQUI
   CARD // Card terminal / payment link
   CASH // Cash paid in advance in store
 }
@@ -258,7 +257,7 @@ model Order {
   // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)
   orderNumber Int    @unique @default(autoincrement())
 
-  customerPhone String
+  customerPhone String?
   createdById   String? // null if created by the bot
   source        OrderSource @default(WHATSAPP)
   isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
@@ -289,7 +288,7 @@ model Order {
   cancelledAt          DateTime?
   readyNotifiedAt      DateTime? // When the "Ready" WhatsApp message was sent
 
-  customer      Customer             @relation(fields: [customerPhone], references: [phone])
+  customer      Customer?            @relation(fields: [customerPhone], references: [phone])
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
   chatSession   ChatSession?         @relation(fields: [chatSessionId], references: [id])
   items         OrderItem[]

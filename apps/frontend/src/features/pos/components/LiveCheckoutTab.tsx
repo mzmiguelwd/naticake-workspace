@@ -1,14 +1,13 @@
-import { PackageSearch, Search, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
+import { PackageSearch, Search, ShoppingBag } from 'lucide-react';
 
 import { ErrorState } from '../../../components/ui/states/ErrorState';
-import { formatCatalogPrice } from '../../catalog/catalog.utils';
 import type { MenuProduct } from '../../catalog/catalog.types';
-import { MENU_SKELETON_CARDS, POS_MESSAGES, CURRENCY_SYMBOL } from '../pos.constants';
+import { formatCatalogPrice } from '../../catalog/catalog.utils';
+import { CURRENCY_SYMBOL, MENU_SKELETON_CARDS, POS_MESSAGES } from '../pos.constants';
 import { useMenu, useMenuSections } from '../pos.hooks';
-import { MenuProductCard } from './MenuProductCard';
-// Lo crearemos en el próximo paso
 import { CheckoutDialog } from './CheckoutDialog';
+import { MenuProductCard } from './MenuProductCard';
 
 const MAX_QUANTITY_PER_PRODUCT = 50;
 const MAX_TOTAL_QUANTITY = 100;
@@ -42,15 +41,13 @@ export function LiveCheckoutTab() {
   const { data, isLoading, error, retry } = useMenu();
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [isOrderCreated, setIsOrderCreated] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false); // ✨ Estado para nuestro nuevo Dialog
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   const products = data ?? [];
   const sections = useMenuSections(products, search);
 
   const addProduct = (product: MenuProduct) => {
     setCart((current) => {
-      if (isOrderCreated) return current;
       const total = current.reduce((sum, item) => sum + item.quantity, 0);
       if (total >= MAX_TOTAL_QUANTITY) return current;
 
@@ -61,13 +58,13 @@ export function LiveCheckoutTab() {
           item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item,
         );
       }
+
       return [...current, { product, quantity: 1 }];
     });
   };
 
   const changeQuantity = (productId: string, amount: number) => {
     setCart((current) => {
-      if (isOrderCreated) return current;
       const target = current.find((item) => item.product.id === productId);
       if (!target) return current;
 
@@ -94,19 +91,23 @@ export function LiveCheckoutTab() {
   const subtotal = cart.reduce((total, item) => total + item.product.price * item.quantity, 0);
 
   if (isLoading && !data) return <MenuSkeleton />;
-  if (error)
+  if (error) {
     return (
       <div className="px-4 py-4">
         <ErrorState message={error.message} onRetry={retry} />
       </div>
     );
+  }
 
   return (
-    <div className="flex flex-col animate-in fade-in slide-in-from-left-2 duration-300 relative pb-24">
-      {/* Buscador Limpio (Sin botón de clientes) */}
+    <div className="relative flex flex-col pb-24 animate-in fade-in slide-in-from-left-2 duration-300">
+      {/* Product search */}
       <div className="px-4 py-2">
-        <div className="relative flex items-center bg-surface-container-lowest rounded-2xl border border-surface-variant/30 shadow-sm transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-          <Search className="text-on-surface-variant/70 ml-3.5 w-5 h-5 absolute" />
+        <div className="relative flex items-center rounded-2xl border border-surface-variant/30 bg-surface-container-lowest shadow-sm transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+          <Search
+            className="absolute ml-3.5 h-5 w-5 text-on-surface-variant/70"
+            aria-hidden="true"
+          />
           <input
             className="w-full bg-transparent py-3 pl-11 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none"
             aria-label={POS_MESSAGES.searchLabel}
@@ -118,7 +119,7 @@ export function LiveCheckoutTab() {
         </div>
       </div>
 
-      {/* Catálogo de Productos */}
+      {/* Product catalog */}
       {sections.length === 0 ? (
         <div className="mx-4 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-surface-variant/30 bg-surface-container-lowest px-6 py-10 text-center">
           <PackageSearch className="h-8 w-8 text-on-surface-variant/60" aria-hidden="true" />
@@ -127,7 +128,7 @@ export function LiveCheckoutTab() {
           </p>
         </div>
       ) : (
-        <div className="space-y-6 px-4 pb-6 mt-2">
+        <div className="mt-2 space-y-6 px-4 pb-6">
           {sections.map((section) => (
             <section key={section.id} aria-labelledby={`menu-category-${section.id}`}>
               <h2
@@ -146,17 +147,18 @@ export function LiveCheckoutTab() {
         </div>
       )}
 
-      {/* ✨ Botón Flotante del Carrito ✨ */}
+      {/* Floating cart button */}
       {totalItems > 0 && !isCartOpen && (
-        <div className="fixed bottom-[88px] left-0 right-0 px-4 z-40 animate-in slide-in-from-bottom-5">
+        <div className="fixed bottom-22 left-0 right-0 z-40 px-4 animate-in slide-in-from-bottom-5">
           <button
+            type="button"
             onClick={() => setIsCartOpen(true)}
-            className="w-full flex items-center justify-between bg-primary text-on-primary px-5 py-4 rounded-2xl shadow-xl shadow-primary/20 font-bold active:scale-95 transition-transform"
+            className="flex w-full items-center justify-between rounded-2xl bg-primary px-5 py-4 font-bold text-on-primary shadow-xl shadow-primary/20 transition-transform active:scale-95"
           >
             <span className="flex items-center gap-2.5">
               <span className="relative flex items-center justify-center">
-                <ShoppingBag className="w-5 h-5" />
-                <span className="absolute -top-1.5 -right-2 bg-on-primary text-primary text-[10px] w-4 h-4 flex items-center justify-center rounded-full leading-none">
+                <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                <span className="absolute -right-2 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-on-primary text-[10px] leading-none text-primary">
                   {totalItems}
                 </span>
               </span>
@@ -170,7 +172,7 @@ export function LiveCheckoutTab() {
         </div>
       )}
 
-      {/* Modal / Dialog de Checkout */}
+      {/* Checkout dialog */}
       {isCartOpen && (
         <CheckoutDialog
           cart={cart}
@@ -180,7 +182,6 @@ export function LiveCheckoutTab() {
           onClearCart={clearCart}
           onClose={() => setIsCartOpen(false)}
           onOrderCreated={() => {
-            setIsOrderCreated(true);
             setIsCartOpen(false);
             clearCart();
           }}

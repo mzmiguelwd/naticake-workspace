@@ -10,7 +10,15 @@ import { CheckoutPayment, type PaymentEntry } from './checkout/CheckoutPayment';
 import { CheckoutSchedule } from './checkout/CheckoutSchedule';
 import { CheckoutSuccess } from './checkout/CheckoutSuccess';
 
+const COLOMBIA_DIAL_CODE = '+57';
+const COLOMBIA_LOCAL_DIGITS = 10;
+const MIN_E164_DIGITS = 8;
+const MAX_E164_DIGITS = 15;
+const MIN_DELIVERY_ADDRESS_LENGTH = 10;
 const MAX_SCHEDULE_DAYS = 30;
+const MS_PER_MINUTE = 60_000;
+const SCHEDULE_GRACE_MS = 2 * MS_PER_MINUTE;
+const MS_PER_DAY = 86_400_000;
 
 type CheckoutItem = {
   productId: string;
@@ -25,6 +33,87 @@ type OrderCheckoutPanelProps = {
   onOrderCreated: () => void;
   onStartNewOrder: () => void;
 };
+
+type CheckoutFormValues = {
+  customerPhone: string;
+  deliveryMethod: DeliveryMethod;
+  deliveryAddress: string;
+  deliveryFee: string;
+  isImmediate: boolean;
+  scheduledFor: string;
+  maxPrepTime: number;
+};
+
+function extractDigits(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+function hasPhoneValue(phone: string): boolean {
+  const digits = extractDigits(phone);
+  return digits.length > 0 && phone.trim() !== COLOMBIA_DIAL_CODE;
+}
+
+function validatePhone(phone: string, isRequired: boolean): string | null {
+  const trimmed = phone.trim();
+  const phoneProvided = hasPhoneValue(trimmed);
+
+  if (!phoneProvided) {
+    return isRequired ? 'El teléfono es obligatorio para envíos a domicilio.' : null;
+  }
+
+  const digits = extractDigits(trimmed);
+
+  if (trimmed.startsWith(COLOMBIA_DIAL_CODE)) {
+    const localDigits = digits.slice(2);
+    if (localDigits.length !== COLOMBIA_LOCAL_DIGITS) {
+      return 'Ingresa un número celular colombiano de 10 dígitos.';
+    }
+    return null;
+  }
+
+  if (digits.length < MIN_E164_DIGITS || digits.length > MAX_E164_DIGITS) {
+    return `Ingresa un número internacional válido (${MIN_E164_DIGITS} a ${MAX_E164_DIGITS} dígitos en total).`;
+  }
+
+  return null;
+}
+
+function validateCheckoutForm(values: CheckoutFormValues): Record<string, string> {
+  const errors: Record<string, string> = {};
+
+  const phoneError = validatePhone(values.customerPhone, values.deliveryMethod === 'DELIVERY');
+  if (phoneError) {
+    errors.customerPhone = phoneError;
+  }
+
+  if (values.deliveryMethod === 'DELIVERY') {
+    if (values.deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
+      errors.deliveryAddress = `Debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`;
+    }
+
+    const fee = Number(values.deliveryFee);
+    if (values.deliveryFee.trim() === '' || !Number.isFinite(fee) || fee < 0) {
+      errors.deliveryFee = 'Tarifa inválida.';
+    }
+  }
+
+  if (!values.isImmediate) {
+    if (!values.scheduledFor) {
+      errors.scheduledFor = 'Selecciona la fecha y hora.';
+    } else {
+      const selectedTime = new Date(values.scheduledFor).getTime();
+      const now = Date.now();
+
+      if (selectedTime < now + values.maxPrepTime * MS_PER_MINUTE - SCHEDULE_GRACE_MS) {
+        errors.scheduledFor = 'Tiempo de preparación insuficiente.';
+      } else if (selectedTime > now + MAX_SCHEDULE_DAYS * MS_PER_DAY) {
+        errors.scheduledFor = `Máximo ${MAX_SCHEDULE_DAYS} días.`;
+      }
+    }
+  }
+
+  return errors;
+}
 
 export function OrderCheckoutPanel({
   items,
@@ -53,20 +142,20 @@ export function OrderCheckoutPanel({
   const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
 
   const maxPrepTime = Math.max(...items.map((item) => item.prepTimeMinutes), 0);
-
   const totalAmount = subtotal + (deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0);
 
   const handleSelectCustomer = (phone: string) => {
     const customer = customerSearch.data?.data.find((item) => item.phone === phone);
     if (!customer) return;
+
     setCustomerPhone(customer.phone);
     setCustomerName(customer.name ?? '');
     setSelectedCustomerPhone(customer.phone);
     setFieldErrors((curr) => ({ ...curr, customerPhone: '', customerName: '' }));
   };
 
-  const handlePhoneChange = (val: string) => {
-    setCustomerPhone(val);
+  const handlePhoneChange = (value: string) => {
+    setCustomerPhone(value);
     setSelectedCustomerPhone(null);
     setFieldErrors((curr) => ({ ...curr, customerPhone: '' }));
   };
@@ -78,7 +167,12 @@ export function OrderCheckoutPanel({
       setDeliveryNotes('');
       setDeliveryFee('');
     }
-    setFieldErrors((curr) => ({ ...curr, deliveryAddress: '', deliveryFee: '' }));
+    setFieldErrors((curr) => ({
+      ...curr,
+      customerPhone: '',
+      deliveryAddress: '',
+      deliveryFee: '',
+    }));
   };
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -86,37 +180,26 @@ export function OrderCheckoutPanel({
     setSubmitError(null);
     setFieldErrors({});
 
-    const errors: Record<string, string> = {};
+    const errors = validateCheckoutForm({
+      customerPhone,
+      deliveryMethod,
+      deliveryAddress,
+      deliveryFee,
+      isImmediate,
+      scheduledFor,
+      maxPrepTime,
+    });
 
-    if (!customerPhone.startsWith('+57') || customerPhone.length !== 13) {
-      errors.customerPhone = 'Ingresa un número celular de 10 dígitos.';
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
     }
 
-    if (deliveryMethod === 'DELIVERY') {
-      if (deliveryAddress.trim().length < 10)
-        errors.deliveryAddress = 'Debe tener al menos 10 caracteres.';
-      const fee = Number(deliveryFee);
-      if (deliveryFee.trim() === '' || !Number.isFinite(fee) || fee < 0)
-        errors.deliveryFee = 'Tarifa inválida.';
-    }
-
-    if (!isImmediate) {
-      if (!scheduledFor) {
-        errors.scheduledFor = 'Selecciona la fecha y hora.';
-      } else {
-        const selectedTime = new Date(scheduledFor).getTime();
-        const now = Date.now();
-        if (selectedTime < now + maxPrepTime * 60000 - 120000)
-          errors.scheduledFor = 'Tiempo de preparación insuficiente.';
-        else if (selectedTime > now + MAX_SCHEDULE_DAYS * 86400000)
-          errors.scheduledFor = 'Máximo 30 días.';
-      }
-    }
-
-    if (Object.keys(errors).length > 0) return setFieldErrors(errors);
+    const trimmedPhone = customerPhone.trim();
+    const phoneProvided = hasPhoneValue(trimmedPhone);
 
     const input: CreateOrderInput = {
-      customerPhone: customerPhone.trim(),
+      ...(phoneProvided ? { customerPhone: trimmedPhone } : {}),
       ...(customerName.trim() ? { customerName: customerName.trim() } : {}),
       items: items.map(({ productId, quantity }) => ({ productId, quantity })),
       deliveryMethod,
@@ -142,7 +225,9 @@ export function OrderCheckoutPanel({
         setFieldErrors(
           Object.fromEntries(error.fieldErrors.map(({ field, message }) => [field, message])),
         );
-      } else setSubmitError('Ocurrió un error inesperado.');
+      } else {
+        setSubmitError('Ocurrió un error inesperado.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -163,10 +248,11 @@ export function OrderCheckoutPanel({
     setPayments([]);
   };
 
-  if (createdOrder)
+  if (createdOrder) {
     return (
       <CheckoutSuccess order={createdOrder} isImmediate={isImmediate} onNewOrder={handleReset} />
     );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 bg-surface-container-lowest p-2">
@@ -178,8 +264,10 @@ export function OrderCheckoutPanel({
         onNameChange={setCustomerName}
         selectedPhone={selectedCustomerPhone}
         onSelect={handleSelectCustomer}
+        isPhoneRequired={deliveryMethod === 'DELIVERY'}
         errors={fieldErrors}
       />
+
       <CheckoutDelivery
         method={deliveryMethod}
         onMethodChange={handleDeliveryMethodChange}
@@ -206,7 +294,7 @@ export function OrderCheckoutPanel({
       {submitError && (
         <div
           role="alert"
-          className="rounded-xl bg-error/10 border border-error/20 p-3 text-sm font-medium text-error text-center shadow-sm"
+          className="rounded-xl border border-error/20 bg-error/10 p-3 text-center text-sm font-medium text-error shadow-sm"
         >
           {submitError}
         </div>
@@ -215,7 +303,7 @@ export function OrderCheckoutPanel({
       <button
         type="submit"
         disabled={isSubmitting || items.length === 0}
-        className="w-full rounded-xl bg-primary px-4 py-4 text-sm font-bold text-on-primary shadow-md transition-transform active:scale-95 hover:opacity-90 disabled:opacity-50 mt-2"
+        className="mt-2 w-full rounded-xl bg-primary px-4 py-4 text-sm font-bold text-on-primary shadow-md transition-transform hover:opacity-90 active:scale-95 disabled:opacity-50"
       >
         {isSubmitting ? 'Procesando...' : 'Confirmar Pedido'}
       </button>

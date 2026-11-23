@@ -15,6 +15,8 @@ import {
 import * as ordersService from './orders.service.js';
 import type { createOrderCreationService } from './order-creation.service.js';
 import type { OrderTransitionActor } from './orders.types.js';
+import { recordOrderPaymentsSchema } from './order-payments.schemas.js';
+import * as orderPaymentsService from './order-payments.service.js';
 
 // authenticate always sets req.user; this guards against a route mounted without it.
 function requireUser(req: Request) {
@@ -99,6 +101,21 @@ export function createOrdersController(orderCreationService: OrderCreationServic
       });
 
       res.status(HTTP_STATUS.ok).json(order);
+    },
+
+    async recordPayments(req: Request, res: Response): Promise<void> {
+      const user = requireUser(req);
+      const { id } = orderIdParamSchema.parse(req.params);
+      const { payments } = recordOrderPaymentsSchema.parse(req.body);
+
+      const result = await orderPaymentsService.recordOrderPayments({
+        orderId: id,
+        payments,
+        confirmedById: user.id,
+        scope: getDataScope(),
+      });
+
+      res.status(HTTP_STATUS.ok).json(result);
     },
   };
 }

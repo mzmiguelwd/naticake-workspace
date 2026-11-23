@@ -31,6 +31,10 @@ export const listSelect = {
   items: {
     select: { id: true, productId: true, quantity: true, product: { select: { name: true } } },
   },
+  payments: {
+    where: { status: 'CONFIRMED' },
+    select: { amount: true },
+  },
 } satisfies Prisma.OrderSelect;
 
 const LIST_ORDER = [
@@ -49,21 +53,24 @@ export type FindOrdersParams = Omit<ListOrdersQuery, 'status'> & {
 
 /** Amounts are read but only exposed when the caller may see them (RF-HU11-3). */
 function toListItem(record: OrderRecord, includeFinancials: boolean): OrderListItemDto {
-  const { customer, items, subtotal, total, deliveryFee, ...order } = record;
+  const { customer, items, payments, subtotal, total, deliveryFee, ...order } = record;
   const visible = {
     ...order,
-    customerName: customer.name,
+    customerName: customer?.name ?? null,
     items: items.map(({ product, ...item }) => ({ ...item, name: product.name })),
   };
 
-  return includeFinancials
-    ? {
-        ...visible,
-        subtotal: Number(subtotal),
-        total: Number(total),
-        deliveryFee: Number(deliveryFee),
-      }
-    : visible;
+  if (!includeFinancials) return visible;
+
+  const paidCents = payments.reduce((sum, p) => sum + Math.round(Number(p.amount) * 100), 0);
+
+  return {
+    ...visible,
+    subtotal: Number(subtotal),
+    total: Number(total),
+    deliveryFee: Number(deliveryFee),
+    paidAmount: paidCents / 100,
+  };
 }
 
 /** `digits` may be part of a phone number or a whole order number (RF-HU11-1). */

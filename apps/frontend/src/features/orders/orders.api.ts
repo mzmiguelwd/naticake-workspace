@@ -9,6 +9,8 @@ import type {
   OrderTransition,
   PaginatedOrders,
   OrderDetail,
+  RecordOrderPaymentsInput,
+  RecordedOrderPayments,
 } from './orders.types';
 
 export const ordersApi = {
@@ -47,4 +49,10 @@ export const ordersApi = {
   },
 
   getDetail: (id: string) => request<OrderDetail>(`${ORDERS_PATH}/${encodeURIComponent(id)}`),
+
+  recordPayments: (id: string, input: RecordOrderPaymentsInput) =>
+    request<RecordedOrderPayments>(
+      `${ORDERS_PATH}/${encodeURIComponent(id)}/payments`,
+      jsonRequest('POST', input),
+    ),
 };

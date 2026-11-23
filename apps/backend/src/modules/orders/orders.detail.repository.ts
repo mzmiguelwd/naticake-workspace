@@ -50,7 +50,7 @@ function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderD
   const { customer, items, subtotal, total, deliveryFee, payments, ...order } = record;
   const visible = {
     ...order,
-    customerName: customer.name,
+    customerName: customer?.name ?? null,
     items: items.map(({ product, unitPrice, lineTotal, ...item }) => ({
       ...item,
       name: product.name,

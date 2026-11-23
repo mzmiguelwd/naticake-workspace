@@ -10,6 +10,9 @@ export const ORDERS_ERROR_CODES = {
   invalidCancellationReason: 'INVALID_CANCELLATION_REASON',
   systemTransitionNotAllowed: 'SYSTEM_TRANSITION_NOT_ALLOWED',
   creationConflict: 'ORDER_CREATION_CONFLICT',
+  orderCancelledNoPayment: 'ORDER_CANCELLED_NO_PAYMENT',
+  orderAlreadyPaid: 'ORDER_ALREADY_PAID',
+  paymentExceedsBalance: 'PAYMENT_EXCEEDS_BALANCE',
 } as const;
 
 /** Messages shown to the end user (Spanish). */
@@ -23,6 +26,9 @@ const ERROR_MESSAGES = {
   systemTransitionNotAllowed: 'El sistema no está autorizado para realizar esta transición.',
   creationConflict:
     'No fue posible crear el pedido por un conflicto de concurrencia. Intenta nuevamente.',
+  orderCancelledNoPayment: 'No se pueden registrar pagos en un pedido anulado.',
+  orderAlreadyPaid: 'Este pedido ya se encuentra pagado en su totalidad.',
+  paymentExceedsBalance: 'El monto ingresado supera el saldo pendiente del pedido.',
 } as const;
 
 /** Factories, not instances: each thrown error must capture its own stack trace. */
@@ -65,4 +71,19 @@ export const ordersErrors = {
 
   creationConflict: () =>
     httpErrors.conflict(ORDERS_ERROR_CODES.creationConflict, ERROR_MESSAGES.creationConflict),
+
+  orderCancelledNoPayment: () =>
+    httpErrors.unprocessable(
+      ORDERS_ERROR_CODES.orderCancelledNoPayment,
+      ERROR_MESSAGES.orderCancelledNoPayment,
+    ),
+
+  orderAlreadyPaid: () =>
+    httpErrors.unprocessable(ORDERS_ERROR_CODES.orderAlreadyPaid, ERROR_MESSAGES.orderAlreadyPaid),
+
+  paymentExceedsBalance: () =>
+    httpErrors.unprocessable(
+      ORDERS_ERROR_CODES.paymentExceedsBalance,
+      ERROR_MESSAGES.paymentExceedsBalance,
+    ),
 };

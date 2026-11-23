@@ -1,7 +1,8 @@
-import type { DeliveryMethod, OrderStatus } from '../../generated/prisma/client.js';
+import type { DeliveryMethod, OrderStatus, PaymentMethod } from '../../generated/prisma/client.js';
 
 export const ORDER_STATUSES = [
   'PENDING_PAYMENT',
+  'PARTIALLY_PAID',
   'PAID',
   'IN_PREPARATION',
   'READY',
@@ -11,8 +12,15 @@ export const ORDER_STATUSES = [
 
 export const DELIVERY_METHODS = ['PICKUP', 'DELIVERY'] as const satisfies readonly DeliveryMethod[];
 
+export const POS_PAYMENT_METHODS = [
+  'BANK_TRANSFER',
+  'CARD',
+  'CASH',
+] as const satisfies readonly PaymentMethod[];
+
 export const CANCEL_REASON_MIN_LENGTH = 5;
 export const CANCEL_REASON_MAX_LENGTH = 200;
+export const PAYMENT_REFERENCE_MAX_LENGTH = 100;
 /** Order numbers are Int32 in the database. */
 export const MAX_ORDER_NUMBER = 2_147_483_647;
 /** A positive integer without leading zeros. */
@@ -37,6 +45,7 @@ export const ORDERS_PATHS = {
   detail: '/:id',
   cancel: '/:id/cancel',
   transition: '/:id/transition',
+  payments: '/:id/payments',
 } as const;
 
 export const ORDER_EVENTS = {

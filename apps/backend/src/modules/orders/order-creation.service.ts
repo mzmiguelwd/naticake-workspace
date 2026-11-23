@@ -62,7 +62,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
 
       const unavailable = items.filter((item) => {
         const product = productsById.get(item.productId);
-        return !product || !product.isActive;
+        return !product?.isActive;
       });
 
       if (unavailable.length > 0) {
@@ -115,7 +115,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       const total = subtotal + deliveryFee;
 
       const newOrder: NewOrder = {
-        customerPhone: input.customerPhone,
+        customerPhone: input.customerPhone ?? null,
         customerName: input.customerName ?? null,
         createdById: actor.createdById,
         source: actor.source,
