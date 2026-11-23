@@ -13,6 +13,11 @@ export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
 export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH';
 export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'REFUNDED';
 
+export interface PaymentEntry {
+  method: PaymentMethod;
+  amount: number;
+}
+
 export type CancellationContext = {
   id: string;
   orderNumber: number;

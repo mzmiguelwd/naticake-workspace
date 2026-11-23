@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 
-import { AsyncButton } from '../../../components/ui/AsyncButton';
-import { useCan } from '../../auth/auth.store';
+import { AsyncButton } from '../../../../components/ui/AsyncButton';
+import { useCan } from '../../../auth/auth.store';
 import {
   createCancellationFlow,
   isFinalStatus,
   type CancellationState,
-} from '../../orders/cancellation-flow';
-import { CancelOrderDialog } from '../../orders/components/CancelOrderDialog';
-import { ORDER_STATUS_LABELS, ORDERS_MESSAGES } from '../../orders/orders.constants';
+} from '../../../orders/cancellation-flow';
+import { CancelOrderDialog } from '../../../orders/components/CancelOrderDialog';
+import { ORDER_STATUS_LABELS, ORDERS_MESSAGES } from '../../../orders/orders.constants';
 
 const INITIAL_STATE: CancellationState = {
   searchNumber: '',
@@ -45,7 +45,7 @@ export function CancelOrderPanel() {
           void flow.lookup();
         }}
       >
-        <div className="flex-1 min-w-[200px]">
+        <div className="flex-1 min-w-50">
           <input
             inputMode="numeric"
             placeholder={ORDERS_MESSAGES.orderNumberLabel}

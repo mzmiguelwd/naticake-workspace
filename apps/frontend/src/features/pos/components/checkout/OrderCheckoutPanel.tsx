@@ -1,14 +1,19 @@
 import { useState, type SubmitEvent } from 'react';
 
-import { ApiError } from '../../../lib/http';
-import { useCustomerSearch } from '../../customers/customers.hooks';
-import { ordersApi } from '../../orders/orders.api';
-import type { CreateOrderInput, CreatedOrder, DeliveryMethod } from '../../orders/orders.types';
-import { CheckoutCustomer } from './checkout/CheckoutCustomer';
-import { CheckoutDelivery } from './checkout/CheckoutDelivery';
-import { CheckoutPayment, type PaymentEntry } from './checkout/CheckoutPayment';
-import { CheckoutSchedule } from './checkout/CheckoutSchedule';
-import { CheckoutSuccess } from './checkout/CheckoutSuccess';
+import { ApiError } from '../../../../lib/http';
+import { useCustomerSearch } from '../../../customers/customers.hooks';
+import { ordersApi } from '../../../orders/orders.api';
+import type {
+  CreateOrderInput,
+  CreatedOrder,
+  DeliveryMethod,
+  PaymentEntry,
+} from '../../../orders/orders.types';
+import { CheckoutCustomer } from './CheckoutCustomer';
+import { CheckoutDelivery } from './CheckoutDelivery';
+import { CheckoutPayment } from './CheckoutPayment';
+import { CheckoutSchedule } from './CheckoutSchedule';
+import { CheckoutSuccess } from './CheckoutSuccess';
 
 const COLOMBIA_DIAL_CODE = '+57';
 const COLOMBIA_LOCAL_DIGITS = 10;

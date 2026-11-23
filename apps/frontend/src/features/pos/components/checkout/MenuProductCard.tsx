@@ -1,8 +1,8 @@
 import { PackageSearch, Plus } from 'lucide-react';
 
-import type { MenuProduct } from '../../catalog/catalog.types';
-import { formatCatalogPrice } from '../../catalog/catalog.utils';
-import { CURRENCY_SYMBOL, POS_MESSAGES } from '../pos.constants';
+import type { MenuProduct } from '../../../catalog/catalog.types';
+import { formatCatalogPrice } from '../../../catalog/catalog.utils';
+import { CURRENCY_SYMBOL, POS_MESSAGES } from '../../pos.constants';
 
 type MenuProductCardProps = {
   product: MenuProduct;

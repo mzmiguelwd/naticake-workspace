@@ -1,8 +1,8 @@
 import { History, ClipboardList, Store, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
-import { TodayOrdersTab } from './components/TodayOrdersTab';
-import { LiveCheckoutTab } from './components/LiveCheckoutTab';
+import { TodayOrdersTab } from './components/today-orders/TodayOrdersTab';
+import { LiveCheckoutTab } from './components/checkout/LiveCheckoutTab';
 import { ManualEntryTab } from './components/ManualEntryTab';
 import {
   DEFAULT_POS_TAB,

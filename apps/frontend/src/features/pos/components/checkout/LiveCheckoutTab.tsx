@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { PackageSearch, Search, ShoppingBag } from 'lucide-react';
 
-import { ErrorState } from '../../../components/ui/states/ErrorState';
-import type { MenuProduct } from '../../catalog/catalog.types';
-import { formatCatalogPrice } from '../../catalog/catalog.utils';
-import { CURRENCY_SYMBOL, MENU_SKELETON_CARDS, POS_MESSAGES } from '../pos.constants';
-import { useMenu, useMenuSections } from '../pos.hooks';
+import { ErrorState } from '../../../../components/ui/states/ErrorState';
+import type { MenuProduct } from '../../../catalog/catalog.types';
+import { formatCatalogPrice } from '../../../catalog/catalog.utils';
+import { CURRENCY_SYMBOL, MENU_SKELETON_CARDS, POS_MESSAGES } from '../../pos.constants';
+import { useMenu, useMenuSections } from '../../pos.hooks';
 import { CheckoutDialog } from './CheckoutDialog';
 import { MenuProductCard } from './MenuProductCard';
 

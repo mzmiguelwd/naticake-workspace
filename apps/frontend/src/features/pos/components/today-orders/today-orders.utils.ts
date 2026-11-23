@@ -1,4 +1,4 @@
-import type { OrderListItem, OrderStatus } from '../../orders/orders.types';
+import type { OrderListItem, OrderStatus } from '../../../orders/orders.types';
 
 const FINAL_ORDER_STATUSES = new Set<OrderStatus>(['DELIVERED', 'CANCELLED']);
 

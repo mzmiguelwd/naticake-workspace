@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ClipboardList, Loader2, Search } from 'lucide-react';
-import { toApiError } from '../../../lib/use-request';
-import { ordersApi } from '../../orders/orders.api';
-import { FIRST_PAGE } from '../../orders/orders.constants';
-import { useOrders } from '../../orders/orders.hooks';
-import type { OrderListItem } from '../../orders/orders.types';
+import { toApiError } from '../../../../lib/use-request';
+import { ordersApi } from '../../../orders/orders.api';
+import { FIRST_PAGE } from '../../../orders/orders.constants';
+import { useOrders } from '../../../orders/orders.hooks';
+import type { OrderListItem, PaymentEntry } from '../../../orders/orders.types';
 import { CancelOrderDialog } from './CancelOrderDialog';
-import type { PaymentEntry } from './checkout/CheckoutPayment';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
 import { TodayOrderCard } from './TodayOrderCard';
 import {

@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
-import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 
-import { formatCatalogPrice } from '../../catalog/catalog.utils';
-import { CURRENCY_SYMBOL, POS_MESSAGES } from '../pos.constants';
+import { AppDialog } from '../../../../components/ui/AppDialog';
+import { formatCatalogPrice } from '../../../catalog/catalog.utils';
+import { CURRENCY_SYMBOL, POS_MESSAGES } from '../../pos.constants';
 import type { CartLine } from './LiveCheckoutTab';
 import { OrderCheckoutPanel } from './OrderCheckoutPanel';
 
@@ -25,29 +25,9 @@ export function CheckoutDialog({
   onClose,
   onOrderCreated,
 }: Readonly<CheckoutDialogProps>) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      if (dialog?.open) dialog.close();
-      document.body.style.overflow = '';
-    };
-  }, []);
-
-  const handleClose = () => {
-    dialogRef.current?.close();
-    onClose();
-  };
-
   const handleClearCart = () => {
     onClearCart();
-    handleClose();
+    onClose();
   };
 
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
@@ -60,36 +40,19 @@ export function CheckoutDialog({
   }));
 
   return (
-    <dialog
-      ref={dialogRef}
-      onCancel={(e) => {
-        e.preventDefault();
-        handleClose();
-      }}
-      className="m-auto max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-surface p-0 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm open:flex open:flex-col"
+    <AppDialog
+      title="Resumen del Pedido"
+      size="4xl"
+      onClose={onClose}
+      headerBadge={
+        <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
+          {totalItems} {totalItems === 1 ? 'ítem' : 'ítems'}
+        </span>
+      }
     >
-      {/* Sticky header */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-surface-variant/20 bg-surface/95 px-6 py-4 backdrop-blur">
-        <div className="flex items-center gap-2 text-on-surface">
-          <ShoppingBag className="h-5 w-5 text-primary" aria-hidden="true" />
-          <h2 className="text-lg font-bold">Resumen del Pedido</h2>
-          <span className="ml-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-            {totalItems} {totalItems === 1 ? 'ítem' : 'ítems'}
-          </span>
-        </div>
-        <button
-          type="button"
-          aria-label="Cerrar resumen del pedido"
-          onClick={handleClose}
-          className="rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-variant/20 active:scale-95"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-2 p-2 lg:flex-row lg:gap-6 lg:p-6">
+      <div className="flex flex-col gap-6 lg:flex-row">
         {/* Left column: selected items */}
-        <div className="flex flex-1 flex-col gap-4 p-4 lg:p-0">
+        <div className="flex flex-1 flex-col gap-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-on-surface">Productos seleccionados</h3>
             <button
@@ -169,6 +132,6 @@ export function CheckoutDialog({
           />
         </div>
       </div>
-    </dialog>
+    </AppDialog>
   );
 }

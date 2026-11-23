@@ -1,7 +1,7 @@
 import { Ban, Wallet } from 'lucide-react';
-import { formatCatalogPrice } from '../../catalog/catalog.utils';
-import type { OrderListItem, OrderStatus } from '../../orders/orders.types';
-import { CURRENCY_SYMBOL } from '../pos.constants';
+import { formatCatalogPrice } from '../../../catalog/catalog.utils';
+import type { OrderListItem, OrderStatus } from '../../../orders/orders.types';
+import { CURRENCY_SYMBOL } from '../../pos.constants';
 import {
   calculateOrderBalance,
   getCustomerDisplayLabel,
