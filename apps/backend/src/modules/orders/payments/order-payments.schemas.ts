@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { PAYMENT_REFERENCE_MAX_LENGTH, POS_PAYMENT_METHODS } from './orders.constants.js';
+import { PAYMENT_REFERENCE_MAX_LENGTH, POS_PAYMENT_METHODS } from '../orders.constants.js';
 
 const VALIDATION_MESSAGES = {
   methodInvalid: 'El método de pago indicado no es válido.',

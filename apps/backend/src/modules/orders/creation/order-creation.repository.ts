@@ -1,14 +1,14 @@
-import type { Prisma } from '../../generated/prisma/client.js';
-import { findOrCreateCustomerInTransaction } from '../customers/customers.service.js';
-import { isTransactionConflict, isUniqueViolation } from '../../shared/db/prisma-errors.js';
-import { prisma } from '../../shared/db/prisma.js';
+import type { Prisma } from '../../../generated/prisma/client.js';
+import { findOrCreateCustomerInTransaction } from '../../customers/customers.service.js';
+import { isTransactionConflict, isUniqueViolation } from '../../../shared/db/prisma-errors.js';
+import { prisma } from '../../../shared/db/prisma.js';
 import type {
   CreatedOrder,
   NewOrder,
   OrderCreationRepository,
   OrderableProduct,
 } from './order-creation.types.js';
-import { ordersErrors } from './orders.errors.js';
+import { ordersErrors } from '../orders.errors.js';
 
 const MAX_CREATION_RETRIES = 2;
 
@@ -58,6 +58,7 @@ async function executeCreateOrder(
         data: {
           customerPhone: customer?.phone ?? null,
           createdById: order.createdById,
+          eventId: order.eventId ?? null,
           source: order.source,
           isTest: customer ? customer.isTest : order.scope.isTest,
           status: initialStatus,
@@ -114,6 +115,7 @@ async function executeCreateOrder(
       return {
         id: created.id,
         orderNumber: created.orderNumber,
+        eventId: created.eventId,
         customerPhone: created.customerPhone,
         customerName: customer?.name ?? null,
         status: created.status as InitialOrderStatus,
@@ -174,6 +176,13 @@ export const orderCreationRepository: OrderCreationRepository = {
       ...product,
       price: Number(product.price),
     }));
+  },
+
+  async findEventById(id: string) {
+    return prisma.event.findUnique({
+      where: { id },
+      select: { id: true, status: true },
+    });
   },
 
   async createOrder(order: NewOrder): Promise<CreatedOrder> {

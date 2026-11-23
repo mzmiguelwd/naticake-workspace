@@ -1,6 +1,6 @@
-import type { OrderStatus, Prisma } from '../../generated/prisma/client.js';
-import { isTransactionConflict } from '../../shared/db/prisma-errors.js';
-import { prisma } from '../../shared/db/prisma.js';
+import type { OrderStatus, Prisma } from '../../../generated/prisma/client.js';
+import { isTransactionConflict } from '../../../shared/db/prisma-errors.js';
+import { prisma } from '../../../shared/db/prisma.js';
 import type { RecordOrderPaymentsInput, RecordPaymentsResult } from './order-payments.types.js';
 
 const toCents = (value: number): number => Math.round(value * 100);

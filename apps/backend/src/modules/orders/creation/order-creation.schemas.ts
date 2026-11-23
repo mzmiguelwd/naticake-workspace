@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { phoneSchema } from '../../shared/phone/phone-schema.js';
-import { POS_PAYMENT_METHODS } from './orders.constants.js';
+import { phoneSchema } from '../../../shared/phone/phone-schema.js';
+import { POS_PAYMENT_METHODS } from '../orders.constants.js';
 
 export const MAX_QUANTITY_PER_PRODUCT = 50;
 export const MIN_DELIVERY_ADDRESS_LENGTH = 10;
@@ -27,6 +27,7 @@ export const createOrderSchema = z
   .object({
     customerPhone: optionalPhone,
     customerName: optionalText(120),
+    eventId: optionalText(64),
     items: z.array(orderItemSchema).min(1).max(50),
     deliveryMethod: z.enum(['PICKUP', 'DELIVERY']),
     deliveryAddress: optionalText(500),

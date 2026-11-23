@@ -13,10 +13,10 @@ import {
   transitionOrderSchema,
 } from './orders.schemas.js';
 import * as ordersService from './orders.service.js';
-import type { createOrderCreationService } from './order-creation.service.js';
+import type { createOrderCreationService } from './creation/order-creation.service.js';
 import type { OrderTransitionActor } from './orders.types.js';
-import { recordOrderPaymentsSchema } from './order-payments.schemas.js';
-import * as orderPaymentsService from './order-payments.service.js';
+import { recordOrderPaymentsSchema } from './payments/order-payments.schemas.js';
+import * as orderPaymentsService from './payments/order-payments.service.js';
 
 // authenticate always sets req.user; this guards against a route mounted without it.
 function requireUser(req: Request) {

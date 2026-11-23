@@ -1,5 +1,5 @@
-import type { DeliveryMethod } from '../../generated/prisma/client.js';
-import type { DataScope } from '../../shared/context/index.js';
+import type { DeliveryMethod } from '../../../generated/prisma/client.js';
+import type { DataScope } from '../../../shared/context/index.js';
 
 export type OrderSource = 'POS' | 'WHATSAPP';
 export type PaymentMethod = 'BANK_TRANSFER' | 'NEQUI' | 'CARD' | 'CASH';
@@ -27,6 +27,7 @@ export type NewOrderItem = {
 export type NewOrder = {
   customerPhone: string | null;
   customerName: string | null;
+  eventId: string | null;
   createdById: string | null;
   source: OrderSource;
   scope: DataScope;
@@ -53,6 +54,7 @@ export type CreatedOrderItem = {
 export type CreatedOrder = {
   id: string;
   orderNumber: number;
+  eventId: string | null;
   customerPhone: string | null;
   customerName: string | null;
   status: 'PENDING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID';
@@ -71,5 +73,6 @@ export type CreatedOrder = {
 
 export interface OrderCreationRepository {
   findProductsByIds(ids: string[]): Promise<OrderableProduct[]>;
+  findEventById(id: string): Promise<{ id: string; status: 'ACTIVE' | 'CLOSED' } | null>;
   createOrder(order: NewOrder): Promise<CreatedOrder>;
 }

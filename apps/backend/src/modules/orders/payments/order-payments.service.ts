@@ -1,9 +1,9 @@
-import { PERMISSIONS } from '../../shared/permissions/permissions.js';
-import { ordersErrors } from './orders.errors.js';
-import * as ordersService from './orders.service.js';
+import { PERMISSIONS } from '../../../shared/permissions/permissions.js';
+import { ordersErrors } from '../orders.errors.js';
+import * as ordersService from '../orders.service.js';
 import * as orderPaymentsRepository from './order-payments.repository.js';
 import type { RecordedOrderPaymentsDto, RecordOrderPaymentsInput } from './order-payments.types.js';
-import * as ordersRepository from './orders.repository.js';
+import * as ordersRepository from '../orders.repository.js';
 
 export async function recordOrderPayments(
   input: RecordOrderPaymentsInput,

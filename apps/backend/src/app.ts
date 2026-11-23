@@ -25,6 +25,7 @@ import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js'
 import { DEFAULT_JSON_BODY_LIMIT, PRODUCT_JSON_BODY_LIMIT } from './shared/http/body-limits.js';
 import { createGlobalRateLimiter } from './shared/http/rate-limit.js';
 import { requestLogging } from './shared/http/request-logging.js';
+import { createEventsModule } from './modules/events/index.js';
 
 // Routes whose next path segment is a phone number: it is masked in access logs.
 const PHONE_ROUTES = ['test-phones', 'customers'] as const;
@@ -102,6 +103,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/test-phones', createTestPhonesModule(deps.testPhones));
   app.use('/customers', createCustomersModule());
   app.use('/orders', createOrdersModule());
+  app.use('/events', createEventsModule());
 
   // 4. Fallbacks and errors: always last.
   app.use(notFoundHandler);

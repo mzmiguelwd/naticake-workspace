@@ -26,6 +26,7 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.customersView,
   PERMISSIONS.chatsView,
   PERMISSIONS.chatsHandoff,
+  PERMISSIONS.eventsView,
 ];
 
 const KITCHEN_PERMISSIONS: PermissionKey[] = [

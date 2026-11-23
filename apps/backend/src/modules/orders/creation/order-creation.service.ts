@@ -1,5 +1,5 @@
-import { httpErrors } from '../../shared/errors/app-error.js';
-import type { DataScope } from '../../shared/context/index.js';
+import { httpErrors } from '../../../shared/errors/app-error.js';
+import type { DataScope } from '../../../shared/context/index.js';
 import { createOrderSchema, MAX_QUANTITY_PER_PRODUCT } from './order-creation.schemas.js';
 import type {
   CreatedOrder,
@@ -55,6 +55,15 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       scope: DataScope,
     ): Promise<CreatedOrder> {
       const input = createOrderSchema.parse(body);
+
+      if (input.eventId) {
+        const event = await repository.findEventById(input.eventId);
+
+        if (event?.status !== 'ACTIVE') {
+          throw fieldError('eventId', 'El evento seleccionado no existe o ya fue cerrado.');
+        }
+      }
+
       const items = mergeItems(input.items);
 
       const products = await repository.findProductsByIds(items.map((item) => item.productId));
@@ -117,6 +126,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       const newOrder: NewOrder = {
         customerPhone: input.customerPhone ?? null,
         customerName: input.customerName ?? null,
+        eventId: input.eventId ?? null,
         createdById: actor.createdById,
         source: actor.source,
         scope,

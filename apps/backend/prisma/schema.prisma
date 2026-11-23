@@ -37,6 +37,11 @@ enum OrderStatus {
   PARTIALLY_PAID // Partial payment received
 }
 
+enum EventStatus {
+  ACTIVE
+  CLOSED
+}
+
 enum DeliveryMethod {
   PICKUP // Picked up in store
   DELIVERY // Home delivery
@@ -252,12 +257,30 @@ model Product {
 // ORDERS
 // ============================================================
 
+model Event {
+  id          String      @id @default(cuid())
+  name        String      @db.VarChar(120)
+  location    String?     @db.VarChar(200)
+  notes       String?     @db.VarChar(500)
+  startsAt    DateTime
+  endsAt      DateTime
+  status      EventStatus @default(ACTIVE)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  orders      Order[]
+
+  @@index([status, startsAt, endsAt])
+  @@map("events")
+}
+
 model Order {
   id          String @id @default(uuid())
   // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)
   orderNumber Int    @unique @default(autoincrement())
 
   customerPhone String?
+  eventId     String?
   createdById   String? // null if created by the bot
   source        OrderSource @default(WHATSAPP)
   isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
@@ -289,6 +312,7 @@ model Order {
   readyNotifiedAt      DateTime? // When the "Ready" WhatsApp message was sent
 
   customer      Customer?            @relation(fields: [customerPhone], references: [phone])
+  event       Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
   chatSession   ChatSession?         @relation(fields: [chatSessionId], references: [id])
   items         OrderItem[]
@@ -297,6 +321,7 @@ model Order {
 
   @@index([isTest, status, scheduledFor]) // Main KDS query
   @@index([customerPhone, createdAt])
+  @@index([eventId])
   @@map("orders")
 }
 

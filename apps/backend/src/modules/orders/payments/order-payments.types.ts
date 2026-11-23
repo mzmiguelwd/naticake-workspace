@@ -1,5 +1,5 @@
-import type { OrderStatus, PaymentMethod } from '../../generated/prisma/client.js';
-import type { DataScope } from '../../shared/context/index.js';
+import type { OrderStatus, PaymentMethod } from '../../../generated/prisma/client.js';
+import type { DataScope } from '../../../shared/context/index.js';
 
 export type PaymentEntryInput = {
   method: PaymentMethod;
