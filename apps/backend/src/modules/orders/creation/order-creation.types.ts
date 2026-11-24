@@ -1,4 +1,8 @@
-import type { DeliveryMethod } from '../../../generated/prisma/client.js';
+import type {
+  DeliveryMethod,
+  OrderPaymentStatus,
+  OrderStatus,
+} from '../../../generated/prisma/client.js';
 import type { DataScope } from '../../../shared/context/index.js';
 
 export type OrderSource = 'POS' | 'WHATSAPP';
@@ -57,7 +61,8 @@ export type CreatedOrder = {
   eventId: string | null;
   customerPhone: string | null;
   customerName: string | null;
-  status: 'PENDING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID';
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   source: OrderSource;
   deliveryMethod: DeliveryMethod;

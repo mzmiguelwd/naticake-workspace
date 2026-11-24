@@ -1,13 +1,8 @@
 /** Mirrors the backend contract (apps/backend/src/modules/orders/orders.types.ts). */
 
-export type OrderStatus =
-  | 'PENDING_PAYMENT'
-  | 'PARTIALLY_PAID'
-  | 'PAID'
-  | 'IN_PREPARATION'
-  | 'READY'
-  | 'DELIVERED'
-  | 'CANCELLED';
+export type OrderStatus = 'PENDING' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+
+export type OrderPaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
 export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH';
@@ -32,6 +27,7 @@ export type OrderTransition = {
   id: string;
   orderNumber: number;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   paidAt: string | null;
   preparationStartedAt: string | null;
@@ -44,9 +40,11 @@ export type OrderTransition = {
 export type OrderListItem = {
   id: string;
   orderNumber: number;
+  eventId: string | null;
   customerPhone: string | null;
   customerName: string | null;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
@@ -82,6 +80,7 @@ export type CreateOrderInput = {
   deliveryNotes?: string;
   deliveryFee?: number;
   scheduledFor: string;
+  eventId?: string;
 };
 
 export type CreatedOrderItem = {
@@ -96,9 +95,11 @@ export type CreatedOrderItem = {
 export type CreatedOrder = {
   id: string;
   orderNumber: number;
+  eventId: string | null;
   customerPhone: string | null;
   customerName: string | null;
-  status: 'PENDING_PAYMENT';
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   source: 'POS' | 'WHATSAPP';
   deliveryMethod: DeliveryMethod;
@@ -114,6 +115,8 @@ export type CreatedOrder = {
 
 export type OrderFilters = {
   status?: OrderStatus[];
+  paymentStatus?: OrderPaymentStatus[];
+  eventId?: string;
   deliveryMethod?: DeliveryMethod;
   scheduledFrom?: string;
   scheduledTo?: string;
@@ -169,8 +172,8 @@ export type RecordOrderPaymentsInput = {
 export type RecordedOrderPayments = {
   id: string;
   orderNumber: number;
-  previousStatus: OrderStatus;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   total: number;
   paidAmount: number;

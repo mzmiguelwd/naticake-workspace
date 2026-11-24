@@ -3,6 +3,7 @@ import { Clock, CreditCard, History, MapPin, Package, User, X } from 'lucide-rea
 import { ORDER_STATUS_LABELS } from '../orders.constants';
 import { useOrderDetail } from '../orders.hooks';
 import type { PaymentMethod, PaymentStatus } from '../orders.types';
+import { formatCurrency } from '../../../utils/currency';
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
@@ -125,7 +126,7 @@ export function OrderDetailDialog({ orderId, onClose }: Readonly<OrderDetailDial
                 </span>
                 {item.lineTotal !== undefined && (
                   <span className="mt-0.5 font-bold text-on-surface">
-                    ${item.lineTotal.toLocaleString('es-CO')}
+                    {formatCurrency(item.lineTotal)}
                   </span>
                 )}
               </li>
@@ -134,7 +135,7 @@ export function OrderDetailDialog({ orderId, onClose }: Readonly<OrderDetailDial
             {order.total !== undefined && (
               <li className="mt-2 flex items-center justify-between border-t border-surface-variant/20 pt-3 text-base font-black text-primary">
                 <span>Total a pagar</span>
-                <span>${order.total.toLocaleString('es-CO')}</span>
+                <span>{formatCurrency(order.total)}</span>
               </li>
             )}
           </ul>
@@ -159,7 +160,7 @@ export function OrderDetailDialog({ orderId, onClose }: Readonly<OrderDetailDial
                     </span>
                   </span>
                   <span className="font-bold text-on-surface">
-                    ${payment.amount.toLocaleString('es-CO')}
+                    {formatCurrency(payment.amount)}
                   </span>
                 </li>
               ))}

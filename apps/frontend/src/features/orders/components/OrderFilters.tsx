@@ -10,11 +10,11 @@ interface OrderFiltersProps {
 }
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
-  { value: 'PENDING_PAYMENT', label: 'Pendiente' },
-  { value: 'PAID', label: 'Pagado' },
-  { value: 'IN_PREPARATION', label: 'Cocina' },
+  { value: 'PENDING', label: 'Pendiente' },
+  { value: 'IN_PREPARATION', label: 'En preparación' },
   { value: 'READY', label: 'Listo' },
   { value: 'DELIVERED', label: 'Entregado' },
+  { value: 'CANCELLED', label: 'Cancelado' },
 ];
 
 export function OrderFilters({ filters, onChange, isLoading }: Readonly<OrderFiltersProps>) {

@@ -1,4 +1,4 @@
-import type { Prisma } from '../../../generated/prisma/client.js';
+import type { OrderPaymentStatus, Prisma } from '../../../generated/prisma/client.js';
 import { findOrCreateCustomerInTransaction } from '../../customers/customers.service.js';
 import { isTransactionConflict, isUniqueViolation } from '../../../shared/db/prisma-errors.js';
 import { prisma } from '../../../shared/db/prisma.js';
@@ -11,8 +11,6 @@ import type {
 import { ordersErrors } from '../orders.errors.js';
 
 const MAX_CREATION_RETRIES = 2;
-
-type InitialOrderStatus = 'PENDING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID';
 
 type OrderWithItems = Prisma.OrderGetPayload<{
   include: {
@@ -28,11 +26,11 @@ type OrderWithItems = Prisma.OrderGetPayload<{
 
 const toCents = (value: number): number => Math.round(value * 100);
 
-function resolveInitialStatus(order: NewOrder): InitialOrderStatus {
+function resolveInitialPaymentStatus(order: NewOrder): OrderPaymentStatus {
   const totalPaidCents =
     order.initialPayments?.reduce((sum, payment) => sum + toCents(payment.amount), 0) ?? 0;
 
-  if (totalPaidCents <= 0) return 'PENDING_PAYMENT';
+  if (totalPaidCents <= 0) return 'UNPAID';
   if (totalPaidCents >= toCents(order.total)) return 'PAID';
 
   return 'PARTIALLY_PAID';
@@ -40,7 +38,7 @@ function resolveInitialStatus(order: NewOrder): InitialOrderStatus {
 
 async function executeCreateOrder(
   order: NewOrder,
-  initialStatus: InitialOrderStatus,
+  initialPaymentStatus: OrderPaymentStatus,
 ): Promise<CreatedOrder> {
   return prisma.$transaction(
     async (tx) => {
@@ -61,8 +59,9 @@ async function executeCreateOrder(
           eventId: order.eventId ?? null,
           source: order.source,
           isTest: customer ? customer.isTest : order.scope.isTest,
-          status: initialStatus,
-          paidAt: initialStatus === 'PAID' ? now : undefined,
+          status: 'PENDING',
+          paymentStatus: initialPaymentStatus,
+          paidAt: initialPaymentStatus === 'PAID' ? now : undefined,
           deliveryMethod: order.deliveryMethod,
           deliveryAddress: order.deliveryAddress,
           deliveryNotes: order.deliveryNotes,
@@ -76,7 +75,7 @@ async function executeCreateOrder(
           statusHistory: {
             create: {
               fromStatus: null,
-              toStatus: initialStatus,
+              toStatus: 'PENDING',
               changedById: order.createdById,
             },
           },
@@ -108,17 +107,14 @@ async function executeCreateOrder(
         },
       })) as OrderWithItems;
 
-      if (created.status !== initialStatus) {
-        throw new Error('Order was not created with the expected initial status.');
-      }
-
       return {
         id: created.id,
         orderNumber: created.orderNumber,
         eventId: created.eventId,
         customerPhone: created.customerPhone,
         customerName: customer?.name ?? null,
-        status: created.status as InitialOrderStatus,
+        status: created.status,
+        paymentStatus: created.paymentStatus,
         isTest: created.isTest,
         source: created.source,
         deliveryMethod: created.deliveryMethod,
@@ -145,17 +141,17 @@ async function executeCreateOrder(
 
 async function createOrderWithRetry(
   order: NewOrder,
-  initialStatus: InitialOrderStatus,
+  initialPaymentStatus: OrderPaymentStatus,
   attempt = 0,
 ): Promise<CreatedOrder> {
   try {
-    return await executeCreateOrder(order, initialStatus);
+    return await executeCreateOrder(order, initialPaymentStatus);
   } catch (error) {
     const retryable = isUniqueViolation(error) || isTransactionConflict(error);
     if (!retryable) throw error;
     if (attempt >= MAX_CREATION_RETRIES) throw ordersErrors.creationConflict();
 
-    return createOrderWithRetry(order, initialStatus, attempt + 1);
+    return createOrderWithRetry(order, initialPaymentStatus, attempt + 1);
   }
 }
 
@@ -186,8 +182,8 @@ export const orderCreationRepository: OrderCreationRepository = {
   },
 
   async createOrder(order: NewOrder): Promise<CreatedOrder> {
-    const initialStatus = resolveInitialStatus(order);
+    const initialPaymentStatus = resolveInitialPaymentStatus(order);
 
-    return createOrderWithRetry(order, initialStatus);
+    return createOrderWithRetry(order, initialPaymentStatus);
   },
 };

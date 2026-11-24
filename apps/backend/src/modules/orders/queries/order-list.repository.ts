@@ -1,20 +1,22 @@
-import type { OrderStatus, Prisma } from '../../generated/prisma/client.js';
-import type { DataScope } from '../../shared/context/index.js';
-import { prisma } from '../../shared/db/prisma.js';
-import { buildPagination } from '../../shared/http/pagination.js';
+import type { OrderStatus, Prisma } from '../../../generated/prisma/client.js';
+import type { DataScope } from '../../../shared/context/index.js';
+import { prisma } from '../../../shared/db/prisma.js';
+import { buildPagination } from '../../../shared/http/pagination.js';
 import {
   MAX_ORDER_NUMBER,
   ORDERS_PAGE_SIZE,
   POSITIVE_INTEGER_PATTERN,
-} from './orders.constants.js';
-import type { ListOrdersQuery, OrderListItemDto, PaginatedOrdersDto } from './orders.types.js';
+} from '../orders.constants.js';
+import type { ListOrdersQuery, OrderListItemDto, PaginatedOrdersDto } from '../orders.types.js';
 
 /** Shared with the detail query, which extends it. */
 export const listSelect = {
   id: true,
   orderNumber: true,
+  eventId: true,
   customerPhone: true,
   status: true,
+  paymentStatus: true,
   isTest: true,
   deliveryMethod: true,
   deliveryAddress: true,
@@ -86,12 +88,22 @@ function searchFilter(digits: string): Prisma.OrderWhereInput {
 }
 
 function buildWhere(
-  { statuses, deliveryMethod, scheduledFrom, scheduledTo, search }: Omit<FindOrdersParams, 'page'>,
+  {
+    statuses,
+    paymentStatus,
+    eventId,
+    deliveryMethod,
+    scheduledFrom,
+    scheduledTo,
+    search,
+  }: Omit<FindOrdersParams, 'page'>,
   scope: DataScope,
 ): Prisma.OrderWhereInput {
   return {
     isTest: scope.isTest,
     ...(statuses ? { status: { in: statuses } } : {}),
+    ...(paymentStatus ? { paymentStatus: { in: paymentStatus } } : {}),
+    ...(eventId ? { eventId } : {}),
     ...(deliveryMethod ? { deliveryMethod } : {}),
     ...(scheduledFrom || scheduledTo
       ? {

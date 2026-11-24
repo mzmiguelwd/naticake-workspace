@@ -23,6 +23,8 @@ import { SandboxView } from '../features/sandbox/SandboxView';
 import { UsersView } from '../features/users/UsersView';
 import { CustomersView } from '../features/customers/CustomersView';
 import { OrdersView } from '../features/orders/OrdersView';
+import { EventsView } from '../features/events/EventsView';
+import { EventDetailView } from '../features/events/EventDetailView';
 
 /** A route that needs a permission: without it the user sees EC-05 (RF-HT08-2). */
 function guarded(path: string, permission: string, element: React.ReactElement): RouteObject {
@@ -66,6 +68,8 @@ export const router = createBrowserRouter([
           guarded('users', ROUTE_PERMISSIONS.users, <UsersView />),
           guarded('customers', ROUTE_PERMISSIONS.customers, <CustomersView />),
           guarded('dashboard', ROUTE_PERMISSIONS.dashboard, <MetricsView />),
+          guarded('events', ROUTE_PERMISSIONS.events, <EventsView />),
+          guarded('events/:id', ROUTE_PERMISSIONS.events, <EventDetailView />),
           { path: 'catalog', element: <CatalogView /> },
           guarded('sandbox', ROUTE_PERMISSIONS.sandbox, <SandboxView />),
           // Old names kept as redirects so existing links keep working.

@@ -1,14 +1,23 @@
-import type { DeliveryMethod, OrderStatus, PaymentMethod } from '../../generated/prisma/client.js';
+import type {
+  DeliveryMethod,
+  OrderPaymentStatus,
+  OrderStatus,
+  PaymentMethod,
+} from '../../generated/prisma/client.js';
 
 export const ORDER_STATUSES = [
-  'PENDING_PAYMENT',
-  'PARTIALLY_PAID',
-  'PAID',
+  'PENDING',
   'IN_PREPARATION',
   'READY',
   'DELIVERED',
   'CANCELLED',
 ] as const satisfies readonly OrderStatus[];
+
+export const ORDER_PAYMENT_STATUSES = [
+  'UNPAID',
+  'PARTIALLY_PAID',
+  'PAID',
+] as const satisfies readonly OrderPaymentStatus[];
 
 export const DELIVERY_METHODS = ['PICKUP', 'DELIVERY'] as const satisfies readonly DeliveryMethod[];
 
@@ -33,7 +42,7 @@ export const ORDERS_PAGE_SIZE = 20;
 
 /** Without orders:view_financials only these orders are listed (adjustment A-7). */
 export const STATUSES_WITHOUT_FINANCIALS: readonly OrderStatus[] = [
-  'PAID',
+  'PENDING',
   'IN_PREPARATION',
   'READY',
 ];

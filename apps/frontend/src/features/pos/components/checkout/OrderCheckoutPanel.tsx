@@ -14,6 +14,8 @@ import { CheckoutDelivery } from './CheckoutDelivery';
 import { CheckoutPayment } from './CheckoutPayment';
 import { CheckoutSchedule } from './CheckoutSchedule';
 import { CheckoutSuccess } from './CheckoutSuccess';
+import { useEvents } from '../../../events/events.hooks';
+import { CheckoutEvent } from './CheckoutEvent';
 
 const COLOMBIA_DIAL_CODE = '+57';
 const COLOMBIA_LOCAL_DIGITS = 10;
@@ -128,6 +130,10 @@ export function OrderCheckoutPanel({
 }: Readonly<OrderCheckoutPanelProps>) {
   const customerSearch = useCustomerSearch();
 
+  const { events: activeEvents } = useEvents(true);
+  const [selectedEventId, setSelectedEventId] = useState<string | undefined>(undefined);
+  const effectiveEventId = selectedEventId ?? activeEvents[0]?.id ?? '';
+
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [selectedCustomerPhone, setSelectedCustomerPhone] = useState<string | null>(null);
@@ -206,6 +212,7 @@ export function OrderCheckoutPanel({
     const input: CreateOrderInput = {
       ...(phoneProvided ? { customerPhone: trimmedPhone } : {}),
       ...(customerName.trim() ? { customerName: customerName.trim() } : {}),
+      ...(effectiveEventId ? { eventId: effectiveEventId } : {}),
       items: items.map(({ productId, quantity }) => ({ productId, quantity })),
       deliveryMethod,
       ...(deliveryMethod === 'DELIVERY'
@@ -251,6 +258,7 @@ export function OrderCheckoutPanel({
     setIsImmediate(true);
     setScheduledFor('');
     setPayments([]);
+    setSelectedEventId(undefined);
   };
 
   if (createdOrder) {
@@ -260,7 +268,17 @@ export function OrderCheckoutPanel({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 bg-surface-container-lowest p-2">
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <CheckoutEvent
+        events={activeEvents}
+        selectedEventId={effectiveEventId}
+        onChange={(value) => {
+          setSelectedEventId(value);
+          setFieldErrors((curr) => ({ ...curr, eventId: '' }));
+        }}
+        error={fieldErrors.eventId}
+      />
+
       <CheckoutCustomer
         searchHook={customerSearch}
         phone={customerPhone}

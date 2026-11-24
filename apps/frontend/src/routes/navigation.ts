@@ -13,11 +13,12 @@ export const ROUTE_PERMISSIONS = {
   users: 'users:manage',
   customers: 'customers:view',
   orders: 'orders:view',
+  events: 'events:view',
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
 export type NavIcon =
-  'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users' | 'orders' | 'customers';
+  'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users' | 'orders' | 'customers' | 'events';
 
 export interface NavItem {
   to: string;
@@ -57,6 +58,13 @@ export const NAV_ITEMS: NavItem[] = [
     placement: 'drawer',
     icon: 'catalog',
     visibility: 'authenticated',
+  },
+  {
+    to: '/events',
+    label: 'Eventos y Ferias',
+    permission: ROUTE_PERMISSIONS.events,
+    placement: 'drawer',
+    icon: 'events',
   },
   {
     to: '/users',

@@ -7,10 +7,10 @@ import {
   ORDERS_LOG_MESSAGES,
   STATUSES_WITHOUT_FINANCIALS,
 } from './orders.constants.js';
-import * as ordersDetailRepository from './orders.detail.repository.js';
+import * as ordersDetailRepository from './queries/order-detail.repository.js';
 import { ordersErrors } from './orders.errors.js';
 import { orderEvents } from './orders.events.js';
-import * as ordersListRepository from './orders.list.repository.js';
+import * as ordersListRepository from './queries/order-list.repository.js';
 import * as ordersRepository from './orders.repository.js';
 import type {
   ListOrdersQuery,

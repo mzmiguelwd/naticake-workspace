@@ -5,35 +5,15 @@ import { ordersErrors } from './orders.errors.js';
 import type { OrderTransitionActor, TransitionRule } from './orders.types.js';
 
 const CANCELLABLE_FROM = [
-  'PENDING_PAYMENT',
-  'PARTIALLY_PAID',
-  'PAID',
+  'PENDING',
   'IN_PREPARATION',
   'READY',
 ] as const satisfies readonly OrderStatus[];
 
-/** The only transitions that exist (RF-HT11-2). Anything else is INVALID_TRANSITION. */
+/** Operational transitions only (RF-HT11-2). Payment state lives in Order.paymentStatus. */
 const TRANSITIONS: readonly TransitionRule[] = [
   {
-    from: 'PENDING_PAYMENT',
-    to: 'PAID',
-    permission: PERMISSIONS.paymentsConfirm,
-    timestampField: 'paidAt',
-  },
-  {
-    from: 'PENDING_PAYMENT',
-    to: 'PARTIALLY_PAID',
-    permission: PERMISSIONS.paymentsConfirm,
-    timestampField: null,
-  },
-  {
-    from: 'PARTIALLY_PAID',
-    to: 'PAID',
-    permission: PERMISSIONS.paymentsConfirm,
-    timestampField: 'paidAt',
-  },
-  {
-    from: 'PAID',
+    from: 'PENDING',
     to: 'IN_PREPARATION',
     permission: PERMISSIONS.ordersAdvanceKitchen,
     timestampField: 'preparationStartedAt',

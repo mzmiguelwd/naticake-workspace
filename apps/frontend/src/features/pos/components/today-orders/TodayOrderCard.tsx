@@ -9,17 +9,9 @@ import {
 } from './today-orders.utils';
 
 const STATUS_BADGE_CONFIG: Record<OrderStatus, { label: string; className: string }> = {
-  PENDING_PAYMENT: {
+  PENDING: {
     label: 'Pendiente',
     className: 'bg-amber-100 text-amber-800 border-amber-200',
-  },
-  PARTIALLY_PAID: {
-    label: 'Abono',
-    className: 'bg-blue-100 text-blue-800 border-blue-200',
-  },
-  PAID: {
-    label: 'Pagado',
-    className: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   },
   IN_PREPARATION: {
     label: 'En preparación',

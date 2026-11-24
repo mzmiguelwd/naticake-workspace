@@ -28,13 +28,17 @@ enum SystemRole {
 }
 
 enum OrderStatus {
-  PENDING_PAYMENT // Waiting for payment (NOT visible in the KDS)
-  PAID // Payment confirmed (enters the KDS)
+  PENDING        // Order created, waiting to enter preparation
   IN_PREPARATION // Being prepared (~40 min)
-  READY // Ready (customer notified by WhatsApp)
-  DELIVERED // Delivered or picked up
-  CANCELLED // Cancelled or refunded
+  READY          // Ready (customer notified by WhatsApp)
+  DELIVERED      // Delivered or picked up
+  CANCELLED      // Cancelled or refunded
+}
+
+enum OrderPaymentStatus {
+  UNPAID         // No confirmed payments yet
   PARTIALLY_PAID // Partial payment received
+  PAID           // Fully paid
 }
 
 enum EventStatus {
@@ -260,7 +264,7 @@ model Product {
 model Event {
   id          String      @id @default(cuid())
   name        String      @db.VarChar(120)
-  location    String?     @db.VarChar(200)
+  location    String      @db.VarChar(200)
   notes       String?     @db.VarChar(500)
   startsAt    DateTime
   endsAt      DateTime
@@ -286,8 +290,9 @@ model Order {
   isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
   chatSessionId String?
 
-  status         OrderStatus    @default(PENDING_PAYMENT)
-  deliveryMethod DeliveryMethod // Required: every order defines its logistics
+  status         OrderStatus        @default(PENDING)
+  paymentStatus  OrderPaymentStatus @default(UNPAID)
+  deliveryMethod DeliveryMethod     // Required: every order defines its logistics
 
   // Delivery data (snapshot; address required if DELIVERY)
   deliveryAddress String?
@@ -321,7 +326,7 @@ model Order {
 
   @@index([isTest, status, scheduledFor]) // Main KDS query
   @@index([customerPhone, createdAt])
-  @@index([eventId])
+  @@index([eventId, paymentStatus])
   @@map("orders")
 }
 

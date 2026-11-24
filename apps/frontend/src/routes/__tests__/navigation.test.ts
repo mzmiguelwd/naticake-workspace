@@ -41,6 +41,7 @@ describe('visibleNavigation', () => {
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Cocina', 'Métricas']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
       'Catálogo de Productos',
+      'Eventos y Ferias',
       'Equipo de Trabajo',
       'Clientes',
       'Pedidos',

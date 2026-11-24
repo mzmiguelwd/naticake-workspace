@@ -24,6 +24,7 @@ export function createEventsRouter(
   router.post(EVENTS_PATHS.create, requireManage, controller.create);
   router.patch(EVENTS_PATHS.update, requireManage, controller.update);
   router.patch(EVENTS_PATHS.updateStatus, requireManage, controller.updateStatus);
+  router.delete(EVENTS_PATHS.remove, requireManage, controller.remove);
 
   return router;
 }

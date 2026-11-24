@@ -48,6 +48,13 @@ export function createEventsController(eventsService: EventsService) {
 
       res.status(HTTP_STATUS.ok).json(event);
     },
+
+    async remove(req: Request, res: Response): Promise<void> {
+      const { id } = eventIdParamSchema.parse(req.params);
+      await eventsService.remove(id);
+
+      res.status(HTTP_STATUS.noContent).send();
+    },
   };
 }
 

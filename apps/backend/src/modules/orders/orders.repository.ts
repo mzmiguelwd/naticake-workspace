@@ -1,4 +1,4 @@
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { OrderPaymentStatus, Prisma } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 import { isTransactionConflict } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
@@ -18,6 +18,7 @@ const snapshotSelect = {
 
 const transitionedSelect = {
   ...snapshotSelect,
+  paymentStatus: true,
   isTest: true,
   paidAt: true,
   preparationStartedAt: true,
@@ -68,17 +69,9 @@ async function applyTransition(
   // Only an order still in `from` can move; anything else lost the race (RF-HT11-5).
   const current = await tx.order.findFirst({
     where: { id: command.id, isTest: command.scope.isTest, status: command.from },
-    select: { total: true },
+    select: { id: true },
   });
   if (!current) return { status: 'state_conflict' };
-
-  if (command.to === 'PAID') {
-    const { _sum } = await tx.payment.aggregate({
-      where: { orderId: command.id, status: 'CONFIRMED' },
-      _sum: { amount: true },
-    });
-    if (!_sum.amount?.gte(current.total)) return { status: 'insufficient_payments' };
-  }
 
   const hasConfirmedPayments =
     command.to === 'CANCELLED' &&
@@ -88,7 +81,11 @@ async function applyTransition(
   const at = new Date();
   const updated = await tx.order.updateMany({
     where: { id: command.id, isTest: command.scope.isTest, status: command.from },
-    data: { status: command.to, ...timestamp(command.timestampField, at) },
+    data: {
+      status: command.to,
+      ...(hasConfirmedPayments ? { paymentStatus: 'UNPAID' } : {}),
+      ...timestamp(command.timestampField, at),
+    },
   });
   if (updated.count === 0) return { status: 'state_conflict' };
 
@@ -134,12 +131,17 @@ export async function transitionOrder(command: TransitionCommand): Promise<Trans
   }
 }
 
-/** Sets `paidAt` when an order already in kitchen/delivered finishes paying its balance. */
-export async function markOrderPaidAt(id: string, scope: DataScope, paidAt: Date): Promise<Date> {
-  await prisma.order.updateMany({
-    where: { id, isTest: scope.isTest, paidAt: null },
-    data: { paidAt },
+export async function updateOrderPaymentStateInTx(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  paymentStatus: OrderPaymentStatus,
+  paidAt: Date | null,
+): Promise<void> {
+  await tx.order.update({
+    where: { id: orderId },
+    data: {
+      paymentStatus,
+      ...(paidAt ? { paidAt } : {}),
+    },
   });
-
-  return paidAt;
 }

@@ -94,6 +94,13 @@ export async function findUsers(filters: UserListFilters): Promise<PaginatedUser
   };
 }
 
+export function findUserById(id: string): Promise<UserRecord | null> {
+  return prisma.user.findUnique({
+    where: { id },
+    select: userSelect,
+  });
+}
+
 /** `email` must already be normalized (trimmed, lowercase) by the schema. */
 export function findUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email }, select: { id: true } });

@@ -7,9 +7,10 @@ import {
   RECURRENT_MIN_ORDERS,
 } from '../customers.constants';
 import { useCustomerDetail } from '../customers.hooks';
-import { formatCurrency, formatDate, formatDateTime, formatOrderNumber } from '../customers.utils';
+import { formatDate, formatDateTime, formatOrderNumber } from '../customers.utils';
 import { CustomerDetailSkeleton } from './CustomerDetailSkeleton';
 import { OrderStatusBadge } from './OrderStatusBadge';
+import { formatCurrency } from '../../../utils/currency';
 
 type CustomerDetailPanelProps = { phone: string | null; onClose: () => void };
 type MetricProps = { icon: typeof Package; label: string; value: string };

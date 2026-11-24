@@ -27,13 +27,13 @@ export const createEventSchema = z
     location: z
       .string()
       .trim()
-      .max(EVENT_LIMITS.locationMax, `Máximo ${EVENT_LIMITS.locationMax} caracteres.`)
-      .optional()
-      .transform((value) => value || null),
+      .min(2, 'La ubicación debe tener al menos 2 caracteres.')
+      .max(EVENT_LIMITS.locationMax, `Máximo ${EVENT_LIMITS.locationMax} caracteres.`),
     notes: z
       .string()
       .trim()
       .max(EVENT_LIMITS.notesMax, `Máximo ${EVENT_LIMITS.notesMax} caracteres.`)
+      .nullable()
       .optional()
       .transform((value) => value || null),
     startsAt: z.coerce.date(),
@@ -56,10 +56,9 @@ export const updateEventSchema = z
     location: z
       .string()
       .trim()
+      .min(2, 'La ubicación debe tener al menos 2 caracteres.')
       .max(EVENT_LIMITS.locationMax, `Máximo ${EVENT_LIMITS.locationMax} caracteres.`)
-      .nullable()
-      .optional()
-      .transform((value) => (value === '' ? null : value)),
+      .optional(),
     notes: z
       .string()
       .trim()

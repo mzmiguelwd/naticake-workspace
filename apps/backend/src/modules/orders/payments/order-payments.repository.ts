@@ -1,7 +1,8 @@
-import type { OrderStatus, Prisma } from '../../../generated/prisma/client.js';
+import type { OrderPaymentStatus, Prisma } from '../../../generated/prisma/client.js';
 import { isTransactionConflict } from '../../../shared/db/prisma-errors.js';
 import { prisma } from '../../../shared/db/prisma.js';
 import type { RecordOrderPaymentsInput, RecordPaymentsResult } from './order-payments.types.js';
+import { updateOrderPaymentStateInTx } from '../orders.repository.js';
 
 const toCents = (value: number): number => Math.round(value * 100);
 const fromCents = (cents: number): number => cents / 100;
@@ -16,6 +17,7 @@ async function applyPayments(
       id: true,
       orderNumber: true,
       status: true,
+      paymentStatus: true,
       isTest: true,
       total: true,
       paidAt: true,
@@ -40,12 +42,9 @@ async function applyPayments(
 
   const newPaidCents = alreadyPaidCents + incomingCents;
   const isNowFullyPaid = newPaidCents >= totalCents;
+  const nextPaymentStatus: OrderPaymentStatus = isNowFullyPaid ? 'PAID' : 'PARTIALLY_PAID';
   const now = new Date();
-
-  let nextStatus: OrderStatus = order.status;
-  if (order.status === 'PENDING_PAYMENT' || order.status === 'PARTIALLY_PAID') {
-    nextStatus = isNowFullyPaid ? 'PAID' : 'PARTIALLY_PAID';
-  }
+  const nextPaidAt = isNowFullyPaid ? (order.paidAt ?? now) : order.paidAt;
 
   await tx.payment.createMany({
     data: input.payments.map((p) => ({
@@ -59,18 +58,25 @@ async function applyPayments(
     })),
   });
 
+  await updateOrderPaymentStateInTx(
+    tx,
+    order.id,
+    nextPaymentStatus,
+    isNowFullyPaid && !order.paidAt ? now : null,
+  );
+
   return {
     status: 'recorded',
     data: {
       id: order.id,
       orderNumber: order.orderNumber,
-      previousStatus: order.status,
-      status: nextStatus,
+      status: order.status,
+      paymentStatus: nextPaymentStatus,
       isTest: order.isTest,
       total: fromCents(totalCents),
       paidAmount: fromCents(newPaidCents),
       balance: fromCents(Math.max(0, totalCents - newPaidCents)),
-      paidAt: order.paidAt,
+      paidAt: nextPaidAt,
     },
   };
 }

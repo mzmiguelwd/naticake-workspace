@@ -1,8 +1,8 @@
-import type { OrderStatus, Prisma } from '../../generated/prisma/client.js';
-import type { DataScope } from '../../shared/context/index.js';
-import { prisma } from '../../shared/db/prisma.js';
-import { listSelect } from './orders.list.repository.js';
-import type { OrderDetailDto } from './orders.types.js';
+import type { OrderStatus, Prisma } from '../../../generated/prisma/client.js';
+import type { DataScope } from '../../../shared/context/index.js';
+import { prisma } from '../../../shared/db/prisma.js';
+import { listSelect } from './order-list.repository.js';
+import type { OrderDetailDto } from '../orders.types.js';
 
 const detailSelect = {
   ...listSelect,

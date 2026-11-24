@@ -1,4 +1,8 @@
-import type { OrderStatus, PaymentMethod } from '../../../generated/prisma/client.js';
+import type {
+  OrderPaymentStatus,
+  OrderStatus,
+  PaymentMethod,
+} from '../../../generated/prisma/client.js';
 import type { DataScope } from '../../../shared/context/index.js';
 
 export type PaymentEntryInput = {
@@ -17,8 +21,8 @@ export type RecordOrderPaymentsInput = {
 export type RecordedOrderPaymentsDto = {
   id: string;
   orderNumber: number;
-  previousStatus: OrderStatus;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   total: number;
   paidAmount: number;

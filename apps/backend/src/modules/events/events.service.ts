@@ -10,7 +10,7 @@ import type {
 
 export function createEventsService(repository: EventsRepository) {
   return {
-    async list(query: ListEventsQuery) {
+    list(query: ListEventsQuery) {
       const status = query.onlyActive ? 'ACTIVE' : query.status;
       return repository.findMany({ status });
     },
@@ -21,7 +21,7 @@ export function createEventsService(repository: EventsRepository) {
       return event;
     },
 
-    async create(input: CreateEventInput) {
+    create(input: CreateEventInput) {
       return repository.create(input);
     },
 
@@ -47,6 +47,19 @@ export function createEventsService(repository: EventsRepository) {
       if (!existing) throw httpErrors.notFound(EVENT_ERROR_CODES.notFound, EVENT_MESSAGES.notFound);
 
       return repository.updateStatus(id, status);
+    },
+
+    async remove(id: string) {
+      const existing = await repository.findById(id);
+      if (!existing) {
+        throw httpErrors.notFound(EVENT_ERROR_CODES.notFound, EVENT_MESSAGES.notFound);
+      }
+
+      if (existing._count.orders > 0) {
+        throw httpErrors.conflict(EVENT_ERROR_CODES.hasOrders, EVENT_MESSAGES.hasOrders);
+      }
+
+      await repository.remove(id);
     },
   };
 }

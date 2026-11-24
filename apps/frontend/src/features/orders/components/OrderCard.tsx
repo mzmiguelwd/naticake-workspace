@@ -2,18 +2,17 @@ import { useEffect, useState } from 'react';
 import { Clock, ShoppingBag } from 'lucide-react';
 import { ORDER_STATUS_LABELS } from '../orders.constants';
 import type { OrderListItem, OrderStatus } from '../orders.types';
+import { formatCurrency } from '../../../utils/currency';
 
 const READY_NOTIFICATION_DELAY_MS = 5 * 60 * 1000;
 const DELAY_CHECK_INTERVAL_MS = 60_000;
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'bg-amber-100 text-amber-800 border-amber-200',
-  PARTIALLY_PAID: 'bg-blue-100 text-blue-800 border-blue-200',
-  PAID: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  IN_PREPARATION: 'bg-orange-100 text-orange-800 border-orange-200',
-  READY: 'bg-teal-100 text-teal-800 border-teal-200',
-  DELIVERED: 'bg-surface-variant/20 text-on-surface-variant border-surface-variant/40',
-  CANCELLED: 'bg-error/10 text-error border-error/20',
+  PENDING: 'bg-amber-100 text-amber-800 border-amber-200',
+  IN_PREPARATION: 'bg-blue-100 text-blue-800 border-blue-200',
+  READY: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  DELIVERED: 'bg-slate-100 text-slate-700 border-slate-200',
+  CANCELLED: 'bg-rose-100 text-rose-800 border-rose-200',
 };
 
 interface OrderCardProps {
@@ -104,7 +103,8 @@ export function OrderCard({ order, onClick }: Readonly<OrderCardProps>) {
 
         {order.total !== undefined && (
           <span className="flex items-center gap-1 font-bold text-primary">
-            <ShoppingBag className="h-3.5 w-3.5 opacity-70" />${order.total.toLocaleString('es-CO')}
+            <ShoppingBag className="h-3.5 w-3.5 opacity-70" />
+            {formatCurrency(order.total)}
           </span>
         )}
       </div>
