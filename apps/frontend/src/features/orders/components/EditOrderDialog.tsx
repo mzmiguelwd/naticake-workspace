@@ -1,28 +1,23 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
-import { AlertCircle, Minus, Plus, Trash2 } from 'lucide-react';
 
+import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
-import { formatCurrency } from '../../../utils/currency';
-import { ordersApi } from '../orders.api';
 import { catalogApi } from '../../catalog/catalog.api';
+import { ordersApi } from '../orders.api';
 import type { DeliveryMethod, OrderDetail, UpdateOrderInput } from '../orders.types';
 import { formatOrderNumber } from '../orders.utils';
+import {
+  EditOrderItemsSection,
+  type EditableCatalogProduct,
+  type EditableOrderItem,
+} from './EditOrderItemsSection';
+
+export type { EditableCatalogProduct };
 
 const MIN_DELIVERY_ADDRESS_LENGTH = 10;
-
-export interface EditableCatalogProduct {
-  id: string;
-  name: string;
-  price: number;
-}
-
-interface EditableItem {
-  productId: string;
-  name: string;
-  quantity: number;
-  unitPrice: number;
-}
 
 interface EditOrderDialogProps {
   order: OrderDetail;
@@ -76,7 +71,7 @@ export function EditOrderDialog({
     };
   }, [hasProvidedProducts]);
 
-  const [items, setItems] = useState<EditableItem[]>(() =>
+  const [items, setItems] = useState<EditableOrderItem[]>(() =>
     order.items.map((item) => ({
       productId: item.productId,
       name: item.name,
@@ -84,7 +79,6 @@ export function EditOrderDialog({
       unitPrice: item.unitPrice ?? 0,
     })),
   );
-  const [productToAdd, setProductToAdd] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,8 +111,8 @@ export function EditOrderDialog({
     setItems((curr) => curr.filter((item) => item.productId !== productId));
   };
 
-  const handleAddProduct = () => {
-    const selected = catalogProducts.find((p) => p.id === productToAdd);
+  const handleAddProduct = (productId: string) => {
+    const selected = catalogProducts.find((p) => p.id === productId);
     if (!selected) return;
 
     setItems((curr) => [
@@ -130,7 +124,6 @@ export function EditOrderDialog({
         unitPrice: selected.price,
       },
     ]);
-    setProductToAdd('');
   };
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -175,8 +168,7 @@ export function EditOrderDialog({
       await onUpdated();
       onClose();
     } catch (err: unknown) {
-      const apiError = toApiError(err, 'No se pudo actualizar el pedido.');
-      setError(apiError.message);
+      setError(toApiError(err, 'No se pudo actualizar el pedido.').message);
     } finally {
       setIsSubmitting(false);
     }
@@ -184,62 +176,58 @@ export function EditOrderDialog({
 
   return (
     <Dialog title={`Editar pedido ${formatOrderNumber(order)}`} size="lg" onClose={onClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        {/* Customer & schedule */}
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
+        {/* Cliente y fecha */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="edit-customer-name"
-              className="mb-1.5 block text-xs font-bold text-on-surface-variant"
-            >
-              Nombre del cliente
-            </label>
-            <input
-              id="edit-customer-name"
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Cliente mostrador"
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+          <FormField id="edit-customer-name" label="Nombre del cliente">
+            {(aria) => (
+              <input
+                id="edit-customer-name"
+                type="text"
+                {...aria}
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="Cliente mostrador"
+                className={FORM_CONTROL_CLASS}
+              />
+            )}
+          </FormField>
 
-          <div>
-            <label
-              htmlFor="edit-customer-phone"
-              className="mb-1.5 block text-xs font-bold text-on-surface-variant"
-            >
-              Teléfono {deliveryMethod === 'DELIVERY' && <span className="text-error">*</span>}
-            </label>
-            <input
-              id="edit-customer-phone"
-              type="tel"
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="+573001234567"
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+          <FormField
+            id="edit-customer-phone"
+            label={deliveryMethod === 'DELIVERY' ? 'Teléfono *' : 'Teléfono'}
+          >
+            {(aria) => (
+              <input
+                id="edit-customer-phone"
+                type="tel"
+                {...aria}
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                placeholder="+573001234567"
+                className={FORM_CONTROL_CLASS}
+              />
+            )}
+          </FormField>
 
           <div className="sm:col-span-2">
-            <label
-              htmlFor="edit-scheduled-for"
-              className="mb-1.5 block text-xs font-bold text-on-surface-variant"
-            >
-              Fecha y hora programada
-            </label>
-            <input
-              id="edit-scheduled-for"
-              type="datetime-local"
-              value={scheduledFor}
-              onChange={(e) => setScheduledFor(e.target.value)}
-              required
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
+            <FormField id="edit-scheduled-for" label="Fecha y hora programada">
+              {(aria) => (
+                <input
+                  id="edit-scheduled-for"
+                  type="datetime-local"
+                  {...aria}
+                  value={scheduledFor}
+                  onChange={(e) => setScheduledFor(e.target.value)}
+                  required
+                  className={FORM_CONTROL_CLASS}
+                />
+              )}
+            </FormField>
           </div>
         </section>
 
-        {/* Delivery method */}
+        {/* Modalidad de entrega */}
         <section className="space-y-3 border-t border-surface-variant/20 pt-5">
           <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
             Modalidad de entrega
@@ -267,208 +255,98 @@ export function EditOrderDialog({
           {deliveryMethod === 'DELIVERY' && (
             <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label
-                  htmlFor="edit-delivery-address"
-                  className="mb-1.5 block text-xs font-bold text-on-surface-variant"
-                >
-                  Dirección <span className="text-error">*</span>
-                </label>
-                <input
-                  id="edit-delivery-address"
-                  type="text"
-                  value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
-                  className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
+                <FormField id="edit-delivery-address" label="Dirección *">
+                  {(aria) => (
+                    <input
+                      id="edit-delivery-address"
+                      type="text"
+                      {...aria}
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      className={FORM_CONTROL_CLASS}
+                    />
+                  )}
+                </FormField>
               </div>
 
-              <div>
-                <label
-                  htmlFor="edit-delivery-fee"
-                  className="mb-1.5 block text-xs font-bold text-on-surface-variant"
-                >
-                  Tarifa domicilio
-                </label>
-                <input
-                  id="edit-delivery-fee"
-                  type="number"
-                  min={0}
-                  step={500}
-                  value={deliveryFee}
-                  onChange={(e) => setDeliveryFee(e.target.value)}
-                  className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
+              <FormField id="edit-delivery-fee" label="Tarifa domicilio">
+                {(aria) => (
+                  <input
+                    id="edit-delivery-fee"
+                    type="number"
+                    min={0}
+                    step={500}
+                    {...aria}
+                    value={deliveryFee}
+                    onChange={(e) => setDeliveryFee(e.target.value)}
+                    className={FORM_CONTROL_CLASS}
+                  />
+                )}
+              </FormField>
 
               <div className="sm:col-span-3">
-                <label
-                  htmlFor="edit-delivery-notes"
-                  className="mb-1.5 block text-xs font-bold text-on-surface-variant"
-                >
-                  Notas de entrega
-                </label>
-                <input
-                  id="edit-delivery-notes"
-                  type="text"
-                  value={deliveryNotes}
-                  onChange={(e) => setDeliveryNotes(e.target.value)}
-                  placeholder="Apto, portería, indicaciones..."
-                  className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* Items */}
-        <section className="space-y-3 border-t border-surface-variant/20 pt-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-            Productos
-          </p>
-
-          <ul className="space-y-2">
-            {items.map((item) => (
-              <li
-                key={item.productId}
-                className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/25 bg-surface-container-lowest px-3.5 py-2.5"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-on-surface">{item.name}</p>
-                  {item.unitPrice > 0 && (
-                    <p className="text-xs text-on-surface-variant">
-                      {formatCurrency(item.unitPrice)} c/u
-                    </p>
+                <FormField id="edit-delivery-notes" label="Notas de entrega">
+                  {(aria) => (
+                    <input
+                      id="edit-delivery-notes"
+                      type="text"
+                      {...aria}
+                      value={deliveryNotes}
+                      onChange={(e) => setDeliveryNotes(e.target.value)}
+                      placeholder="Apto, portería, indicaciones..."
+                      className={FORM_CONTROL_CLASS}
+                    />
                   )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleQuantityChange(item.productId, -1)}
-                    disabled={item.quantity <= 1}
-                    aria-label={`Disminuir cantidad de ${item.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-surface-variant/40 text-on-surface hover:bg-surface-variant/15 disabled:opacity-40"
-                  >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="w-6 text-center text-sm font-bold text-on-surface">
-                    {item.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleQuantityChange(item.productId, 1)}
-                    aria-label={`Aumentar cantidad de ${item.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-surface-variant/40 text-on-surface hover:bg-surface-variant/15"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(item.productId)}
-                    disabled={items.length <= 1}
-                    aria-label={`Quitar ${item.name}`}
-                    className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg text-error/80 hover:bg-error/10 disabled:opacity-30"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {addableProducts.length > 0 && (
-            <div className="flex gap-2">
-              <select
-                value={productToAdd}
-                onChange={(e) => setProductToAdd(e.target.value)}
-                aria-label="Seleccionar producto para agregar"
-                className="flex-1 rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
-              >
-                <option value="">Agregar otro producto...</option>
-                {addableProducts.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name} ({formatCurrency(product.price)})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={handleAddProduct}
-                disabled={!productToAdd}
-                className="rounded-xl border border-primary/20 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/20 disabled:opacity-40"
-              >
-                Agregar
-              </button>
-            </div>
-          )}
-
-          {order.total !== undefined && (
-            <div className="space-y-1 rounded-xl border border-surface-variant/20 bg-surface-container-lowest p-3.5 text-sm">
-              <div className="flex justify-between font-black text-on-surface">
-                <span>Nuevo total</span>
-                <span>{formatCurrency(nextTotal)}</span>
+                </FormField>
               </div>
-              {confirmedPaid > 0 && (
-                <div className="flex justify-between text-xs text-on-surface-variant">
-                  <span>Ya abonado</span>
-                  <span className="font-bold text-emerald-700">
-                    {formatCurrency(confirmedPaid)}
-                  </span>
-                </div>
-              )}
-              {isBelowPaid && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-error">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  El total no puede quedar por debajo de lo ya abonado.
-                </p>
-              )}
             </div>
           )}
         </section>
 
-        {/* Audit reason */}
+        {/* Productos y totales */}
+        <EditOrderItemsSection
+          items={items}
+          addableProducts={addableProducts}
+          showTotals={order.total !== undefined}
+          nextTotal={nextTotal}
+          confirmedPaid={confirmedPaid}
+          isBelowPaid={isBelowPaid}
+          onQuantityChange={handleQuantityChange}
+          onRemoveItem={handleRemoveItem}
+          onAddProduct={handleAddProduct}
+        />
+
+        {/* Motivo de auditoría */}
         <section className="border-t border-surface-variant/20 pt-5">
-          <label
-            htmlFor="edit-order-reason"
-            className="mb-1.5 block text-xs font-bold text-on-surface-variant"
-          >
-            Motivo del cambio (opcional)
-          </label>
-          <input
-            id="edit-order-reason"
-            type="text"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Ej: El cliente agregó un producto / cambió dirección"
-            className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+          <FormField id="edit-order-reason" label="Motivo del cambio (opcional)">
+            {(aria) => (
+              <input
+                id="edit-order-reason"
+                type="text"
+                {...aria}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Ej: El cliente agregó un producto / cambió dirección"
+                className={FORM_CONTROL_CLASS}
+              />
+            )}
+          </FormField>
         </section>
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-error/20 bg-error/10 p-3 text-center text-sm font-medium text-error"
-          >
-            {error}
-          </div>
-        )}
+        {error && <InlineAlert message={error} />}
 
-        <div className="flex justify-end gap-3 border-t border-surface-variant/20 pt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="rounded-xl border border-surface-variant/40 px-4 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-variant/10 disabled:opacity-50"
-          >
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Cancelar
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={isSubmitting || isBelowPaid}
-            className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary shadow-sm transition-transform hover:opacity-90 active:scale-95 disabled:opacity-50"
+            isLoading={isSubmitting}
+            loadingText="Guardando…"
           >
-            {isSubmitting ? 'Guardando...' : 'Guardar cambios'}
-          </button>
+            Guardar cambios
+          </Button>
         </div>
       </form>
     </Dialog>

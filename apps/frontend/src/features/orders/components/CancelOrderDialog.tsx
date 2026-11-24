@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
-import { validateCancellation } from '../cancellation-flow';
-import {
-  CANCEL_REASON_MAX_LENGTH,
-  ORDER_STATUS_LABELS,
-  ORDERS_MESSAGES,
-} from '../orders.constants';
-import type { CancellationContext } from '../orders.types';
 import { Button } from '../../../components/ui/Button';
+import { Dialog } from '../../../components/ui/Dialog';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
+import { validateCancellation } from '../cancellation-flow';
+import { CANCEL_REASON_MAX_LENGTH, ORDERS_MESSAGES } from '../orders.constants';
+import type { CancellationContext } from '../orders.types';
+import { OrderStatusBadge } from './OrderBadges';
 
 type CancelOrderDialogProps = {
   order: CancellationContext;
@@ -22,70 +23,78 @@ export function CancelOrderDialog({
   onCancel,
   onClose,
 }: Readonly<CancelOrderDialogProps>) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState('');
   const [refund, setRefund] = useState(false);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-
-    return () => dialog?.close();
-  }, []);
 
   const validation = validateCancellation(reason, refund, order.requiresRefundConfirmation);
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="cancel-title"
-      onCancel={(event) => {
-        event.preventDefault();
+    <Dialog
+      title={`${ORDERS_MESSAGES.dialogTitle} #${order.orderNumber}`}
+      size="md"
+      onClose={() => {
         if (!busy) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface text-on-surface p-6 backdrop:bg-black/50"
     >
       <div className="flex flex-col gap-4">
-        <h2 id="cancel-title" className="text-lg font-bold">
-          {ORDERS_MESSAGES.dialogTitle} #{order.orderNumber}
-        </h2>
-        <p>
-          {ORDERS_MESSAGES.consultedStatus}: {ORDER_STATUS_LABELS[order.status]}
-        </p>
-        <label className="flex flex-col gap-2">
-          {ORDERS_MESSAGES.reasonLabel}
-          <textarea
-            autoFocus
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            disabled={busy}
-            maxLength={CANCEL_REASON_MAX_LENGTH}
-            className="rounded-lg border p-3"
-          />
-        </label>
+        <div className="flex items-center justify-between rounded-xl border border-surface-variant/25 bg-surface-container-low px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-on-surface-variant">
+            {ORDERS_MESSAGES.consultedStatus}
+          </span>
+          <OrderStatusBadge status={order.status} />
+        </div>
+
+        <FormField id="cancel-reason" label={ORDERS_MESSAGES.reasonLabel}>
+          {(aria) => (
+            <textarea
+              id="cancel-reason"
+              {...aria}
+              rows={3}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              disabled={busy}
+              maxLength={CANCEL_REASON_MAX_LENGTH}
+              className={`${FORM_CONTROL_CLASS} resize-none`}
+              placeholder="Describe el motivo de la cancelación…"
+            />
+          )}
+        </FormField>
+
         {order.requiresRefundConfirmation && (
-          <>
-            <p>{ORDERS_MESSAGES.refundWarning}</p>
-            <label className="flex gap-2">
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-950">
+            <div className="flex items-start gap-2">
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              <p className="text-xs font-medium">{ORDERS_MESSAGES.refundWarning}</p>
+            </div>
+
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold">
               <input
                 type="checkbox"
                 checked={refund}
                 onChange={(event) => setRefund(event.target.checked)}
                 disabled={busy}
+                className="mt-0.5 h-4 w-4 rounded border-amber-400 text-primary focus:ring-primary"
               />
-              {ORDERS_MESSAGES.refundCheckbox}
+              <span>{ORDERS_MESSAGES.refundCheckbox}</span>
             </label>
-          </>
+          </div>
         )}
-        <p className="text-sm">{ORDERS_MESSAGES.failureHint}</p>
-        {validation && <p className="text-sm">{validation}</p>}
-        <div className="flex gap-3">
-          <button type="button" disabled={busy} onClick={onClose}>
+
+        <p className="text-xs text-on-surface-variant">{ORDERS_MESSAGES.failureHint}</p>
+
+        {validation && <InlineAlert message={validation} />}
+
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" disabled={busy} onClick={onClose}>
             {ORDERS_MESSAGES.back}
-          </button>
+          </Button>
           <Button
             variant="danger"
             isLoading={busy}
+            loadingText="Cancelando…"
             disabled={Boolean(validation)}
             onClick={() => onCancel(reason, refund)}
           >
@@ -93,6 +102,6 @@ export function CancelOrderDialog({
           </Button>
         </div>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

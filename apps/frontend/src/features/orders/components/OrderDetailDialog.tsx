@@ -1,19 +1,16 @@
-import { Clock, CreditCard, History, MapPin, Package, Pencil, User } from 'lucide-react';
+import { CreditCard, MapPin, Package, Pencil, User } from 'lucide-react';
 
+import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
+import { EmptyState } from '../../../components/ui/states/EmptyState';
+import { ErrorState } from '../../../components/ui/states/ErrorState';
+import { LoadingState } from '../../../components/ui/states/LoadingState';
 import { formatCurrency } from '../../../utils/currency';
-import { ORDER_STATUS_LABELS } from '../orders.constants';
 import { useOrderDetail } from '../orders.hooks';
-import type {
-  OrderAuditAction,
-  OrderAuditLog,
-  OrderDetail,
-  OrderStatusChange,
-  PaymentMethod,
-  PaymentStatus,
-} from '../orders.types';
+import type { OrderDetail, PaymentMethod, PaymentStatus } from '../orders.types';
 import { formatOrderNumber } from '../orders.utils';
 import { OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
+import { OrderDetailTimeline } from './OrderDetailTimeline';
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
@@ -28,63 +25,6 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   REFUNDED: 'Reembolsado',
 };
 
-const AUDIT_ACTION_LABELS: Record<OrderAuditAction, string> = {
-  DETAILS_UPDATED: 'Datos del pedido editados',
-  ITEMS_UPDATED: 'Productos o tarifa modificados',
-  PAYMENT_VOIDED: 'Pago reversado',
-};
-
-const AUDIT_FIELD_LABELS: Record<string, string> = {
-  customerPhone: 'Teléfono',
-  deliveryMethod: 'Modalidad',
-  deliveryAddress: 'Dirección',
-  deliveryNotes: 'Notas',
-  deliveryFee: 'Domicilio',
-  scheduledFor: 'Fecha programada',
-  eventId: 'Evento',
-  items: 'Productos',
-  total: 'Total',
-};
-
-type TimelineEntry =
-  | { kind: 'status'; id: string; createdAt: string; data: OrderStatusChange }
-  | { kind: 'audit'; id: string; createdAt: string; data: OrderAuditLog };
-
-function buildTimeline(
-  statusHistory: OrderStatusChange[],
-  auditLogs: OrderAuditLog[],
-): TimelineEntry[] {
-  const entries: TimelineEntry[] = [
-    ...statusHistory.map((item) => ({
-      kind: 'status' as const,
-      id: `status-${item.id}`,
-      createdAt: item.createdAt,
-      data: item,
-    })),
-    ...auditLogs.map((item) => ({
-      kind: 'audit' as const,
-      id: `audit-${item.id}`,
-      createdAt: item.createdAt,
-      data: item,
-    })),
-  ];
-
-  return entries.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-}
-
-function summarizeAuditChanges(changes: Record<string, { from: unknown; to: unknown }>): string[] {
-  return Object.entries(changes).map(([key, diff]) => {
-    const label = AUDIT_FIELD_LABELS[key] ?? key;
-
-    if ((key === 'total' || key === 'deliveryFee') && typeof diff.to === 'number') {
-      const fromText = typeof diff.from === 'number' ? formatCurrency(diff.from) : '—';
-      return `${label}: ${fromText} → ${formatCurrency(diff.to)}`;
-    }
-
-    return `${label} actualizado`;
-  });
-}
-
 interface OrderDetailDialogProps {
   orderId: string;
   onClose: () => void;
@@ -92,34 +32,19 @@ interface OrderDetailDialogProps {
 }
 
 export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDetailDialogProps>) {
-  const { order, isLoading, error } = useOrderDetail(orderId);
+  const { order, isLoading, error, refresh } = useOrderDetail(orderId);
 
   const title = order ? `Pedido ${formatOrderNumber(order)}` : 'Detalle del pedido';
 
   const renderBody = () => {
-    if (isLoading) {
-      return (
-        <div className="flex animate-pulse flex-col gap-6">
-          <div className="h-16 rounded-xl bg-surface-variant/20" />
-          <div className="h-32 rounded-xl bg-surface-variant/20" />
-          <div className="h-24 rounded-xl bg-surface-variant/20" />
-        </div>
-      );
-    }
+    if (isLoading) return <LoadingState rows={3} />;
 
     if (error) {
-      return (
-        <div className="rounded-2xl border border-error/20 bg-error/5 py-10 text-center">
-          <p className="font-bold text-error">Ocurrió un error</p>
-          <p className="mt-1 text-sm text-error/80">{error.message}</p>
-        </div>
-      );
+      return <ErrorState message={error.message} onRetry={() => void refresh()} />;
     }
 
     if (!order) {
-      return (
-        <div className="py-10 text-center text-on-surface-variant">No se encontró el pedido.</div>
-      );
+      return <EmptyState title="No se encontró el pedido" />;
     }
 
     const confirmedPaid =
@@ -132,11 +57,10 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
         : 0;
     const isEditable =
       onEdit !== undefined && order.status !== 'DELIVERED' && order.status !== 'CANCELLED';
-    const timeline = buildTimeline(order.statusHistory, order.auditLogs ?? []);
 
     return (
       <div className="flex flex-col gap-6">
-        {/* Status badges + optional edit trigger */}
+        {/* Badges de estado + acción de editar */}
         <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <OrderStatusBadge status={order.status} />
@@ -146,23 +70,18 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
           </div>
 
           {isEditable && (
-            <button
-              type="button"
-              onClick={() => onEdit(order)}
-              className="flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-all hover:bg-primary/20 active:scale-95"
-            >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            <Button size="sm" variant="soft" icon={Pencil} onClick={() => onEdit(order)}>
               Editar pedido
-            </button>
+            </Button>
           )}
         </div>
 
-        {/* Customer & delivery summary */}
+        {/* Resumen de cliente y entrega */}
         <section className="space-y-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest p-4 text-sm shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <User className="h-5 w-5 text-primary" />
+                <User className="h-5 w-5 text-primary" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
@@ -179,7 +98,7 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
 
             <div className="text-right">
               <p className="flex items-center justify-end gap-1 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                <MapPin className="h-3.5 w-3.5" /> Modalidad
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Modalidad
               </p>
               <p className="mt-0.5 font-bold text-on-surface">
                 {order.deliveryMethod === 'PICKUP' ? 'Recoge en tienda' : 'Envío a domicilio'}
@@ -208,10 +127,10 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
           )}
         </section>
 
-        {/* Order items & financial breakdown */}
+        {/* Productos y desglose financiero */}
         <section>
           <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-on-surface">
-            <Package className="h-5 w-5 text-primary" /> Productos
+            <Package className="h-5 w-5 text-primary" aria-hidden="true" /> Productos
           </h3>
           <ul className="flex flex-col gap-3 rounded-xl border border-surface-variant/20 bg-surface-container-lowest p-4 text-sm">
             {order.items.map((item) => (
@@ -271,11 +190,11 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
           </ul>
         </section>
 
-        {/* Recorded payments with audit details */}
+        {/* Pagos registrados */}
         {order.payments && (
           <section>
             <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-on-surface">
-              <CreditCard className="h-5 w-5 text-primary" /> Pagos Registrados
+              <CreditCard className="h-5 w-5 text-primary" aria-hidden="true" /> Pagos Registrados
             </h3>
             {order.payments.length === 0 ? (
               <p className="rounded-xl border border-surface-variant/20 bg-surface-container-lowest px-4 py-3 text-xs text-on-surface-variant">
@@ -292,7 +211,7 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
                       <p className="font-semibold text-on-surface">
                         {PAYMENT_METHOD_LABELS[payment.method]}{' '}
                         <span className="text-xs font-normal text-on-surface-variant">
-                          - {PAYMENT_STATUS_LABELS[payment.status]}
+                          · {PAYMENT_STATUS_LABELS[payment.status]}
                         </span>
                       </p>
                       <p className="text-xs text-on-surface-variant">
@@ -315,61 +234,11 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
           </section>
         )}
 
-        {/* Unified status & audit timeline */}
-        <section>
-          <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-on-surface">
-            <History className="h-5 w-5 text-primary" /> Historial de Cambios
-          </h3>
-          <div className="relative ml-2.5 flex flex-col gap-4 border-l-2 border-surface-variant/30 pb-2 pl-4 text-sm">
-            {timeline.map((entry, index) => {
-              const isLatest = index === timeline.length - 1;
-              const entryTitle =
-                entry.kind === 'status'
-                  ? ORDER_STATUS_LABELS[entry.data.toStatus]
-                  : AUDIT_ACTION_LABELS[entry.data.action];
-              const changedBy = entry.data.changedBy;
-              const reason = entry.data.reason;
-              const auditDetails =
-                entry.kind === 'audit' ? summarizeAuditChanges(entry.data.changes) : [];
-
-              return (
-                <div key={entry.id} className="relative">
-                  <div
-                    className={`absolute -left-5.75 top-1 h-3 w-3 rounded-full ring-4 ring-surface ${
-                      isLatest ? 'bg-primary' : 'bg-surface-variant/50'
-                    }`}
-                  />
-
-                  <p className="font-bold text-on-surface">{entryTitle}</p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-on-surface-variant">
-                    <Clock className="h-3.5 w-3.5" />
-                    {new Date(entry.createdAt).toLocaleString('es-CO')}
-                    {changedBy && ` • ${changedBy.name}`}
-                  </div>
-
-                  {auditDetails.length > 0 && (
-                    <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                      {auditDetails.map((detail) => (
-                        <li
-                          key={detail}
-                          className="rounded-md bg-surface-variant/20 px-2 py-0.5 text-[11px] font-medium text-on-surface-variant"
-                        >
-                          {detail}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {reason && (
-                    <p className="mt-2 rounded-lg border border-surface-variant/20 bg-surface-container-lowest p-2.5 text-xs italic text-on-surface-variant">
-                      "{reason}"
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        {/* Historial unificado de estados y auditoría */}
+        <OrderDetailTimeline
+          statusHistory={order.statusHistory}
+          auditLogs={order.auditLogs ?? []}
+        />
       </div>
     );
   };

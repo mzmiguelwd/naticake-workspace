@@ -1,5 +1,6 @@
 import { AlertCircle, RefreshCw, X } from 'lucide-react';
 
+import { Button } from '../../../components/ui/Button';
 import { Pagination } from '../../../components/ui/Pagination';
 import { EmptyState } from '../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
@@ -27,37 +28,36 @@ export function ReadyOrdersTab() {
   const isEmpty = orders.length === 0;
 
   return (
-    <div className="flex flex-col animate-in fade-in slide-in-from-right-2 duration-300 px-4 py-2 space-y-4">
-      <div className="flex items-center justify-between pb-1">
+    <div className="flex flex-col space-y-4">
+      <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-bold text-on-surface">{MESSAGES.title}</h2>
           <p className="text-xs text-on-surface-variant">{formatReadyCount(orders.length)}</p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={RefreshCw}
           onClick={() => void refresh()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-surface-variant/20 bg-surface text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/10 active:scale-95 transition-all shadow-sm"
           title={MESSAGES.refreshTitle}
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>{MESSAGES.refresh}</span>
-        </button>
+          {MESSAGES.refresh}
+        </Button>
       </div>
 
-      {/* EC-09 (conflict) and any other failed delivery */}
       {notice && (
         <div
           role="alert"
           aria-live="assertive"
-          className={`flex items-start justify-between gap-3 p-4 rounded-2xl border shadow-sm animate-in fade-in ${
+          className={`flex items-start justify-between gap-3 rounded-2xl border p-4 shadow-sm ${
             notice.type === 'conflict'
               ? 'border-amber-300 bg-amber-50 text-amber-950'
               : 'border-red-300 bg-red-50 text-red-950'
           }`}
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div className="space-y-1">
               <h3 className="text-sm font-bold">
                 {notice.type === 'conflict' ? MESSAGES.conflictTitle : MESSAGES.errorTitle}
@@ -69,22 +69,19 @@ export function ReadyOrdersTab() {
             type="button"
             onClick={clearNotice}
             aria-label={MESSAGES.closeNotice}
-            className="p-1 rounded-lg hover:bg-black/5"
+            className="rounded-lg p-1 hover:bg-black/5"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* EC-01 */}
       {isLoading && isEmpty && <ReadyOrdersSkeleton />}
 
-      {/* EC-03 */}
       {!isLoading && error && isEmpty && (
         <ErrorState message={error.message} onRetry={() => void refresh()} />
       )}
 
-      {/* EC-02 */}
       {!isLoading && !error && isEmpty && (
         <EmptyState title={MESSAGES.emptyTitle} description={MESSAGES.emptyDescription} />
       )}

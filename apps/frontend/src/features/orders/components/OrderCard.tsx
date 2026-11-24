@@ -3,10 +3,9 @@ import { Clock, Phone, User } from 'lucide-react';
 
 import { formatCurrency } from '../../../utils/currency';
 import type { OrderListItem } from '../orders.types';
+import { formatOrderNumber, formatScheduled, isOverdueNotification } from '../orders.utils';
 import { OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
-import { formatOrderNumber } from '../orders.utils';
 
-const READY_NOTIFICATION_DELAY_MS = 5 * 60 * 1000;
 const DELAY_CHECK_INTERVAL_MS = 60_000;
 
 interface OrderCardProps {
@@ -16,35 +15,22 @@ interface OrderCardProps {
   actions?: ReactNode;
 }
 
-function isReadyNotificationDelayed(
-  order: Pick<OrderListItem, 'status' | 'readyNotifiedAt' | 'readyAt'>,
-): boolean {
-  if (order.status !== 'READY' || order.readyNotifiedAt || !order.readyAt) {
-    return false;
-  }
-
-  return Date.now() - new Date(order.readyAt).getTime() > READY_NOTIFICATION_DELAY_MS;
-}
-
 export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>) {
   const needsDelayWatch =
     order.status === 'READY' && !order.readyNotifiedAt && Boolean(order.readyAt);
-  const [isDelayed, setIsDelayed] = useState(() => isReadyNotificationDelayed(order));
+  const [isDelayed, setIsDelayed] = useState(() => needsDelayWatch && isOverdueNotification(order));
 
   useEffect(() => {
     if (!needsDelayWatch) return;
 
-    const checkDelay = () => setIsDelayed(isReadyNotificationDelayed(order));
+    const checkDelay = () => setIsDelayed(isOverdueNotification(order));
     const intervalId = setInterval(checkDelay, DELAY_CHECK_INTERVAL_MS);
 
     return () => clearInterval(intervalId);
   }, [needsDelayWatch, order]);
 
   const showDelayedBadge = needsDelayWatch && isDelayed;
-  const scheduledTime = new Date(order.scheduledFor).toLocaleTimeString('es-CO', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const scheduledLabel = formatScheduled(order.scheduledFor);
 
   const hasFinancials = order.total !== undefined;
   const total = order.total ?? 0;
@@ -100,7 +86,7 @@ export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>)
         <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-surface-variant/20 pt-3 text-xs text-on-surface-variant">
           <span className="flex items-center gap-1.5 font-medium">
             <Clock className="h-3.5 w-3.5 text-on-surface-variant/70" aria-hidden="true" />
-            {scheduledTime} <span className="opacity-50">•</span>{' '}
+            {scheduledLabel} <span className="opacity-50">•</span>{' '}
             {order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'}
           </span>
 
