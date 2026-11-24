@@ -1,22 +1,18 @@
+import { CheckCircle2 } from 'lucide-react';
+
 interface SuccessStateProps {
   message: string;
 }
 
-export function SuccessState({ message }: SuccessStateProps) {
+export function SuccessState({ message }: Readonly<SuccessStateProps>) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-900"
+      className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
     >
-      <span
-        aria-hidden="true"
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-200 font-bold"
-      >
-        ✓
-      </span>
-
-      <p className="text-sm font-medium">{message}</p>
+      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      <p>{message}</p>
     </div>
   );
 }

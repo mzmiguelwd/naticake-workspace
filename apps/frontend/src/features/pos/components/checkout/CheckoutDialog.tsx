@@ -1,6 +1,6 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
 
-import { AppDialog } from '../../../../components/ui/AppDialog';
+import { Dialog } from '../../../../components/ui/Dialog';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { CURRENCY_SYMBOL, POS_MESSAGES } from '../../pos.constants';
 import type { CartLine } from './LiveCheckoutTab';
@@ -40,7 +40,7 @@ export function CheckoutDialog({
   }));
 
   return (
-    <AppDialog
+    <Dialog
       title="Resumen del Pedido"
       size="4xl"
       onClose={onClose}
@@ -132,6 +132,6 @@ export function CheckoutDialog({
           />
         </div>
       </div>
-    </AppDialog>
+    </Dialog>
   );
 }

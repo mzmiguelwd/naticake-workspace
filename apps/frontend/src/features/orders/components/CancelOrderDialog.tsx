@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { AsyncButton } from '../../../components/ui/AsyncButton';
 import { validateCancellation } from '../cancellation-flow';
 import {
   CANCEL_REASON_MAX_LENGTH,
@@ -8,6 +7,7 @@ import {
   ORDERS_MESSAGES,
 } from '../orders.constants';
 import type { CancellationContext } from '../orders.types';
+import { Button } from '../../../components/ui/Button';
 
 type CancelOrderDialogProps = {
   order: CancellationContext;
@@ -83,13 +83,14 @@ export function CancelOrderDialog({
           <button type="button" disabled={busy} onClick={onClose}>
             {ORDERS_MESSAGES.back}
           </button>
-          <AsyncButton
+          <Button
+            variant="danger"
             isLoading={busy}
             disabled={Boolean(validation)}
             onClick={() => onCancel(reason, refund)}
           >
             {ORDERS_MESSAGES.confirmCancel}
-          </AsyncButton>
+          </Button>
         </div>
       </div>
     </dialog>

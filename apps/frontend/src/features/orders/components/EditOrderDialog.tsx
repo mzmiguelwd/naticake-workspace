@@ -1,7 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { AlertCircle, Minus, Plus, Trash2 } from 'lucide-react';
 
-import { AppDialog } from '../../../components/ui/AppDialog';
+import { Dialog } from '../../../components/ui/Dialog';
 import { toApiError } from '../../../lib/use-request';
 import { formatCurrency } from '../../../utils/currency';
 import { ordersApi } from '../orders.api';
@@ -54,36 +54,27 @@ export function EditOrderDialog({
   const [reason, setReason] = useState('');
   const [loadedCatalogProducts, setLoadedCatalogProducts] = useState<EditableCatalogProduct[]>([]);
 
-  const catalogProducts = availableProducts.length > 0 ? availableProducts : loadedCatalogProducts;
+  const hasProvidedProducts = availableProducts.length > 0;
+  const catalogProducts = hasProvidedProducts ? availableProducts : loadedCatalogProducts;
 
   useEffect(() => {
-    if (availableProducts.length > 0) return;
+    if (hasProvidedProducts) return;
 
     let active = true;
-
     void catalogApi
       .getMenu()
       .then((menu) => {
         if (!active) return;
-
-        const mapped: EditableCatalogProduct[] = menu
-          .filter((product) => product.isActive !== false)
-          .map((product) => ({
-            id: product.id,
-            name: product.name,
-            price: Number(product.price),
-          }));
-
-        setLoadedCatalogProducts(mapped);
+        setLoadedCatalogProducts(menu.map(({ id, name, price }) => ({ id, name, price })));
       })
       .catch(() => {
-        // If menu cannot be loaded (e.g., restricted role), keep existing items editable.
+        // Keep existing items editable if the menu fails to load.
       });
 
     return () => {
       active = false;
     };
-  }, [availableProducts.length]);
+  }, [hasProvidedProducts]);
 
   const [items, setItems] = useState<EditableItem[]>(() =>
     order.items.map((item) => ({
@@ -192,7 +183,7 @@ export function EditOrderDialog({
   };
 
   return (
-    <AppDialog title={`Editar pedido ${formatOrderNumber(order)}`} size="lg" onClose={onClose}>
+    <Dialog title={`Editar pedido ${formatOrderNumber(order)}`} size="lg" onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         {/* Customer & schedule */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -480,6 +471,6 @@ export function EditOrderDialog({
           </button>
         </div>
       </form>
-    </AppDialog>
+    </Dialog>
   );
 }

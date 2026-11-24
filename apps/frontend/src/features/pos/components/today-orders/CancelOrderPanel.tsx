@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 
-import { AsyncButton } from '../../../../components/ui/AsyncButton';
 import { useCan } from '../../../auth/auth.store';
 import {
   createCancellationFlow,
@@ -9,6 +8,7 @@ import {
 } from '../../../orders/cancellation-flow';
 import { CancelOrderDialog } from '../../../orders/components/CancelOrderDialog';
 import { ORDER_STATUS_LABELS, ORDERS_MESSAGES } from '../../../orders/orders.constants';
+import { Button } from '../../../../components/ui/Button';
 
 const INITIAL_STATE: CancellationState = {
   searchNumber: '',
@@ -55,14 +55,14 @@ export function CancelOrderPanel() {
             className="w-full bg-surface-container-lowest border border-surface-variant/40 px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:border-error focus:ring-1 focus:ring-error shadow-sm"
           />
         </div>
-        <AsyncButton
+        <Button
           type="submit"
+          variant="danger"
           isLoading={state.busy && !state.dialog}
           disabled={state.busy || state.dialog || !state.searchNumber}
-          className="bg-error text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-error/90"
         >
           {ORDERS_MESSAGES.lookup}
-        </AsyncButton>
+        </Button>
       </form>
 
       <div role="status" aria-live="polite" className="text-sm font-medium text-on-surface-variant">

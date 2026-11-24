@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 
-import { AppDialog } from '../../../../components/ui/AppDialog';
+import { Dialog } from '../../../../components/ui/Dialog';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import type { PaymentEntry } from '../../../orders/orders.types';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
@@ -44,7 +44,7 @@ export function RecordPaymentDialog({
   };
 
   return (
-    <AppDialog
+    <Dialog
       title={`Cobrar Pedido #${orderNumber}`}
       size="md"
       onClose={handleClose}
@@ -116,6 +116,6 @@ export function RecordPaymentDialog({
           </button>
         </div>
       </form>
-    </AppDialog>
+    </Dialog>
   );
 }

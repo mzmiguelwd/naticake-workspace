@@ -1,6 +1,6 @@
 import { Clock, CreditCard, History, MapPin, Package, Pencil, User } from 'lucide-react';
 
-import { AppDialog } from '../../../components/ui/AppDialog';
+import { Dialog } from '../../../components/ui/Dialog';
 import { formatCurrency } from '../../../utils/currency';
 import { ORDER_STATUS_LABELS } from '../orders.constants';
 import { useOrderDetail } from '../orders.hooks';
@@ -375,8 +375,8 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
   };
 
   return (
-    <AppDialog title={title} size="lg" onClose={onClose}>
+    <Dialog title={title} size="lg" onClose={onClose}>
       {renderBody()}
-    </AppDialog>
+    </Dialog>
   );
 }

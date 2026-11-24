@@ -3,11 +3,11 @@
 import { LoadingState } from '../../components/ui/states/LoadingState';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { AsyncButton } from '../../components/ui/AsyncButton';
 import { AccessDeniedView } from '../error/AccessDeniedView';
 import { OfflineBanner } from '../../components/layout/OfflineBanner';
 import { SuccessState } from '../../components/ui/states/SuccessState';
 import { ConflictState } from '../../components/ui/states/ConflictState';
+import { Button } from '../../components/ui/Button';
 
 export function StateDemoView() {
   const [isLoading, setIsLoading] = useState(false);
@@ -64,7 +64,7 @@ export function StateDemoView() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">EC-04 · Acción en progreso</h2>
-        <AsyncButton
+        <Button
           isLoading={isLoading}
           loadingText="Guardando ejemplo…"
           onClick={() => {
@@ -73,7 +73,7 @@ export function StateDemoView() {
           }}
         >
           Guardar ejemplo
-        </AsyncButton>
+        </Button>
       </section>
 
       <section className="space-y-3">

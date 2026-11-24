@@ -19,6 +19,7 @@ import {
 import { authStore, useAuthStore } from '../../features/auth/auth.store';
 import { visibleNavigation, type NavIcon } from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
+import { useOnlineStatus } from '../../lib/use-online-status';
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   pos: Calculator,
@@ -37,6 +38,7 @@ export function AppLayout() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const auth = useAuthStore();
   const userName = auth.user?.name?.trim() ?? '';
+  const isOnline = useOnlineStatus();
 
   const initials =
     userName
@@ -170,12 +172,14 @@ export function AppLayout() {
             <span className="font-display text-lg font-bold leading-none tracking-tight text-primary">
               Naticake
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-tertiary/10 bg-tertiary/10 px-2.5 pb-0.5 pt-1">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tertiary" />
-              <span className="mt-px font-label-sm text-[9px] font-bold uppercase leading-none tracking-wider text-tertiary">
-                En línea
+            {isOnline && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-tertiary/10 bg-tertiary/10 px-2.5 pb-0.5 pt-1">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tertiary" />
+                <span className="mt-px font-label-sm text-[9px] font-bold uppercase leading-none tracking-wider text-tertiary">
+                  En línea
+                </span>
               </span>
-            </span>
+            )}
           </div>
 
           <div className="flex flex-1 justify-end">
@@ -192,7 +196,9 @@ export function AppLayout() {
                   {initials}
                 </div>
 
-                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-tertiary" />
+                {isOnline && (
+                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-tertiary" />
+                )}
               </div>
             </Link>
           </div>

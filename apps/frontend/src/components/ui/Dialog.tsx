@@ -8,7 +8,7 @@ const SIZE_CLASSES = {
   '4xl': 'max-w-4xl',
 } as const;
 
-type AppDialogProps = {
+type DialogProps = {
   title: string;
   size?: keyof typeof SIZE_CLASSES;
   headerBadge?: ReactNode;
@@ -16,14 +16,19 @@ type AppDialogProps = {
   children: ReactNode;
 };
 
-export function AppDialog({
+export function Dialog({
   title,
   size = 'md',
   headerBadge,
   onClose,
   children,
-}: Readonly<AppDialogProps>) {
+}: Readonly<DialogProps>) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -37,7 +42,7 @@ export function AppDialog({
     }
 
     const handleBackdropClick = (event: MouseEvent) => {
-      if (event.target === dialog) onClose();
+      if (event.target === dialog) onCloseRef.current();
     };
 
     dialog.addEventListener('click', handleBackdropClick);
@@ -47,7 +52,7 @@ export function AppDialog({
       if (dialog.open) dialog.close();
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <dialog

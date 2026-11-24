@@ -9,6 +9,7 @@ import { EventFormDialog } from './components/EventFormDialog';
 import { formatMonthLabel, getMonthKey } from './events.formatters';
 import { useEvents } from './events.hooks';
 import type { CreateEventInput, EventItem } from './events.types';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 const EMPTY_FILTER_MESSAGES: Record<StatusFilter, string> = {
   ACTIVE: 'No hay eventos activos en este momento.',
@@ -77,25 +78,22 @@ export function EventsView() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-on-surface">Eventos y Ferias</h1>
-          <p className="mt-0.5 text-sm text-on-surface-variant">
-            Administra eventos activos para asociarlos a las ventas en caja.
-          </p>
-        </div>
-
-        {canManage && (
-          <button
-            type="button"
-            onClick={() => setDialogEvent(null)}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-sm transition-all hover:opacity-90 active:scale-95 sm:w-auto"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Nuevo evento
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Eventos y Ferias"
+        description="Administra eventos activos para asociarlos a las ventas en caja."
+        actions={
+          canManage && (
+            <button
+              type="button"
+              onClick={() => setDialogEvent(null)}
+              className="inline-flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-sm transition-all hover:opacity-90 active:scale-95 sm:w-auto"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nuevo evento
+            </button>
+          )
+        }
+      />
 
       {loading && (
         <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">

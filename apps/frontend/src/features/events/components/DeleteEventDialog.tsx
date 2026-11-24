@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
-import { AppDialog } from '../../../components/ui/AppDialog';
+import { Dialog } from '../../../components/ui/Dialog';
 import { ApiError } from '../../../lib/http';
 import type { EventItem } from '../events.types';
 
@@ -33,7 +33,7 @@ export function DeleteEventDialog({ event, onConfirm, onClose }: Readonly<Delete
   };
 
   return (
-    <AppDialog title="Eliminar evento" size="md" onClose={handleClose}>
+    <Dialog title="Eliminar evento" size="md" onClose={handleClose}>
       <div className="space-y-4">
         <div className="flex items-start gap-3 rounded-xl border border-error/20 bg-error/10 p-3.5">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
@@ -68,6 +68,6 @@ export function DeleteEventDialog({ event, onConfirm, onClose }: Readonly<Delete
           </button>
         </div>
       </div>
-    </AppDialog>
+    </Dialog>
   );
 }

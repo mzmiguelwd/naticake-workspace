@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 
-import { AppDialog } from '../../../components/ui/AppDialog';
+import { Dialog } from '../../../components/ui/Dialog';
 import { ApiError } from '../../../lib/http';
 import type { CreateEventInput, EventItem, EventStatus } from '../events.types';
 
@@ -89,7 +89,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
   };
 
   return (
-    <AppDialog title={event ? 'Editar evento' : 'Nuevo evento o feria'} size="lg" onClose={onClose}>
+    <Dialog title={event ? 'Editar evento' : 'Nuevo evento o feria'} size="lg" onClose={onClose}>
       <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <div>
           <label
@@ -228,6 +228,6 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
           </button>
         </div>
       </form>
-    </AppDialog>
+    </Dialog>
   );
 }

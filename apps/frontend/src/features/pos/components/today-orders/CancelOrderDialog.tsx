@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
 import { AlertOctagon } from 'lucide-react';
 
-import { AppDialog } from '../../../../components/ui/AppDialog';
+import { Dialog } from '../../../../components/ui/Dialog';
 
 const MIN_REASON_LENGTH = 5;
 const MAX_REASON_LENGTH = 200;
@@ -43,7 +43,7 @@ export function CancelOrderDialog({
   };
 
   return (
-    <AppDialog title={`Anular Pedido #${orderNumber}`} size="md" onClose={handleClose}>
+    <Dialog title={`Anular Pedido #${orderNumber}`} size="md" onClose={handleClose}>
       <form onSubmit={handleSubmit} className="flex flex-col">
         {/* Warning banner */}
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-error/20 bg-error/10 p-3.5">
@@ -106,6 +106,6 @@ export function CancelOrderDialog({
           </button>
         </div>
       </form>
-    </AppDialog>
+    </Dialog>
   );
 }
