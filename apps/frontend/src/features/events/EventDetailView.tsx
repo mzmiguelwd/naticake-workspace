@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, MapPin, ShoppingBag } from 'lucide-react';
 
+import { FilterPills } from '../../components/ui/FilterPills';
+import { InlineAlert } from '../../components/ui/InlineAlert';
+import { Pagination } from '../../components/ui/Pagination';
+import { EmptyState } from '../../components/ui/states/EmptyState';
+import { LoadingState } from '../../components/ui/states/LoadingState';
 import { toApiError } from '../../hooks/useRequest';
+import { formatCurrency } from '../../utils/currency';
 import { can, useAuthStore } from '../auth/auth.store';
 import { ordersApi } from '../orders/orders.api';
 import { useOrders } from '../orders/orders.hooks';
@@ -10,9 +16,8 @@ import type { OrderListItem, OrderPaymentStatus, PaymentEntry } from '../orders/
 import { RecordPaymentDialog } from '../pos/components/today-orders/RecordPaymentDialog';
 import { EventOrderCard } from './components/EventOrderCard';
 import { eventsApi } from './events.api';
-import { formatEventDate } from './events.formatters';
-import { formatCurrency } from '../../utils/currency';
 import type { EventItem } from './events.types';
+import { formatEventDate } from './events.utils';
 
 type PaymentFilter = 'ALL' | 'PENDING' | 'PAID';
 
@@ -51,7 +56,6 @@ export function EventDetailView() {
     data: ordersData,
     isLoading: ordersLoading,
     error: ordersError,
-    filters,
     updateFilters,
     refresh: refreshOrders,
   } = useOrders({ eventId: id, page: 1 });
@@ -71,11 +75,28 @@ export function EventDetailView() {
   }, [id]);
 
   useEffect(() => {
-    const run = async () => {
-      await loadEvent();
+    if (!id) return;
+
+    let active = true;
+    void eventsApi
+      .getDetail(id)
+      .then((detail) => {
+        if (!active) return;
+        setEvent(detail);
+        setEventError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setEventError(toApiError(err, 'No fue posible cargar el detalle del evento.').message);
+      })
+      .finally(() => {
+        if (active) setEventLoading(false);
+      });
+
+    return () => {
+      active = false;
     };
-    void run();
-  }, [loadEvent]);
+  }, [id]);
 
   const handlePaymentFilterChange = (next: PaymentFilter) => {
     setPaymentFilter(next);
@@ -114,26 +135,10 @@ export function EventDetailView() {
         </Link>
       </div>
 
-      {eventLoading && !event && (
-        <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">
-          Cargando evento…
-        </div>
-      )}
+      {eventLoading && !event && <LoadingState rows={3} />}
 
       {!eventLoading && eventError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between rounded-2xl border border-error/20 bg-error/10 p-4 text-sm text-error"
-        >
-          <span>{eventError}</span>
-          <button
-            type="button"
-            onClick={() => void loadEvent()}
-            className="rounded-lg border border-error/30 px-3 py-1 font-semibold hover:bg-error/10"
-          >
-            Reintentar
-          </button>
-        </div>
+        <InlineAlert message={eventError} onRetry={() => void loadEvent()} />
       )}
 
       {event && (
@@ -240,59 +245,22 @@ export function EventDetailView() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-base font-bold text-on-surface">Pedidos del evento</h2>
 
-              <div
-                className="flex items-center gap-1.5"
-                role="tablist"
-                aria-label="Filtrar pedidos por estado de pago"
-              >
-                {PAYMENT_FILTER_OPTIONS.map((option) => {
-                  const isSelected = paymentFilter === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => handlePaymentFilterChange(option.value)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                        isSelected
-                          ? 'bg-primary text-on-primary shadow-sm'
-                          : 'border border-surface-variant/40 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-variant/20'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <FilterPills
+                options={PAYMENT_FILTER_OPTIONS}
+                value={paymentFilter}
+                onChange={handlePaymentFilterChange}
+                ariaLabel="Filtrar pedidos por estado de pago"
+              />
             </div>
 
-            {ordersLoading && (
-              <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">
-                Cargando pedidos…
-              </div>
-            )}
+            {ordersLoading && <LoadingState rows={3} />}
 
             {!ordersLoading && ordersError && (
-              <div
-                role="alert"
-                className="flex items-center justify-between rounded-2xl border border-error/20 bg-error/10 p-4 text-sm text-error"
-              >
-                <span>{ordersError.message}</span>
-                <button
-                  type="button"
-                  onClick={() => void refreshOrders()}
-                  className="rounded-lg border border-error/30 px-3 py-1 font-semibold hover:bg-error/10"
-                >
-                  Reintentar
-                </button>
-              </div>
+              <InlineAlert message={ordersError.message} onRetry={() => void refreshOrders()} />
             )}
 
             {!ordersLoading && !ordersError && orders.length === 0 && (
-              <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">
-                {EMPTY_ORDERS_MESSAGES[paymentFilter]}
-              </div>
+              <EmptyState title={EMPTY_ORDERS_MESSAGES[paymentFilter]} />
             )}
 
             {!ordersLoading && !ordersError && orders.length > 0 && (
@@ -312,30 +280,12 @@ export function EventDetailView() {
               </div>
             )}
 
-            {pagination && pagination.totalPages > 1 && (
-              <div className="flex items-center justify-between pt-2 text-xs text-on-surface-variant">
-                <span>
-                  Página {pagination.page} de {pagination.totalPages}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={pagination.page <= 1}
-                    onClick={() => updateFilters({ page: (filters.page ?? 1) - 1 })}
-                    className="rounded-xl border border-surface-variant/40 px-3 py-1.5 font-semibold text-on-surface transition-colors hover:bg-surface-variant/20 disabled:opacity-40"
-                  >
-                    Anterior
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pagination.page >= pagination.totalPages}
-                    onClick={() => updateFilters({ page: (filters.page ?? 1) + 1 })}
-                    className="rounded-xl border border-surface-variant/40 px-3 py-1.5 font-semibold text-on-surface transition-colors hover:bg-surface-variant/20 disabled:opacity-40"
-                  >
-                    Siguiente
-                  </button>
-                </div>
-              </div>
+            {pagination && (
+              <Pagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                onChange={(page) => updateFilters({ page })}
+              />
             )}
           </div>
         </div>

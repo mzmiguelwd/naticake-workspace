@@ -2,7 +2,7 @@ import { Banknote, Clock, Phone, User } from 'lucide-react';
 
 import { ORDER_PAYMENT_STATUS_LABELS, ORDER_STATUS_LABELS } from '../../orders/orders.constants';
 import type { OrderListItem, OrderPaymentStatus, OrderStatus } from '../../orders/orders.types';
-import { formatEventDate } from '../events.formatters';
+import { formatEventDate } from '../events.utils';
 import { formatCurrency } from '../../../utils/currency';
 
 const STATUS_BADGE_STYLES: Record<OrderStatus, string> = {

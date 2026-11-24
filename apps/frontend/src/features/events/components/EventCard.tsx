@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, MapPin, Pencil, Power, Trash2 } from 'lucide-react';
 
-import { formatEventDate } from '../events.formatters';
+import { formatEventDate } from '../events.utils';
 import type { EventItem } from '../events.types';
 
 interface EventCardProps {

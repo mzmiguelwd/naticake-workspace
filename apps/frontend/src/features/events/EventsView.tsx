@@ -1,15 +1,20 @@
 import { useMemo, useState } from 'react';
 import { CalendarDays, Plus } from 'lucide-react';
 
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { EmptyState } from '../../components/ui/states/EmptyState';
+import { ErrorState } from '../../components/ui/states/ErrorState';
+import { LoadingState } from '../../components/ui/states/LoadingState';
+import { toApiError } from '../../hooks/useRequest';
 import { can, useAuthStore } from '../auth/auth.store';
-import { DeleteEventDialog } from './components/DeleteEventDialog';
 import { EventCard } from './components/EventCard';
 import { EventFiltersBar, type StatusFilter } from './components/EventFiltersBar';
 import { EventFormDialog } from './components/EventFormDialog';
-import { formatMonthLabel, getMonthKey } from './events.formatters';
 import { useEvents } from './events.hooks';
 import type { CreateEventInput, EventItem } from './events.types';
-import { PageHeader } from '../../components/ui/PageHeader';
+import { formatMonthLabel, getMonthKey } from './events.utils';
 
 const EMPTY_FILTER_MESSAGES: Record<StatusFilter, string> = {
   ACTIVE: 'No hay eventos activos en este momento.',
@@ -28,6 +33,8 @@ export function EventsView() {
   const [selectedMonth, setSelectedMonth] = useState('');
   const [dialogEvent, setDialogEvent] = useState<EventItem | null | undefined>(undefined);
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const monthOptions = useMemo(() => {
@@ -71,6 +78,20 @@ export function EventsView() {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!eventToDelete) return;
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      await deleteEvent(eventToDelete.id);
+      setEventToDelete(null);
+    } catch (err) {
+      setDeleteError(toApiError(err, 'No se pudo eliminar el evento.').message);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const handleClearSearchFilters = () => {
     setSearchQuery('');
     setSelectedMonth('');
@@ -83,51 +104,23 @@ export function EventsView() {
         description="Administra eventos activos para asociarlos a las ventas en caja."
         actions={
           canManage && (
-            <button
-              type="button"
-              onClick={() => setDialogEvent(null)}
-              className="inline-flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-sm transition-all hover:opacity-90 active:scale-95 sm:w-auto"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+            <Button icon={Plus} onClick={() => setDialogEvent(null)} className="w-full sm:w-auto">
               Nuevo evento
-            </button>
+            </Button>
           )
         }
       />
 
-      {loading && (
-        <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">
-          Cargando eventos…
-        </div>
-      )}
+      {loading && <LoadingState rows={4} />}
 
-      {!loading && error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between rounded-2xl border border-error/20 bg-error/10 p-4 text-sm text-error"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => void reload()}
-            className="rounded-lg border border-error/30 px-3 py-1 font-semibold hover:bg-error/10"
-          >
-            Reintentar
-          </button>
-        </div>
-      )}
+      {!loading && error && <ErrorState message={error} onRetry={() => void reload()} />}
 
       {!loading && !error && events.length === 0 && (
-        <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-10 text-center">
-          <CalendarDays
-            className="mx-auto mb-3 h-8 w-8 text-on-surface-variant/50"
-            aria-hidden="true"
-          />
-          <p className="text-sm font-semibold text-on-surface">Aún no hay eventos registrados</p>
-          <p className="mt-1 text-xs text-on-surface-variant">
-            Crea tu primer evento o punto temporal para empezar a asociar pedidos.
-          </p>
-        </div>
+        <EmptyState
+          icon={CalendarDays}
+          title="Aún no hay eventos registrados"
+          description="Crea tu primer evento o punto temporal para empezar a asociar pedidos."
+        />
       )}
 
       {!loading && !error && events.length > 0 && (
@@ -143,22 +136,20 @@ export function EventsView() {
           />
 
           {filteredEvents.length === 0 ? (
-            <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">
-              <p>
-                {hasActiveSearchFilters
+            <EmptyState
+              title={
+                hasActiveSearchFilters
                   ? 'No se encontraron eventos con los filtros aplicados.'
-                  : EMPTY_FILTER_MESSAGES[statusFilter]}
-              </p>
-              {hasActiveSearchFilters && (
-                <button
-                  type="button"
-                  onClick={handleClearSearchFilters}
-                  className="mt-3 rounded-xl border border-surface-variant/40 px-3.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-variant/20"
-                >
-                  Limpiar filtros
-                </button>
-              )}
-            </div>
+                  : EMPTY_FILTER_MESSAGES[statusFilter]
+              }
+              action={
+                hasActiveSearchFilters && (
+                  <Button size="sm" variant="secondary" onClick={handleClearSearchFilters}>
+                    Limpiar filtros
+                  </Button>
+                )
+              }
+            />
           ) : (
             <div className="space-y-3">
               {filteredEvents.map((event) => (
@@ -169,7 +160,10 @@ export function EventsView() {
                   isBusy={busyId === event.id}
                   onEdit={setDialogEvent}
                   onToggleStatus={(item) => void handleToggle(item)}
-                  onDelete={setEventToDelete}
+                  onDelete={(item) => {
+                    setDeleteError(null);
+                    setEventToDelete(item);
+                  }}
                 />
               ))}
             </div>
@@ -186,10 +180,26 @@ export function EventsView() {
       )}
 
       {eventToDelete && (
-        <DeleteEventDialog
-          event={eventToDelete}
-          onConfirm={deleteEvent}
-          onClose={() => setEventToDelete(null)}
+        <ConfirmDialog
+          title="Eliminar evento"
+          description={
+            <>
+              ¿Seguro que deseas eliminar{' '}
+              <strong className="font-bold text-on-surface">{eventToDelete.name}</strong>? Esta
+              acción no se puede deshacer.
+            </>
+          }
+          confirmLabel="Eliminar"
+          variant="danger"
+          isConfirming={isDeleting}
+          error={deleteError}
+          onConfirm={() => void handleConfirmDelete()}
+          onClose={() => {
+            if (!isDeleting) {
+              setEventToDelete(null);
+              setDeleteError(null);
+            }
+          }}
         />
       )}
     </div>

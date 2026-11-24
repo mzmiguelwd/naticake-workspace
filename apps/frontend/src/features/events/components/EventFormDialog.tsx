@@ -1,6 +1,9 @@
 import { useState, type SubmitEvent } from 'react';
 
+import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
+import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { ApiError } from '../../../lib/http';
 import type { CreateEventInput, EventItem, EventStatus } from '../events.types';
 
@@ -26,9 +29,6 @@ function defaultRange(): { startsAt: string; endsAt: string } {
   };
 }
 
-const INPUT_CLASS =
-  'w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface shadow-sm focus:border-primary focus:outline-none';
-
 export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDialogProps>) {
   const defaults = defaultRange();
 
@@ -42,9 +42,6 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
   const [status, setStatus] = useState<EventStatus>(event?.status ?? 'ACTIVE');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const defaultSubmitLabel = event ? 'Guardar cambios' : 'Crear evento';
-  const submitLabel = submitting ? 'Guardando…' : defaultSubmitLabel;
 
   const handleSubmit = async (submitEvent: SubmitEvent<HTMLFormElement>) => {
     submitEvent.preventDefault();
@@ -105,7 +102,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ej. Feria Emprendedores Jardín Plaza"
-            className={INPUT_CLASS}
+            className={FORM_CONTROL_CLASS}
           />
         </div>
 
@@ -123,7 +120,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="Ej. Plazoleta principal, Stand 14"
-            className={INPUT_CLASS}
+            className={FORM_CONTROL_CLASS}
           />
         </div>
 
@@ -140,7 +137,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
               type="datetime-local"
               value={startsAt}
               onChange={(e) => setStartsAt(e.target.value)}
-              className={INPUT_CLASS}
+              className={FORM_CONTROL_CLASS}
             />
           </div>
 
@@ -156,7 +153,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
               type="datetime-local"
               value={endsAt}
               onChange={(e) => setEndsAt(e.target.value)}
-              className={INPUT_CLASS}
+              className={FORM_CONTROL_CLASS}
             />
           </div>
         </div>
@@ -175,7 +172,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Observaciones logísticas, horario de montaje, etc."
-            className={`${INPUT_CLASS} resize-none`}
+            className={`${FORM_CONTROL_CLASS} resize-none`}
           />
         </div>
 
@@ -204,28 +201,15 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
           </button>
         </div>
 
-        {error && (
-          <p role="alert" className="text-sm font-medium text-error">
-            {error}
-          </p>
-        )}
+        {error && <InlineAlert message={error} />}
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="rounded-xl border border-surface-variant/40 px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-variant/20 disabled:opacity-50"
-          >
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" onClick={onClose} disabled={submitting}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-on-primary shadow-sm hover:opacity-90 disabled:opacity-60"
-          >
-            {submitLabel}
-          </button>
+          </Button>
+          <Button type="submit" isLoading={submitting} loadingText="Guardando…">
+            {event ? 'Guardar cambios' : 'Crear evento'}
+          </Button>
         </div>
       </form>
     </Dialog>
