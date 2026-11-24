@@ -5,6 +5,7 @@ import type {
   Product,
   ProductPayload,
   MenuProduct,
+  UpdateProductPayload,
 } from './catalog.types';
 
 const MENU_PATH = '/menu';
@@ -27,7 +28,7 @@ export const catalogApi = {
   createProduct: (payload: ProductPayload) =>
     request<Product>(PRODUCTS_PATH, jsonRequest('POST', payload)),
 
-  updateProduct: (id: string, payload: ProductPayload) =>
+  updateProduct: (id: string, payload: UpdateProductPayload) =>
     request<Product>(`${PRODUCTS_PATH}/${id}`, jsonRequest('PUT', payload)),
 
   deleteProduct: (id: string) => request<void>(`${PRODUCTS_PATH}/${id}`, { method: 'DELETE' }),

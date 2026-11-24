@@ -1,17 +1,18 @@
 import { useState, type SubmitEvent } from 'react';
 
-import { CATALOG_MESSAGES, FIELD_INPUT_CLASS } from '../catalog.constants';
+import { Button } from '../../../components/ui/Button';
+import { Dialog } from '../../../components/ui/Dialog';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
+import { CATALOG_MESSAGES } from '../catalog.constants';
 import {
   buildCategoryPayload,
   categoryToForm,
   emptyCategoryForm,
   getErrorMessage,
   type CategoryForm,
-  type CategoryPayload,
 } from '../catalog.forms';
-import type { Category } from '../catalog.types';
-import { CatalogDialog, CatalogDialogActions } from './CatalogDialog';
-import { CatalogField } from './CatalogField';
+import type { Category, CategoryPayload } from '../catalog.types';
 
 type CategoryFormDialogProps = {
   /** `null` creates a new category. */
@@ -50,38 +51,45 @@ export function CategoryFormDialog({
   };
 
   return (
-    <CatalogDialog title={category ? 'Editar categoría' : 'Nueva categoría'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <CatalogField label="Nombre">
-          <input
-            value={form.name}
-            onChange={(event) => setField('name', event.target.value)}
-            className={FIELD_INPUT_CLASS}
-            placeholder="Ej. Bebidas"
-          />
-        </CatalogField>
+    <Dialog title={category ? 'Editar categoría' : 'Nueva categoría'} onClose={onClose}>
+      <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
+        <FormField id="category-name" label="Nombre">
+          {(aria) => (
+            <input
+              id="category-name"
+              {...aria}
+              value={form.name}
+              onChange={(event) => setField('name', event.target.value)}
+              className={FORM_CONTROL_CLASS}
+              placeholder="Ej. Bebidas"
+            />
+          )}
+        </FormField>
 
-        <CatalogField label="Orden">
-          <input
-            type="number"
-            value={form.sortOrder}
-            onChange={(event) => setField('sortOrder', event.target.value)}
-            className={FIELD_INPUT_CLASS}
-          />
-        </CatalogField>
+        <FormField id="category-order" label="Orden">
+          {(aria) => (
+            <input
+              id="category-order"
+              type="number"
+              {...aria}
+              value={form.sortOrder}
+              onChange={(event) => setField('sortOrder', event.target.value)}
+              className={FORM_CONTROL_CLASS}
+            />
+          )}
+        </FormField>
 
-        {error && (
-          <p role="alert" className="text-sm text-error">
-            {error}
-          </p>
-        )}
+        {error && <InlineAlert message={error} />}
 
-        <CatalogDialogActions
-          submitting={submitting}
-          submitLabel={category ? 'Guardar' : 'Crear'}
-          onCancel={onClose}
-        />
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" onClick={onClose} disabled={submitting}>
+            Cancelar
+          </Button>
+          <Button type="submit" isLoading={submitting} loadingText="Guardando…">
+            {category ? 'Guardar' : 'Crear'}
+          </Button>
+        </div>
       </form>
-    </CatalogDialog>
+    </Dialog>
   );
 }

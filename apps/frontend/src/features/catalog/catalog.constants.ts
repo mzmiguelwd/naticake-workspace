@@ -14,11 +14,6 @@ export const PRODUCT_IMAGE_MAX_MB = 2;
 export const PRODUCT_IMAGE_MAX_BYTES = PRODUCT_IMAGE_MAX_MB * BYTES_PER_MB;
 export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
-export const FIELD_LABEL_CLASS =
-  'mb-1 block text-xs font-bold uppercase tracking-wide text-on-surface-variant';
-export const FIELD_INPUT_CLASS =
-  'w-full rounded-xl border border-surface-variant bg-surface-container-lowest px-3 py-2.5 text-sm outline-none focus:border-primary';
-
 /** Messages shown to the end user (Spanish). */
 export const CATALOG_MESSAGES = {
   loadFailed: 'No se pudo cargar el catálogo',
