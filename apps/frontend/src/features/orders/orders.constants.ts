@@ -21,7 +21,7 @@ export const ORDERS_ERROR_CODES = {
 } as const;
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING: 'Pendiente',
+  PENDING: 'Por preparar',
   IN_PREPARATION: 'En preparación',
   READY: 'Listo',
   DELIVERED: 'Entregado',

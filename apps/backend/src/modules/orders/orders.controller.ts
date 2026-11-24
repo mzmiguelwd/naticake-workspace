@@ -17,6 +17,8 @@ import type { createOrderCreationService } from './creation/order-creation.servi
 import type { OrderTransitionActor } from './orders.types.js';
 import { recordOrderPaymentsSchema } from './payments/order-payments.schemas.js';
 import * as orderPaymentsService from './payments/order-payments.service.js';
+import { updateOrder } from './editing/order-editing.service.js';
+import { updateOrderSchema } from './editing/order-editing.schemas.js';
 
 // authenticate always sets req.user; this guards against a route mounted without it.
 function requireUser(req: Request) {
@@ -81,6 +83,21 @@ export function createOrdersController(orderCreationService: OrderCreationServic
         reason,
         refundConfirmed,
         actor: toActor(req),
+        scope: getDataScope(),
+      });
+
+      res.status(HTTP_STATUS.ok).json(order);
+    },
+
+    async update(req: Request, res: Response): Promise<void> {
+      const user = requireUser(req);
+      const { id } = orderIdParamSchema.parse(req.params);
+      const input = updateOrderSchema.parse(req.body);
+
+      const order = await updateOrder({
+        orderId: id,
+        input,
+        editedById: user.id,
         scope: getDataScope(),
       });
 

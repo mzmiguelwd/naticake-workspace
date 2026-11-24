@@ -2,6 +2,7 @@ import type { z } from 'zod';
 
 import type {
   DeliveryMethod,
+  OrderAuditAction,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -35,7 +36,7 @@ export type OrderTransitionActor =
 
 export type TransitionRule = StatusChange & {
   permission: PermissionKey;
-  timestampField: OrderStatusTimestampField | null;
+  timestampField?: OrderStatusTimestampField | null;
 };
 
 export type TransitionOrderInput = {
@@ -123,6 +124,16 @@ export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
   items: OrderDetailItemDto[];
   statusHistory: OrderStatusChangeDto[];
   payments?: OrderPaymentDto[];
+  auditLogs: OrderAuditLogDto[];
+};
+
+export type OrderAuditLogDto = {
+  id: string;
+  action: OrderAuditAction; // importado desde '../../generated/prisma/client.js'
+  reason: string | null;
+  changes: Record<string, { from: unknown; to: unknown }>;
+  createdAt: Date;
+  changedBy: { id: string; name: string } | null;
 };
 
 /** Everything the repository needs to write one transition atomically. */

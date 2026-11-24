@@ -44,6 +44,7 @@ export type NewOrder = {
   total: number;
   items: NewOrderItem[];
   initialPayments?: { method: PaymentMethod; amount: number }[];
+  initialStatus: 'PENDING' | 'DELIVERED';
 };
 
 export type CreatedOrderItem = {

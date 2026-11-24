@@ -66,3 +66,6 @@ export const ORDER_EVENTS = {
 export const ORDERS_LOG_MESSAGES = {
   eventListenerFailed: 'An order event listener failed after the transition was committed',
 } as const;
+
+export const MAX_QUANTITY_PER_PRODUCT = 50;
+export const MIN_DELIVERY_ADDRESS_LENGTH = 10;

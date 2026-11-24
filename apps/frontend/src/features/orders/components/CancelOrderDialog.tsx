@@ -16,7 +16,12 @@ type CancelOrderDialogProps = {
   onClose: () => void;
 };
 
-export function CancelOrderDialog({ order, busy, onCancel, onClose }: CancelOrderDialogProps) {
+export function CancelOrderDialog({
+  order,
+  busy,
+  onCancel,
+  onClose,
+}: Readonly<CancelOrderDialogProps>) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState('');
   const [refund, setRefund] = useState(false);

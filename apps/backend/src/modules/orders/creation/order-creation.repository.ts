@@ -51,6 +51,7 @@ async function executeCreateOrder(
             order.scope,
           )
         : null;
+      const initialStatus = order.initialStatus;
 
       const created = (await tx.order.create({
         data: {
@@ -59,7 +60,8 @@ async function executeCreateOrder(
           eventId: order.eventId ?? null,
           source: order.source,
           isTest: customer ? customer.isTest : order.scope.isTest,
-          status: 'PENDING',
+          status: initialStatus,
+          deliveredAt: initialStatus === 'DELIVERED' ? now : undefined,
           paymentStatus: initialPaymentStatus,
           paidAt: initialPaymentStatus === 'PAID' ? now : undefined,
           deliveryMethod: order.deliveryMethod,
@@ -75,7 +77,7 @@ async function executeCreateOrder(
           statusHistory: {
             create: {
               fromStatus: null,
-              toStatus: 'PENDING',
+              toStatus: initialStatus,
               changedById: order.createdById,
             },
           },

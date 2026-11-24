@@ -62,7 +62,7 @@ export async function transitionOrder(input: TransitionOrderInput): Promise<Orde
     scope: input.scope,
     from: current.status,
     to: input.to,
-    timestampField: rule.timestampField,
+    timestampField: rule.timestampField ?? null,
     reason,
     changedById: input.actor.type === 'user' ? input.actor.userId : null,
     refundConfirmed: input.refundConfirmed === true,

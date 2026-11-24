@@ -13,6 +13,7 @@ export function createOrdersModule() {
     requireView: requirePermission(PERMISSIONS.ordersView),
     requireCancel: requirePermission(PERMISSIONS.ordersCancel),
     requireCreate: requirePermission(PERMISSIONS.ordersCreate),
+    requireEdit: requirePermission(PERMISSIONS.ordersEdit),
     requireConfirmPayment: requirePermission(PERMISSIONS.paymentsConfirm),
   });
 }

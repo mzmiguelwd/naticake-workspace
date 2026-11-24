@@ -1,12 +1,13 @@
 import { httpErrors } from '../../../shared/errors/app-error.js';
 import type { DataScope } from '../../../shared/context/index.js';
-import { createOrderSchema, MAX_QUANTITY_PER_PRODUCT } from './order-creation.schemas.js';
+import { createOrderSchema } from './order-creation.schemas.js';
 import type {
   CreatedOrder,
   NewOrder,
   OrderCreationActor,
   OrderCreationRepository,
 } from './order-creation.types.js';
+import { MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
 
 const MAX_SCHEDULE_DAYS = 30;
 const MINUTE_MS = 60_000;
@@ -140,6 +141,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         total: fromCents(total),
         items: orderItems,
         initialPayments: input.initialPayments,
+        initialStatus: input.initialStatus,
       };
 
       return repository.createOrder(newOrder);

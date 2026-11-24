@@ -12,11 +12,24 @@ const CANCELLABLE_FROM = [
 
 /** Operational transitions only (RF-HT11-2). Payment state lives in Order.paymentStatus. */
 const TRANSITIONS: readonly TransitionRule[] = [
+  // Forward transitions (standard and fast-track)
   {
     from: 'PENDING',
     to: 'IN_PREPARATION',
     permission: PERMISSIONS.ordersAdvanceKitchen,
     timestampField: 'preparationStartedAt',
+  },
+  {
+    from: 'PENDING',
+    to: 'READY',
+    permission: PERMISSIONS.ordersAdvanceKitchen,
+    timestampField: 'readyAt',
+  },
+  {
+    from: 'PENDING',
+    to: 'DELIVERED',
+    permission: PERMISSIONS.ordersDeliver,
+    timestampField: 'deliveredAt',
   },
   {
     from: 'IN_PREPARATION',
@@ -25,11 +38,31 @@ const TRANSITIONS: readonly TransitionRule[] = [
     timestampField: 'readyAt',
   },
   {
+    from: 'IN_PREPARATION',
+    to: 'DELIVERED',
+    permission: PERMISSIONS.ordersDeliver,
+    timestampField: 'deliveredAt',
+  },
+  {
     from: 'READY',
     to: 'DELIVERED',
     permission: PERMISSIONS.ordersDeliver,
     timestampField: 'deliveredAt',
   },
+
+  // Kitchen rollbacks
+  {
+    from: 'IN_PREPARATION',
+    to: 'PENDING',
+    permission: PERMISSIONS.ordersAdvanceKitchen,
+  },
+  {
+    from: 'READY',
+    to: 'IN_PREPARATION',
+    permission: PERMISSIONS.ordersAdvanceKitchen,
+  },
+
+  // Cancellations
   ...CANCELLABLE_FROM.map((from): TransitionRule => ({
     from,
     to: 'CANCELLED',

@@ -13,6 +13,9 @@ export const ORDERS_ERROR_CODES = {
   orderCancelledNoPayment: 'ORDER_CANCELLED_NO_PAYMENT',
   orderAlreadyPaid: 'ORDER_ALREADY_PAID',
   paymentExceedsBalance: 'PAYMENT_EXCEEDS_BALANCE',
+  orderNotEditable: 'ORDER_NOT_EDITABLE',
+  totalBelowPaidAmount: 'TOTAL_BELOW_PAID_AMOUNT',
+  invalidOrderEdit: 'INVALID_ORDER_EDIT',
 } as const;
 
 /** Messages shown to the end user (Spanish). */
@@ -29,12 +32,28 @@ const ERROR_MESSAGES = {
   orderCancelledNoPayment: 'No se pueden registrar pagos en un pedido anulado.',
   orderAlreadyPaid: 'Este pedido ya se encuentra pagado en su totalidad.',
   paymentExceedsBalance: 'El monto ingresado supera el saldo pendiente del pedido.',
+  orderNotEditable: 'Solo se pueden editar pedidos que no han sido entregados ni cancelados.',
+  totalBelowPaidAmount:
+    'El nuevo total no puede ser menor al monto ya pagado. Reversa o ajusta el pago primero.',
+  invalidOrderEdit: 'Los datos del pedido no cumplen con las reglas de validación.',
 } as const;
 
 /** Factories, not instances: each thrown error must capture its own stack trace. */
 export const ordersErrors = {
   orderNotFound: () =>
     httpErrors.notFound(ORDERS_ERROR_CODES.orderNotFound, ERROR_MESSAGES.orderNotFound),
+
+  orderNotEditable: () =>
+    httpErrors.unprocessable(ORDERS_ERROR_CODES.orderNotEditable, ERROR_MESSAGES.orderNotEditable),
+
+  totalBelowPaidAmount: () =>
+    httpErrors.unprocessable(
+      ORDERS_ERROR_CODES.totalBelowPaidAmount,
+      ERROR_MESSAGES.totalBelowPaidAmount,
+    ),
+
+  invalidOrderEdit: (message: string) =>
+    httpErrors.unprocessable(ORDERS_ERROR_CODES.invalidOrderEdit, message),
 
   invalidTransition: () =>
     httpErrors.unprocessable(

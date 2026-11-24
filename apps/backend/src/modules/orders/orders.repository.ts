@@ -1,4 +1,8 @@
-import type { OrderPaymentStatus, Prisma } from '../../generated/prisma/client.js';
+import type {
+  OrderAuditAction,
+  OrderPaymentStatus,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 import { isTransactionConflict } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
@@ -9,6 +13,11 @@ import type {
   TransitionCommand,
   TransitionResult,
 } from './orders.types.js';
+
+import { findOrCreateCustomerInTransaction } from '../customers/customers.service.js';
+import { MIN_DELIVERY_ADDRESS_LENGTH } from './orders.constants.js';
+import { ordersErrors } from './orders.errors.js';
+import type { UpdateOrderInput } from './editing/order-editing.schemas.js';
 
 const snapshotSelect = {
   id: true,
@@ -143,5 +152,259 @@ export async function updateOrderPaymentStateInTx(
       paymentStatus,
       ...(paidAt ? { paidAt } : {}),
     },
+  });
+}
+
+const TERMINAL_STATUSES = new Set(['DELIVERED', 'CANCELLED']);
+const toCents = (value: number): number => Math.round(value * 100);
+
+type AuditDiff = Record<string, { from: unknown; to: unknown }>;
+
+export interface UpdateOrderCommand {
+  orderId: string;
+  input: UpdateOrderInput;
+  editedById: string;
+  scope: DataScope;
+}
+
+function resolvePaymentStatus(total: number, paidAmount: number): OrderPaymentStatus {
+  const paidCents = toCents(paidAmount);
+  if (paidCents <= 0) return 'UNPAID';
+  if (paidCents >= toCents(total)) return 'PAID';
+
+  return 'PARTIALLY_PAID';
+}
+
+function resolveDeliveryText(
+  method: 'PICKUP' | 'DELIVERY',
+  incoming: string | null | undefined,
+  current: string | null,
+): string | null {
+  if (method === 'PICKUP') return null;
+
+  return incoming !== undefined ? incoming : current;
+}
+
+type EditableOrder = Prisma.OrderGetPayload<{
+  include: {
+    items: { include: { product: { select: { name: true } } } };
+    payments: { where: { status: 'CONFIRMED' }; select: { amount: true } };
+  };
+}>;
+
+type ResolvedLogistics = {
+  deliveryMethod: 'PICKUP' | 'DELIVERY';
+  customerPhone: string | null;
+  deliveryAddress: string | null;
+  deliveryNotes: string | null;
+  deliveryFee: number;
+  scheduledFor: Date;
+  eventId: string | null;
+};
+
+type NewOrderItemData = {
+  productId: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+};
+
+function resolveLogistics(current: EditableOrder, input: UpdateOrderInput): ResolvedLogistics {
+  const deliveryMethod = input.deliveryMethod ?? current.deliveryMethod;
+  const customerPhone =
+    input.customerPhone !== undefined ? input.customerPhone : current.customerPhone;
+  const deliveryAddress = resolveDeliveryText(
+    deliveryMethod,
+    input.deliveryAddress,
+    current.deliveryAddress,
+  );
+  const deliveryNotes = resolveDeliveryText(
+    deliveryMethod,
+    input.deliveryNotes,
+    current.deliveryNotes,
+  );
+  const deliveryFee =
+    deliveryMethod === 'PICKUP' ? 0 : (input.deliveryFee ?? Number(current.deliveryFee));
+  const scheduledFor = input.scheduledFor ?? current.scheduledFor;
+  const eventId = input.eventId !== undefined ? input.eventId : current.eventId;
+
+  if (deliveryMethod === 'DELIVERY') {
+    if (!customerPhone) {
+      throw ordersErrors.invalidOrderEdit(
+        'El teléfono del cliente es obligatorio para envíos a domicilio.',
+      );
+    }
+    if (!deliveryAddress || deliveryAddress.length < MIN_DELIVERY_ADDRESS_LENGTH) {
+      throw ordersErrors.invalidOrderEdit(
+        `La dirección debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`,
+      );
+    }
+  }
+
+  return {
+    deliveryMethod,
+    customerPhone,
+    deliveryAddress,
+    deliveryNotes,
+    deliveryFee,
+    scheduledFor,
+    eventId,
+  };
+}
+
+async function resolveUpdatedItems(
+  tx: Prisma.TransactionClient,
+  inputItems: UpdateOrderInput['items'],
+  currentSubtotal: number,
+): Promise<{ itemsToCreate: NewOrderItemData[] | null; subtotal: number }> {
+  if (!inputItems) {
+    return { itemsToCreate: null, subtotal: currentSubtotal };
+  }
+
+  const productIds = [...new Set(inputItems.map((item) => item.productId))];
+  const products = await tx.product.findMany({
+    where: { id: { in: productIds }, isActive: true },
+    select: { id: true, price: true },
+  });
+
+  const productMap = new Map(products.map((p) => [p.id, Number(p.price)]));
+  if (productMap.size !== productIds.length) {
+    throw ordersErrors.invalidOrderEdit('Uno o más productos no existen o están inactivos.');
+  }
+
+  const itemsToCreate = inputItems.map((item) => {
+    const unitPrice = productMap.get(item.productId)!;
+    const lineTotal = Number((unitPrice * item.quantity).toFixed(2));
+    return { productId: item.productId, quantity: item.quantity, unitPrice, lineTotal };
+  });
+
+  const subtotal = Number(itemsToCreate.reduce((sum, item) => sum + item.lineTotal, 0).toFixed(2));
+
+  return { itemsToCreate, subtotal };
+}
+
+function buildOrderAuditDiff(
+  current: EditableOrder,
+  logistics: ResolvedLogistics,
+  itemsToCreate: NewOrderItemData[] | null,
+  nextTotal: number,
+): AuditDiff {
+  const changes: AuditDiff = {};
+
+  if (logistics.customerPhone !== current.customerPhone) {
+    changes.customerPhone = { from: current.customerPhone, to: logistics.customerPhone };
+  }
+  if (logistics.deliveryMethod !== current.deliveryMethod) {
+    changes.deliveryMethod = { from: current.deliveryMethod, to: logistics.deliveryMethod };
+  }
+  if (logistics.deliveryAddress !== current.deliveryAddress) {
+    changes.deliveryAddress = { from: current.deliveryAddress, to: logistics.deliveryAddress };
+  }
+  if (logistics.deliveryNotes !== current.deliveryNotes) {
+    changes.deliveryNotes = { from: current.deliveryNotes, to: logistics.deliveryNotes };
+  }
+  if (toCents(logistics.deliveryFee) !== toCents(Number(current.deliveryFee))) {
+    changes.deliveryFee = { from: Number(current.deliveryFee), to: logistics.deliveryFee };
+  }
+  if (logistics.scheduledFor.getTime() !== current.scheduledFor.getTime()) {
+    changes.scheduledFor = {
+      from: current.scheduledFor.toISOString(),
+      to: logistics.scheduledFor.toISOString(),
+    };
+  }
+  if (logistics.eventId !== current.eventId) {
+    changes.eventId = { from: current.eventId, to: logistics.eventId };
+  }
+  if (itemsToCreate) {
+    changes.items = {
+      from: current.items.map((i) => ({
+        productId: i.productId,
+        name: i.product.name,
+        quantity: i.quantity,
+      })),
+      to: itemsToCreate.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+    };
+    changes.total = { from: Number(current.total), to: nextTotal };
+  }
+
+  return changes;
+}
+
+/** Updates logistics, customer, and/or items atomically without touching Order.status. */
+export async function updateOrder({ orderId, input, editedById, scope }: UpdateOrderCommand) {
+  return prisma.$transaction(async (tx) => {
+    const current = await tx.order.findFirst({
+      where: { id: orderId, isTest: scope.isTest },
+      include: {
+        items: { include: { product: { select: { name: true } } } },
+        payments: { where: { status: 'CONFIRMED' }, select: { amount: true } },
+      },
+    });
+
+    if (!current) throw ordersErrors.orderNotFound();
+    if (TERMINAL_STATUSES.has(current.status)) throw ordersErrors.orderNotEditable();
+
+    const logistics = resolveLogistics(current, input);
+
+    if (
+      logistics.customerPhone &&
+      (input.customerPhone !== undefined || input.customerName !== undefined)
+    ) {
+      await findOrCreateCustomerInTransaction(
+        tx,
+        logistics.customerPhone,
+        input.customerName ?? undefined,
+        scope,
+      );
+    }
+
+    const { itemsToCreate, subtotal } = await resolveUpdatedItems(
+      tx,
+      input.items,
+      Number(current.subtotal),
+    );
+
+    const nextTotal = Number((subtotal + logistics.deliveryFee).toFixed(2));
+    const paidAmount = current.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+
+    if (toCents(nextTotal) < toCents(paidAmount)) {
+      throw ordersErrors.totalBelowPaidAmount();
+    }
+
+    const nextPaymentStatus = resolvePaymentStatus(nextTotal, paidAmount);
+    const nextPaidAt = nextPaymentStatus === 'PAID' ? (current.paidAt ?? new Date()) : null;
+    const changes = buildOrderAuditDiff(current, logistics, itemsToCreate, nextTotal);
+
+    const updated = await tx.order.update({
+      where: { id: current.id },
+      data: {
+        ...logistics,
+        subtotal,
+        total: nextTotal,
+        paymentStatus: nextPaymentStatus,
+        paidAt: nextPaidAt,
+        ...(itemsToCreate ? { items: { deleteMany: {}, create: itemsToCreate } } : {}),
+      },
+      include: {
+        items: { include: { product: { select: { name: true } } } },
+      },
+    });
+
+    if (Object.keys(changes).length > 0) {
+      const action: OrderAuditAction =
+        itemsToCreate || changes.deliveryFee ? 'ITEMS_UPDATED' : 'DETAILS_UPDATED';
+
+      await tx.orderAuditLog.create({
+        data: {
+          orderId: current.id,
+          action,
+          reason: input.reason ?? null,
+          changes: changes as Prisma.InputJsonValue,
+          changedById: editedById,
+        },
+      });
+    }
+
+    return updated;
   });
 }

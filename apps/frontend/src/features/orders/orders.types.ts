@@ -7,6 +7,7 @@ export type OrderPaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
 export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH';
 export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'REFUNDED';
+export type InitialOrderStatus = 'PENDING' | 'DELIVERED';
 
 export interface PaymentEntry {
   method: PaymentMethod;
@@ -20,7 +21,10 @@ export type CancellationContext = {
   requiresRefundConfirmation: boolean;
 };
 
-export type CancelOrderInput = { reason: string; refundConfirmed?: boolean };
+export type CancelOrderInput = {
+  reason: string;
+  refundConfirmed?: boolean;
+};
 
 /** Dates arrive as ISO strings. */
 export type OrderTransition = {
@@ -81,6 +85,8 @@ export type CreateOrderInput = {
   deliveryFee?: number;
   scheduledFor: string;
   eventId?: string;
+  initialStatus?: InitialOrderStatus;
+  initialPayments?: PaymentEntry[];
 };
 
 export type CreatedOrderItem = {
@@ -156,6 +162,7 @@ export type OrderDetailItem = {
 export type OrderDetail = Omit<OrderListItem, 'items'> & {
   items: OrderDetailItem[];
   statusHistory: OrderStatusChange[];
+  auditLogs: OrderAuditLog[];
   payments?: OrderPayment[];
 };
 
@@ -179,4 +186,28 @@ export type RecordedOrderPayments = {
   paidAmount: number;
   balance: number;
   paidAt: string | null;
+};
+
+export type OrderAuditAction = 'DETAILS_UPDATED' | 'ITEMS_UPDATED' | 'PAYMENT_VOIDED';
+
+export type OrderAuditLog = {
+  id: string;
+  action: OrderAuditAction;
+  reason: string | null;
+  changes: Record<string, { from: unknown; to: unknown }>;
+  createdAt: string;
+  changedBy: { id: string; name: string } | null;
+};
+
+export type UpdateOrderInput = {
+  customerPhone?: string | null;
+  customerName?: string | null;
+  eventId?: string | null;
+  deliveryMethod?: DeliveryMethod;
+  deliveryAddress?: string | null;
+  deliveryNotes?: string | null;
+  deliveryFee?: number;
+  scheduledFor?: string;
+  items?: CreateOrderItemInput[];
+  reason?: string | null;
 };

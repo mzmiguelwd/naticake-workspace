@@ -1,23 +1,31 @@
 import { useMemo, useState } from 'react';
-import { ClipboardList, Loader2, Search } from 'lucide-react';
+import { Ban, ClipboardList, Loader2, Wallet } from 'lucide-react';
+
+import { SearchInput } from '../../../../components/ui/SearchInput';
 import { toApiError } from '../../../../lib/use-request';
+import { OrderCard } from '../../../orders/components/OrderCard';
+import { OrderDetailDialog } from '../../../orders/components/OrderDetailDialog';
 import { ordersApi } from '../../../orders/orders.api';
 import { FIRST_PAGE } from '../../../orders/orders.constants';
 import { useOrders } from '../../../orders/orders.hooks';
-import type { OrderListItem, PaymentEntry } from '../../../orders/orders.types';
+import type { OrderDetail, OrderListItem, PaymentEntry } from '../../../orders/orders.types';
 import { CancelOrderDialog } from './CancelOrderDialog';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
-import { TodayOrderCard } from './TodayOrderCard';
 import {
+  calculateOrderBalance,
   filterAndSortTodayOrders,
   getCustomerDisplayLabel,
   getTodayDateRange,
+  isOrderFinalStatus,
 } from './today-orders.utils';
+import { EditOrderDialog } from '../../../orders/components/EditOrderDialog';
 
 const EMPTY_ORDERS: OrderListItem[] = [];
 
 export function TodayOrdersTab() {
   const [search, setSearch] = useState('');
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [orderToEdit, setOrderToEdit] = useState<OrderDetail | null>(null);
 
   const [orderToCancel, setOrderToCancel] = useState<OrderListItem | null>(null);
   const [isCanceling, setIsCanceling] = useState(false);
@@ -84,6 +92,40 @@ export function TodayOrdersTab() {
     }
   };
 
+  const renderOrderActions = (order: OrderListItem) => {
+    const balance = calculateOrderBalance(order);
+    const paidAmount = order.paidAmount ?? 0;
+    const canPay = order.status !== 'CANCELLED' && balance > 0;
+    const isCancellable = !isOrderFinalStatus(order.status);
+
+    if (!canPay && !isCancellable) return undefined;
+
+    return (
+      <>
+        {canPay && (
+          <button
+            type="button"
+            onClick={() => handleOpenPay(order)}
+            className="flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-all hover:bg-primary/20 active:scale-95"
+          >
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+            {paidAmount > 0 ? 'Abonar saldo' : 'Cobrar'}
+          </button>
+        )}
+        {isCancellable && (
+          <button
+            type="button"
+            onClick={() => handleOpenCancel(order)}
+            className="flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-1.5 text-xs font-bold text-error transition-all hover:border-error/20 hover:bg-error/10 active:scale-95"
+          >
+            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+            Anular pedido
+          </button>
+        )}
+      </>
+    );
+  };
+
   const renderOrdersContent = () => {
     if (isLoading) {
       return (
@@ -110,11 +152,11 @@ export function TodayOrdersTab() {
     return (
       <div className="mt-4 space-y-3 px-4">
         {visibleOrders.map((order) => (
-          <TodayOrderCard
+          <OrderCard
             key={order.id}
             order={order}
-            onPay={handleOpenPay}
-            onCancel={handleOpenCancel}
+            onClick={setSelectedOrderId}
+            actions={renderOrderActions(order)}
           />
         ))}
       </div>
@@ -124,18 +166,34 @@ export function TodayOrdersTab() {
   return (
     <div className="flex flex-col pb-24 animate-in fade-in slide-in-from-left-2 duration-300">
       <div className="px-4 py-2">
-        <div className="relative flex items-center rounded-2xl border border-surface-variant/30 bg-surface-container-lowest shadow-sm transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-          <Search className="absolute ml-3.5 h-5 w-5 text-on-surface-variant/70" />
-          <input
-            className="w-full bg-transparent py-3 pl-11 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none"
-            placeholder="Buscar por # de pedido o cliente..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Buscar por # de pedido o cliente..."
+          ariaLabel="Buscar pedidos de hoy"
+        />
       </div>
 
       {renderOrdersContent()}
+
+      {selectedOrderId && (
+        <OrderDetailDialog
+          orderId={selectedOrderId}
+          onClose={() => setSelectedOrderId(null)}
+          onEdit={(order) => {
+            setSelectedOrderId(null);
+            setOrderToEdit(order);
+          }}
+        />
+      )}
+
+      {orderToEdit && (
+        <EditOrderDialog
+          order={orderToEdit}
+          onClose={() => setOrderToEdit(null)}
+          onUpdated={refresh}
+        />
+      )}
 
       <CancelOrderDialog
         isOpen={orderToCancel !== null}

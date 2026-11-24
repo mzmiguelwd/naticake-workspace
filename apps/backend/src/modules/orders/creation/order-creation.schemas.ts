@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { phoneSchema } from '../../../shared/phone/phone-schema.js';
-import { POS_PAYMENT_METHODS } from '../orders.constants.js';
+import {
+  POS_PAYMENT_METHODS,
+  MAX_QUANTITY_PER_PRODUCT,
+  MIN_DELIVERY_ADDRESS_LENGTH,
+} from '../orders.constants.js';
 
-export const MAX_QUANTITY_PER_PRODUCT = 50;
-export const MIN_DELIVERY_ADDRESS_LENGTH = 10;
+export const INITIAL_ORDER_STATUSES = ['PENDING', 'DELIVERED'] as const;
 
 const optionalText = (max: number) =>
   z.preprocess(
@@ -34,6 +37,7 @@ export const createOrderSchema = z
     deliveryNotes: optionalText(500),
     deliveryFee: z.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
     scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    initialStatus: z.enum(INITIAL_ORDER_STATUSES).default('PENDING'),
     initialPayments: z
       .array(
         z.object({

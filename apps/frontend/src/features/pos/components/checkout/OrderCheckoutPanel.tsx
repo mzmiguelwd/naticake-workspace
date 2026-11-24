@@ -7,6 +7,7 @@ import type {
   CreateOrderInput,
   CreatedOrder,
   DeliveryMethod,
+  InitialOrderStatus,
   PaymentEntry,
 } from '../../../orders/orders.types';
 import { CheckoutCustomer } from './CheckoutCustomer';
@@ -16,6 +17,7 @@ import { CheckoutSchedule } from './CheckoutSchedule';
 import { CheckoutSuccess } from './CheckoutSuccess';
 import { useEvents } from '../../../events/events.hooks';
 import { CheckoutEvent } from './CheckoutEvent';
+import { Clock, PackageCheck } from 'lucide-react';
 
 const COLOMBIA_DIAL_CODE = '+57';
 const COLOMBIA_LOCAL_DIGITS = 10;
@@ -146,6 +148,7 @@ export function OrderCheckoutPanel({
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [isImmediate, setIsImmediate] = useState(true);
   const [scheduledFor, setScheduledFor] = useState('');
+  const [initialStatus, setInitialStatus] = useState<InitialOrderStatus>('PENDING');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -186,6 +189,22 @@ export function OrderCheckoutPanel({
     }));
   };
 
+  const handleImmediateChange = (immediate: boolean) => {
+    setIsImmediate(immediate);
+    if (!immediate) {
+      setInitialStatus('PENDING');
+    }
+  };
+
+  const handleInitialStatusChange = (status: InitialOrderStatus) => {
+    setInitialStatus(status);
+    if (status === 'DELIVERED') {
+      setIsImmediate(true);
+      setScheduledFor('');
+      setFieldErrors((curr) => ({ ...curr, scheduledFor: '' }));
+    }
+  };
+
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError(null);
@@ -223,6 +242,7 @@ export function OrderCheckoutPanel({
           }
         : {}),
       scheduledFor: isImmediate ? new Date().toISOString() : new Date(scheduledFor).toISOString(),
+      initialStatus,
       ...(payments.length > 0 ? { initialPayments: payments } : {}),
     };
 
@@ -259,6 +279,7 @@ export function OrderCheckoutPanel({
     setScheduledFor('');
     setPayments([]);
     setSelectedEventId(undefined);
+    setInitialStatus('PENDING');
   };
 
   if (createdOrder) {
@@ -307,12 +328,43 @@ export function OrderCheckoutPanel({
 
       <CheckoutSchedule
         isImmediate={isImmediate}
-        onImmediateChange={setIsImmediate}
+        onImmediateChange={handleImmediateChange}
         scheduledFor={scheduledFor}
         onScheduledForChange={setScheduledFor}
         maxPrepTime={maxPrepTime}
         errors={fieldErrors}
       />
+
+      <div className="border-t border-surface-variant/30 pt-5">
+        <h3 className="mb-3 text-sm font-bold text-on-surface">Estado inicial del pedido</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => handleInitialStatusChange('PENDING')}
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 ${
+              initialStatus === 'PENDING'
+                ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
+                : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
+            }`}
+          >
+            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Por preparar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleInitialStatusChange('DELIVERED')}
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 ${
+              initialStatus === 'DELIVERED'
+                ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
+                : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
+            }`}
+          >
+            <PackageCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Entregado ahora</span>
+          </button>
+        </div>
+      </div>
 
       {submitError && (
         <div

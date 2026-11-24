@@ -41,13 +41,44 @@ const detailSelect = {
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
+  auditLogs: {
+    select: {
+      id: true,
+      action: true,
+      reason: true,
+      changes: true,
+      createdAt: true,
+      changedBy: { select: { id: true, name: true } },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
 } satisfies Prisma.OrderSelect;
 
 type OrderDetailRecord = Prisma.OrderGetPayload<{ select: typeof detailSelect }>;
 
+const FINANCIAL_AUDIT_KEYS = new Set(['total', 'deliveryFee']);
+
+function toAuditLogDto(log: OrderDetailRecord['auditLogs'][number], includeFinancials: boolean) {
+  const rawChanges = (log.changes ?? {}) as Record<string, { from: unknown; to: unknown }>;
+  const changes = includeFinancials
+    ? rawChanges
+    : Object.fromEntries(
+        Object.entries(rawChanges).filter(([key]) => !FINANCIAL_AUDIT_KEYS.has(key)),
+      );
+
+  return {
+    id: log.id,
+    action: log.action,
+    reason: log.reason,
+    changes,
+    createdAt: log.createdAt,
+    changedBy: log.changedBy,
+  };
+}
+
 /** Amounts and payments are read but only exposed with financial access (RF-HU11-3). */
 function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderDetailDto {
-  const { customer, items, subtotal, total, deliveryFee, payments, ...order } = record;
+  const { customer, items, subtotal, total, deliveryFee, payments, auditLogs, ...order } = record;
   const visible = {
     ...order,
     customerName: customer?.name ?? null,
@@ -56,6 +87,9 @@ function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderD
       name: product.name,
       ...(includeFinancials ? { unitPrice: Number(unitPrice), lineTotal: Number(lineTotal) } : {}),
     })),
+    auditLogs: auditLogs
+      .filter((log) => includeFinancials || log.action !== 'PAYMENT_VOIDED')
+      .map((log) => toAuditLogDto(log, includeFinancials)),
   };
 
   if (!includeFinancials) return visible;

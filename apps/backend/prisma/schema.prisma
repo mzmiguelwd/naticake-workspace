@@ -69,6 +69,12 @@ enum OrderSource {
   POS // Created manually by staff
 }
 
+enum OrderAuditAction {
+  DETAILS_UPDATED
+  ITEMS_UPDATED
+  PAYMENT_VOIDED
+}
+
 enum ChatSessionStatus {
   ACTIVE
   HANDOFF // A human took over (the bot is silenced)
@@ -160,6 +166,8 @@ model User {
   paymentsReviewed Payment[]            @relation("PaymentConfirmedBy")
   refreshTokens    RefreshToken[]
   chatMessagesSent ChatMessage[]        @relation("ChatMessageSentBy")
+  orderAuditLogs OrderAuditLog[] @relation("OrderAuditChangedBy")
+  voidedPayments Payment[]       @relation("PaymentVoidedBy")
 
   @@index([roleId])
   @@map("users")
@@ -290,6 +298,8 @@ model Order {
   isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
   chatSessionId String?
 
+  auditLogs     OrderAuditLog[]
+
   status         OrderStatus        @default(PENDING)
   paymentStatus  OrderPaymentStatus @default(UNPAID)
   deliveryMethod DeliveryMethod     // Required: every order defines its logistics
@@ -360,9 +370,13 @@ model Payment {
   confirmedById   String?
   confirmedAt     DateTime?
   createdAt       DateTime      @default(now())
+  voidReason      String?
+  voidedById      String?
+  voidedAt        DateTime?
 
   order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   confirmedBy User? @relation("PaymentConfirmedBy", fields: [confirmedById], references: [id])
+  voidedBy    User? @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
 
   @@index([orderId, status])
   @@map("payments")
@@ -383,6 +397,23 @@ model OrderStatusHistory {
 
   @@index([orderId, createdAt])
   @@map("order_status_history")
+}
+
+// Audit trail for order modifications and payment reversals
+model OrderAuditLog {
+  id          String           @id @default(uuid())
+  orderId     String
+  action      OrderAuditAction
+  reason      String?
+  changes     Json
+  changedById String?
+  createdAt   DateTime         @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("OrderAuditChangedBy", fields: [changedById], references: [id])
+
+  @@index([orderId, createdAt])
+  @@map("order_audit_logs")
 }
 
 // ============================================================

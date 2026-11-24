@@ -11,6 +11,7 @@ import type {
   OrderDetail,
   RecordOrderPaymentsInput,
   RecordedOrderPayments,
+  UpdateOrderInput,
 } from './orders.types';
 
 export const ordersApi = {
@@ -51,6 +52,9 @@ export const ordersApi = {
     }
     return request<PaginatedOrders>(`${ORDERS_PATH}?${params.toString()}`);
   },
+
+  update: (id: string, input: UpdateOrderInput) =>
+    request<unknown>(`${ORDERS_PATH}/${encodeURIComponent(id)}`, jsonRequest('PATCH', input)),
 
   getDetail: (id: string) => request<OrderDetail>(`${ORDERS_PATH}/${encodeURIComponent(id)}`),
 

@@ -12,6 +12,7 @@ export interface OrdersRouteGuards {
   /** Rejects with 403 before validating the body, for the cancellation routes. */
   requireCancel: RequestHandler;
   requireConfirmPayment: RequestHandler;
+  requireEdit: RequestHandler;
 }
 
 export function createOrdersRouter(
@@ -22,6 +23,7 @@ export function createOrdersRouter(
     requireCreate,
     requireCancel,
     requireConfirmPayment,
+    requireEdit,
   }: OrdersRouteGuards,
 ): Router {
   const router = Router();
@@ -37,6 +39,7 @@ export function createOrdersRouter(
   router.post(ORDERS_PATHS.cancel, requireCancel, controller.cancel);
   // Each transition checks its own permission inside the state machine.
   router.post(ORDERS_PATHS.transition, controller.transition);
+  router.patch(ORDERS_PATHS.detail, requireEdit, controller.update);
   router.post(ORDERS_PATHS.payments, requireConfirmPayment, controller.recordPayments);
 
   return router;
