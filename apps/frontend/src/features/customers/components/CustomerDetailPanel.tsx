@@ -1,5 +1,6 @@
 import { Calendar, Package, Phone, Sparkles, User, X, ShoppingBag } from 'lucide-react';
 
+import { EmptyState } from '../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
 import {
   CUSTOMERS_MESSAGES,
@@ -55,14 +56,12 @@ export function CustomerDetailPanel({ phone, onClose }: Readonly<CustomerDetailP
 
   if (phone === null) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-center bg-surface-container-low rounded-2xl border border-surface-variant/20 h-full min-h-100">
-        <User className="w-12 h-12 text-surface-variant/60 mb-3" />
-        <p className="font-bold text-on-surface text-lg">
-          {CUSTOMERS_MESSAGES.selectCustomerTitle}
-        </p>
-        <p className="text-sm text-on-surface-variant mt-1 max-w-xs">
-          {CUSTOMERS_MESSAGES.selectCustomerHint}
-        </p>
+      <div className="w-full">
+        <EmptyState
+          icon={User}
+          title={CUSTOMERS_MESSAGES.selectCustomerTitle}
+          description={CUSTOMERS_MESSAGES.selectCustomerHint}
+        />
       </div>
     );
   }
@@ -147,7 +146,7 @@ export function CustomerDetailPanel({ phone, onClose }: Readonly<CustomerDetailP
 
                 <div className="flex flex-col gap-1">
                   <span className="font-bold text-sm text-on-surface">
-                    Pedido #{formatOrderNumber(order)}
+                    Pedido {formatOrderNumber(order)}
                   </span>
                   <span className="text-on-surface-variant font-medium text-xs">
                     {formatDate(order.createdAt)}

@@ -2,10 +2,9 @@
   rows?: number;
 }
 
-export function CustomerListSkeleton({ rows = 6 }: CustomerListSkeletonProps) {
+export function CustomerListSkeleton({ rows = 6 }: Readonly<CustomerListSkeletonProps>) {
   return (
-    <div
-      role="status"
+    <output
       aria-label="Cargando lista de clientes"
       data-testid="customer-list-skeleton"
       className="flex flex-col gap-3 w-full animate-pulse"
@@ -29,6 +28,6 @@ export function CustomerListSkeleton({ rows = 6 }: CustomerListSkeletonProps) {
         </div>
       ))}
       <span className="sr-only">Cargando clientes...</span>
-    </div>
+    </output>
   );
 }

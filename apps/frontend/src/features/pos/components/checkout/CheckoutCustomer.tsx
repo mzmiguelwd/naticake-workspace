@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { CustomerCard } from '../../../customers/components/CustomerCard';
-import { CustomerSearchInput } from '../../../customers/components/CustomerSearchInput';
+import { SearchInput } from '../../../../components/ui/SearchInput';
 import type { CustomerListItem } from '../../../customers/customers.types';
 
 const DEFAULT_DIAL_CODE = '57';
@@ -85,21 +85,11 @@ export function CheckoutCustomer({
       </div>
 
       <div className="space-y-4">
-        <CustomerSearchInput
+        <SearchInput
           value={searchHook.search.replace(/^\+57/, '')}
-          onChange={(rawVal) => {
-            const val = rawVal.trimStart();
-
-            if (val === '') {
-              searchHook.setSearch('');
-            } else if (/^\d+$/.test(val)) {
-              searchHook.setSearch(val);
-            } else {
-              searchHook.setSearch(val);
-            }
-          }}
-          isSearching={searchHook.isSearching}
+          onChange={(rawVal) => searchHook.setSearch(rawVal.trimStart())}
           placeholder="Buscar (ej. 3001234567 o Juan)..."
+          ariaLabel="Buscar cliente por teléfono o nombre"
         />
 
         {searchHook.search.trim().length >= MIN_SEARCH_LENGTH && (
