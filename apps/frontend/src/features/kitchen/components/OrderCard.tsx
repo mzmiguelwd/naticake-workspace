@@ -1,14 +1,15 @@
 import {
   AlertTriangle,
-  Clock,
   Check,
+  CheckCircle2,
+  ChefHat,
+  CirclePlay,
+  Clock,
   MessageCircle,
   Store,
-  ChefHat,
-  CheckCircle2,
-  CirclePlay,
 } from 'lucide-react';
 
+import { Button } from '../../../components/ui/Button';
 import type { Order, OrderStatus } from '../kitchen.types';
 
 interface OrderCardProps {
@@ -18,7 +19,6 @@ interface OrderCardProps {
 }
 
 export function OrderCard({ order, onStatusChange, onToggleItem }: Readonly<OrderCardProps>) {
-  // Barra superior decorativa según estado
   const getHeaderAccent = () => {
     if (order.status === 'prep') return 'bg-primary';
     if (order.status === 'pending') return 'bg-secondary';
@@ -26,84 +26,90 @@ export function OrderCard({ order, onStatusChange, onToggleItem }: Readonly<Orde
   };
 
   const getTimeBadge = () => {
-    if (order.status === 'prep')
+    if (order.status === 'prep') {
       return (
-        <span className="px-2 py-1 rounded-md bg-secondary/10 text-secondary text-[10px] font-bold uppercase tracking-wide flex items-center gap-1">
-          <AlertTriangle className="w-3.5 h-3.5" />
+        <span className="flex items-center gap-1 rounded-md bg-secondary/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-secondary">
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           {order.timeAgo}
         </span>
       );
-    if (order.status === 'pending')
+    }
+    if (order.status === 'pending') {
       return (
-        <span className="px-2 py-1 rounded-md bg-surface-variant/30 text-on-surface-variant text-[10px] font-bold uppercase tracking-wide flex items-center gap-1">
-          <Clock className="w-3.5 h-3.5" />
+        <span className="flex items-center gap-1 rounded-md bg-surface-variant/30 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           {order.timeAgo}
         </span>
       );
+    }
     return (
-      <span className="px-2 py-1 rounded-md bg-tertiary/10 text-tertiary text-[10px] font-bold uppercase tracking-wide flex items-center gap-1">
-        <Check className="w-3.5 h-3.5" />
+      <span className="flex items-center gap-1 rounded-md bg-tertiary/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-tertiary">
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
         Listo
       </span>
     );
   };
 
   return (
-    <article className="flex flex-col w-full bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-variant/20 overflow-hidden">
-      <div className={`h-1.5 w-full ${getHeaderAccent()}`}></div>
+    <article className="flex w-full flex-col overflow-hidden rounded-2xl border border-surface-variant/20 bg-surface-container-lowest shadow-sm">
+      <div className={`h-1.5 w-full ${getHeaderAccent()}`} />
 
-      <div className="p-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-4 p-4">
         {/* Cabecera del Ticket */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1">
+          <div className="flex min-w-0 flex-col">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
               <span className="text-base font-bold text-on-surface">{order.displayId}</span>
               {getTimeBadge()}
             </div>
-            <p className="text-sm font-medium text-on-surface-variant truncate">
+            <p className="truncate text-sm font-medium text-on-surface-variant">
               {order.customerName}
             </p>
           </div>
           <a
-            className="w-10 h-10 rounded-full bg-tertiary/10 text-tertiary flex items-center justify-center hover:bg-tertiary/20 active:scale-95 transition-all shrink-0"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tertiary/10 text-tertiary transition-all hover:bg-tertiary/20 active:scale-95"
             href={`https://wa.me/${order.customerPhone.replace(/\s+/g, '')}`}
             target="_blank"
             rel="noreferrer"
             aria-label="Contactar por WhatsApp"
           >
-            <MessageCircle className="w-5 h-5 fill-current" />
+            <MessageCircle className="h-5 w-5 fill-current" aria-hidden="true" />
           </a>
         </div>
 
         {/* Detalle de Entrega */}
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-variant/20 border border-surface-variant/30">
-          <Store className="text-primary w-4 h-4 shrink-0" />
+        <div className="flex items-center gap-2 rounded-xl border border-surface-variant/30 bg-surface-variant/20 px-3 py-2">
+          <Store className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="text-xs font-semibold text-on-surface-variant">
             {order.deliveryDetail}
           </span>
         </div>
 
-        {/* Lista de Productos (Limpios, sin modificadores complejos) */}
+        {/* Lista de Productos */}
         <div className="flex flex-col gap-2">
           {order.items.map((item) => (
-            <div key={item.id} className="group">
+            <div key={item.id}>
               {order.status === 'prep' ? (
-                <label className="flex items-start gap-3 p-2 -mx-2 rounded-xl hover:bg-surface-variant/10 cursor-pointer select-none transition-colors">
+                <label className="-mx-2 flex cursor-pointer select-none items-start gap-3 rounded-xl p-2 transition-colors hover:bg-surface-variant/10">
                   <input
                     type="checkbox"
-                    checked={item.checked || false}
+                    checked={item.checked ?? false}
                     onChange={() => onToggleItem(order.id, item.id)}
-                    className="w-5 h-5 mt-0.5 rounded border-surface-variant/50 text-primary focus:ring-primary cursor-pointer transition-all"
+                    className="mt-0.5 h-5 w-5 cursor-pointer rounded border-surface-variant/50 text-primary transition-all focus:ring-primary"
                   />
-                  <div className="flex flex-col min-w-0">
+                  <div className="flex min-w-0 flex-col">
                     <span
-                      className={`text-sm font-bold transition-all ${item.checked ? 'text-on-surface-variant/50 line-through' : 'text-on-surface'}`}
+                      className={`text-sm font-bold transition-all ${
+                        item.checked ? 'text-on-surface-variant/50 line-through' : 'text-on-surface'
+                      }`}
                     >
                       {item.quantity}x {item.name}
                     </span>
                     {item.details && (
                       <span
-                        className={`text-[11px] font-medium mt-0.5 ${item.checked ? 'text-on-surface-variant/40' : 'text-on-surface-variant'}`}
+                        className={`mt-0.5 text-[11px] font-medium ${
+                          item.checked ? 'text-on-surface-variant/40' : 'text-on-surface-variant'
+                        }`}
                       >
                         Empaque: {item.details}
                       </span>
@@ -113,13 +119,13 @@ export function OrderCard({ order, onStatusChange, onToggleItem }: Readonly<Orde
               ) : (
                 <div className="flex items-start justify-between py-1">
                   <div className="flex items-start gap-2">
-                    <span className="w-6 h-6 rounded-md bg-surface-variant/30 text-on-surface font-bold text-xs flex items-center justify-center shrink-0">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-variant/30 text-xs font-bold text-on-surface">
                       {item.quantity}
                     </span>
                     <div className="flex flex-col">
                       <span className="text-sm font-bold text-on-surface">{item.name}</span>
                       {item.details && (
-                        <span className="text-[11px] font-medium text-on-surface-variant mt-0.5">
+                        <span className="mt-0.5 text-[11px] font-medium text-on-surface-variant">
                           Empaque: {item.details}
                         </span>
                       )}
@@ -131,36 +137,33 @@ export function OrderCard({ order, onStatusChange, onToggleItem }: Readonly<Orde
           ))}
         </div>
 
-        {/* Botón de Acción Principal Único */}
-        <div className="pt-2 border-t border-surface-variant/20 mt-1">
+        {/* Acción Principal */}
+        <div className="mt-1 border-t border-surface-variant/20 pt-2">
           {order.status === 'pending' && (
-            <button
+            <Button
+              variant="soft"
+              icon={CirclePlay}
               onClick={() => onStatusChange(order.id, 'prep')}
-              className="w-full h-12 rounded-xl bg-secondary/10 text-secondary hover:bg-secondary/20 text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+              className="h-12 w-full"
             >
-              <CirclePlay className="w-5 h-5" />
-              <span>Empezar Horneado</span>
-            </button>
+              Empezar Horneado
+            </Button>
           )}
 
           {order.status === 'prep' && (
-            <button
+            <Button
+              icon={ChefHat}
               onClick={() => onStatusChange(order.id, 'ready')}
-              className="w-full h-12 rounded-xl bg-primary text-on-primary text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98] transition-all"
+              className="h-12 w-full"
             >
-              <ChefHat className="w-5 h-5" />
-              <span>Terminar y Marcar Listo</span>
-            </button>
+              Terminar y Marcar Listo
+            </Button>
           )}
 
           {order.status === 'ready' && (
-            <button
-              disabled
-              className="w-full h-12 rounded-xl bg-tertiary/10 text-tertiary text-sm font-bold flex items-center justify-center gap-2 opacity-70"
-            >
-              <CheckCircle2 className="w-5 h-5" />
-              <span>Pedido en Mostrador</span>
-            </button>
+            <Button variant="secondary" icon={CheckCircle2} disabled className="h-12 w-full">
+              Pedido en Mostrador
+            </Button>
           )}
         </div>
       </div>
