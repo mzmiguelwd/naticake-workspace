@@ -49,6 +49,7 @@ export function toStatusFilter(value: string): UserStatusFilter | undefined {
 /** Messages shown to the end user (Spanish). */
 export const USERS_MESSAGES = {
   loadFailed: 'No pudimos cargar los usuarios.',
+  rolesLoadFailed: 'No pudimos cargar los cargos.',
   statusChangeFailed: 'No pudimos cambiar el estado del usuario.',
   created: 'Usuario creado correctamente.',
   updated: 'Usuario actualizado correctamente.',

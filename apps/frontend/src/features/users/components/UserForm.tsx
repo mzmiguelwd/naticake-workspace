@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import type { SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
+import { Button } from '../../../components/ui/Button';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { useFormSubmit } from '../../../hooks/useFormSubmit';
 import {
   USER_ERROR_FIELDS,
@@ -9,6 +10,7 @@ import {
   USER_PASSWORD_HINT,
   USER_PASSWORD_MAX_LENGTH,
   USER_PASSWORD_MIN_LENGTH,
+  USER_EMAIL_MAX_LENGTH,
   roleLabel,
 } from '../users.constants';
 import { useAssignableRoles } from '../users.hooks';
@@ -68,6 +70,7 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
+            maxLength={USER_EMAIL_MAX_LENGTH}
             className={FORM_CONTROL_CLASS}
             placeholder="usuario@ejemplo.com"
           />
@@ -121,28 +124,15 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
         )}
       </FormField>
 
-      {errors.general && (
-        <p role="alert" className="text-sm text-error font-medium">
-          {errors.general}
-        </p>
-      )}
+      {errors.general && <InlineAlert message={errors.general} />}
 
-      <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={saving}
-          className="px-4 py-2.5 rounded-xl text-sm font-semibold border border-surface-variant/40"
-        >
+      <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+        <Button variant="secondary" onClick={onCancel} disabled={saving}>
           Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="px-4 py-2.5 rounded-xl text-sm font-bold bg-primary text-on-primary disabled:opacity-50"
-        >
-          {saving ? 'Guardando...' : 'Crear usuario'}
-        </button>
+        </Button>
+        <Button type="submit" disabled={!canSubmit} isLoading={saving} loadingText="Guardando…">
+          Crear usuario
+        </Button>
       </div>
     </form>
   );

@@ -9,8 +9,6 @@ import type {
   UserStatusFilter,
 } from './users.types';
 
-const ROLES_LOAD_FAILED = 'No pudimos cargar los cargos.';
-
 /** Loads the roles that can be assigned to a user. */
 export function useAssignableRoles() {
   const [roles, setRoles] = useState<AssignableRole[]>([]);
@@ -26,7 +24,7 @@ export function useAssignableRoles() {
         if (isActive) setRoles(data);
       })
       .catch(() => {
-        if (isActive) setError(ROLES_LOAD_FAILED);
+        if (isActive) setError(USERS_MESSAGES.rolesLoadFailed);
       })
       .finally(() => {
         if (isActive) setIsLoading(false);

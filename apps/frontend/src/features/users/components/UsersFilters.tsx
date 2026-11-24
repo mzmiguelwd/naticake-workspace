@@ -24,7 +24,7 @@ export function UsersFilters({
   }));
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 sm:flex-row sm:items-center">
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
       <FilterSelect
         icon={Filter}
         value={filters.status ?? ''}

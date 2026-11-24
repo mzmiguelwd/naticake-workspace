@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import type { SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
+import { Button } from '../../../components/ui/Button';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { useFormSubmit } from '../../../hooks/useFormSubmit';
 import { USER_ERROR_FIELDS, USER_NAME_MAX_LENGTH, roleLabel } from '../users.constants';
 import { useAssignableRoles } from '../users.hooks';
@@ -77,28 +78,15 @@ export function EditUserForm({ user, onSubmit, onCancel }: Readonly<EditUserForm
         )}
       </FormField>
 
-      {errors.general && (
-        <p role="alert" className="text-sm font-medium text-error">
-          {errors.general}
-        </p>
-      )}
+      {errors.general && <InlineAlert message={errors.general} />}
 
-      <div className="flex gap-2 justify-end">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={saving}
-          className="px-4 py-2.5 rounded-xl text-sm font-semibold border border-surface-variant/40 text-on-surface disabled:opacity-50"
-        >
+      <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+        <Button variant="secondary" onClick={onCancel} disabled={saving}>
           Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="px-4 py-2.5 rounded-xl text-sm font-bold bg-primary text-on-primary disabled:opacity-50"
-        >
-          {saving ? 'Guardando...' : 'Guardar cambios'}
-        </button>
+        </Button>
+        <Button type="submit" disabled={!canSubmit} isLoading={saving} loadingText="Guardando…">
+          Guardar cambios
+        </Button>
       </div>
     </form>
   );
