@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { useDebounce } from '../../hooks/useDebounce';
-import { useRequest } from '../../lib/use-request';
+import { useRequest } from '../../hooks/useRequest';
 import { customersApi } from './customers.api';
 import { CUSTOMERS_MESSAGES, FIRST_PAGE, SEARCH_DEBOUNCE_MS } from './customers.constants';
 import type { CustomerDetail, PaginatedCustomers } from './customers.types';

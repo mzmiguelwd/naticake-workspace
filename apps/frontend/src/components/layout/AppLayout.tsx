@@ -19,7 +19,7 @@ import {
 import { authStore, useAuthStore } from '../../features/auth/auth.store';
 import { visibleNavigation, type NavIcon } from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
-import { useOnlineStatus } from '../../lib/use-online-status';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   pos: Calculator,

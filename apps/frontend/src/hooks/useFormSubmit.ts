@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { type FormErrors, NO_ERRORS, toFormErrors } from './form-errors';
+import { type FormErrors, NO_ERRORS, toFormErrors } from '../lib/form-errors';
 
 interface Options {
   fallbackMessage: string;

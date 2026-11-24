@@ -1,4 +1,4 @@
-import { useFormSubmit } from '../../../lib/use-form-submit';
+import { useFormSubmit } from '../../../hooks/useFormSubmit';
 import { USERS_MESSAGES } from '../users.constants';
 import type { User } from '../users.types';
 

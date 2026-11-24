@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Ban, ClipboardList, Loader2, Wallet } from 'lucide-react';
 
 import { SearchInput } from '../../../../components/ui/SearchInput';
-import { toApiError } from '../../../../lib/use-request';
+import { toApiError } from '../../../../hooks/useRequest';
 import { OrderCard } from '../../../orders/components/OrderCard';
 import { OrderDetailDialog } from '../../../orders/components/OrderDetailDialog';
 import { ordersApi } from '../../../orders/orders.api';

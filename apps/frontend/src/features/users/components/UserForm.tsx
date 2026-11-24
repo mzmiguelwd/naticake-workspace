@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
-import { useFormSubmit } from '../../../lib/use-form-submit';
+import { useFormSubmit } from '../../../hooks/useFormSubmit';
 import {
   USER_ERROR_FIELDS,
   USER_NAME_MAX_LENGTH,

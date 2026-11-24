@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { ApiError } from '../../lib/api-error';
-import { toApiError } from '../../lib/use-request';
+import { toApiError } from '../../hooks/useRequest';
 import { ordersApi } from './orders.api';
 import {
   FIRST_PAGE,

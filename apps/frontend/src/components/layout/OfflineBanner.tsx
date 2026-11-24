@@ -1,6 +1,6 @@
 ﻿import { WifiOff } from 'lucide-react';
 
-import { useOnlineStatus } from '../../lib/use-online-status';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 interface OfflineBannerProps {
   /** Shows the banner even when the browser is online. Only for the state demo page. */

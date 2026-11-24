@@ -2,7 +2,7 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import { AlertCircle, Minus, Plus, Trash2 } from 'lucide-react';
 
 import { Dialog } from '../../../components/ui/Dialog';
-import { toApiError } from '../../../lib/use-request';
+import { toApiError } from '../../../hooks/useRequest';
 import { formatCurrency } from '../../../utils/currency';
 import { ordersApi } from '../orders.api';
 import { catalogApi } from '../../catalog/catalog.api';

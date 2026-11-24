@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError } from './api-error';
+import { ApiError } from '../lib/api-error';
 
 /** Status used when the failure did not come from the API (for example, no network). */
 const UNKNOWN_ERROR_STATUS = 0;

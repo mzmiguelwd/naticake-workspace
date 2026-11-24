@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, MapPin, ShoppingBag } from 'lucide-react';
 
-import { toApiError } from '../../lib/use-request';
+import { toApiError } from '../../hooks/useRequest';
 import { can, useAuthStore } from '../auth/auth.store';
 import { ordersApi } from '../orders/orders.api';
 import { useOrders } from '../orders/orders.hooks';
