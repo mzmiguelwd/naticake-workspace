@@ -1,3 +1,4 @@
+import { FORM_CONTROL_CLASS, FormField } from '../../../../components/ui/FormField';
 import type { DeliveryMethod } from '../../../orders/orders.types';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
 
@@ -45,75 +46,69 @@ export function CheckoutDelivery({
       </div>
 
       {method === 'DELIVERY' && (
-        <div className="space-y-4 mt-4 animate-in fade-in slide-in-from-top-2">
-          <div>
-            <label
-              className="mb-1.5 block text-xs font-semibold text-on-surface-variant uppercase tracking-wider"
-              htmlFor="delivery-address"
-            >
-              Dirección de entrega *
-            </label>
-            <textarea
-              id="delivery-address"
-              required
-              minLength={10}
-              maxLength={500}
-              rows={2}
-              value={address}
-              onChange={(e) => onAddressChange(e.target.value)}
-              className="w-full resize-none rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none shadow-sm"
-              placeholder="Ej. Calle 123 #45-67, Barrio..."
-            />
-            {errors.deliveryAddress && (
-              <p className="mt-1 text-xs text-error">{errors.deliveryAddress}</p>
-            )}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                className="mb-1.5 block text-xs font-semibold text-on-surface-variant uppercase tracking-wider"
-                htmlFor="delivery-notes"
-              >
-                Indicaciones (opcional)
-              </label>
-              <input
-                id="delivery-notes"
-                type="text"
+        <div className="mt-4 space-y-4 animate-in fade-in slide-in-from-top-2">
+          <FormField
+            id="delivery-address"
+            label="Dirección de entrega *"
+            error={errors.deliveryAddress}
+          >
+            {(aria) => (
+              <textarea
+                id="delivery-address"
+                {...aria}
+                required
+                minLength={10}
                 maxLength={500}
-                value={notes}
-                onChange={(e) => onNotesChange(e.target.value)}
-                className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none shadow-sm"
-                placeholder="Apto, conjunto, timbre..."
+                rows={2}
+                value={address}
+                onChange={(e) => onAddressChange(e.target.value)}
+                className={`${FORM_CONTROL_CLASS} resize-none`}
+                placeholder="Ej. Calle 123 #45-67, Barrio..."
               />
-            </div>
-            <div>
-              <label
-                className="mb-1.5 block text-xs font-semibold text-on-surface-variant uppercase tracking-wider"
-                htmlFor="delivery-fee"
-              >
-                Costo del Domicilio *
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant font-medium">
-                  {CURRENCY_SYMBOL}
-                </span>
+            )}
+          </FormField>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField id="delivery-notes" label="Indicaciones (opcional)">
+              {(aria) => (
                 <input
-                  id="delivery-fee"
-                  type="number"
-                  min="0"
-                  max="1000000"
-                  step="100"
-                  required
-                  value={fee}
-                  onChange={(e) => onFeeChange(e.target.value)}
-                  className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest py-2.5 pl-8 pr-3 text-sm text-on-surface focus:border-primary focus:outline-none shadow-sm"
-                  placeholder="0"
+                  id="delivery-notes"
+                  type="text"
+                  {...aria}
+                  maxLength={500}
+                  value={notes}
+                  onChange={(e) => onNotesChange(e.target.value)}
+                  className={FORM_CONTROL_CLASS}
+                  placeholder="Apto, conjunto, timbre..."
                 />
-              </div>
-              {errors.deliveryFee && (
-                <p className="mt-1 text-xs text-error">{errors.deliveryFee}</p>
               )}
-            </div>
+            </FormField>
+
+            <FormField id="delivery-fee" label="Costo del Domicilio *" error={errors.deliveryFee}>
+              {(aria) => (
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-medium text-on-surface-variant"
+                  >
+                    {CURRENCY_SYMBOL}
+                  </span>
+                  <input
+                    id="delivery-fee"
+                    type="number"
+                    {...aria}
+                    min="0"
+                    max="1000000"
+                    step="100"
+                    required
+                    value={fee}
+                    onChange={(e) => onFeeChange(e.target.value)}
+                    className={`${FORM_CONTROL_CLASS} pl-8`}
+                    placeholder="0"
+                  />
+                </div>
+              )}
+            </FormField>
           </div>
         </div>
       )}

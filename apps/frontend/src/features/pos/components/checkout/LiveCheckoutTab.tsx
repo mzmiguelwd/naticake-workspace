@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { PackageSearch, Search, ShoppingBag } from 'lucide-react';
+import { PackageSearch, ShoppingBag } from 'lucide-react';
 
+import { SearchInput } from '../../../../components/ui/SearchInput';
+import { EmptyState } from '../../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../../components/ui/states/ErrorState';
 import type { MenuProduct } from '../../../catalog/catalog.types';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
@@ -101,31 +103,21 @@ export function LiveCheckoutTab() {
 
   return (
     <div className="relative flex flex-col pb-24 animate-in fade-in slide-in-from-left-2 duration-300">
-      {/* Product search */}
       <div className="px-4 py-2">
-        <div className="relative flex items-center rounded-2xl border border-surface-variant/30 bg-surface-container-lowest shadow-sm transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-          <Search
-            className="absolute ml-3.5 h-5 w-5 text-on-surface-variant/70"
-            aria-hidden="true"
-          />
-          <input
-            className="w-full bg-transparent py-3 pl-11 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none"
-            aria-label={POS_MESSAGES.searchLabel}
-            placeholder={POS_MESSAGES.searchPlaceholder}
-            type="text"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={POS_MESSAGES.searchPlaceholder}
+          ariaLabel={POS_MESSAGES.searchLabel}
+        />
       </div>
 
-      {/* Product catalog */}
       {sections.length === 0 ? (
-        <div className="mx-4 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-surface-variant/30 bg-surface-container-lowest px-6 py-10 text-center">
-          <PackageSearch className="h-8 w-8 text-on-surface-variant/60" aria-hidden="true" />
-          <p className="font-bold text-on-surface">
-            {products.length === 0 ? POS_MESSAGES.emptyMenu : POS_MESSAGES.noResults}
-          </p>
+        <div className="mt-4 px-4">
+          <EmptyState
+            icon={PackageSearch}
+            title={products.length === 0 ? POS_MESSAGES.emptyMenu : POS_MESSAGES.noResults}
+          />
         </div>
       ) : (
         <div className="mt-2 space-y-6 px-4 pb-6">
@@ -147,7 +139,6 @@ export function LiveCheckoutTab() {
         </div>
       )}
 
-      {/* Floating cart button */}
       {totalItems > 0 && !isCartOpen && (
         <div className="fixed bottom-22 left-0 right-0 z-40 px-4 animate-in slide-in-from-bottom-5">
           <button
@@ -172,7 +163,6 @@ export function LiveCheckoutTab() {
         </div>
       )}
 
-      {/* Checkout dialog */}
       {isCartOpen && (
         <CheckoutDialog
           cart={cart}

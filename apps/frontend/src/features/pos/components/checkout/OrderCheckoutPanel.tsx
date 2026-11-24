@@ -18,6 +18,8 @@ import { CheckoutSuccess } from './CheckoutSuccess';
 import { useEvents } from '../../../events/events.hooks';
 import { CheckoutEvent } from './CheckoutEvent';
 import { Clock, PackageCheck } from 'lucide-react';
+import { Button } from '../../../../components/ui/Button';
+import { InlineAlert } from '../../../../components/ui/InlineAlert';
 
 const COLOMBIA_DIAL_CODE = '+57';
 const COLOMBIA_LOCAL_DIGITS = 10;
@@ -289,7 +291,7 @@ export function OrderCheckoutPanel({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
       <CheckoutEvent
         events={activeEvents}
         selectedEventId={effectiveEventId}
@@ -366,22 +368,17 @@ export function OrderCheckoutPanel({
         </div>
       </div>
 
-      {submitError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-error/20 bg-error/10 p-3 text-center text-sm font-medium text-error shadow-sm"
-        >
-          {submitError}
-        </div>
-      )}
+      {submitError && <InlineAlert message={submitError} />}
 
-      <button
+      <Button
         type="submit"
         disabled={isSubmitting || items.length === 0}
-        className="mt-2 w-full rounded-xl bg-primary px-4 py-4 text-sm font-bold text-on-primary shadow-md transition-transform hover:opacity-90 active:scale-95 disabled:opacity-50"
+        isLoading={isSubmitting}
+        loadingText="Procesando…"
+        className="mt-2 h-12 w-full"
       >
-        {isSubmitting ? 'Procesando...' : 'Confirmar Pedido'}
-      </button>
+        Confirmar Pedido
+      </Button>
     </form>
   );
 }

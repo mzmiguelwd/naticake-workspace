@@ -1,6 +1,8 @@
 import { useState, type SubmitEvent } from 'react';
 
+import { Button } from '../../../../components/ui/Button';
 import { Dialog } from '../../../../components/ui/Dialog';
+import { InlineAlert } from '../../../../components/ui/InlineAlert';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import type { PaymentEntry } from '../../../orders/orders.types';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
@@ -54,9 +56,9 @@ export function RecordPaymentDialog({
         </span>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col">
-        {/* Financial summary */}
-        <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-surface-variant/30 bg-surface-container-lowest p-3 text-center shadow-sm">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* Resumen financiero */}
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-surface-variant/30 bg-surface-container-lowest p-3 text-center shadow-sm">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
               Total
@@ -86,34 +88,23 @@ export function RecordPaymentDialog({
           </div>
         </div>
 
-        {/* Multi-payment selector capped at remaining balance */}
+        {/* Selector multipago */}
         <CheckoutPayment total={remainingBalance} payments={payments} onChange={setPayments} />
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-xl border border-error/20 bg-error/10 p-3 text-center text-sm font-medium text-error"
-          >
-            {error}
-          </div>
-        )}
+        {error && <InlineAlert message={error} />}
 
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={isSubmitting}
-            className="rounded-xl border border-surface-variant/40 px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-variant/20 active:scale-95 disabled:opacity-50"
-          >
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" onClick={handleClose} disabled={isSubmitting}>
             Cancelar
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={isDisabled}
-            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-sm transition-all hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            isLoading={isSubmitting}
+            loadingText="Registrando…"
           >
-            {isSubmitting ? 'Registrando…' : 'Registrar Pago'}
-          </button>
+            Registrar Pago
+          </Button>
         </div>
       </form>
     </Dialog>

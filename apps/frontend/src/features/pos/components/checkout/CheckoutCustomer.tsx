@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
-import { CustomerCard } from '../../../customers/components/CustomerCard';
+import { FORM_CONTROL_CLASS, FormField } from '../../../../components/ui/FormField';
 import { SearchInput } from '../../../../components/ui/SearchInput';
+import { CustomerCard } from '../../../customers/components/CustomerCard';
 import type { CustomerListItem } from '../../../customers/customers.types';
 
 const DEFAULT_DIAL_CODE = '57';
@@ -112,69 +113,61 @@ export function CheckoutCustomer({
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-              htmlFor="order-phone"
-            >
-              {isPhoneRequired ? 'Teléfono *' : 'Teléfono (Opcional)'}
-            </label>
-            <div className="flex overflow-hidden rounded-xl border border-surface-variant/40 bg-surface-container-lowest shadow-sm focus-within:border-primary">
-              {/* Editable country dial code */}
-              <div className="flex items-center border-r border-surface-variant/30 bg-surface-variant/10 pl-2.5 pr-1">
-                <span
-                  aria-hidden="true"
-                  className="select-none text-sm font-bold text-on-surface-variant/70"
-                >
-                  +
-                </span>
+          <FormField
+            id="order-phone"
+            label={isPhoneRequired ? 'Teléfono *' : 'Teléfono (Opcional)'}
+            error={errors.customerPhone}
+          >
+            {(aria) => (
+              <div className="flex overflow-hidden rounded-xl border border-surface-variant/40 bg-surface-container-lowest shadow-sm focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+                <div className="flex items-center border-r border-surface-variant/30 bg-surface-variant/10 pl-2.5 pr-1">
+                  <span
+                    aria-hidden="true"
+                    className="select-none text-sm font-bold text-on-surface-variant/70"
+                  >
+                    +
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    aria-label="Indicativo de país"
+                    maxLength={MAX_DIAL_CODE_DIGITS}
+                    value={dialCode}
+                    onChange={(e) => handleDialCodeChange(e.target.value)}
+                    placeholder={DEFAULT_DIAL_CODE}
+                    className="w-9 bg-transparent py-2.5 text-sm font-bold text-on-surface focus:outline-none"
+                  />
+                </div>
+
                 <input
+                  id="order-phone"
                   type="tel"
                   inputMode="numeric"
-                  aria-label="Indicativo de país"
-                  maxLength={MAX_DIAL_CODE_DIGITS}
-                  value={dialCode}
-                  onChange={(e) => handleDialCodeChange(e.target.value)}
-                  placeholder={DEFAULT_DIAL_CODE}
-                  className="w-9 bg-transparent py-2.5 text-sm font-bold text-on-surface focus:outline-none"
+                  {...aria}
+                  required={isPhoneRequired}
+                  value={localNumber}
+                  onChange={(e) => handleLocalNumberChange(e.target.value)}
+                  placeholder={dialCode === DEFAULT_DIAL_CODE ? '300 123 4567' : 'Número local'}
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-on-surface focus:outline-none"
                 />
               </div>
-
-              {/* Local phone number */}
-              <input
-                id="order-phone"
-                type="tel"
-                inputMode="numeric"
-                required={isPhoneRequired}
-                value={localNumber}
-                onChange={(e) => handleLocalNumberChange(e.target.value)}
-                placeholder={dialCode === DEFAULT_DIAL_CODE ? '300 123 4567' : 'Número local'}
-                aria-invalid={Boolean(errors.customerPhone)}
-                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-on-surface focus:outline-none"
-              />
-            </div>
-            {errors.customerPhone && (
-              <p className="mt-1 text-xs text-error">{errors.customerPhone}</p>
             )}
-          </div>
+          </FormField>
 
-          <div>
-            <label
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-              htmlFor="order-name"
-            >
-              Nombre
-            </label>
-            <input
-              id="order-name"
-              type="text"
-              maxLength={MAX_CUSTOMER_NAME_LENGTH}
-              value={name}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="Ej. Juan Pérez"
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface shadow-sm focus:border-primary focus:outline-none"
-            />
-          </div>
+          <FormField id="order-name" label="Nombre">
+            {(aria) => (
+              <input
+                id="order-name"
+                type="text"
+                {...aria}
+                maxLength={MAX_CUSTOMER_NAME_LENGTH}
+                value={name}
+                onChange={(e) => onNameChange(e.target.value)}
+                placeholder="Ej. Juan Pérez"
+                className={FORM_CONTROL_CLASS}
+              />
+            )}
+          </FormField>
         </div>
       </div>
     </>

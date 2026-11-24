@@ -1,5 +1,6 @@
 import { PackageSearch, Plus } from 'lucide-react';
 
+import { Button } from '../../../../components/ui/Button';
 import type { MenuProduct } from '../../../catalog/catalog.types';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { CURRENCY_SYMBOL, POS_MESSAGES } from '../../pos.constants';
@@ -42,15 +43,15 @@ export function MenuProductCard({ product, onAdd }: Readonly<MenuProductCardProp
         {formatCatalogPrice(product.price)}
       </p>
 
-      <button
-        type="button"
+      <Button
+        size="sm"
+        icon={Plus}
         onClick={() => onAdd(product)}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-bold text-on-primary transition-opacity hover:opacity-90 active:scale-[0.98]"
         aria-label={`${POS_MESSAGES.addProduct}: ${product.name}`}
+        className="mt-3 w-full"
       >
-        <Plus className="h-4 w-4" aria-hidden="true" />
         {POS_MESSAGES.addProduct}
-      </button>
+      </Button>
     </article>
   );
 }

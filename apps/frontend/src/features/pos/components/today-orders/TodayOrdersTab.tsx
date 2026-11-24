@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Ban, ClipboardList, Loader2, Wallet } from 'lucide-react';
+import { Ban, ClipboardList, Wallet } from 'lucide-react';
 
+import { Button } from '../../../../components/ui/Button';
 import { SearchInput } from '../../../../components/ui/SearchInput';
+import { EmptyState } from '../../../../components/ui/states/EmptyState';
+import { ErrorState } from '../../../../components/ui/states/ErrorState';
+import { LoadingState } from '../../../../components/ui/states/LoadingState';
 import { toApiError } from '../../../../hooks/useRequest';
+import { EditOrderDialog } from '../../../orders/components/EditOrderDialog';
 import { OrderCard } from '../../../orders/components/OrderCard';
 import { OrderDetailDialog } from '../../../orders/components/OrderDetailDialog';
 import { ordersApi } from '../../../orders/orders.api';
@@ -18,7 +23,6 @@ import {
   getTodayDateRange,
   isOrderFinalStatus,
 } from './today-orders.utils';
-import { EditOrderDialog } from '../../../orders/components/EditOrderDialog';
 
 const EMPTY_ORDERS: OrderListItem[] = [];
 
@@ -37,7 +41,7 @@ export function TodayOrdersTab() {
 
   const initialFilters = useMemo(() => ({ ...getTodayDateRange(), page: FIRST_PAGE }), []);
 
-  const { data, isLoading, refresh } = useOrders(initialFilters);
+  const { data, isLoading, error, refresh } = useOrders(initialFilters);
   const orders = data?.data ?? EMPTY_ORDERS;
 
   const visibleOrders = useMemo(() => filterAndSortTodayOrders(orders, search), [orders, search]);
@@ -66,9 +70,8 @@ export function TodayOrdersTab() {
       });
       await refresh();
       setOrderToCancel(null);
-    } catch (error: unknown) {
-      const apiError = toApiError(error, 'No se pudo cancelar el pedido.');
-      setCancelError(apiError.message);
+    } catch (err: unknown) {
+      setCancelError(toApiError(err, 'No se pudo cancelar el pedido.').message);
     } finally {
       setIsCanceling(false);
     }
@@ -84,9 +87,8 @@ export function TodayOrdersTab() {
       await ordersApi.recordPayments(orderToPay.id, { payments });
       await refresh();
       setOrderToPay(null);
-    } catch (error: unknown) {
-      const apiError = toApiError(error, 'No se pudo registrar el pago.');
-      setPaymentError(apiError.message);
+    } catch (err: unknown) {
+      setPaymentError(toApiError(err, 'No se pudo registrar el pago.').message);
     } finally {
       setIsRecordingPayment(false);
     }
@@ -103,48 +105,49 @@ export function TodayOrdersTab() {
     return (
       <>
         {canPay && (
-          <button
-            type="button"
-            onClick={() => handleOpenPay(order)}
-            className="flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-all hover:bg-primary/20 active:scale-95"
-          >
-            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+          <Button size="sm" variant="soft" icon={Wallet} onClick={() => handleOpenPay(order)}>
             {paidAmount > 0 ? 'Abonar saldo' : 'Cobrar'}
-          </button>
+          </Button>
         )}
         {isCancellable && (
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="dangerGhost"
+            icon={Ban}
             onClick={() => handleOpenCancel(order)}
-            className="flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-1.5 text-xs font-bold text-error transition-all hover:border-error/20 hover:bg-error/10 active:scale-95"
           >
-            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
             Anular pedido
-          </button>
+          </Button>
         )}
       </>
     );
   };
 
   const renderOrdersContent = () => {
-    if (isLoading) {
+    if (isLoading && !data) {
       return (
-        <div className="flex justify-center p-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="mt-4 px-4">
+          <LoadingState rows={4} />
+        </div>
+      );
+    }
+
+    if (error && !data) {
+      return (
+        <div className="mt-4 px-4">
+          <ErrorState message={error.message} onRetry={() => void refresh()} />
         </div>
       );
     }
 
     if (visibleOrders.length === 0) {
       return (
-        <div className="mx-4 mt-4 flex flex-col items-center gap-3 rounded-2xl border border-surface-variant/30 bg-surface-container-lowest px-6 py-12 text-center">
-          <ClipboardList className="h-10 w-10 text-on-surface-variant/40" />
-          <div>
-            <p className="font-bold text-on-surface">No hay pedidos hoy</p>
-            <p className="mt-1 text-xs text-on-surface-variant">
-              Los pedidos registrados en el turno actual aparecerán aquí.
-            </p>
-          </div>
+        <div className="mt-4 px-4">
+          <EmptyState
+            icon={ClipboardList}
+            title="No hay pedidos hoy"
+            description="Los pedidos registrados en el turno actual aparecerán aquí."
+          />
         </div>
       );
     }
@@ -201,7 +204,7 @@ export function TodayOrdersTab() {
         isCanceling={isCanceling}
         error={cancelError}
         onClose={() => setOrderToCancel(null)}
-        onConfirm={handleCancelOrder}
+        onConfirm={(reason) => void handleCancelOrder(reason)}
       />
 
       {orderToPay && (
@@ -213,7 +216,7 @@ export function TodayOrdersTab() {
           isSubmitting={isRecordingPayment}
           error={paymentError}
           onClose={() => setOrderToPay(null)}
-          onConfirm={handleRecordPayments}
+          onConfirm={(payments) => void handleRecordPayments(payments)}
         />
       )}
     </div>
