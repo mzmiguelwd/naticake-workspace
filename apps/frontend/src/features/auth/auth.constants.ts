@@ -11,7 +11,7 @@ export const AUTH_API_PATH = '/api/auth';
 
 export const LOGIN_ROUTE = '/login';
 export const ROOT_ROUTE = '/';
-export const APP_LOGO_SRC = '/logo.jpg';
+export const APP_LOGO_SRC = '/logo.svg';
 
 /** Landing page of each role after signing in. */
 export const LANDING_ROUTES = {
