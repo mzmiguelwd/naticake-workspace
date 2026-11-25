@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv as parseDotenv } from 'node:util';
+
 import { describe, expect, it } from 'vitest';
+
 import { parseEnv } from '../env.js';
 
 const valid = {
@@ -7,89 +11,43 @@ const valid = {
   JWT_SECRET: 'x'.repeat(32),
 };
 
+// A complete production configuration: each production test removes or changes one thing.
 const validProduction = {
   ...valid,
   NODE_ENV: 'production',
   IMAGE_STORAGE_DRIVER: 'supabase',
   SUPABASE_URL: 'https://storage.example.test',
   SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+  ALLOWED_ORIGINS: 'https://naticake.vercel.app',
+  TRUST_PROXY_HOPS: '1',
 };
 
 describe('parseEnv', () => {
-  it('accepts a valid configuration and applies defaults', () => {
+  it('accepts a minimal configuration and applies defaults', () => {
     const env = parseEnv(valid);
+
     expect(env.PORT).toBe(3000);
     expect(env.NODE_ENV).toBe('development');
     expect(env.LOG_LEVEL).toBe('info');
     expect(env.IMAGE_STORAGE_DRIVER).toBe('local');
+    expect(env.RENDER_GIT_COMMIT).toBeUndefined();
+    expect(env.TRUST_PROXY_HOPS).toBeUndefined();
+    expect(env.ALLOWED_ORIGINS).toBeUndefined();
   });
 
-  it('requires Supabase credentials only when Supabase image storage is selected', () => {
-    expect(() => parseEnv({ ...valid, IMAGE_STORAGE_DRIVER: 'supabase' })).toThrow(/SUPABASE_URL/);
-    expect(() =>
-      parseEnv({
-        ...valid,
-        IMAGE_STORAGE_DRIVER: 'supabase',
-        SUPABASE_URL: 'https://storage.example.test',
-        SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
-      }),
-    ).not.toThrow();
-    expect(() =>
-      parseEnv({
-        ...valid,
-        IMAGE_STORAGE_DRIVER: 'remote',
-      }),
-    ).toThrow(/IMAGE_STORAGE_DRIVER/);
+  it('coerces numeric variables from strings', () => {
+    const env = parseEnv({ ...valid, PORT: '8080', TRUST_PROXY_HOPS: '2' });
+
+    expect(env.PORT).toBe(8080);
+    expect(env.TRUST_PROXY_HOPS).toBe(2);
   });
 
-  it('treats RENDER_GIT_COMMIT as optional', () => {
-    expect(parseEnv(valid).RENDER_GIT_COMMIT).toBeUndefined();
-    expect(parseEnv({ ...valid, RENDER_GIT_COMMIT: 'abc123' }).RENDER_GIT_COMMIT).toBe('abc123');
-  });
-
-  it('rejects an empty RENDER_GIT_COMMIT', () => {
-    expect(() => parseEnv({ ...valid, RENDER_GIT_COMMIT: '' })).toThrow(/RENDER_GIT_COMMIT/);
-  });
-
-  it('rejects a configuration without DATABASE_URL and names the variable', () => {
-    expect(() => parseEnv({ ...valid, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
-  });
-
-  it('rejects a configuration without DIRECT_URL and names the variable', () => {
-    expect(() => parseEnv({ ...valid, DIRECT_URL: undefined })).toThrow(/DIRECT_URL/);
-  });
-
-  it('rejects a configuration without JWT_SECRET and names the variable', () => {
-    expect(() => parseEnv({ ...valid, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
-  });
-
-  it('defaults TRUST_PROXY_HOPS to undefined', () => {
-    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBeUndefined();
-  });
-
-  it('accepts a valid number of trusted proxy hops', () => {
-    expect(parseEnv({ ...valid, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
-  });
-
-  it('rejects a negative TRUST_PROXY_HOPS value', () => {
-    expect(() => parseEnv({ ...valid, TRUST_PROXY_HOPS: '-1' })).toThrow(/TRUST_PROXY_HOPS/);
-  });
-
-  it('rejects a JWT_SECRET shorter than 32 characters', () => {
-    expect(() => parseEnv({ ...valid, JWT_SECRET: 'too-short' })).toThrow(/JWT_SECRET/);
-  });
-
-  it('rejects a PORT that is not numeric', () => {
-    expect(() => parseEnv({ ...valid, PORT: 'abc' })).toThrow(/PORT/);
-  });
-
-  it('rejects an unknown LOG_LEVEL', () => {
-    expect(() => parseEnv({ ...valid, LOG_LEVEL: 'verbose' })).toThrow(/LOG_LEVEL/);
-  });
-
-  it('rejects an unknown NODE_ENV', () => {
-    expect(() => parseEnv({ ...valid, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
-  });
+  it.each(['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET'])(
+    'rejects a configuration without %s and names the variable',
+    (name) => {
+      expect(() => parseEnv({ ...valid, [name]: undefined })).toThrow(new RegExp(name));
+    },
+  );
 
   it.each(['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET', 'PORT', 'LOG_LEVEL', 'NODE_ENV'])(
     'does not treat an empty %s as unset',
@@ -98,60 +56,87 @@ describe('parseEnv', () => {
     },
   );
 
+  it.each([
+    ['JWT_SECRET', 'too-short'],
+    ['PORT', 'abc'],
+    ['PORT', '0'],
+    ['PORT', '65536'],
+    ['LOG_LEVEL', 'verbose'],
+    ['NODE_ENV', 'staging'],
+    ['TRUST_PROXY_HOPS', '-1'],
+    ['IMAGE_STORAGE_DRIVER', 'remote'],
+    ['RENDER_GIT_COMMIT', ''],
+  ])('rejects %s set to %j', (name, value) => {
+    expect(() => parseEnv({ ...valid, [name]: value })).toThrow(new RegExp(name));
+  });
+
   it('never includes variable values in the error message', () => {
     const secret = 'short-secret-value';
-    let message = '';
-    try {
-      parseEnv({ ...valid, JWT_SECRET: secret });
-    } catch (error) {
-      message = error instanceof Error ? error.message : '';
-    }
-    expect(message).toContain('JWT_SECRET');
-    expect(message).not.toContain(secret);
+
+    expect(() => parseEnv({ ...valid, JWT_SECRET: secret })).toThrow(/JWT_SECRET/);
+    expect(() => parseEnv({ ...valid, JWT_SECRET: secret })).not.toThrow(new RegExp(secret));
   });
 
-  it('leaves ALLOWED_ORIGINS undefined outside production', () => {
-    expect(parseEnv(valid).ALLOWED_ORIGINS).toBeUndefined();
-  });
+  describe('Supabase image storage', () => {
+    it('requires both credentials when the supabase driver is selected', () => {
+      const attempt = () => parseEnv({ ...valid, IMAGE_STORAGE_DRIVER: 'supabase' });
 
-  it('parses ALLOWED_ORIGINS into a trimmed list', () => {
-    const env = parseEnv({
-      ...valid,
-      ALLOWED_ORIGINS: 'https://naticake.vercel.app, http://localhost:5173',
+      expect(attempt).toThrow(/SUPABASE_URL/);
+      expect(attempt).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
     });
-    expect(env.ALLOWED_ORIGINS).toEqual(['https://naticake.vercel.app', 'http://localhost:5173']);
+
+    it('does not require the credentials with the local driver', () => {
+      expect(() => parseEnv({ ...valid, IMAGE_STORAGE_DRIVER: 'local' })).not.toThrow();
+    });
   });
 
-  it.each(['', 'naticake.vercel.app', 'https://naticake.vercel.app/', 'https://a.app/path'])(
-    'rejects an invalid ALLOWED_ORIGINS: "%s"',
-    (value) => {
-      expect(() => parseEnv({ ...valid, ALLOWED_ORIGINS: value })).toThrow(/ALLOWED_ORIGINS/);
-    },
-  );
+  describe('ALLOWED_ORIGINS', () => {
+    it('is parsed into a trimmed list', () => {
+      const env = parseEnv({
+        ...valid,
+        ALLOWED_ORIGINS: 'https://naticake.vercel.app, http://localhost:5173',
+      });
 
-  it('requires ALLOWED_ORIGINS in production', () => {
-    expect(() => parseEnv({ ...validProduction, TRUST_PROXY_HOPS: '1' })).toThrow(
-      /ALLOWED_ORIGINS/,
+      expect(env.ALLOWED_ORIGINS).toEqual(['https://naticake.vercel.app', 'http://localhost:5173']);
+    });
+
+    it.each(['', 'naticake.vercel.app', 'https://naticake.vercel.app/', 'https://a.app/path'])(
+      'rejects "%s" because it is not an exact origin',
+      (value) => {
+        expect(() => parseEnv({ ...valid, ALLOWED_ORIGINS: value })).toThrow(/ALLOWED_ORIGINS/);
+      },
     );
-    expect(
-      parseEnv({
-        ...validProduction,
-        ALLOWED_ORIGINS: 'https://naticake.vercel.app',
-        TRUST_PROXY_HOPS: '1',
-      }).ALLOWED_ORIGINS,
-    ).toEqual(['https://naticake.vercel.app']);
   });
 
-  it('requires TRUST_PROXY_HOPS in production', () => {
-    const production = {
-      ...validProduction,
-      ALLOWED_ORIGINS: 'https://naticake.vercel.app',
-    };
-    expect(() => parseEnv(production)).toThrow(/TRUST_PROXY_HOPS/);
-    expect(parseEnv({ ...production, TRUST_PROXY_HOPS: '2' }).TRUST_PROXY_HOPS).toBe(2);
+  describe('production', () => {
+    it('accepts a complete configuration', () => {
+      const env = parseEnv(validProduction);
+
+      expect(env.ALLOWED_ORIGINS).toEqual(['https://naticake.vercel.app']);
+      expect(env.TRUST_PROXY_HOPS).toBe(1);
+    });
+
+    it.each(['ALLOWED_ORIGINS', 'TRUST_PROXY_HOPS'])('requires %s', (name) => {
+      expect(() => parseEnv({ ...validProduction, [name]: undefined })).toThrow(new RegExp(name));
+    });
+
+    it('accepts TRUST_PROXY_HOPS set to 0 (explicit, not missing)', () => {
+      expect(parseEnv({ ...validProduction, TRUST_PROXY_HOPS: '0' }).TRUST_PROXY_HOPS).toBe(0);
+    });
+
+    it('rejects the local image driver because the disk is ephemeral', () => {
+      expect(() => parseEnv({ ...validProduction, IMAGE_STORAGE_DRIVER: 'local' })).toThrow(
+        /IMAGE_STORAGE_DRIVER/,
+      );
+    });
   });
 
-  it('leaves TRUST_PROXY_HOPS undefined outside production', () => {
-    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBeUndefined();
+  // Keeps the documented template from drifting away from the schema.
+  it('.env.example is valid once the secrets are filled in', () => {
+    const example = parseDotenv(
+      readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8'),
+    );
+
+    expect(() => parseEnv({ ...example, JWT_SECRET: 'x'.repeat(32) })).not.toThrow();
   });
 });

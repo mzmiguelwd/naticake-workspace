@@ -14,6 +14,7 @@ const DEFAULT_NODE_ENV = 'development';
 const DEFAULT_PORT = 3000;
 const DEFAULT_IMAGE_STORAGE_DRIVER = 'local';
 const MIN_JWT_SECRET_LENGTH = 32;
+const MAX_PORT = 65_535;
 const MAX_TRUSTED_PROXY_HOPS = 128;
 
 const DEFAULT_LOCAL_IMAGE_DIR = 'uploads';
@@ -56,7 +57,7 @@ const envSchema = z
     // An empty value is invalid: it would make /health report an empty version.
     RENDER_GIT_COMMIT: z.string().min(1).optional(),
     NODE_ENV: z.enum(NODE_ENVIRONMENTS).default(DEFAULT_NODE_ENV),
-    PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
+    PORT: z.coerce.number().int().positive().max(MAX_PORT).default(DEFAULT_PORT),
     // Used by the application at runtime.
     DATABASE_URL: z.string().min(1),
     // Only the Prisma CLI needs it, but it is required here too so a missing value
@@ -89,7 +90,6 @@ const envSchema = z
       }
     }
 
-    // BEHAVIOR CHANGE: production no longer boots with the local disk driver.
     if (isProduction && env.IMAGE_STORAGE_DRIVER !== 'supabase') {
       fail('IMAGE_STORAGE_DRIVER', ISSUE_MESSAGES.supabaseInProduction);
     }

@@ -81,7 +81,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      # RF-HT04-8: the migrations must apply on an empty database...
+      # The migrations must apply on an empty database...
       - name: Apply migrations to a clean Postgres
         run: npm run db:migrate:deploy --workspace=@naticake/backend
 
