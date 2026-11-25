@@ -45,16 +45,16 @@ describe('visibleNavigation', () => {
       'Equipo de Trabajo',
       'Clientes',
       'Pedidos',
-      'Sandbox',
+      'Desarrollo',
     ]);
   });
 
-  it('shows Dev the read-only catalog and sandbox', () => {
-    const state = { user: user('Dev', 'DEV'), permissions: ['sandbox:access'] };
+  it('shows Dev the read-only catalog and development', () => {
+    const state = { user: user('Dev', 'DEV'), permissions: ['dev:access'] };
     expect(visibleNavigation(state, 'bottom')).toEqual([]);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
       'Catálogo de Productos',
-      'Sandbox',
+      'Desarrollo',
     ]);
   });
 

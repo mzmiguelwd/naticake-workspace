@@ -8,7 +8,7 @@ import { createTokenIssuer } from '../../auth/auth.tokens.js';
 import type { TestPhonesRepository, TestPhone } from '../test-phones.types.js';
 
 const phone = '12345678';
-function setup(role: 'ADMIN' | 'DEV' | null = 'DEV', permissions = ['sandbox:access']) {
+function setup(role: 'ADMIN' | 'DEV' | null = 'DEV', permissions = ['dev:access']) {
   const items = new Map<string, TestPhone>();
   const repository: TestPhonesRepository = {
     list: vi.fn(async () => [...items.values()]),

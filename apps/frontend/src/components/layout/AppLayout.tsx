@@ -24,9 +24,9 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 const ICONS: Record<NavIcon, LucideIcon> = {
   pos: Calculator,
   kds: ChefHat,
-  dashboard: LineChart,
+  metrics: LineChart,
   catalog: Store,
-  sandbox: FlaskConical,
+  dev: FlaskConical,
   users: Users,
   events: CalendarDays,
   orders: ClipboardList,

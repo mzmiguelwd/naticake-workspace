@@ -18,7 +18,7 @@ export const PERMISSIONS = {
   reportsView: 'reports:view',
   usersManage: 'users:manage',
   rolesManage: 'roles:manage',
-  sandboxAccess: 'sandbox:access',
+  devAccess: 'dev:access',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -43,5 +43,5 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.reportsView]: 'Ver reportes',
   [PERMISSIONS.usersManage]: 'Gestionar usuarios',
   [PERMISSIONS.rolesManage]: 'Gestionar cargos',
-  [PERMISSIONS.sandboxAccess]: 'Acceder al modo de pruebas',
+  [PERMISSIONS.devAccess]: 'Acceder al panel de desarrollo y pruebas',
 };

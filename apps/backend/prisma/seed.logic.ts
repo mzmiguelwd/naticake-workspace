@@ -45,7 +45,7 @@ const DEV_PERMISSIONS: PermissionKey[] = [
     ...CASHIER_PERMISSIONS,
     ...KITCHEN_PERMISSIONS,
     PERMISSIONS.reportsView,
-    PERMISSIONS.sandboxAccess,
+    PERMISSIONS.devAccess,
   ]),
 ];
 

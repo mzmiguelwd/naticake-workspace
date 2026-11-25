@@ -15,9 +15,9 @@ export const APP_LOGO_SRC = '/logo.jpg';
 
 /** Landing page of each role after signing in. */
 export const LANDING_ROUTES = {
-  admin: '/dashboard',
-  dev: '/sandbox',
-  kitchen: '/kds',
+  admin: '/metrics',
+  dev: '/dev',
+  kitchen: '/kitchen',
   cashier: '/pos',
 } as const;
 

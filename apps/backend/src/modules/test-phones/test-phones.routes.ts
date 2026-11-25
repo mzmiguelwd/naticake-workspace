@@ -8,7 +8,7 @@ export function createTestPhonesRouter(
   authentication: RequestHandler = authenticate,
 ) {
   const router = Router();
-  router.use(authentication, requirePermission(PERMISSIONS.sandboxAccess));
+  router.use(authentication, requirePermission(PERMISSIONS.devAccess));
   router.get('/', controller.list);
   router.post('/', controller.create);
   router.patch('/:phone', controller.update);

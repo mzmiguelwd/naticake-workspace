@@ -19,7 +19,7 @@ import { MetricsView } from '../features/metrics/MetricsView';
 import { NotFoundView } from '../features/error/NotFoundView';
 import { ProfileView } from '../features/profile/ProfileView';
 import { CatalogView } from '../features/catalog/CatalogView';
-import { SandboxView } from '../features/sandbox/SandboxView';
+import { DevView } from '../features/dev/DevView';
 import { UsersView } from '../features/users/UsersView';
 import { CustomersView } from '../features/customers/CustomersView';
 import { OrdersView } from '../features/orders/OrdersView';
@@ -63,31 +63,17 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="pos" replace /> },
           guarded('pos', ROUTE_PERMISSIONS.pos, <PosView />),
-          guarded('kds', ROUTE_PERMISSIONS.kds, <KitchenView />),
+          guarded('kitchen', ROUTE_PERMISSIONS.kds, <KitchenView />),
           guarded('orders', ROUTE_PERMISSIONS.orders, <OrdersView />),
           guarded('users', ROUTE_PERMISSIONS.users, <UsersView />),
           guarded('customers', ROUTE_PERMISSIONS.customers, <CustomersView />),
-          guarded('dashboard', ROUTE_PERMISSIONS.dashboard, <MetricsView />),
+          guarded('metrics', ROUTE_PERMISSIONS.metrics, <MetricsView />),
           guarded('events', ROUTE_PERMISSIONS.events, <EventsView />),
           guarded('events/:id', ROUTE_PERMISSIONS.events, <EventDetailView />),
           { path: 'catalog', element: <CatalogView /> },
-          guarded('sandbox', ROUTE_PERMISSIONS.sandbox, <SandboxView />),
-          // Old names kept as redirects so existing links keep working.
-          { path: 'kitchen', element: <Navigate to="/kds" replace /> },
-          { path: 'metrics', element: <Navigate to="/dashboard" replace /> },
+          guarded('dev', ROUTE_PERMISSIONS.dev, <DevView />),
           // Only needs a session.
           { path: 'profile', element: <ProfileView /> },
-          // Internal state demo (RF-HT08-4): never shipped to production.
-          ...(import.meta.env.DEV
-            ? [
-                {
-                  path: 'states',
-                  lazy: async () => ({
-                    Component: (await import('../features/dev/StateDemoView')).StateDemoView,
-                  }),
-                },
-              ]
-            : []),
         ],
       },
     ],

@@ -24,7 +24,7 @@ datasource db {
 // are regular rows of the roles table.
 enum SystemRole {
   ADMIN // Bypasses all permissions. Cannot be edited or deleted.
-  DEV // Technical support: operates only in the sandbox (isTest = true).
+  DEV // Technical support (isTest = true).
 }
 
 enum OrderStatus {
@@ -104,7 +104,7 @@ enum ChatMessageRole {
 //   customers:view            chats:view
 //   chats:handoff             reports:view
 //   users:manage              roles:manage
-//   sandbox:access
+//   dev:access
 //
 // Initial positions (seed): Admin (system), Dev (system), Cashier, Kitchen.
 // ============================================================
@@ -191,7 +191,7 @@ model RefreshToken {
 }
 
 // ============================================================
-// SANDBOX: test phones
+// DEV: test phones
 // When one of these numbers writes to the bot, its Customer is
 // created with isTest = true and everything it generates is test data.
 // A test phone is never a real customer.

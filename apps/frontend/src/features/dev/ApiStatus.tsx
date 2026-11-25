@@ -1,11 +1,24 @@
 import { useEffect, useState } from 'react';
+import { Button } from '../../components/ui/Button';
 
 const API_URL = import.meta.env.VITE_API_URL as string;
+
+const STATE_STYLES: Record<State['kind'], { card: string; indicator: string }> = {
+  ok: { card: 'border-green-500 text-green-700', indicator: 'bg-green-500' },
+  error: { card: 'border-error text-error', indicator: 'bg-error' },
+  loading: { card: 'border-amber-500 text-amber-600', indicator: 'bg-amber-500' },
+};
 
 type State =
   | { kind: 'loading' }
   | { kind: 'ok'; ms: number; data: unknown }
   | { kind: 'error'; message: string };
+
+function getErrorMessage(error: unknown, timedOut: boolean): string {
+  if (timedOut) return 'El backend tardó demasiado en responder';
+  if (error instanceof Error) return error.message;
+  return 'Error desconocido';
+}
 
 // Componente de diagnóstico: verifica la conexión con el backend (GET /health).
 export function ApiStatus() {
@@ -39,12 +52,7 @@ export function ApiStatus() {
       })
       .catch((e: unknown) => {
         if (cancelled) return;
-        const message = timedOut
-          ? 'El backend tardó demasiado en responder'
-          : e instanceof Error
-            ? e.message
-            : 'Error desconocido';
-        setState({ kind: 'error', message });
+        setState({ kind: 'error', message: getErrorMessage(e, timedOut) });
       })
       .finally(() => clearTimeout(timeout));
 
@@ -61,15 +69,7 @@ export function ApiStatus() {
   };
 
   // Clases dinámicas de Tailwind según el estado
-  const colorClass =
-    state.kind === 'ok'
-      ? 'border-green-500 text-green-700'
-      : state.kind === 'error'
-        ? 'border-error text-error'
-        : 'border-amber-500 text-amber-600';
-
-  const bgIndicator =
-    state.kind === 'ok' ? 'bg-green-500' : state.kind === 'error' ? 'bg-error' : 'bg-amber-500';
+  const { card: colorClass, indicator: bgIndicator } = STATE_STYLES[state.kind];
 
   return (
     <div className={`border-2 ${colorClass} rounded-2xl p-4 max-w-105 bg-surface shadow-sm`}>
@@ -98,12 +98,9 @@ export function ApiStatus() {
         <p className="text-sm font-medium mt-2 mb-3 text-error/80">{state.message}</p>
       )}
 
-      <button
-        onClick={retry}
-        className="px-4 py-2 bg-surface-variant/30 hover:bg-surface-variant/50 active:scale-95 text-on-surface rounded-xl text-sm font-medium transition-all"
-      >
+      <Button size="sm" variant="secondary" onClick={retry}>
         Reintentar
-      </button>
+      </Button>
     </div>
   );
 }

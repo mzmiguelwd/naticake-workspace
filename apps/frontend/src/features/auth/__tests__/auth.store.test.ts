@@ -49,10 +49,10 @@ const adminSession = {
 
 describe('getLandingRoute', () => {
   it.each([
-    ['Kitchen', null, '/kds'],
+    ['Kitchen', null, '/kitchen'],
     ['Cashier', null, '/pos'],
-    ['Admin', 'ADMIN', '/dashboard'],
-    ['Dev', 'DEV', '/sandbox'],
+    ['Admin', 'ADMIN', '/metrics'],
+    ['Dev', 'DEV', '/dev'],
   ] as const)('maps %s to %s', async (roleName, systemRole, expectedRoute) => {
     const { getLandingRoute } = await import('../auth.store');
 
