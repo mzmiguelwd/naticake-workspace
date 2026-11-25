@@ -26,8 +26,6 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.paymentsConfirm,
   PERMISSIONS.paymentsVoid,
   PERMISSIONS.customersView,
-  PERMISSIONS.chatsView,
-  PERMISSIONS.chatsHandoff,
   PERMISSIONS.eventsView,
 ];
 
@@ -107,35 +105,41 @@ export async function seedDatabase(
 ): Promise<{ permissions: number; roles: number; admins: number }> {
   const hashPassword = dependencies.hashPassword ?? hash;
 
-  for (const [key, description] of Object.entries(SEED_PERMISSIONS)) {
-    await prisma.permission.upsert({
-      where: { key },
-      create: { key, description },
-      update: { description },
-    });
-  }
-
   for (const role of SEED_ROLES) {
     const unknown = role.permissions.filter((key) => !(key in SEED_PERMISSIONS));
     if (unknown.length > 0) {
       throw new Error(`Role "${role.name}" uses unknown permissions: ${unknown.join(', ')}`);
     }
-
-    const permissionRows = role.permissions.map((permissionKey) => ({ permissionKey }));
-
-    await prisma.role.upsert({
-      where: { name: role.name },
-      create: {
-        name: role.name,
-        description: role.description,
-        systemRole: role.systemRole,
-        permissions: { create: permissionRows },
-      },
-      // System roles are not editable from the UI, so the seed keeps them in sync.
-      // Editable roles (Cashier, Kitchen) are never overwritten: the Admin owns them.
-      update: role.systemRole ? { permissions: { deleteMany: {}, create: permissionRows } } : {},
-    });
   }
+
+  await Promise.all(
+    Object.entries(SEED_PERMISSIONS).map(([key, description]) =>
+      prisma.permission.upsert({
+        where: { key },
+        create: { key, description },
+        update: { description },
+      }),
+    ),
+  );
+
+  await Promise.all(
+    SEED_ROLES.map((role) => {
+      const permissionRows = role.permissions.map((permissionKey) => ({ permissionKey }));
+
+      return prisma.role.upsert({
+        where: { name: role.name },
+        create: {
+          name: role.name,
+          description: role.description,
+          systemRole: role.systemRole,
+          permissions: { create: permissionRows },
+        },
+        // System roles are not editable from the UI, so the seed keeps them in sync.
+        // Editable roles (Cashier, Kitchen) are never overwritten: the Admin owns them.
+        update: role.systemRole ? { permissions: { deleteMany: {}, create: permissionRows } } : {},
+      });
+    }),
+  );
 
   const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'Admin' } });
   const existingAdminCount = await prisma.user.count({ where: { roleId: adminRole.id } });
