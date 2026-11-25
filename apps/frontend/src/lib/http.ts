@@ -1,5 +1,5 @@
 import { ApiError } from './api-error';
-import { apiFetch } from './apiFetch';
+import { apiFetch } from './api-fetch';
 
 export { ApiError, type FieldError } from './api-error';
 

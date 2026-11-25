@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiFetch } from '../../../lib/apiFetch.js';
+import { apiFetch } from '../../../lib/api-fetch.js';
 import { testPhonesApi } from '../../dev/test-phones.api.js';
 
-vi.mock('../../../lib/apiFetch', () => ({ apiFetch: vi.fn() }));
+vi.mock('../../../lib/api-fetch', () => ({ apiFetch: vi.fn() }));
 
 beforeEach(() => vi.resetAllMocks());
 
