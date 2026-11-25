@@ -2,13 +2,19 @@
 CREATE TYPE "SystemRole" AS ENUM ('ADMIN', 'DEV');
 
 -- CreateEnum
-CREATE TYPE "OrderStatus" AS ENUM ('PENDING_PAYMENT', 'PAID', 'IN_PREPARATION', 'READY', 'DELIVERED', 'CANCELLED');
+CREATE TYPE "OrderStatus" AS ENUM ('PENDING', 'IN_PREPARATION', 'READY', 'DELIVERED', 'CANCELLED');
+
+-- CreateEnum
+CREATE TYPE "OrderPaymentStatus" AS ENUM ('UNPAID', 'PARTIALLY_PAID', 'PAID');
+
+-- CreateEnum
+CREATE TYPE "EventStatus" AS ENUM ('ACTIVE', 'CLOSED');
 
 -- CreateEnum
 CREATE TYPE "DeliveryMethod" AS ENUM ('PICKUP', 'DELIVERY');
 
 -- CreateEnum
-CREATE TYPE "PaymentMethod" AS ENUM ('BANK_TRANSFER', 'NEQUI', 'DAVIPLATA', 'CARD', 'CASH');
+CREATE TYPE "PaymentMethod" AS ENUM ('BANK_TRANSFER', 'CARD', 'CASH');
 
 -- CreateEnum
 CREATE TYPE "PaymentStatus" AS ENUM ('PENDING', 'CONFIRMED', 'REJECTED', 'REFUNDED');
@@ -17,10 +23,7 @@ CREATE TYPE "PaymentStatus" AS ENUM ('PENDING', 'CONFIRMED', 'REJECTED', 'REFUND
 CREATE TYPE "OrderSource" AS ENUM ('WHATSAPP', 'POS');
 
 -- CreateEnum
-CREATE TYPE "ChatSessionStatus" AS ENUM ('ACTIVE', 'HANDOFF', 'CLOSED');
-
--- CreateEnum
-CREATE TYPE "ChatMessageRole" AS ENUM ('USER', 'ASSISTANT', 'SYSTEM', 'TOOL');
+CREATE TYPE "OrderAuditAction" AS ENUM ('DETAILS_UPDATED', 'ITEMS_UPDATED', 'PAYMENT_VOIDED');
 
 -- CreateTable
 CREATE TABLE "roles" (
@@ -128,15 +131,31 @@ CREATE TABLE "products" (
 );
 
 -- CreateTable
+CREATE TABLE "events" (
+    "id" TEXT NOT NULL,
+    "name" VARCHAR(120) NOT NULL,
+    "location" VARCHAR(200) NOT NULL,
+    "notes" VARCHAR(500),
+    "startsAt" TIMESTAMP(3) NOT NULL,
+    "endsAt" TIMESTAMP(3) NOT NULL,
+    "status" "EventStatus" NOT NULL DEFAULT 'ACTIVE',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "events_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "orders" (
     "id" TEXT NOT NULL,
     "orderNumber" SERIAL NOT NULL,
-    "customerPhone" TEXT NOT NULL,
+    "customerPhone" TEXT,
+    "eventId" TEXT,
     "createdById" TEXT,
     "source" "OrderSource" NOT NULL DEFAULT 'WHATSAPP',
     "isTest" BOOLEAN NOT NULL DEFAULT false,
-    "chatSessionId" TEXT,
-    "status" "OrderStatus" NOT NULL DEFAULT 'PENDING_PAYMENT',
+    "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
+    "paymentStatus" "OrderPaymentStatus" NOT NULL DEFAULT 'UNPAID',
     "deliveryMethod" "DeliveryMethod" NOT NULL,
     "deliveryAddress" TEXT,
     "deliveryNotes" TEXT,
@@ -180,6 +199,9 @@ CREATE TABLE "payments" (
     "rejectionReason" TEXT,
     "confirmedById" TEXT,
     "confirmedAt" TIMESTAMP(3),
+    "voidReason" TEXT,
+    "voidedById" TEXT,
+    "voidedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "payments_pkey" PRIMARY KEY ("id")
@@ -199,30 +221,16 @@ CREATE TABLE "order_status_history" (
 );
 
 -- CreateTable
-CREATE TABLE "chat_sessions" (
+CREATE TABLE "order_audit_logs" (
     "id" TEXT NOT NULL,
-    "customerPhone" TEXT NOT NULL,
-    "status" "ChatSessionStatus" NOT NULL DEFAULT 'ACTIVE',
-    "context" JSONB NOT NULL DEFAULT '{}',
-    "lastMessageAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "expiresAt" TIMESTAMP(3),
+    "orderId" TEXT NOT NULL,
+    "action" "OrderAuditAction" NOT NULL,
+    "reason" TEXT,
+    "changes" JSONB NOT NULL,
+    "changedById" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "chat_sessions_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "chat_messages" (
-    "id" TEXT NOT NULL,
-    "sessionId" TEXT NOT NULL,
-    "role" "ChatMessageRole" NOT NULL,
-    "content" TEXT NOT NULL,
-    "waMessageId" TEXT,
-    "tokensUsed" INTEGER,
-    "sentById" TEXT,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "chat_messages_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "order_audit_logs_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -262,6 +270,9 @@ CREATE INDEX "products_categoryId_isActive_idx" ON "products"("categoryId", "isA
 CREATE INDEX "products_tags_idx" ON "products" USING GIN ("tags");
 
 -- CreateIndex
+CREATE INDEX "events_status_startsAt_endsAt_idx" ON "events"("status", "startsAt", "endsAt");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "orders_orderNumber_key" ON "orders"("orderNumber");
 
 -- CreateIndex
@@ -269,6 +280,9 @@ CREATE INDEX "orders_isTest_status_scheduledFor_idx" ON "orders"("isTest", "stat
 
 -- CreateIndex
 CREATE INDEX "orders_customerPhone_createdAt_idx" ON "orders"("customerPhone", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "orders_eventId_paymentStatus_idx" ON "orders"("eventId", "paymentStatus");
 
 -- CreateIndex
 CREATE INDEX "order_items_productId_idx" ON "order_items"("productId");
@@ -283,16 +297,7 @@ CREATE INDEX "payments_orderId_status_idx" ON "payments"("orderId", "status");
 CREATE INDEX "order_status_history_orderId_createdAt_idx" ON "order_status_history"("orderId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "chat_sessions_customerPhone_status_idx" ON "chat_sessions"("customerPhone", "status");
-
--- CreateIndex
-CREATE INDEX "chat_sessions_status_lastMessageAt_idx" ON "chat_sessions"("status", "lastMessageAt");
-
--- CreateIndex
-CREATE UNIQUE INDEX "chat_messages_waMessageId_key" ON "chat_messages"("waMessageId");
-
--- CreateIndex
-CREATE INDEX "chat_messages_sessionId_createdAt_idx" ON "chat_messages"("sessionId", "createdAt");
+CREATE INDEX "order_audit_logs_orderId_createdAt_idx" ON "order_audit_logs"("orderId", "createdAt");
 
 -- AddForeignKey
 ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -310,13 +315,13 @@ ALTER TABLE "refresh_tokens" ADD CONSTRAINT "refresh_tokens_userId_fkey" FOREIGN
 ALTER TABLE "products" ADD CONSTRAINT "products_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "orders" ADD CONSTRAINT "orders_customerPhone_fkey" FOREIGN KEY ("customerPhone") REFERENCES "customers"("phone") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "orders" ADD CONSTRAINT "orders_customerPhone_fkey" FOREIGN KEY ("customerPhone") REFERENCES "customers"("phone") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "orders" ADD CONSTRAINT "orders_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "events"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "orders" ADD CONSTRAINT "orders_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "orders" ADD CONSTRAINT "orders_chatSessionId_fkey" FOREIGN KEY ("chatSessionId") REFERENCES "chat_sessions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -331,27 +336,27 @@ ALTER TABLE "payments" ADD CONSTRAINT "payments_orderId_fkey" FOREIGN KEY ("orde
 ALTER TABLE "payments" ADD CONSTRAINT "payments_confirmedById_fkey" FOREIGN KEY ("confirmedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "payments" ADD CONSTRAINT "payments_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "order_status_history" ADD CONSTRAINT "order_status_history_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "order_status_history" ADD CONSTRAINT "order_status_history_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "chat_sessions" ADD CONSTRAINT "chat_sessions_customerPhone_fkey" FOREIGN KEY ("customerPhone") REFERENCES "customers"("phone") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "order_audit_logs" ADD CONSTRAINT "order_audit_logs_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "chat_sessions"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_sentById_fkey" FOREIGN KEY ("sentById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "order_audit_logs" ADD CONSTRAINT "order_audit_logs_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- ============================================================
 -- Rules Prisma cannot express in schema.prisma
 -- ============================================================
 
--- A paid order must have paidAt (only PENDING_PAYMENT/CANCELLED may lack it)
+-- A paid order must have paidAt
 ALTER TABLE "orders" ADD CONSTRAINT "orders_paid_requires_paidat"
-  CHECK (status IN ('PENDING_PAYMENT', 'CANCELLED') OR "paidAt" IS NOT NULL);
+  CHECK ("paymentStatus" <> 'PAID' OR "paidAt" IS NOT NULL);
 
 -- A delivery order requires an address
 ALTER TABLE "orders" ADD CONSTRAINT "orders_delivery_requires_address"
@@ -363,9 +368,9 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_qty_positive" CHECK ("quan
 
 -- Partial index for the KDS query (only real, active orders)
 CREATE INDEX "orders_kds_idx" ON "orders" ("scheduledFor")
-  WHERE status IN ('PAID', 'IN_PREPARATION') AND "isTest" = false;
+  WHERE status IN ('PENDING', 'IN_PREPARATION') AND "isTest" = false;
 
--- orders.isTest must match customers.isTest
+-- orders.isTest must match customers.isTest when a customer is linked
 CREATE OR REPLACE FUNCTION public.enforce_order_customer_test_flag()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -374,6 +379,10 @@ AS $$
 DECLARE
   customer_is_test boolean;
 BEGIN
+  IF NEW."customerPhone" IS NULL THEN
+    RETURN NEW;
+  END IF;
+
   SELECT "isTest" INTO customer_is_test FROM customers WHERE phone = NEW."customerPhone";
   IF customer_is_test IS DISTINCT FROM NEW."isTest" THEN
     RAISE EXCEPTION 'orders.isTest (%) must match customers.isTest (%) of customer %',
@@ -391,7 +400,7 @@ CREATE TRIGGER "orders_test_flag_matches_customer"
 -- Supabase security: without RLS, tables in "public" are exposed by the automatic
 -- data API (PostgREST). RLS is enabled with no policies: the API stays closed and
 -- the backend (postgres role, table owner) keeps working.
--- IMPORTANT: every migration that creates a table must enable RLS on it.
+-- IMPORTANT: every future migration that creates a table must enable RLS on it.
 DO $$
 DECLARE r RECORD;
 BEGIN
