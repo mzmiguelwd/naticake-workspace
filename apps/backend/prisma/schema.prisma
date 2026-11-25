@@ -21,16 +21,16 @@ datasource db {
 // ============================================================
 
 // Roles with special logic in the code. Other positions (Cashier, Kitchen...)
-// are regular rows of the roles table.
+// are regular rows in the roles table.
 enum SystemRole {
   ADMIN // Bypasses all permissions. Cannot be edited or deleted.
-  DEV // Technical support (isTest = true).
+  DEV   // Technical support (isTest = true).
 }
 
 enum OrderStatus {
   PENDING        // Order created, waiting to enter preparation
   IN_PREPARATION // Being prepared (~40 min)
-  READY          // Ready (customer notified by WhatsApp)
+  READY          // Ready for pickup or delivery
   DELIVERED      // Delivered or picked up
   CANCELLED      // Cancelled or refunded
 }
@@ -47,7 +47,7 @@ enum EventStatus {
 }
 
 enum DeliveryMethod {
-  PICKUP // Picked up in store
+  PICKUP   // Picked up in store
   DELIVERY // Home delivery
 }
 
@@ -58,15 +58,15 @@ enum PaymentMethod {
 }
 
 enum PaymentStatus {
-  PENDING // Waiting for verification
+  PENDING   // Waiting for verification
   CONFIRMED // Verified by staff or payment gateway
-  REJECTED // Invalid proof of payment
+  REJECTED  // Invalid proof of payment
   REFUNDED
 }
 
 enum OrderSource {
-  WHATSAPP // Created by the bot
-  POS // Created manually by staff
+  WHATSAPP // Created via WhatsApp channel
+  POS      // Created manually by staff
 }
 
 enum OrderAuditAction {
@@ -75,38 +75,12 @@ enum OrderAuditAction {
   PAYMENT_VOIDED
 }
 
-enum ChatSessionStatus {
-  ACTIVE
-  HANDOFF // A human took over (the bot is silenced)
-  CLOSED
-}
-
-enum ChatMessageRole {
-  USER // Customer
-  ASSISTANT // Bot (or staff during a handoff: see sentById)
-  SYSTEM // Internal events
-  TOOL // LLM function-calling result
-}
-
 // ============================================================
 // ACCESS AND PERMISSIONS (RBAC)
 //
-// The permission catalog lives in the CODE (prisma/seed.ts) and is synced to the
-// permissions table by the idempotent seed (npm run db:seed). The seed is run
-// manually: deploys do NOT run it yet.
+// The permission catalog lives in code (src/shared/permissions/permissions.ts)
+// and is synced to the permissions table by the idempotent seed (npm run db:seed).
 // Key format: "resource:action".
-//
-// Initial catalog:
-//   orders:view               orders:create
-//   orders:cancel             orders:advance_kitchen
-//   orders:deliver            orders:view_financials
-//   payments:confirm          products:manage
-//   customers:view            chats:view
-//   chats:handoff             reports:view
-//   users:manage              roles:manage
-//   dev:access
-//
-// Initial positions (seed): Admin (system), Dev (system), Cashier, Kitchen.
 // ============================================================
 
 model Role {
@@ -159,15 +133,13 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  role Role @relation(fields: [roleId], references: [id])
-
+  role             Role                 @relation(fields: [roleId], references: [id])
   ordersCreated    Order[]              @relation("OrderCreatedBy")
   statusChanges    OrderStatusHistory[]
   paymentsReviewed Payment[]            @relation("PaymentConfirmedBy")
+  voidedPayments   Payment[]            @relation("PaymentVoidedBy")
+  orderAuditLogs   OrderAuditLog[]      @relation("OrderAuditChangedBy")
   refreshTokens    RefreshToken[]
-  chatMessagesSent ChatMessage[]        @relation("ChatMessageSentBy")
-  orderAuditLogs OrderAuditLog[] @relation("OrderAuditChangedBy")
-  voidedPayments Payment[]       @relation("PaymentVoidedBy")
 
   @@index([roleId])
   @@map("users")
@@ -180,7 +152,7 @@ model RefreshToken {
   tokenHash    String    @unique
   expiresAt    DateTime
   revokedAt    DateTime?
-  replacedById String? // Token that replaced it during rotation
+  replacedById String?   // Token that replaced it during rotation
   createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -192,21 +164,20 @@ model RefreshToken {
 
 // ============================================================
 // DEV: test phones
-// When one of these numbers writes to the bot, its Customer is
-// created with isTest = true and everything it generates is test data.
-// A test phone is never a real customer.
+// Customers created from these numbers have isTest = true and
+// all data they generate is isolated as test data.
 // ============================================================
 
 model TestPhone {
   phone     String   @id // E.164 without '+'
-  label     String? // "Juan's phone (dev)"
+  label     String?  // "Juan's phone (dev)"
   createdAt DateTime @default(now())
 
   @@map("test_phones")
 }
 
 // ============================================================
-// CUSTOMERS (WhatsApp): the phone number IS the primary key
+// CUSTOMERS: the phone number IS the primary key
 // ============================================================
 
 model Customer {
@@ -221,8 +192,7 @@ model Customer {
   lastOrderAt  DateTime?
   totalOrders  Int       @default(0)
 
-  orders       Order[]
-  chatSessions ChatSession[]
+  orders Order[]
 
   @@index([isTest])
   @@map("customers")
@@ -249,8 +219,7 @@ model Product {
   imageUrl        String?
   prepTimeMinutes Int      @default(40)
   isActive        Boolean  @default(true) // Sold out / off menu without deleting it
-  // Flavor/profile tags for the bot recommendations (HU-31):
-  // lowercase, no spaces, e.g. ["chocolate", "best-seller", "vegan", "nuts"].
+  // Flavor/profile tags (HU-31): lowercase, no spaces, e.g. ["chocolate", "best-seller", "vegan"].
   // Normalization and the maximum number of tags are validated by the service (Zod).
   tags            String[] @default([])
   categoryId      Int
@@ -266,39 +235,35 @@ model Product {
 }
 
 // ============================================================
-// ORDERS
+// EVENTS & ORDERS
 // ============================================================
 
 model Event {
-  id          String      @id @default(cuid())
-  name        String      @db.VarChar(120)
-  location    String      @db.VarChar(200)
-  notes       String?     @db.VarChar(500)
-  startsAt    DateTime
-  endsAt      DateTime
-  status      EventStatus @default(ACTIVE)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id        String      @id @default(cuid())
+  name      String      @db.VarChar(120)
+  location  String      @db.VarChar(200)
+  notes     String?     @db.VarChar(500)
+  startsAt  DateTime
+  endsAt    DateTime
+  status    EventStatus @default(ACTIVE)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 
-  orders      Order[]
+  orders Order[]
 
   @@index([status, startsAt, endsAt])
   @@map("events")
 }
 
 model Order {
-  id          String @id @default(uuid())
+  id            String             @id @default(uuid())
   // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)
-  orderNumber Int    @unique @default(autoincrement())
-
+  orderNumber   Int                @unique @default(autoincrement())
   customerPhone String?
-  eventId     String?
-  createdById   String? // null if created by the bot
-  source        OrderSource @default(WHATSAPP)
-  isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
-  chatSessionId String?
-
-  auditLogs     OrderAuditLog[]
+  eventId       String?
+  createdById   String?            // null if created by an automated channel
+  source        OrderSource        @default(WHATSAPP)
+  isTest        Boolean            @default(false) // Must match customer.isTest (enforced by trigger)
 
   status         OrderStatus        @default(PENDING)
   paymentStatus  OrderPaymentStatus @default(UNPAID)
@@ -324,15 +289,15 @@ model Order {
   readyAt              DateTime?
   deliveredAt          DateTime?
   cancelledAt          DateTime?
-  readyNotifiedAt      DateTime? // When the "Ready" WhatsApp message was sent
+  readyNotifiedAt      DateTime? // When the "Ready" notification was sent
 
   customer      Customer?            @relation(fields: [customerPhone], references: [phone])
-  event       Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  event         Event?               @relation(fields: [eventId], references: [id], onDelete: SetNull)
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
-  chatSession   ChatSession?         @relation(fields: [chatSessionId], references: [id])
   items         OrderItem[]
   payments      Payment[]
   statusHistory OrderStatusHistory[]
+  auditLogs     OrderAuditLog[]
 
   @@index([isTest, status, scheduledFor]) // Main KDS query
   @@index([customerPhone, createdAt])
@@ -364,15 +329,15 @@ model Payment {
   method          PaymentMethod
   status          PaymentStatus @default(PENDING)
   amount          Decimal       @db.Decimal(12, 2)
-  reference       String? // Transaction number / bank reference
-  proofUrl        String? // Proof received by WhatsApp (Supabase Storage)
-  rejectionReason String? // Reason when the payment is rejected (HU-16)
+  reference       String?       // Transaction number / bank reference
+  proofUrl        String?       // Payment proof stored in Supabase Storage
+  rejectionReason String?       // Reason when the payment is rejected (HU-16)
   confirmedById   String?
   confirmedAt     DateTime?
-  createdAt       DateTime      @default(now())
   voidReason      String?
   voidedById      String?
   voidedAt        DateTime?
+  createdAt       DateTime      @default(now())
 
   order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   confirmedBy User? @relation("PaymentConfirmedBy", fields: [confirmedById], references: [id])
@@ -388,8 +353,8 @@ model OrderStatusHistory {
   orderId     String
   fromStatus  OrderStatus?
   toStatus    OrderStatus
-  reason      String? // Required when cancelling (validated by the service)
-  changedById String? // null = system/bot
+  reason      String?      // Required when cancelling (validated by the service)
+  changedById String?      // null = system
   createdAt   DateTime     @default(now())
 
   order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -414,48 +379,4 @@ model OrderAuditLog {
 
   @@index([orderId, createdAt])
   @@map("order_audit_logs")
-}
-
-// ============================================================
-// AI BOT: conversational context
-// (the test flag is inherited from Customer, not duplicated)
-// ============================================================
-
-model ChatSession {
-  id            String            @id @default(uuid())
-  customerPhone String
-  status        ChatSessionStatus @default(ACTIVE)
-
-  // Order draft and LLM context,
-  // e.g. { "cart": [{ "productId": "...", "qty": 2 }], "step": "ASK_DELIVERY" }
-  context Json @default("{}")
-
-  lastMessageAt DateTime  @default(now())
-  expiresAt     DateTime? // Closed by inactivity (Meta 24h window)
-  createdAt     DateTime  @default(now())
-
-  customer Customer      @relation(fields: [customerPhone], references: [phone])
-  messages ChatMessage[]
-  orders   Order[]
-
-  @@index([customerPhone, status])
-  @@index([status, lastMessageAt])
-  @@map("chat_sessions")
-}
-
-model ChatMessage {
-  id          String          @id @default(uuid())
-  sessionId   String
-  role        ChatMessageRole
-  content     String
-  waMessageId String?         @unique // Idempotency against Meta webhook retries
-  tokensUsed  Int?
-  sentById    String? // Staff member who sent the message during a handoff
-  createdAt   DateTime        @default(now())
-
-  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  sentBy  User?       @relation("ChatMessageSentBy", fields: [sentById], references: [id])
-
-  @@index([sessionId, createdAt])
-  @@map("chat_messages")
 }
