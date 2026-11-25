@@ -3,9 +3,9 @@ import type { z } from 'zod';
 import type { SystemRole } from '../../generated/prisma/client.js';
 import type {
   createUserSchema,
+  listUsersQuerySchema,
   updateUserSchema,
   updateUserStatusSchema,
-  listUsersQuerySchema,
 } from './users.schemas.js';
 
 /** Input types come from the schemas: the schema is the single source of truth. */

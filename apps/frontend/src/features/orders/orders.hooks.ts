@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { ApiError } from '../../lib/api-error';
-import { toApiError } from '../../lib/use-request';
+import { toApiError } from '../../hooks/useRequest';
 import { ordersApi } from './orders.api';
 import {
   FIRST_PAGE,
@@ -13,7 +13,9 @@ import type { OrderDetail, OrderFilters, OrderListItem, PaginatedOrders } from '
 
 type DeliveryNotice = { type: 'conflict' | 'error'; message: string };
 
-export function useOrders(initialFilters: OrderFilters = { page: FIRST_PAGE }) {
+const DEFAULT_ORDER_FILTERS: OrderFilters = { page: FIRST_PAGE };
+
+export function useOrders(initialFilters: OrderFilters = DEFAULT_ORDER_FILTERS) {
   const [filters, setFilters] = useState<OrderFilters>(initialFilters);
   const [data, setData] = useState<PaginatedOrders | null>(null);
   const [isLoading, setIsLoading] = useState(true);

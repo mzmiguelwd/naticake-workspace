@@ -1,5 +1,5 @@
-import { pino } from 'pino';
 import type { DestinationStream, Logger, LoggerOptions } from 'pino';
+import { pino } from 'pino';
 
 import { sanitizeLogValue } from './mask.js';
 

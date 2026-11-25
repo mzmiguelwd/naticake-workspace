@@ -7,10 +7,8 @@ import {
   ORDERS_LOG_MESSAGES,
   STATUSES_WITHOUT_FINANCIALS,
 } from './orders.constants.js';
-import * as ordersDetailRepository from './orders.detail.repository.js';
 import { ordersErrors } from './orders.errors.js';
 import { orderEvents } from './orders.events.js';
-import * as ordersListRepository from './orders.list.repository.js';
 import * as ordersRepository from './orders.repository.js';
 import type {
   ListOrdersQuery,
@@ -18,6 +16,8 @@ import type {
   OrderTransitionDto,
   TransitionOrderInput,
 } from './orders.types.js';
+import * as ordersDetailRepository from './queries/order-detail.repository.js';
+import * as ordersListRepository from './queries/order-list.repository.js';
 
 /** Runs after the commit. A failing listener must never undo or fail a saved transition. */
 function publishEvents(
@@ -62,7 +62,7 @@ export async function transitionOrder(input: TransitionOrderInput): Promise<Orde
     scope: input.scope,
     from: current.status,
     to: input.to,
-    timestampField: rule.timestampField,
+    timestampField: rule.timestampField ?? null,
     reason,
     changedById: input.actor.type === 'user' ? input.actor.userId : null,
     refundConfirmed: input.refundConfirmed === true,

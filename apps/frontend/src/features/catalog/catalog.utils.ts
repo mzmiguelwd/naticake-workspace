@@ -1,8 +1,6 @@
-const catalogPriceFormatter = new Intl.NumberFormat('es-CL', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+import { formatAmount } from '../../utils/currency';
 
+/** Formats a catalog price without decimals using COP thousands separators (e.g., "65.000"). */
 export function formatCatalogPrice(price: number): string {
-  return catalogPriceFormatter.format(price);
+  return formatAmount(price);
 }

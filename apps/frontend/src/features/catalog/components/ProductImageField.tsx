@@ -1,12 +1,11 @@
 import type { ChangeEvent } from 'react';
 
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import {
   CATALOG_MESSAGES,
-  FIELD_INPUT_CLASS,
   PRODUCT_IMAGE_MAX_BYTES,
   PRODUCT_IMAGE_TYPES,
 } from '../catalog.constants';
-import { CatalogField } from './CatalogField';
 
 type ProductImageFieldProps = {
   imageData: string;
@@ -46,14 +45,18 @@ export function ProductImageField({
 
   return (
     <div>
-      <CatalogField label="Imagen">
-        <input
-          type="file"
-          accept={ACCEPTED_TYPES}
-          onChange={handleChange}
-          className={`${FIELD_INPUT_CLASS} border-dashed`}
-        />
-      </CatalogField>
+      <FormField id="product-image" label="Imagen">
+        {(aria) => (
+          <input
+            id="product-image"
+            type="file"
+            accept={ACCEPTED_TYPES}
+            {...aria}
+            onChange={handleChange}
+            className={`${FORM_CONTROL_CLASS} border-dashed`}
+          />
+        )}
+      </FormField>
       {preview && (
         <img
           src={preview}

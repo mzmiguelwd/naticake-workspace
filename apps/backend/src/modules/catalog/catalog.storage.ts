@@ -7,10 +7,10 @@ import { env } from '../../config/index.js';
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import {
   IMAGE_EXTENSIONS,
+  type ImageMimeType,
   SUPABASE_PRODUCTS_FOLDER,
   SUPABASE_REQUEST_TIMEOUT_MS,
   UPLOADS_PUBLIC_PREFIX,
-  type ImageMimeType,
 } from './catalog.constants.js';
 import { catalogErrors } from './catalog.errors.js';
 import type { UploadedImage } from './catalog.types.js';

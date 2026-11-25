@@ -1,7 +1,8 @@
 import { CheckCircle2, Pencil, Trash2 } from 'lucide-react';
 
-import { formatCatalogPrice } from '../catalog.utils';
+import { Button } from '../../../components/ui/Button';
 import type { Product } from '../catalog.types';
+import { formatCatalogPrice } from '../catalog.utils';
 
 type ProductCardProps = {
   product: Product;
@@ -19,7 +20,7 @@ export function ProductCard({
   onToggle,
 }: Readonly<ProductCardProps>) {
   return (
-    <article className="rounded-xl bg-surface p-3 shadow-sm">
+    <article className="rounded-xl border border-surface-variant/20 bg-surface p-3 shadow-sm">
       <div className="flex gap-3">
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-variant/20">
           {product.imageUrl ? (
@@ -50,7 +51,7 @@ export function ProductCard({
             </span>
             {product.isActive ? (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-tertiary">
-                <CheckCircle2 className="h-3 w-3" /> Activo
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Activo
               </span>
             ) : (
               <span className="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
@@ -63,27 +64,30 @@ export function ProductCard({
 
       {canManage && (
         <div className="mt-3 flex items-center gap-2 border-t border-surface-variant/20 pt-3">
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             onClick={() => onToggle(product)}
-            className="flex-1 rounded-lg border border-surface-variant px-3 py-2 text-xs font-bold"
+            className="flex-1"
           >
             {product.isActive ? 'Desactivar' : 'Activar'}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant="soft"
+            icon={Pencil}
             onClick={() => onEdit(product)}
-            className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-secondary-container/50 px-3 py-2 text-xs font-bold text-on-secondary-container"
+            className="flex-1"
           >
-            <Pencil className="h-3.5 w-3.5" /> Editar
-          </button>
+            Editar
+          </Button>
           <button
             type="button"
             onClick={() => onDelete(product.id)}
             aria-label={`Eliminar ${product.name}`}
-            className="shrink-0 rounded-lg p-2 text-error hover:bg-error/10"
+            className="shrink-0 rounded-lg p-2 text-error transition-colors hover:bg-error/10 active:scale-95"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}

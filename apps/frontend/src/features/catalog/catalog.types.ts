@@ -20,5 +20,20 @@ export type Product = {
 /** An active product with its category, as returned by GET /menu. */
 export type MenuProduct = Product & { category: Category };
 
-export type CategoryPayload = { name: string; sortOrder: number };
-export type ProductPayload = Record<string, unknown>;
+export type CategoryPayload = {
+  name: string;
+  sortOrder: number;
+};
+
+export type ProductPayload = {
+  name: string;
+  description: string | null;
+  price: number;
+  categoryId: number;
+  prepTimeMinutes: number;
+  isActive: boolean;
+  image?: string;
+  imageUrl?: string;
+};
+
+export type UpdateProductPayload = Partial<ProductPayload>;

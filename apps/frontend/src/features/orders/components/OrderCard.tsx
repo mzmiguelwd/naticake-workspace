@@ -1,114 +1,125 @@
-import { useEffect, useState } from 'react';
-import { Clock, ShoppingBag } from 'lucide-react';
-import type { OrderListItem, OrderStatus } from '../orders.types';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Clock, Phone, User } from 'lucide-react';
+
+import { formatCurrency } from '../../../utils/currency';
+import type { OrderListItem } from '../orders.types';
+import { formatOrderNumber, formatScheduled, isOverdueNotification } from '../orders.utils';
+import { OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
+
+const DELAY_CHECK_INTERVAL_MS = 60_000;
 
 interface OrderCardProps {
   order: OrderListItem;
   onClick: (id: string) => void;
+  /** Optional contextual actions rendered in the card footer (e.g., record payment, deliver). */
+  actions?: ReactNode;
 }
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Pendiente pago',
-  PAID: 'Pagado',
-  IN_PREPARATION: 'En preparación',
-  READY: 'Listo',
-  DELIVERED: 'Entregado',
-  CANCELLED: 'Cancelado',
-};
-
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'bg-surface-variant/30 text-on-surface-variant',
-  PAID: 'bg-blue-50 text-blue-700 border-blue-200',
-  IN_PREPARATION: 'bg-amber-50 text-amber-700 border-amber-200',
-  READY: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  DELIVERED: 'bg-surface-variant/20 text-on-surface-variant',
-  CANCELLED: 'bg-error/10 text-error border-error/20',
-};
-
-export function OrderCard({ order, onClick }: Readonly<OrderCardProps>) {
-  const [isDelayed, setIsDelayed] = useState(false);
+export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>) {
+  const needsDelayWatch =
+    order.status === 'READY' && !order.readyNotifiedAt && Boolean(order.readyAt);
+  const [isDelayed, setIsDelayed] = useState(() => needsDelayWatch && isOverdueNotification(order));
 
   useEffect(() => {
-    const checkDelay = () => {
-      if (order.status !== 'READY' || order.readyNotifiedAt || !order.readyAt) {
-        setIsDelayed(false);
-        return;
-      }
+    if (!needsDelayWatch) return;
 
-      const readyTime = new Date(order.readyAt).getTime();
-      const fiveMinutes = 5 * 60 * 1000;
+    const checkDelay = () => setIsDelayed(isOverdueNotification(order));
+    const intervalId = setInterval(checkDelay, DELAY_CHECK_INTERVAL_MS);
 
-      setIsDelayed(Date.now() - readyTime > fiveMinutes);
-    };
+    return () => clearInterval(intervalId);
+  }, [needsDelayWatch, order]);
 
-    const timeoutId = setTimeout(checkDelay, 0);
-    const intervalId = setInterval(checkDelay, 60000);
+  const showDelayedBadge = needsDelayWatch && isDelayed;
+  const scheduledLabel = formatScheduled(order.scheduledFor);
 
-    return () => {
-      clearTimeout(timeoutId);
-      clearInterval(intervalId);
-    };
-  }, [order.status, order.readyNotifiedAt, order.readyAt]);
-
-  const scheduledTime = new Date(order.scheduledFor).toLocaleTimeString('es-CO', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const hasFinancials = order.total !== undefined;
+  const total = order.total ?? 0;
+  const paidAmount = order.paidAmount ?? 0;
+  const balance = Math.max(0, Math.round((total - paidAmount) * 100) / 100);
 
   return (
-    <article
-      onClick={() => onClick(order.id)}
-      className="bg-surface-container-lowest rounded-2xl border border-surface-variant/25 p-4 shadow-sm hover:shadow active:scale-[0.98] transition-all cursor-pointer flex flex-col gap-3"
-    >
-      <header className="flex justify-between items-start">
-        <div className="min-w-0 pr-2">
-          <h3 className="font-display font-bold text-on-surface text-lg truncate">
-            #{order.orderNumber}
-          </h3>
-          <div className="flex flex-col mt-0.5">
-            {order.customerName && (
-              <span className="text-sm font-medium text-on-surface-variant truncate">
-                {order.customerName}
+    <article className="flex w-full flex-col rounded-2xl border border-surface-variant/25 bg-surface-container-lowest shadow-sm transition-shadow hover:shadow">
+      <button
+        type="button"
+        onClick={() => onClick(order.id)}
+        className="flex w-full cursor-pointer flex-col gap-3 p-4 text-left transition-transform active:scale-[0.99]"
+      >
+        <header className="flex w-full items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate font-display text-lg font-bold text-on-surface">
+              {formatOrderNumber(order)}
+            </h3>
+
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-surface-variant">
+              <span className="inline-flex items-center gap-1 font-medium">
+                <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                {order.customerName ?? 'Cliente mostrador'}
+              </span>
+              {order.customerPhone && (
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                  {order.customerPhone}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <OrderStatusBadge status={order.status} />
+            {order.status !== 'CANCELLED' && (
+              <OrderPaymentBadge paymentStatus={order.paymentStatus} />
+            )}
+            {showDelayedBadge && (
+              <span className="animate-pulse rounded-full border border-error/20 bg-error/10 px-2 py-0.5 text-[10px] font-bold text-error">
+                Sin notificar
               </span>
             )}
-            <span
-              className={
-                order.customerName
-                  ? 'text-xs text-on-surface-variant/70 truncate mt-0.5'
-                  : 'text-sm font-medium text-on-surface-variant truncate'
-              }
-            >
-              {order.customerPhone}
-            </span>
           </div>
-        </div>
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
-          <span
-            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${STATUS_COLORS[order.status]}`}
-          >
-            {STATUS_LABELS[order.status]}
+        </header>
+
+        {order.items.length > 0 && (
+          <p className="line-clamp-2 text-xs text-on-surface-variant">
+            {order.items.map((item) => `${item.quantity}× ${item.name}`).join(' · ')}
+          </p>
+        )}
+
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-surface-variant/20 pt-3 text-xs text-on-surface-variant">
+          <span className="flex items-center gap-1.5 font-medium">
+            <Clock className="h-3.5 w-3.5 text-on-surface-variant/70" aria-hidden="true" />
+            {scheduledLabel} <span className="opacity-50">•</span>{' '}
+            {order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'}
           </span>
-          {isDelayed && (
-            <span className="text-[10px] font-bold text-error bg-error/10 px-2 py-0.5 rounded-full animate-pulse border border-error/20">
-              Sin notificar
-            </span>
+
+          {hasFinancials && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                Total:{' '}
+                <strong className="font-bold text-on-surface">{formatCurrency(total)}</strong>
+              </span>
+              {order.paidAmount !== undefined && (
+                <span>
+                  Abonado:{' '}
+                  <strong className="font-bold text-emerald-700">
+                    {formatCurrency(paidAmount)}
+                  </strong>
+                </span>
+              )}
+              {order.status !== 'CANCELLED' && balance > 0 && (
+                <span>
+                  Saldo:{' '}
+                  <strong className="font-bold text-amber-700">{formatCurrency(balance)}</strong>
+                </span>
+              )}
+            </div>
           )}
         </div>
-      </header>
+      </button>
 
-      <div className="flex justify-between items-center text-sm text-on-surface-variant border-t border-surface-variant/20 pt-3 mt-1">
-        <span className="flex items-center gap-1.5 font-medium">
-          <Clock className="w-4 h-4 text-on-surface-variant/70" />
-          {scheduledTime} <span className="opacity-50">•</span>{' '}
-          {order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'}
-        </span>
-
-        {order.total !== undefined && (
-          <span className="font-bold text-primary flex items-center gap-1">
-            <ShoppingBag className="w-3.5 h-3.5 opacity-70" />${order.total.toLocaleString('es-CO')}
-          </span>
-        )}
-      </div>
+      {actions && (
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-surface-variant/20 px-4 py-3">
+          {actions}
+        </div>
+      )}
     </article>
   );
 }

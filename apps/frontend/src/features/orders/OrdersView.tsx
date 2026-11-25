@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Package, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Package } from 'lucide-react';
 
+import { PageHeader } from '../../components/ui/PageHeader';
 import { OrderDetailDialog } from './components/OrderDetailDialog';
 import { OrdersListTab } from './components/OrdersListTab';
 import { ReadyOrdersTab } from './components/ReadyOrdersTab';
@@ -12,46 +13,53 @@ export function OrdersView() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   return (
-    <main className="flex flex-col min-h-screen bg-surface">
-      {/* App Header & Navigation Tabs */}
-      <header className="sticky top-0 z-20 bg-surface/80 backdrop-blur-md border-b border-surface-variant/20 pt-4 pb-0">
-        <div className="px-4 mb-3">
-          <h1 className="font-display text-xl font-bold text-on-surface">Gestión de Pedidos</h1>
-        </div>
+    <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-6 pb-24">
+      <PageHeader
+        title="Gestión de Pedidos"
+        description="Controla entregas listas, agenda del día e historial completo."
+      />
 
-        <nav className="flex px-4 gap-6">
-          <button
-            onClick={() => setActiveTab('ready')}
-            className={`flex items-center gap-2 pb-3 px-1 text-sm font-bold transition-all relative ${
-              activeTab === 'ready'
-                ? 'text-primary'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            Listos para entrega
-            {activeTab === 'ready' && (
-              <span className="absolute bottom-0 left-0 w-full h-1 bg-primary rounded-t-full" />
-            )}
-          </button>
+      {/* Navegación por pestañas */}
+      <nav
+        role="tablist"
+        aria-label="Secciones de pedidos"
+        className="mb-5 flex gap-6 border-b border-surface-variant/25"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'ready'}
+          onClick={() => setActiveTab('ready')}
+          className={`relative flex items-center gap-2 px-1 pb-3 text-sm font-bold transition-colors ${
+            activeTab === 'ready' ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          Listos para entrega
+          {activeTab === 'ready' && (
+            <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-t-full bg-primary" />
+          )}
+        </button>
 
-          <button
-            onClick={() => setActiveTab('all')}
-            className={`flex items-center gap-2 pb-3 px-1 text-sm font-bold transition-all relative ${
-              activeTab === 'all' ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <Package className="w-4 h-4" />
-            Todos los pedidos
-            {activeTab === 'all' && (
-              <span className="absolute bottom-0 left-0 w-full h-1 bg-primary rounded-t-full" />
-            )}
-          </button>
-        </nav>
-      </header>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'all'}
+          onClick={() => setActiveTab('all')}
+          className={`relative flex items-center gap-2 px-1 pb-3 text-sm font-bold transition-colors ${
+            activeTab === 'all' ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          <Package className="h-4 w-4" aria-hidden="true" />
+          Todos los pedidos
+          {activeTab === 'all' && (
+            <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-t-full bg-primary" />
+          )}
+        </button>
+      </nav>
 
-      {/* Main Content Area */}
-      <section className="flex-1 flex flex-col bg-surface-container-lowest">
+      {/* Contenido de la pestaña activa */}
+      <section className="flex flex-1 flex-col">
         {activeTab === 'ready' ? (
           <ReadyOrdersTab />
         ) : (
@@ -59,10 +67,9 @@ export function OrdersView() {
         )}
       </section>
 
-      {/* Order Detail Modal */}
       {selectedOrderId && (
         <OrderDetailDialog orderId={selectedOrderId} onClose={() => setSelectedOrderId(null)} />
       )}
-    </main>
+    </div>
   );
 }

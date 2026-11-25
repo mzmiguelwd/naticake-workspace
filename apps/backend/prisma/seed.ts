@@ -1,5 +1,6 @@
-import { PrismaPg } from '@prisma/adapter-pg';
 import { pathToFileURL } from 'node:url';
+
+import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { seedDatabase } from './seed.logic.js';

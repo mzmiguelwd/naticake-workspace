@@ -1,6 +1,6 @@
-import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../shared/db/prisma.js';
+import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { lockAdminRoleForUpdateRaw } from '../../shared/db/raw/queries.js';
 import { USERS_PAGE_SIZE } from './users.constants.js';
 import type {
@@ -92,6 +92,13 @@ export async function findUsers(filters: UserListFilters): Promise<PaginatedUser
       totalPages: Math.ceil(total / USERS_PAGE_SIZE),
     },
   };
+}
+
+export function findUserById(id: string): Promise<UserRecord | null> {
+  return prisma.user.findUnique({
+    where: { id },
+    select: userSelect,
+  });
 }
 
 /** `email` must already be normalized (trimmed, lowercase) by the schema. */

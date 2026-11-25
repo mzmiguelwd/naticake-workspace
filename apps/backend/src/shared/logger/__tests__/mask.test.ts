@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { maskPhone, sanitizeLogValue } from '../mask.js';
 
 describe('maskPhone', () => {

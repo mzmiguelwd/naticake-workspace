@@ -1,46 +1,55 @@
 /**
  * @fileoverview Express application factory for the Naticake API.
- * Implements a dependency injection pattern to decouple the HTTP layer
- * from the infrastructure, facilitating testing and modularity.
+ * Receives the dependencies that tests need to replace (logger, health check, directories)
+ * and wires the middleware pipeline and the feature modules.
  * @module app
  */
 
 import cookieParser from 'cookie-parser';
-import express from 'express';
-import type { Express } from 'express';
+import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 
 import { createAuthModule } from './modules/auth/index.js';
 import { createCatalogModule, isProductMutation } from './modules/catalog/index.js';
 import { createCustomersModule } from './modules/customers/index.js';
+import { createEventsModule } from './modules/events/index.js';
 import { createHealthModule, type DatabaseCheck } from './modules/health/index.js';
 import { createOrdersModule } from './modules/orders/index.js';
 import {
   createTestPhonesModule,
   type TestPhonesModuleOptions,
-} from './modules/test-phones/test-phones.module.js';
-import { createUsersModule } from './modules/users/users.module.js';
+} from './modules/test-phones/index.js';
+import { createUsersModule } from './modules/users/index.js';
 import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js';
 import { DEFAULT_JSON_BODY_LIMIT, PRODUCT_JSON_BODY_LIMIT } from './shared/http/body-limits.js';
 import { createGlobalRateLimiter } from './shared/http/rate-limit.js';
 import { requestLogging } from './shared/http/request-logging.js';
 
-// Routes whose next path segment is a phone number: it is masked in access logs.
-const PHONE_ROUTES = ['test-phones', 'customers'] as const;
+// First path segment of each module. Defined once so the mounts and the phone masking
+// in access logs cannot drift apart when a route is renamed.
+const ROUTE_SEGMENTS = {
+  health: 'health',
+  auth: 'auth',
+  users: 'users',
+  testPhones: 'test-phones',
+  customers: 'customers',
+  orders: 'orders',
+  events: 'events',
+} as const;
 
-/**
- * Core dependencies required to bootstrap the Express application.
- * Injecting these dependencies prevents tight coupling to global singletons
- * and allows for easy mocking during unit testing.
- */
+// Routes whose next path segment is a phone number: it is masked in access logs.
+const PHONE_ROUTES = [ROUTE_SEGMENTS.testPhones, ROUTE_SEGMENTS.customers] as const;
+
+const defaultJsonParser = express.json({ limit: DEFAULT_JSON_BODY_LIMIT });
+const productJsonParser = express.json({ limit: PRODUCT_JSON_BODY_LIMIT });
+
 export interface AppDependencies {
   testPhones?: TestPhonesModuleOptions;
   /** Database ping used by GET /health. Defaults to a real ping; tests inject a fake. */
   checkDatabase?: DatabaseCheck;
-  /** Structured logger instance for request tracing and error logging */
   logger: Logger;
-  /** Version of the running build (commit SHA), returned by /health */
+  /** Version of the running build (commit SHA), reported by GET /health. */
   version: string;
   /** Number of reverse-proxy hops whose X-Forwarded-* headers Express may trust. */
   trustProxyHops?: number;
@@ -51,20 +60,19 @@ export interface AppDependencies {
 }
 
 /**
- * Creates and configures the Express application instance.
- * The middleware pipeline is strictly ordered: Logging -> Security -> Parsing -> Routes -> Errors.
+ * Creates and configures the Express application.
+ * Middleware order matters: logging, security headers, rate limiting, body parsing,
+ * routes, and finally the 404 and error handlers.
  */
 export function createApp(deps: AppDependencies): Express {
   const app = express();
 
   // Trust only the configured number of reverse-proxy hops. Never use `true`, which trusts
-  // every caller and allows spoofed X-Forwarded-For values to bypass login throttling.
+  // every caller and lets a spoofed X-Forwarded-For bypass login throttling.
   app.set('trust proxy', deps.trustProxyHops ?? 0);
-
-  // Do not expose the technology stack.
   app.disable('x-powered-by');
 
-  // 1. Tracing: first, so every later middleware and handler has req.id and req.log.
+  // First, so every later middleware and handler has req.id and req.log.
   app.use(requestLogging(deps.logger, PHONE_ROUTES));
 
   app.use(
@@ -73,37 +81,37 @@ export function createApp(deps: AppDependencies): Express {
     }),
   );
 
-  // The global limiter runs before body parsing on purpose: it only needs the IP. Route limiters
-  // that read the body (login) are mounted inside their routers, after express.json.
+  // Runs before body parsing on purpose: it only needs the IP. Limiters that read the body
+  // (login) are mounted inside their routers, after the JSON parser.
   app.use(createGlobalRateLimiter());
 
-  // 2. Body parsing and static files
+  // Product mutations carry a larger body than the rest of the API.
   app.use((req, res, next) => {
-    const limit = isProductMutation(req.method, req.path)
-      ? PRODUCT_JSON_BODY_LIMIT
-      : DEFAULT_JSON_BODY_LIMIT;
-    express.json({ limit })(req, res, next);
+    const parser = isProductMutation(req.method, req.path) ? productJsonParser : defaultJsonParser;
+    parser(req, res, next);
   });
   app.use(cookieParser());
 
-  // No CORS on purpose: the browser only talks to its own origin. Vercel (production)
-  // and the Vite dev server proxy `/api` to this backend and strip the `/api` prefix,
-  // so routes here are mounted without it (e.g. /health, not /api/health).
-  // Do not call this API cross-origin.
-
-  // 3. Feature routes
+  // No CORS on purpose: the browser only talks to its own origin. Vercel (production) and the
+  // Vite dev server proxy `/api` to this backend and strip the prefix, so routes are mounted
+  // without it (/health, not /api/health). Do not call this API cross-origin.
   app.use(
-    '/health',
+    `/${ROUTE_SEGMENTS.health}`,
     createHealthModule({ version: deps.version, checkDatabase: deps.checkDatabase }),
   );
-  app.use('/auth', createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }));
-  app.use('/users', createUsersModule());
+  app.use(
+    `/${ROUTE_SEGMENTS.auth}`,
+    createAuthModule({ allowedOrigins: deps.allowedOrigins, logger: deps.logger }),
+  );
+  app.use(`/${ROUTE_SEGMENTS.users}`, createUsersModule());
+  // Mounted at the root: the catalog router declares its own paths.
   app.use(createCatalogModule({ localImageDirectory: deps.localImageDirectory }));
-  app.use('/test-phones', createTestPhonesModule(deps.testPhones));
-  app.use('/customers', createCustomersModule());
-  app.use('/orders', createOrdersModule());
+  app.use(`/${ROUTE_SEGMENTS.testPhones}`, createTestPhonesModule(deps.testPhones));
+  app.use(`/${ROUTE_SEGMENTS.customers}`, createCustomersModule());
+  app.use(`/${ROUTE_SEGMENTS.orders}`, createOrdersModule());
+  app.use(`/${ROUTE_SEGMENTS.events}`, createEventsModule());
 
-  // 4. Fallbacks and errors: always last.
+  // Always last.
   app.use(notFoundHandler);
   app.use(errorHandler);
 

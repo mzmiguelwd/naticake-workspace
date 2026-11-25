@@ -1,3 +1,4 @@
+import { formatCurrency } from '../../utils/currency';
 import { DISPLAY_LOCALE, READY_NOTIFICATION_GRACE_MS, TEST_ORDER_PREFIX } from './orders.constants';
 import type { OrderListItem } from './orders.types';
 
@@ -6,11 +7,10 @@ const dateTimeFormat = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   timeStyle: 'short',
 });
 
-const currencyFormat = new Intl.NumberFormat(DISPLAY_LOCALE);
-
 export const formatScheduled = (iso: string): string => dateTimeFormat.format(new Date(iso));
 
-export const formatAmount = (amount: number): string => `$${currencyFormat.format(amount)}`;
+/** Formats an order amount as COP currency without decimals. */
+export const formatAmount = (amount: number): string => formatCurrency(amount);
 
 /** "T-105" for test orders, "#105" for real ones. */
 export function formatOrderNumber({

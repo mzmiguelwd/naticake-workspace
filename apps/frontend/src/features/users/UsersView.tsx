@@ -1,12 +1,17 @@
-import { Plus, Users } from 'lucide-react';
 import { useState } from 'react';
+import { Plus, Users } from 'lucide-react';
 
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { EmptyState } from '../../components/ui/states/EmptyState';
+import { ErrorState } from '../../components/ui/states/ErrorState';
 import { LoadingState } from '../../components/ui/states/LoadingState';
+import { toApiError } from '../../hooks/useRequest';
 import { UserCard } from './components/UserCard';
 import { UserFormDialog } from './components/UserFormDialog';
 import { UsersFilters } from './components/UsersFilters';
-import { UserStatusConfirm } from './components/UserStatusConfirm';
 import { usersApi } from './users.api';
 import { USERS_MESSAGES } from './users.constants';
 import { useUsersList } from './users.hooks';
@@ -19,7 +24,10 @@ export function UsersView() {
   const { users, filters, isLoading, error, reload, setStatus, setRole, setPage, goToFirstPage } =
     useUsersList();
 
-  const [statusPanelUserId, setStatusPanelUserId] = useState<string | null>(null);
+  const [userToToggle, setUserToToggle] = useState<User | null>(null);
+  const [isToggling, setIsToggling] = useState(false);
+  const [toggleError, setToggleError] = useState<string | null>(null);
+
   const [formDialog, setFormDialog] = useState<{ isOpen: boolean; user: User | null }>({
     isOpen: false,
     user: null,
@@ -38,7 +46,7 @@ export function UsersView() {
 
   function completeAction(message: string) {
     setFormDialog({ isOpen: false, user: null });
-    setStatusPanelUserId(null);
+    setUserToToggle(null);
     setSuccessMessage(message);
     reload();
   }
@@ -54,61 +62,55 @@ export function UsersView() {
     completeAction(USERS_MESSAGES.updated);
   }
 
-  async function toggleStatus(user: User) {
-    await usersApi.updateStatus(user.id, { isActive: !user.isActive });
-    completeAction(user.isActive ? USERS_MESSAGES.deactivated : USERS_MESSAGES.activated);
+  async function handleConfirmToggle() {
+    if (!userToToggle) return;
+    setToggleError(null);
+    setIsToggling(true);
+
+    try {
+      await usersApi.updateStatus(userToToggle.id, { isActive: !userToToggle.isActive });
+      completeAction(userToToggle.isActive ? USERS_MESSAGES.deactivated : USERS_MESSAGES.activated);
+    } catch (err) {
+      setToggleError(toApiError(err, USERS_MESSAGES.statusChangeFailed).message);
+    } finally {
+      setIsToggling(false);
+    }
   }
 
   const hasResults = !isLoading && !error && users !== null;
+  const total = users?.pagination.total ?? 0;
 
   return (
-    <div className="flex flex-col w-full bg-surface min-h-full">
-      <div className="px-4 pt-4 pb-3 flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-xl font-bold text-on-surface">Gestión de personal</h1>
-          <p className="text-xs text-on-surface-variant font-medium mt-0.5">
-            {users?.pagination.total ?? 0} usuarios registrados
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex items-center gap-1.5 bg-primary text-on-primary px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-transform"
-        >
-          <Plus className="w-4 h-4" />
-          Nuevo
-        </button>
-      </div>
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
+      <PageHeader
+        title="Gestión de personal"
+        description={`${total} usuario${total === 1 ? '' : 's'} registrado${total === 1 ? '' : 's'}.`}
+        actions={
+          <Button icon={Plus} onClick={openCreate} className="w-full sm:w-auto">
+            Nuevo
+          </Button>
+        }
+      />
 
       {successMessage && (
-        <div className="mx-4 mb-3 rounded-xl bg-tertiary/10 px-4 py-3 text-sm font-semibold text-tertiary animate-in fade-in slide-in-from-top-2">
+        <output className="mb-4 block rounded-xl bg-tertiary/10 px-4 py-3 text-sm font-semibold text-tertiary">
           {successMessage}
-        </div>
+        </output>
       )}
 
       <UsersFilters filters={filters} onStatusChange={setStatus} onRoleChange={setRole} />
 
-      <div className="px-4 pb-24 flex flex-col gap-3">
-        {isLoading && <LoadingState rows={8} />}
+      <div className="flex flex-col gap-3">
+        {isLoading && <LoadingState rows={6} />}
 
-        {!isLoading && error && (
-          <div className="p-5 rounded-2xl bg-surface-container-lowest border border-error/30">
-            <p className="text-sm font-semibold text-error">{error}</p>
-            <button type="button" onClick={reload} className="mt-3 text-sm font-bold text-primary">
-              Reintentar
-            </button>
-          </div>
-        )}
+        {!isLoading && error && <ErrorState message={error} onRetry={reload} />}
 
         {hasResults && users.data.length === 0 && (
-          <div className="py-12 flex flex-col items-center text-center">
-            <Users className="w-12 h-12 text-surface-variant mb-3" />
-            <p className="font-bold text-on-surface">No hay usuarios</p>
-            <p className="text-sm text-on-surface-variant mt-1">
-              No encontramos usuarios para estos filtros.
-            </p>
-          </div>
+          <EmptyState
+            icon={Users}
+            title="No hay usuarios"
+            description="No encontramos usuarios para estos filtros."
+          />
         )}
 
         {hasResults &&
@@ -120,17 +122,10 @@ export function UsersView() {
               onEdit={() => openEdit(user)}
               onToggleStatus={() => {
                 setSuccessMessage(null);
-                setStatusPanelUserId(user.id);
+                setToggleError(null);
+                setUserToToggle(user);
               }}
-            >
-              {statusPanelUserId === user.id && (
-                <UserStatusConfirm
-                  user={user}
-                  onConfirm={() => toggleStatus(user)}
-                  onCancel={() => setStatusPanelUserId(null)}
-                />
-              )}
-            </UserCard>
+            />
           ))}
 
         {hasResults && (
@@ -149,6 +144,28 @@ export function UsersView() {
         onSubmitCreate={createUser}
         onSubmitEdit={updateUser}
       />
+
+      {userToToggle && (
+        <ConfirmDialog
+          title={userToToggle.isActive ? 'Desactivar usuario' : 'Activar usuario'}
+          description={
+            userToToggle.isActive
+              ? `¿Desactivar a ${userToToggle.name}? Perderá el acceso al sistema.`
+              : `¿Activar a ${userToToggle.name}? Podrá volver a ingresar al sistema.`
+          }
+          confirmLabel={userToToggle.isActive ? 'Desactivar' : 'Activar'}
+          variant={userToToggle.isActive ? 'danger' : 'primary'}
+          isConfirming={isToggling}
+          error={toggleError}
+          onConfirm={() => void handleConfirmToggle()}
+          onClose={() => {
+            if (!isToggling) {
+              setUserToToggle(null);
+              setToggleError(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

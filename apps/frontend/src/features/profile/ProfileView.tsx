@@ -1,5 +1,144 @@
-import { ApiStatus } from './components/ApiStatus';
+import { BriefcaseBusiness, CalendarDays, Clock3 } from 'lucide-react';
+
+import { PageHeader } from '../../components/ui/PageHeader';
+import { ErrorState } from '../../components/ui/states/ErrorState';
+import { LoadingState } from '../../components/ui/states/LoadingState';
+import { useProfile } from './profile.hooks';
+
+const dateTimeFormat = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+});
+
+function formatDate(date: string | null): string {
+  if (!date) return 'Nunca';
+  return dateTimeFormat.format(new Date(date));
+}
+
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
 
 export function ProfileView() {
-  return <ApiStatus />;
+  const { profile, isLoading, error, retry } = useProfile();
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 pb-24">
+      <PageHeader title="Mi perfil" description="Información de tu cuenta en Naticake." />
+
+      {isLoading && <LoadingState rows={3} />}
+
+      {!isLoading && (error || !profile) && (
+        <ErrorState message={error ?? 'No fue posible cargar tu perfil.'} onRetry={retry} />
+      )}
+
+      {!isLoading && !error && profile && (
+        <>
+          {/* Tarjeta principal */}
+          <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-5 shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-xl font-bold text-primary">
+                {getInitials(profile.name)}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-lg font-bold tracking-tight text-on-surface">
+                  {profile.name}
+                </h2>
+                <p className="mt-0.5 truncate text-sm text-on-surface-variant">{profile.email}</p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-surface-variant/20 pt-4">
+              <div>
+                <p className="text-sm font-semibold text-on-surface">Estado de la cuenta</p>
+                <p className="mt-0.5 text-xs text-on-surface-variant">
+                  {profile.isActive ? 'Tu cuenta está habilitada' : 'Tu cuenta está deshabilitada'}
+                </p>
+              </div>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                  profile.isActive ? 'bg-tertiary/15 text-tertiary' : 'bg-error/15 text-error'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    profile.isActive ? 'bg-tertiary' : 'bg-error'
+                  }`}
+                />
+                {profile.isActive ? 'Activa' : 'Inactiva'}
+              </span>
+            </div>
+          </section>
+
+          {/* Información laboral */}
+          <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-5 shadow-sm">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <h2 className="text-base font-bold text-on-surface">Información laboral</h2>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-on-surface-variant">Cargo</p>
+                <p className="mt-1 text-sm font-bold text-on-surface">{profile.role.name}</p>
+              </div>
+
+              <span className="rounded-full bg-surface-variant/25 px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                {profile.role.systemRole ?? 'Personal'}
+              </span>
+            </div>
+          </section>
+
+          {/* Actividad de la cuenta */}
+          <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-5 shadow-sm">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Clock3 className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <h2 className="text-base font-bold text-on-surface">Actividad de la cuenta</h2>
+            </div>
+
+            <dl className="flex flex-col">
+              <div className="flex items-start gap-3 pb-3">
+                <CalendarDays
+                  className="mt-0.5 h-4 w-4 shrink-0 text-primary/70"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-on-surface-variant">
+                    Último inicio de sesión
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-on-surface">
+                    {formatDate(profile.lastLoginAt)}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 border-t border-surface-variant/20 pt-3">
+                <CalendarDays
+                  className="mt-0.5 h-4 w-4 shrink-0 text-primary/70"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-on-surface-variant">Fecha de creación</dt>
+                  <dd className="mt-1 text-sm font-semibold text-on-surface">
+                    {formatDate(profile.createdAt)}
+                  </dd>
+                </div>
+              </div>
+            </dl>
+          </section>
+        </>
+      )}
+    </div>
+  );
 }

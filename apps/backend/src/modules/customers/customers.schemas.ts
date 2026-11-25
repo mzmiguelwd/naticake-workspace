@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { phoneSchema } from '../../shared/phone/phone-schema.js';
 import { MAX_PAGE } from '../../shared/http/pagination.js';
+import { phoneSchema } from '../../shared/phone/phone-schema.js';
 import { SEARCH_MAX_LENGTH } from './customers.constants.js';
 
 /** Messages shown to the end user (Spanish). */

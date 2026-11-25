@@ -15,6 +15,14 @@ export function listUsers(filters: UserListFilters) {
   return usersRepository.findUsers(filters);
 }
 
+export async function getUserProfile(id: string) {
+  const user = await usersRepository.findUserById(id);
+
+  if (!user) throw usersErrors.userNotFound();
+
+  return user;
+}
+
 export function listAssignableRoles() {
   return usersRepository.findAssignableRoles();
 }

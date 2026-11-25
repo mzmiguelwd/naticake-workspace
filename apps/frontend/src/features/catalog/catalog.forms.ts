@@ -7,7 +7,7 @@ import {
   PRODUCT_NAME_MAX_LENGTH,
   PRODUCT_PRICE_PATTERN,
 } from './catalog.constants';
-import type { Category, Product } from './catalog.types';
+import type { Category, CategoryPayload, Product, ProductPayload } from './catalog.types';
 
 const DEFAULT_SORT_ORDER = '0';
 const PRICE_DECIMALS = 2;
@@ -69,7 +69,7 @@ export function formatPriceInput(price: string): string {
 }
 
 /** Throws an Error whose message is shown to the user. */
-export function buildCategoryPayload(form: CategoryForm) {
+export function buildCategoryPayload(form: CategoryForm): CategoryPayload {
   const name = form.name.trim();
 
   if (!name || name.length > CATEGORY_NAME_MAX_LENGTH) {
@@ -80,7 +80,7 @@ export function buildCategoryPayload(form: CategoryForm) {
 }
 
 /** Throws an Error whose message is shown to the user. */
-export function buildProductPayload(form: ProductForm) {
+export function buildProductPayload(form: ProductForm): ProductPayload {
   const name = form.name.trim();
   const price = Number(form.price);
   const categoryId = Number(form.categoryId);
@@ -117,9 +117,6 @@ export function buildProductPayload(form: ProductForm) {
     ...(form.imageUrl && !form.imageData ? { imageUrl: form.imageUrl } : {}),
   };
 }
-
-export type CategoryPayload = ReturnType<typeof buildCategoryPayload>;
-export type ProductPayload = ReturnType<typeof buildProductPayload>;
 
 export function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;

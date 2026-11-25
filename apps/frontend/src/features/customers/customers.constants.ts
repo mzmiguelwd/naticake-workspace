@@ -11,7 +11,6 @@ export const NEW_CUSTOMER_ORDERS = 1;
 export const LIST_SKELETON_ROWS = 6;
 
 export const DISPLAY_LOCALE = 'es-CO';
-export const DISPLAY_CURRENCY = 'COP';
 /** Test orders (Dev) are shown as "T-105". */
 export const TEST_ORDER_PREFIX = 'T-';
 

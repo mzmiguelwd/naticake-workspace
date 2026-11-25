@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react';
+
+import { Button } from './Button';
+import { Dialog } from './Dialog';
+import { InlineAlert } from './InlineAlert';
+
+interface ConfirmDialogProps {
+  title: string;
+  description: ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'danger' | 'primary';
+  isConfirming?: boolean;
+  error?: string | null;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export function ConfirmDialog({
+  title,
+  description,
+  confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
+  variant = 'primary',
+  isConfirming = false,
+  error,
+  onConfirm,
+  onClose,
+}: Readonly<ConfirmDialogProps>) {
+  return (
+    <Dialog title={title} size="md" onClose={onClose}>
+      <div className="flex flex-col gap-5">
+        <div className="text-sm leading-relaxed text-on-surface-variant">{description}</div>
+
+        {error && <InlineAlert message={error} />}
+
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" onClick={onClose} disabled={isConfirming}>
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={variant}
+            onClick={onConfirm}
+            isLoading={isConfirming}
+            loadingText="Procesando…"
+          >
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

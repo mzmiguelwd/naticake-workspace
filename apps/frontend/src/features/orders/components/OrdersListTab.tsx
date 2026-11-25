@@ -1,97 +1,144 @@
+import { useState } from 'react';
 import { PackageSearch } from 'lucide-react';
+
+import { Button } from '../../../components/ui/Button';
+import { Pagination } from '../../../components/ui/Pagination';
+import { EmptyState } from '../../../components/ui/states/EmptyState';
+import { ErrorState } from '../../../components/ui/states/ErrorState';
+import { LoadingState } from '../../../components/ui/states/LoadingState';
 import { useOrders } from '../orders.hooks';
+import type { OrderFilters as IOrderFilters } from '../orders.types';
 import { OrderCard } from './OrderCard';
-import { OrderFilters } from './OrderFilters';
+import { OrderFilters, type OrderQuickView } from './OrderFilters';
 
 interface OrdersListTabProps {
   onOrderClick: (id: string) => void;
 }
 
+function getTodayRange(): { scheduledFrom: string; scheduledTo: string } {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+
+  const end = new Date();
+  end.setHours(23, 59, 59, 999);
+
+  return {
+    scheduledFrom: start.toISOString(),
+    scheduledTo: end.toISOString(),
+  };
+}
+
+function buildQuickViewFilters(view: OrderQuickView): Partial<IOrderFilters> {
+  switch (view) {
+    case 'today':
+      return {
+        ...getTodayRange(),
+        status: ['PENDING', 'IN_PREPARATION', 'READY'],
+        paymentStatus: undefined,
+        page: 1,
+      };
+    case 'undelivered':
+      return {
+        scheduledFrom: undefined,
+        scheduledTo: undefined,
+        status: ['PENDING', 'IN_PREPARATION', 'READY'],
+        paymentStatus: undefined,
+        page: 1,
+      };
+    case 'unpaid':
+      return {
+        scheduledFrom: undefined,
+        scheduledTo: undefined,
+        status: ['PENDING', 'IN_PREPARATION', 'READY', 'DELIVERED'],
+        paymentStatus: ['UNPAID', 'PARTIALLY_PAID'],
+        page: 1,
+      };
+    case 'all':
+      return {
+        scheduledFrom: undefined,
+        scheduledTo: undefined,
+        status: undefined,
+        paymentStatus: undefined,
+        page: 1,
+      };
+  }
+}
+
 export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
   const { data, isLoading, error, isOffline, filters, updateFilters, refresh } = useOrders();
+  const [quickView, setQuickView] = useState<OrderQuickView>('all');
 
-  const handleClearFilters = () => {
-    updateFilters({ status: undefined, search: '', deliveryMethod: undefined, page: 1 });
+  const handleQuickViewChange = (next: OrderQuickView) => {
+    setQuickView(next);
+    updateFilters(buildQuickViewFilters(next));
   };
 
+  const handleClearFilters = () => {
+    setQuickView('all');
+    updateFilters({
+      status: undefined,
+      paymentStatus: undefined,
+      scheduledFrom: undefined,
+      scheduledTo: undefined,
+      search: undefined,
+      deliveryMethod: undefined,
+      page: 1,
+    });
+  };
+
+  const hasActiveFilters = Boolean(
+    quickView !== 'all' || filters.status?.length || filters.search || filters.deliveryMethod,
+  );
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col">
       {isOffline && (
-        <div className="bg-amber-100 border-b border-amber-200 text-amber-900 text-xs py-2 text-center font-bold sticky top-0 z-20 shadow-sm">
+        <output className="mb-4 block rounded-xl border border-amber-200 bg-amber-100 py-2 text-center text-xs font-bold text-amber-900">
           Sin conexión. Mostrando datos guardados.
-        </div>
+        </output>
       )}
 
       <OrderFilters
         filters={filters}
+        quickView={quickView}
+        onQuickViewChange={handleQuickViewChange}
         onChange={updateFilters}
         isLoading={isLoading && !isOffline}
       />
 
-      <div className="flex-1 p-4 overflow-y-auto space-y-3 pb-24">
-        {error && !isOffline ? (
-          <div className="flex flex-col items-center justify-center py-10 gap-3 text-center bg-surface-container-lowest rounded-2xl border border-error/20 p-6">
-            <p className="text-error font-bold">Error al cargar</p>
-            <p className="text-xs text-on-surface-variant">{error.message}</p>
-            <button
-              onClick={refresh}
-              className="mt-2 bg-primary text-on-primary px-4 py-2 rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : isLoading && !data ? (
-          <div className="flex flex-col gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-32 bg-surface-variant/20 rounded-2xl animate-pulse border border-surface-variant/10"
-              />
-            ))}
-          </div>
-        ) : data?.data.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-            <PackageSearch className="w-12 h-12 text-surface-variant/60" />
-            <div>
-              <p className="text-on-surface font-bold">No hay pedidos</p>
-              <p className="text-xs text-on-surface-variant mt-1">Intenta con otros filtros.</p>
-            </div>
-            {(filters.status?.length || filters.search || filters.deliveryMethod) && (
-              <button
-                onClick={handleClearFilters}
-                className="mt-2 text-primary text-sm font-bold hover:underline"
-              >
-                Limpiar filtros
-              </button>
-            )}
-          </div>
-        ) : (
+      <div className="flex flex-col gap-3">
+        {error && !isOffline && (
+          <ErrorState message={error.message} onRetry={() => void refresh()} />
+        )}
+
+        {!error && isLoading && !data && <LoadingState rows={4} />}
+
+        {!error && !isLoading && data?.data.length === 0 && (
+          <EmptyState
+            icon={PackageSearch}
+            title="No hay pedidos"
+            description="No encontramos pedidos con los filtros actuales."
+            action={
+              hasActiveFilters && (
+                <Button size="sm" variant="secondary" onClick={handleClearFilters}>
+                  Limpiar filtros
+                </Button>
+              )
+            }
+          />
+        )}
+
+        {!error && data && data.data.length > 0 && (
           <>
-            {data?.data.map((order) => (
+            {data.data.map((order) => (
               <OrderCard key={order.id} order={order} onClick={() => onOrderClick(order.id)} />
             ))}
 
-            {data && data.pagination.totalPages > 1 && (
-              <div className="flex justify-between items-center mt-6 pt-4 border-t border-surface-variant/20">
-                <button
-                  disabled={data.pagination.page <= 1 || isLoading}
-                  onClick={() => updateFilters({ page: data.pagination.page - 1 })}
-                  className="px-4 py-2 text-xs font-bold text-on-surface bg-surface-container border border-surface-variant/30 rounded-xl disabled:opacity-40 active:scale-95 transition-all"
-                >
-                  Anterior
-                </button>
-                <span className="text-xs font-semibold text-on-surface-variant">
-                  Página {data.pagination.page} de {data.pagination.totalPages}
-                </span>
-                <button
-                  disabled={data.pagination.page >= data.pagination.totalPages || isLoading}
-                  onClick={() => updateFilters({ page: data.pagination.page + 1 })}
-                  className="px-4 py-2 text-xs font-bold text-on-surface bg-surface-container border border-surface-variant/30 rounded-xl disabled:opacity-40 active:scale-95 transition-all"
-                >
-                  Siguiente
-                </button>
-              </div>
-            )}
+            <Pagination
+              page={data.pagination.page}
+              totalPages={data.pagination.totalPages}
+              onChange={(page) => updateFilters({ page })}
+            />
           </>
         )}
       </div>

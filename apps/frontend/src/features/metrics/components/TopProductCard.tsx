@@ -1,6 +1,7 @@
 import { ShoppingBasket } from 'lucide-react';
 
 import type { TopProduct } from '../metrics.types';
+import { formatCurrency } from '../../../utils/currency';
 
 interface Props {
   product: TopProduct;
@@ -60,7 +61,7 @@ export function TopProductCard({ product }: Readonly<Props>) {
         </div>
         <div className="text-right shrink-0 flex flex-col justify-center">
           <span className="text-sm font-bold text-on-surface block leading-tight mb-0.5">
-            ${product.revenue.toLocaleString('es-CL')}
+            {formatCurrency(product.revenue)}
           </span>
           <span className="text-[10px] text-tertiary font-bold">{product.catalogShare}% total</span>
         </div>

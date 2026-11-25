@@ -1,4 +1,4 @@
-import type { DeliveryMethod, OrderStatus } from './orders.types';
+import type { DeliveryMethod, OrderPaymentStatus, OrderStatus } from './orders.types';
 
 export const ORDERS_PATH = '/orders';
 
@@ -21,12 +21,17 @@ export const ORDERS_ERROR_CODES = {
 } as const;
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Pendiente de pago',
-  PAID: 'Pagado',
+  PENDING: 'Por preparar',
   IN_PREPARATION: 'En preparación',
   READY: 'Listo',
   DELIVERED: 'Entregado',
   CANCELLED: 'Cancelado',
+};
+
+export const ORDER_PAYMENT_STATUS_LABELS: Record<OrderPaymentStatus, string> = {
+  UNPAID: 'Por cobrar',
+  PARTIALLY_PAID: 'Abonado',
+  PAID: 'Pagado',
 };
 
 /** Messages shown to the end user (Spanish). */

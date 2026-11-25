@@ -1,6 +1,5 @@
 import { AlertTriangle, CheckCircle2, Clock, MapPin, Phone, Store, User } from 'lucide-react';
 
-import { AsyncButton } from '../../../components/ui/AsyncButton';
 import { useCan } from '../../auth/auth.store';
 import {
   DELIVERY_METHOD_LABELS,
@@ -14,6 +13,7 @@ import {
   formatScheduled,
   isOverdueNotification,
 } from '../orders.utils';
+import { Button } from '../../../components/ui/Button';
 
 type ReadyOrderCardProps = {
   order: OrderListItem;
@@ -112,14 +112,13 @@ export function ReadyOrderCard({ order, isDelivering, onDeliver }: Readonly<Read
         )}
 
         {canDeliver && (
-          <AsyncButton
+          <Button
             isLoading={isDelivering}
             loadingText={MESSAGES.delivering}
             onClick={() => onDeliver(order.id)}
-            className="px-5 py-2.5 rounded-xl font-bold text-sm bg-primary hover:bg-primary/90 text-white shadow-sm hover:shadow active:scale-95 transition-all"
           >
             {MESSAGES.deliver}
-          </AsyncButton>
+          </Button>
         )}
       </div>
     </div>

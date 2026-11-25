@@ -5,16 +5,20 @@ import { httpErrors } from '../../shared/errors/app-error.js';
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import { PERMISSIONS } from '../../shared/permissions/permissions.js';
 import { hasPermission } from '../auth/index.js';
+import type { createOrderCreationService } from './creation/order-creation.service.js';
+import { updateOrderSchema } from './editing/order-editing.schemas.js';
+import { updateOrder } from './editing/order-editing.service.js';
 import {
-  cancelOrderSchema,
   cancellationQuerySchema,
+  cancelOrderSchema,
   listOrdersQuerySchema,
   orderIdParamSchema,
   transitionOrderSchema,
 } from './orders.schemas.js';
 import * as ordersService from './orders.service.js';
-import type { createOrderCreationService } from './order-creation.service.js';
 import type { OrderTransitionActor } from './orders.types.js';
+import { recordOrderPaymentsSchema } from './payments/order-payments.schemas.js';
+import * as orderPaymentsService from './payments/order-payments.service.js';
 
 // authenticate always sets req.user; this guards against a route mounted without it.
 function requireUser(req: Request) {
@@ -85,6 +89,21 @@ export function createOrdersController(orderCreationService: OrderCreationServic
       res.status(HTTP_STATUS.ok).json(order);
     },
 
+    async update(req: Request, res: Response): Promise<void> {
+      const user = requireUser(req);
+      const { id } = orderIdParamSchema.parse(req.params);
+      const input = updateOrderSchema.parse(req.body);
+
+      const order = await updateOrder({
+        orderId: id,
+        input,
+        editedById: user.id,
+        scope: getDataScope(),
+      });
+
+      res.status(HTTP_STATUS.ok).json(order);
+    },
+
     async transition(req: Request, res: Response): Promise<void> {
       const { id } = orderIdParamSchema.parse(req.params);
       const { to, reason, refundConfirmed } = transitionOrderSchema.parse(req.body);
@@ -99,6 +118,21 @@ export function createOrdersController(orderCreationService: OrderCreationServic
       });
 
       res.status(HTTP_STATUS.ok).json(order);
+    },
+
+    async recordPayments(req: Request, res: Response): Promise<void> {
+      const user = requireUser(req);
+      const { id } = orderIdParamSchema.parse(req.params);
+      const { payments } = recordOrderPaymentsSchema.parse(req.body);
+
+      const result = await orderPaymentsService.recordOrderPayments({
+        orderId: id,
+        payments,
+        confirmedById: user.id,
+        scope: getDataScope(),
+      });
+
+      res.status(HTTP_STATUS.ok).json(result);
     },
   };
 }

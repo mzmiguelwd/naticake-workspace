@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import { type RequestHandler, Router } from 'express';
 
 import { createUsersController } from './users.controller.js';
 
@@ -11,6 +11,10 @@ export function createUsersRouter(
 ): Router {
   const router = Router();
 
+  // Personal profile: any authenticated user can access their own data.
+  router.get('/me', authenticate, controller.getMe);
+
+  // User administration: requires usersManage.
   router.use(authenticate, requireUsersManage);
 
   // Static paths first: "/roles" must never be read as an "/:id".

@@ -1,9 +1,11 @@
 /**
  * @fileoverview Entry point for the Naticake API.
- * Bootstraps the Express application, injects core dependencies, and manages the
- * Node.js process lifecycle (graceful shutdown and global error handling).
+ * Builds the app from the validated configuration and owns the process lifecycle:
+ * fatal error handling and graceful shutdown.
  * @module server
  */
+
+import type { Server } from 'node:http';
 
 import { createApp } from './app.js';
 import { env } from './config/index.js';
@@ -11,7 +13,26 @@ import { prisma } from './shared/db/prisma.js';
 import { logger } from './shared/logger/index.js';
 
 const LOCAL_VERSION = 'dev';
-const SHUTDOWN_TIMEOUT_MS = 30_000;
+
+// Must stay below the grace period the platform allows between SIGTERM and SIGKILL,
+// otherwise the forced-exit log would never be written.
+const SHUTDOWN_TIMEOUT_MS = 25_000;
+
+// Must exceed the idle timeout of the proxy in front of the app. Otherwise the proxy may reuse
+// a connection that Node already closed and the client receives a sporadic 502.
+const KEEP_ALIVE_TIMEOUT_MS = 65_000;
+const HEADERS_TIMEOUT_MS = KEEP_ALIVE_TIMEOUT_MS + 1_000;
+
+// Fatal errors: exit so the orchestrator restarts the process in a clean state.
+process.on('unhandledRejection', (reason: unknown) => {
+  logger.fatal({ err: reason }, 'Unhandled promise rejection');
+  process.exit(1);
+});
+
+process.on('uncaughtException', (error: Error) => {
+  logger.fatal({ err: error }, 'Uncaught exception');
+  process.exit(1);
+});
 
 const app = createApp({
   logger,
@@ -20,10 +41,7 @@ const app = createApp({
   allowedOrigins: env.ALLOWED_ORIGINS,
 });
 
-/**
- * Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing,
- * so it must handle them or the process would log "listening" while not listening.
- */
+// Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing.
 const server = app.listen(env.PORT, (error?: Error) => {
   if (error) {
     logger.fatal({ err: error, port: env.PORT }, 'Failed to start the HTTP server');
@@ -32,40 +50,39 @@ const server = app.listen(env.PORT, (error?: Error) => {
   logger.info({ port: env.PORT, nodeEnv: env.NODE_ENV }, 'Naticake API is listening');
 });
 
-let shuttingDown = false;
+server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
+server.headersTimeout = HEADERS_TIMEOUT_MS;
 
-/** Closes the server and the database, with a fail-safe timeout. Repeated calls do nothing. */
-function shutdown(signal: string): void {
-  if (shuttingDown) return;
-  shuttingDown = true;
-
-  logger.info({ signal }, 'Termination signal received, shutting down server gracefully');
-
-  server.close(() => {
-    logger.info('HTTP server closed. Disconnecting from database...');
-    void prisma.$disconnect().finally(() => {
-      logger.info('Database disconnected. Exiting process.');
-      process.exit(0);
-    });
+function closeServer(httpServer: Server): Promise<void> {
+  return new Promise((resolve, reject) => {
+    httpServer.close((error) => (error ? reject(error) : resolve()));
   });
-
-  // unref() lets the event loop exit if this is the only active timer.
-  setTimeout(() => {
-    logger.error({ timeoutMs: SHUTDOWN_TIMEOUT_MS }, 'Forcing shutdown after timeout');
-    process.exit(1);
-  }, SHUTDOWN_TIMEOUT_MS).unref();
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+let isShuttingDown = false;
 
-// Fatal errors: exit so the orchestrator restarts the process in a clean state.
-process.on('unhandledRejection', (reason: unknown) => {
-  logger.fatal({ err: reason }, 'Unhandled Promise Rejection');
-  process.exit(1);
-});
+/** Stops accepting connections, drains the server, closes the database and exits. Idempotent. */
+async function shutdown(signal: string): Promise<void> {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  logger.info({ signal }, 'Shutdown signal received');
 
-process.on('uncaughtException', (err: Error) => {
-  logger.fatal({ err }, 'Uncaught Exception');
-  process.exit(1);
-});
+  // unref() lets the process exit on its own if this is the only pending timer.
+  setTimeout(() => {
+    logger.error({ timeoutMs: SHUTDOWN_TIMEOUT_MS }, 'Graceful shutdown timed out, forcing exit');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS).unref();
+
+  try {
+    await closeServer(server);
+    await prisma.$disconnect();
+    logger.info('Shutdown complete');
+    process.exit(0);
+  } catch (error) {
+    logger.error({ err: error }, 'Error during shutdown');
+    process.exit(1);
+  }
+}
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
