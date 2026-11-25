@@ -24,17 +24,26 @@ datasource db {
 // are regular rows of the roles table.
 enum SystemRole {
   ADMIN // Bypasses all permissions. Cannot be edited or deleted.
-  DEV // Technical support: operates only in the sandbox (isTest = true).
+  DEV // Technical support (isTest = true).
 }
 
 enum OrderStatus {
-  PENDING_PAYMENT // Waiting for payment (NOT visible in the KDS)
-  PAID // Payment confirmed (enters the KDS)
+  PENDING        // Order created, waiting to enter preparation
   IN_PREPARATION // Being prepared (~40 min)
-  READY // Ready (customer notified by WhatsApp)
-  DELIVERED // Delivered or picked up
-  CANCELLED // Cancelled or refunded
+  READY          // Ready (customer notified by WhatsApp)
+  DELIVERED      // Delivered or picked up
+  CANCELLED      // Cancelled or refunded
+}
+
+enum OrderPaymentStatus {
+  UNPAID         // No confirmed payments yet
   PARTIALLY_PAID // Partial payment received
+  PAID           // Fully paid
+}
+
+enum EventStatus {
+  ACTIVE
+  CLOSED
 }
 
 enum DeliveryMethod {
@@ -44,7 +53,6 @@ enum DeliveryMethod {
 
 enum PaymentMethod {
   BANK_TRANSFER
-  NEQUI
   CARD // Card terminal / payment link
   CASH // Cash paid in advance in store
 }
@@ -59,6 +67,12 @@ enum PaymentStatus {
 enum OrderSource {
   WHATSAPP // Created by the bot
   POS // Created manually by staff
+}
+
+enum OrderAuditAction {
+  DETAILS_UPDATED
+  ITEMS_UPDATED
+  PAYMENT_VOIDED
 }
 
 enum ChatSessionStatus {
@@ -90,7 +104,7 @@ enum ChatMessageRole {
 //   customers:view            chats:view
 //   chats:handoff             reports:view
 //   users:manage              roles:manage
-//   sandbox:access
+//   dev:access
 //
 // Initial positions (seed): Admin (system), Dev (system), Cashier, Kitchen.
 // ============================================================
@@ -152,6 +166,8 @@ model User {
   paymentsReviewed Payment[]            @relation("PaymentConfirmedBy")
   refreshTokens    RefreshToken[]
   chatMessagesSent ChatMessage[]        @relation("ChatMessageSentBy")
+  orderAuditLogs OrderAuditLog[] @relation("OrderAuditChangedBy")
+  voidedPayments Payment[]       @relation("PaymentVoidedBy")
 
   @@index([roleId])
   @@map("users")
@@ -175,7 +191,7 @@ model RefreshToken {
 }
 
 // ============================================================
-// SANDBOX: test phones
+// DEV: test phones
 // When one of these numbers writes to the bot, its Customer is
 // created with isTest = true and everything it generates is test data.
 // A test phone is never a real customer.
@@ -253,19 +269,40 @@ model Product {
 // ORDERS
 // ============================================================
 
+model Event {
+  id          String      @id @default(cuid())
+  name        String      @db.VarChar(120)
+  location    String      @db.VarChar(200)
+  notes       String?     @db.VarChar(500)
+  startsAt    DateTime
+  endsAt      DateTime
+  status      EventStatus @default(ACTIVE)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  orders      Order[]
+
+  @@index([status, startsAt, endsAt])
+  @@map("events")
+}
+
 model Order {
   id          String @id @default(uuid())
   // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)
   orderNumber Int    @unique @default(autoincrement())
 
-  customerPhone String
+  customerPhone String?
+  eventId     String?
   createdById   String? // null if created by the bot
   source        OrderSource @default(WHATSAPP)
   isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
   chatSessionId String?
 
-  status         OrderStatus    @default(PENDING_PAYMENT)
-  deliveryMethod DeliveryMethod // Required: every order defines its logistics
+  auditLogs     OrderAuditLog[]
+
+  status         OrderStatus        @default(PENDING)
+  paymentStatus  OrderPaymentStatus @default(UNPAID)
+  deliveryMethod DeliveryMethod     // Required: every order defines its logistics
 
   // Delivery data (snapshot; address required if DELIVERY)
   deliveryAddress String?
@@ -289,7 +326,8 @@ model Order {
   cancelledAt          DateTime?
   readyNotifiedAt      DateTime? // When the "Ready" WhatsApp message was sent
 
-  customer      Customer             @relation(fields: [customerPhone], references: [phone])
+  customer      Customer?            @relation(fields: [customerPhone], references: [phone])
+  event       Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
   chatSession   ChatSession?         @relation(fields: [chatSessionId], references: [id])
   items         OrderItem[]
@@ -298,6 +336,7 @@ model Order {
 
   @@index([isTest, status, scheduledFor]) // Main KDS query
   @@index([customerPhone, createdAt])
+  @@index([eventId, paymentStatus])
   @@map("orders")
 }
 
@@ -331,9 +370,13 @@ model Payment {
   confirmedById   String?
   confirmedAt     DateTime?
   createdAt       DateTime      @default(now())
+  voidReason      String?
+  voidedById      String?
+  voidedAt        DateTime?
 
   order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   confirmedBy User? @relation("PaymentConfirmedBy", fields: [confirmedById], references: [id])
+  voidedBy    User? @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
 
   @@index([orderId, status])
   @@map("payments")
@@ -354,6 +397,23 @@ model OrderStatusHistory {
 
   @@index([orderId, createdAt])
   @@map("order_status_history")
+}
+
+// Audit trail for order modifications and payment reversals
+model OrderAuditLog {
+  id          String           @id @default(uuid())
+  orderId     String
+  action      OrderAuditAction
+  reason      String?
+  changes     Json
+  changedById String?
+  createdAt   DateTime         @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("OrderAuditChangedBy", fields: [changedById], references: [id])
+
+  @@index([orderId, createdAt])
+  @@map("order_audit_logs")
 }
 
 // ============================================================

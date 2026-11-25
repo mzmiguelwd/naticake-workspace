@@ -2,11 +2,15 @@
 export const PERMISSIONS = {
   ordersView: 'orders:view',
   ordersCreate: 'orders:create',
+  ordersEdit: 'orders:edit',
   ordersCancel: 'orders:cancel',
   ordersAdvanceKitchen: 'orders:advance_kitchen',
   ordersDeliver: 'orders:deliver',
   ordersViewFinancials: 'orders:view_financials',
+  eventsView: 'events:view',
+  eventsManage: 'events:manage',
   paymentsConfirm: 'payments:confirm',
+  paymentsVoid: 'payments:void',
   productsManage: 'products:manage',
   customersView: 'customers:view',
   chatsView: 'chats:view',
@@ -14,7 +18,7 @@ export const PERMISSIONS = {
   reportsView: 'reports:view',
   usersManage: 'users:manage',
   rolesManage: 'roles:manage',
-  sandboxAccess: 'sandbox:access',
+  devAccess: 'dev:access',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -23,11 +27,15 @@ export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.ordersView]: 'Ver pedidos',
   [PERMISSIONS.ordersCreate]: 'Crear pedidos',
+  [PERMISSIONS.ordersEdit]: 'Editar pedidos en curso',
   [PERMISSIONS.ordersCancel]: 'Cancelar pedidos',
   [PERMISSIONS.ordersAdvanceKitchen]: 'Avanzar pedidos en cocina',
   [PERMISSIONS.ordersDeliver]: 'Marcar pedidos como entregados',
   [PERMISSIONS.ordersViewFinancials]: 'Ver totales y pagos de los pedidos',
+  [PERMISSIONS.eventsView]: 'Ver eventos y ferias',
+  [PERMISSIONS.eventsManage]: 'Gestionar eventos y ferias',
   [PERMISSIONS.paymentsConfirm]: 'Confirmar pagos',
+  [PERMISSIONS.paymentsVoid]: 'Reversar pagos confirmados',
   [PERMISSIONS.productsManage]: 'Gestionar productos',
   [PERMISSIONS.customersView]: 'Ver clientes',
   [PERMISSIONS.chatsView]: 'Ver conversaciones',
@@ -35,5 +43,5 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.reportsView]: 'Ver reportes',
   [PERMISSIONS.usersManage]: 'Gestionar usuarios',
   [PERMISSIONS.rolesManage]: 'Gestionar cargos',
-  [PERMISSIONS.sandboxAccess]: 'Acceder al modo de pruebas',
+  [PERMISSIONS.devAccess]: 'Acceder al panel de desarrollo y pruebas',
 };

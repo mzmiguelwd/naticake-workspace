@@ -1,4 +1,6 @@
 import { Plus } from 'lucide-react';
+
+import { Button } from '../../../components/ui/Button';
 import type { Category, Product } from '../catalog.types';
 import { ProductCard } from './ProductCard';
 
@@ -34,28 +36,20 @@ export function CategorySection({
 
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="soft"
+              icon={Plus}
               onClick={() => onCreateProduct(category.id)}
-              className="flex items-center gap-1 rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary transition-transform active:scale-95"
             >
-              <Plus className="h-3 w-3" />
               Producto
-            </button>
-            <button
-              type="button"
-              onClick={() => onEditCategory(category)}
-              className="rounded-lg bg-surface-variant/20 px-2.5 py-1.5 text-xs font-bold text-on-surface transition-transform active:scale-95"
-            >
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => onEditCategory(category)}>
               Editar
-            </button>
-            <button
-              type="button"
-              onClick={() => onDeleteCategory(category.id)}
-              className="rounded-lg bg-error/10 px-2.5 py-1.5 text-xs font-bold text-error transition-transform active:scale-95"
-            >
+            </Button>
+            <Button size="sm" variant="dangerGhost" onClick={() => onDeleteCategory(category.id)}>
               Eliminar
-            </button>
+            </Button>
           </div>
         )}
       </div>

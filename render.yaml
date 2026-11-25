@@ -39,9 +39,9 @@ services:
         sync: false
       - key: DIRECT_URL # Same string as DATABASE_URL
         sync: false
-      # Use "supabase" at deployment time with the Storage credentials below.
+      # The local disk is ephemeral on Render, so production must use Supabase Storage.
       - key: IMAGE_STORAGE_DRIVER
-        sync: false
+        value: supabase
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY

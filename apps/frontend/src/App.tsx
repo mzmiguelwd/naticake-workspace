@@ -13,7 +13,7 @@ export default function App() {
 
   if (!isInitialized) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-body-md text-on-surface">
+      <div className="flex min-h-screen items-center justify-center text-sm text-on-surface">
         Restaurando sesión…
       </div>
     );

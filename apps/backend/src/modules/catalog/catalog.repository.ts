@@ -1,10 +1,10 @@
 import type { Prisma } from '../../generated/prisma/client.js';
+import { prisma } from '../../shared/db/prisma.js';
 import {
   isForeignKeyViolation,
   isRecordNotFound,
   isUniqueViolation,
 } from '../../shared/db/prisma-errors.js';
-import { prisma } from '../../shared/db/prisma.js';
 import type {
   CategoryDto,
   CreateCategoryInput,

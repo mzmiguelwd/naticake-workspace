@@ -1,6 +1,6 @@
+import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 import { PERMISSION_CACHE_TTL_SECONDS } from './auth.constants.js';
 import type { UserWithPermissions } from './auth.types.js';
-import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 
 export type CachedUserPermissions = UserWithPermissions;
 

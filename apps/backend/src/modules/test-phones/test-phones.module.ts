@@ -1,8 +1,9 @@
 import type { RequestHandler } from 'express';
-import { createTestPhonesRepository } from './test-phones.repository.js';
-import { createTestPhonesService } from './test-phones.service.js';
+
 import { createTestPhonesController } from './test-phones.controller.js';
+import { createTestPhonesRepository } from './test-phones.repository.js';
 import { createTestPhonesRouter } from './test-phones.routes.js';
+import { createTestPhonesService } from './test-phones.service.js';
 import type { TestPhonesRepository } from './test-phones.types.js';
 
 export interface TestPhonesModuleOptions {

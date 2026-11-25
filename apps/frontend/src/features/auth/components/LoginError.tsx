@@ -26,9 +26,9 @@ export function LoginError({ error, onRetry }: Readonly<LoginErrorProps>) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-xl bg-secondary-container/30 border border-secondary-container px-4 py-3 text-secondary mt-1 animate-in fade-in slide-in-from-top-1"
+      className="mt-1 flex items-start gap-2.5 rounded-xl border border-error/25 bg-error/10 px-4 py-3 text-error animate-in fade-in slide-in-from-top-1"
     >
-      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
       <div className="flex flex-col gap-1 text-sm">
         <strong className="font-bold">{messageFor(error)}</strong>
         {error.status === NETWORK_ERROR_STATUS && (

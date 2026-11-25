@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../generated/prisma/client.js';
+
 import { env } from '../../config/index.js';
+import { PrismaClient } from '../../generated/prisma/client.js';
 
 // The application connects with DATABASE_URL (Session pooler in production).
 // Migrations and `prisma generate` use DIRECT_URL, read by prisma.config.ts.

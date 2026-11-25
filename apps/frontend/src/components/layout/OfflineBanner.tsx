@@ -1,4 +1,6 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { WifiOff } from 'lucide-react';
+
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 interface OfflineBannerProps {
   /** Shows the banner even when the browser is online. Only for the state demo page. */
@@ -6,32 +8,17 @@ interface OfflineBannerProps {
 }
 
 export function OfflineBanner({ forceVisible = false }: Readonly<OfflineBannerProps>) {
-  const [isOnline, setIsOnline] = useState(
-    () => typeof navigator === 'undefined' || navigator.onLine,
-  );
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+  const isOnline = useOnlineStatus();
 
   if (isOnline && !forceVisible) return null;
 
   return (
-    <div
-      role="status"
+    <output
       aria-live="polite"
-      className="fixed top-16 inset-x-0 z-55 flex justify-center border-b border-amber-200 bg-amber-100 px-4 py-3 text-amber-950"
+      className="fixed inset-x-0 top-16 z-55 flex items-center justify-center gap-2 border-b border-amber-200 bg-amber-100 px-4 py-2.5 text-sm font-medium text-amber-950"
     >
-      <p className="text-sm font-medium">Sin conexión. Reintentando…</p>
-    </div>
+      <WifiOff className="h-4 w-4 shrink-0 text-amber-800" aria-hidden="true" />
+      <span>Sin conexión. Reintentando…</span>
+    </output>
   );
 }

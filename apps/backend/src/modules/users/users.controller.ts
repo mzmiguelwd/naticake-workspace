@@ -12,6 +12,12 @@ import * as usersService from './users.service.js';
 
 export function createUsersController() {
   return {
+    async getMe(req: Request, res: Response) {
+      const user = await usersService.getUserProfile(req.user!.id);
+
+      return res.status(HTTP_STATUS.ok).json({ user });
+    },
+
     async list(req: Request, res: Response) {
       const filters = listUsersQuerySchema.parse(req.query);
       const result = await usersService.listUsers(filters);

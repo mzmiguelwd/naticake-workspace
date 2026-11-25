@@ -1,6 +1,7 @@
-﻿import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, ArrowLeft } from 'lucide-react';
+﻿import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
+import { Button } from '../../components/ui/Button';
 import { getLandingRoute, useAuthStore } from '../auth/auth.store';
 
 export function AccessDeniedView() {
@@ -8,31 +9,28 @@ export function AccessDeniedView() {
   const user = useAuthStore((state) => state.user);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center bg-surface px-margin-mobile text-center">
-      <div className="w-24 h-24 bg-error-container/30 rounded-full flex items-center justify-center mb-space-lg">
-        <ShieldAlert className="w-10 h-10 text-primary" />
+    <main className="flex min-h-[70vh] flex-col items-center justify-center bg-surface px-4 text-center">
+      <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-error/10">
+        <ShieldAlert className="h-10 w-10 text-error" aria-hidden="true" />
       </div>
 
-      <h1 className="font-display-lg text-display-lg font-bold text-on-surface mb-2 tracking-tight">
-        403
-      </h1>
+      <h1 className="mb-2 text-4xl font-bold tracking-tight text-on-surface">403</h1>
 
-      <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface mb-2">
+      <h2 className="mb-2 text-lg font-semibold text-on-surface">
         No tienes acceso a esta sección
       </h2>
 
-      <p className="font-body-md text-body-md text-on-surface-variant mb-space-xl max-w-xs mx-auto">
+      <p className="mx-auto mb-8 max-w-xs text-sm text-on-surface-variant">
         Tu cuenta no tiene los permisos necesarios para acceder a esta página.
       </p>
 
-      <button
-        type="button"
-        onClick={() => navigate(user ? getLandingRoute(user) : '/', { replace: true })}
-        className="h-14 px-8 rounded-xl bg-primary text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform"
+      <Button
+        icon={ArrowLeft}
+        onClick={() => void navigate(user ? getLandingRoute(user) : '/', { replace: true })}
+        className="h-12 px-6"
       >
-        <ArrowLeft className="w-5 h-5" />
         Ir a mi inicio
-      </button>
-    </div>
+      </Button>
+    </main>
   );
 }

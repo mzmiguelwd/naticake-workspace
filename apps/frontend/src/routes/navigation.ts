@@ -7,17 +7,18 @@ import { can, type AuthState } from '../features/auth/auth.store';
 export const ROUTE_PERMISSIONS = {
   pos: 'orders:create',
   kds: 'orders:advance_kitchen',
-  dashboard: 'reports:view',
+  metrics: 'reports:view',
   catalog: 'products:manage',
-  sandbox: 'sandbox:access',
+  dev: 'dev:access',
   users: 'users:manage',
   customers: 'customers:view',
   orders: 'orders:view',
+  events: 'events:view',
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
 export type NavIcon =
-  'pos' | 'kds' | 'dashboard' | 'catalog' | 'sandbox' | 'users' | 'orders' | 'customers';
+  'pos' | 'kds' | 'metrics' | 'catalog' | 'dev' | 'users' | 'orders' | 'customers' | 'events';
 
 export interface NavItem {
   to: string;
@@ -37,18 +38,18 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'pos',
   },
   {
-    to: '/kds',
+    to: '/kitchen',
     label: 'Cocina',
     permission: ROUTE_PERMISSIONS.kds,
     placement: 'bottom',
     icon: 'kds',
   },
   {
-    to: '/dashboard',
+    to: '/metrics',
     label: 'Métricas',
-    permission: ROUTE_PERMISSIONS.dashboard,
+    permission: ROUTE_PERMISSIONS.metrics,
     placement: 'bottom',
-    icon: 'dashboard',
+    icon: 'metrics',
   },
   {
     to: '/catalog',
@@ -57,6 +58,13 @@ export const NAV_ITEMS: NavItem[] = [
     placement: 'drawer',
     icon: 'catalog',
     visibility: 'authenticated',
+  },
+  {
+    to: '/events',
+    label: 'Eventos y Ferias',
+    permission: ROUTE_PERMISSIONS.events,
+    placement: 'drawer',
+    icon: 'events',
   },
   {
     to: '/users',
@@ -80,11 +88,11 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'orders',
   },
   {
-    to: '/sandbox',
-    label: 'Sandbox',
-    permission: ROUTE_PERMISSIONS.sandbox,
+    to: '/dev',
+    label: 'Desarrollo',
+    permission: ROUTE_PERMISSIONS.dev,
     placement: 'drawer',
-    icon: 'sandbox',
+    icon: 'dev',
   },
 ];
 

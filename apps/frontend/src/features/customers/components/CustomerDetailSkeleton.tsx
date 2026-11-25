@@ -1,7 +1,6 @@
 ﻿export function CustomerDetailSkeleton() {
   return (
-    <div
-      role="status"
+    <output
       aria-label="Cargando detalle del cliente"
       data-testid="customer-detail-skeleton"
       className="flex flex-col gap-4 w-full animate-pulse"
@@ -48,6 +47,6 @@
         ))}
       </div>
       <span className="sr-only">Cargando información del cliente...</span>
-    </div>
+    </output>
   );
 }

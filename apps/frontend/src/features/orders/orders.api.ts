@@ -9,6 +9,9 @@ import type {
   OrderTransition,
   PaginatedOrders,
   OrderDetail,
+  RecordOrderPaymentsInput,
+  RecordedOrderPayments,
+  UpdateOrderInput,
 } from './orders.types';
 
 export const ordersApi = {
@@ -38,13 +41,26 @@ export const ordersApi = {
     if (filters.page && filters.page > 1) params.append('page', filters.page.toString());
     if (filters.search) params.append('search', filters.search);
     if (filters.deliveryMethod) params.append('deliveryMethod', filters.deliveryMethod);
+    if (filters.eventId) params.append('eventId', filters.eventId);
     if (filters.scheduledFrom) params.append('scheduledFrom', filters.scheduledFrom);
     if (filters.scheduledTo) params.append('scheduledTo', filters.scheduledTo);
     if (filters.status) {
       filters.status.forEach((st) => params.append('status', st));
     }
+    if (filters.paymentStatus) {
+      filters.paymentStatus.forEach((ps) => params.append('paymentStatus', ps));
+    }
     return request<PaginatedOrders>(`${ORDERS_PATH}?${params.toString()}`);
   },
 
+  update: (id: string, input: UpdateOrderInput) =>
+    request<unknown>(`${ORDERS_PATH}/${encodeURIComponent(id)}`, jsonRequest('PATCH', input)),
+
   getDetail: (id: string) => request<OrderDetail>(`${ORDERS_PATH}/${encodeURIComponent(id)}`),
+
+  recordPayments: (id: string, input: RecordOrderPaymentsInput) =>
+    request<RecordedOrderPayments>(
+      `${ORDERS_PATH}/${encodeURIComponent(id)}/payments`,
+      jsonRequest('POST', input),
+    ),
 };

@@ -1,11 +1,11 @@
 import { hash } from 'argon2';
 
+import type { SystemRole } from '../src/generated/prisma/client.js';
 import {
   PERMISSION_DESCRIPTIONS,
-  PERMISSIONS,
   type PermissionKey,
+  PERMISSIONS,
 } from '../src/shared/permissions/permissions.js';
-import type { SystemRole } from '../src/generated/prisma/client.js';
 
 export const SEED_PERMISSIONS: Record<string, string> = PERMISSION_DESCRIPTIONS;
 
@@ -20,12 +20,15 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.ordersView,
   PERMISSIONS.ordersCreate,
   PERMISSIONS.ordersCancel,
+  PERMISSIONS.ordersEdit,
   PERMISSIONS.ordersDeliver,
   PERMISSIONS.ordersViewFinancials,
   PERMISSIONS.paymentsConfirm,
+  PERMISSIONS.paymentsVoid,
   PERMISSIONS.customersView,
   PERMISSIONS.chatsView,
   PERMISSIONS.chatsHandoff,
+  PERMISSIONS.eventsView,
 ];
 
 const KITCHEN_PERMISSIONS: PermissionKey[] = [
@@ -42,7 +45,7 @@ const DEV_PERMISSIONS: PermissionKey[] = [
     ...CASHIER_PERMISSIONS,
     ...KITCHEN_PERMISSIONS,
     PERMISSIONS.reportsView,
-    PERMISSIONS.sandboxAccess,
+    PERMISSIONS.devAccess,
   ]),
 ];
 

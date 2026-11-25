@@ -4,6 +4,7 @@ import {
   CATEGORY_NAME_MAX_LENGTH,
   DEFAULT_PREP_TIME_MINUTES,
   DEFAULT_SORT_ORDER,
+  type ImageMimeType,
   INT32_MAX,
   MAX_IMAGE_BYTES,
   PREP_TIME_MAX_MINUTES,
@@ -15,7 +16,6 @@ import {
   SORT_ORDER_MAX,
   SORT_ORDER_MIN,
   UPLOADS_PUBLIC_PREFIX,
-  type ImageMimeType,
 } from './catalog.constants.js';
 import type { ProductImageInput } from './catalog.types.js';
 

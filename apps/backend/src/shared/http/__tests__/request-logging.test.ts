@@ -1,8 +1,9 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createLogger } from '../../logger/create-logger.js';
+
 import { errorHandler } from '../../errors/error-handler.js';
+import { createLogger } from '../../logger/create-logger.js';
 import { requestLogging } from '../request-logging.js';
 
 function buildApp() {

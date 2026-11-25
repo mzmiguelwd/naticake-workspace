@@ -1,5 +1,5 @@
-import { Router } from 'express';
 import type { RequestHandler } from 'express';
+import { Router } from 'express';
 
 import { CATALOG_PATHS, PRODUCT_MUTATION_PATH } from './catalog.constants.js';
 import type { CatalogController } from './catalog.controller.js';

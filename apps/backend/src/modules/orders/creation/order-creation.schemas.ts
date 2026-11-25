@@ -1,0 +1,80 @@
+import { z } from 'zod';
+
+import { phoneSchema } from '../../../shared/phone/phone-schema.js';
+import {
+  MAX_QUANTITY_PER_PRODUCT,
+  MIN_DELIVERY_ADDRESS_LENGTH,
+  POS_PAYMENT_METHODS,
+} from '../orders.constants.js';
+
+export const INITIAL_ORDER_STATUSES = ['PENDING', 'DELIVERED'] as const;
+
+const optionalText = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && !value.trim() ? undefined : value),
+    z.string().trim().max(max).optional(),
+  );
+
+const optionalPhone = z.preprocess(
+  (value) => (typeof value === 'string' && !value.trim() ? undefined : value),
+  phoneSchema.optional(),
+);
+
+const orderItemSchema = z
+  .object({
+    productId: z.uuid(),
+    quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
+  })
+  .strict();
+
+export const createOrderSchema = z
+  .object({
+    customerPhone: optionalPhone,
+    customerName: optionalText(120),
+    eventId: optionalText(64),
+    items: z.array(orderItemSchema).min(1).max(50),
+    deliveryMethod: z.enum(['PICKUP', 'DELIVERY']),
+    deliveryAddress: optionalText(500),
+    deliveryNotes: optionalText(500),
+    deliveryFee: z.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
+    scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    initialStatus: z.enum(INITIAL_ORDER_STATUSES).default('PENDING'),
+    initialPayments: z
+      .array(
+        z.object({
+          method: z.enum(POS_PAYMENT_METHODS),
+          amount: z.number().positive(),
+        }),
+      )
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.deliveryMethod === 'DELIVERY' && !value.customerPhone) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['customerPhone'],
+        message: 'El teléfono del cliente es obligatorio para envíos a domicilio.',
+      });
+    }
+
+    if (
+      value.deliveryMethod === 'DELIVERY' &&
+      (!value.deliveryAddress || value.deliveryAddress.length < MIN_DELIVERY_ADDRESS_LENGTH)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['deliveryAddress'],
+        message: `La dirección debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`,
+      });
+    }
+
+    if (value.deliveryMethod === 'DELIVERY' && value.deliveryFee === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['deliveryFee'],
+        message: 'La tarifa de domicilio es obligatoria.',
+      });
+    }
+  });
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;

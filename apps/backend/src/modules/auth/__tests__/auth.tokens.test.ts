@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { describe, expect, it } from 'vitest';
 
+import { MILLISECONDS_PER_SECOND } from '../../../shared/time/time.constants.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
@@ -9,7 +10,6 @@ import {
 } from '../auth.constants.js';
 import { createTokenIssuer, hashRefreshToken, verifyAccessToken } from '../auth.tokens.js';
 import type { AuthenticatedUser } from '../auth.types.js';
-import { MILLISECONDS_PER_SECOND } from '../../../shared/time/time.constants.js';
 
 const JWT_SECRET = 'test-secret-at-least-32-characters';
 

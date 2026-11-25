@@ -1,9 +1,18 @@
 /** Mirrors the backend contract (apps/backend/src/modules/orders/orders.types.ts). */
 
-export type OrderStatus =
-  'PENDING_PAYMENT' | 'PAID' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+export type OrderStatus = 'PENDING' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+
+export type OrderPaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
+export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH';
+export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'REFUNDED';
+export type InitialOrderStatus = 'PENDING' | 'DELIVERED';
+
+export interface PaymentEntry {
+  method: PaymentMethod;
+  amount: number;
+}
 
 export type CancellationContext = {
   id: string;
@@ -12,13 +21,17 @@ export type CancellationContext = {
   requiresRefundConfirmation: boolean;
 };
 
-export type CancelOrderInput = { reason: string; refundConfirmed?: boolean };
+export type CancelOrderInput = {
+  reason: string;
+  refundConfirmed?: boolean;
+};
 
 /** Dates arrive as ISO strings. */
 export type OrderTransition = {
   id: string;
   orderNumber: number;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   paidAt: string | null;
   preparationStartedAt: string | null;
@@ -27,13 +40,15 @@ export type OrderTransition = {
   cancelledAt: string | null;
 };
 
-/** `subtotal`, `total` and `deliveryFee` are absent without `orders:view_financials`. */
+/** `subtotal`, `total`, `paidAmount` and `deliveryFee` are absent without `orders:view_financials`. */
 export type OrderListItem = {
   id: string;
   orderNumber: number;
-  customerPhone: string;
+  eventId: string | null;
+  customerPhone: string | null;
   customerName: string | null;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
@@ -46,6 +61,7 @@ export type OrderListItem = {
   items: { id: string; productId: string; name: string; quantity: number }[];
   subtotal?: number;
   total?: number;
+  paidAmount?: number;
   deliveryFee?: number;
 };
 
@@ -60,7 +76,7 @@ export type CreateOrderItemInput = {
 };
 
 export type CreateOrderInput = {
-  customerPhone: string;
+  customerPhone?: string;
   customerName?: string;
   items: CreateOrderItemInput[];
   deliveryMethod: DeliveryMethod;
@@ -68,6 +84,9 @@ export type CreateOrderInput = {
   deliveryNotes?: string;
   deliveryFee?: number;
   scheduledFor: string;
+  eventId?: string;
+  initialStatus?: InitialOrderStatus;
+  initialPayments?: PaymentEntry[];
 };
 
 export type CreatedOrderItem = {
@@ -82,9 +101,11 @@ export type CreatedOrderItem = {
 export type CreatedOrder = {
   id: string;
   orderNumber: number;
-  customerPhone: string;
+  eventId: string | null;
+  customerPhone: string | null;
   customerName: string | null;
-  status: 'PENDING_PAYMENT';
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   source: 'POS' | 'WHATSAPP';
   deliveryMethod: DeliveryMethod;
@@ -100,6 +121,8 @@ export type CreatedOrder = {
 
 export type OrderFilters = {
   status?: OrderStatus[];
+  paymentStatus?: OrderPaymentStatus[];
+  eventId?: string;
   deliveryMethod?: DeliveryMethod;
   scheduledFrom?: string;
   scheduledTo?: string;
@@ -115,9 +138,6 @@ export type OrderStatusChange = {
   createdAt: string;
   changedBy: { id: string; name: string } | null;
 };
-
-export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
-export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER';
 
 export type OrderPayment = {
   id: string;
@@ -142,5 +162,52 @@ export type OrderDetailItem = {
 export type OrderDetail = Omit<OrderListItem, 'items'> & {
   items: OrderDetailItem[];
   statusHistory: OrderStatusChange[];
+  auditLogs: OrderAuditLog[];
   payments?: OrderPayment[];
+};
+
+export type RecordOrderPaymentEntry = {
+  method: PaymentMethod;
+  amount: number;
+  reference?: string;
+};
+
+export type RecordOrderPaymentsInput = {
+  payments: RecordOrderPaymentEntry[];
+};
+
+export type RecordedOrderPayments = {
+  id: string;
+  orderNumber: number;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  isTest: boolean;
+  total: number;
+  paidAmount: number;
+  balance: number;
+  paidAt: string | null;
+};
+
+export type OrderAuditAction = 'DETAILS_UPDATED' | 'ITEMS_UPDATED' | 'PAYMENT_VOIDED';
+
+export type OrderAuditLog = {
+  id: string;
+  action: OrderAuditAction;
+  reason: string | null;
+  changes: Record<string, { from: unknown; to: unknown }>;
+  createdAt: string;
+  changedBy: { id: string; name: string } | null;
+};
+
+export type UpdateOrderInput = {
+  customerPhone?: string | null;
+  customerName?: string | null;
+  eventId?: string | null;
+  deliveryMethod?: DeliveryMethod;
+  deliveryAddress?: string | null;
+  deliveryNotes?: string | null;
+  deliveryFee?: number;
+  scheduledFor?: string;
+  items?: CreateOrderItemInput[];
+  reason?: string | null;
 };

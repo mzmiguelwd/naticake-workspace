@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 
 import { catalogApi } from './catalog.api';
 import { CATALOG_MESSAGES } from './catalog.constants';
-import { getErrorMessage, type CategoryPayload, type ProductPayload } from './catalog.forms';
-import type { Category, Product } from './catalog.types';
+import { getErrorMessage } from './catalog.forms';
+import type { Category, CategoryPayload, Product, ProductPayload } from './catalog.types';
 
 const bySortOrder = (a: Category, b: Category) => a.sortOrder - b.sortOrder;
 
 /**
  * Loads the catalog and exposes its mutations.
- * `save*` rethrow so the form dialog can show the error; `remove*`/`toggle*` set `error` for the page.
+ * `save*` and `remove*` rethrow so dialogs can display the error; `toggleProduct` sets `error` for the page.
  */
 export function useCatalog() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -63,26 +63,14 @@ export function useCatalog() {
   };
 
   const removeCategory = async (categoryId: number) => {
-    setError(null);
-
-    try {
-      await catalogApi.deleteCategory(categoryId);
-      setCategories((current) => current.filter((category) => category.id !== categoryId));
-      setProducts((current) => current.filter((product) => product.categoryId !== categoryId));
-    } catch (err) {
-      setError(getErrorMessage(err, CATALOG_MESSAGES.categoryDeleteFailed));
-    }
+    await catalogApi.deleteCategory(categoryId);
+    setCategories((current) => current.filter((category) => category.id !== categoryId));
+    setProducts((current) => current.filter((product) => product.categoryId !== categoryId));
   };
 
   const removeProduct = async (productId: string) => {
-    setError(null);
-
-    try {
-      await catalogApi.deleteProduct(productId);
-      setProducts((current) => current.filter((product) => product.id !== productId));
-    } catch (err) {
-      setError(getErrorMessage(err, CATALOG_MESSAGES.productDeleteFailed));
-    }
+    await catalogApi.deleteProduct(productId);
+    setProducts((current) => current.filter((product) => product.id !== productId));
   };
 
   const toggleProduct = async (product: Product) => {

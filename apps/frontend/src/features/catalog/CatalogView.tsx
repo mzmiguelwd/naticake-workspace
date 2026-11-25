@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react';
+import { PackageSearch, Plus } from 'lucide-react';
 
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { InlineAlert } from '../../components/ui/InlineAlert';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { EmptyState } from '../../components/ui/states/EmptyState';
+import { LoadingState } from '../../components/ui/states/LoadingState';
+import { toApiError } from '../../hooks/useRequest';
 import { useAuthStore } from '../auth/auth.store';
 import { CATALOG_MESSAGES } from './catalog.constants';
 import { useCatalog } from './catalog.hooks';
 import type { Category, Product } from './catalog.types';
-import { CatalogEmptyState } from './components/CatalogEmptyState';
-import { CatalogHeader } from './components/CatalogHeader';
 import { CatalogFilters } from './components/CatalogFilters';
 import { CategoryFormDialog } from './components/CategoryFormDialog';
 import { CategorySection } from './components/CategorySection';
@@ -14,6 +20,7 @@ import { ProductFormDialog } from './components/ProductFormDialog';
 /** `null` means the dialog is closed; `category`/`product` `null` means "create". */
 type CategoryDialogState = { category: Category | null } | null;
 type ProductDialogState = { product: Product | null; categoryId?: number } | null;
+type DeleteTarget = { type: 'category'; id: number } | { type: 'product'; id: string } | null;
 
 export function CatalogView() {
   const isAdmin = useAuthStore((state) => state.user?.role.systemRole === 'ADMIN');
@@ -22,6 +29,9 @@ export function CatalogView() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | 'all'>('all');
   const [categoryDialog, setCategoryDialog] = useState<CategoryDialogState>(null);
   const [productDialog, setProductDialog] = useState<ProductDialogState>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const filteredProducts = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -38,80 +48,135 @@ export function CatalogView() {
     return catalog.categories.filter((c) => c.id === selectedCategoryId);
   }, [catalog.categories, selectedCategoryId]);
 
-  const handleDeleteCategory = (categoryId: number) => {
-    if (window.confirm(CATALOG_MESSAGES.confirmDeleteCategory)) {
-      void catalog.removeCategory(categoryId);
-      if (selectedCategoryId === categoryId) setSelectedCategoryId('all');
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      if (deleteTarget.type === 'category') {
+        await catalog.removeCategory(deleteTarget.id);
+        if (selectedCategoryId === deleteTarget.id) setSelectedCategoryId('all');
+      } else {
+        await catalog.removeProduct(deleteTarget.id);
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(toApiError(err, 'No se pudo completar la eliminación.').message);
+    } finally {
+      setIsDeleting(false);
     }
   };
-
-  const handleDeleteProduct = (productId: string) => {
-    if (window.confirm(CATALOG_MESSAGES.confirmDeleteProduct)) {
-      void catalog.removeProduct(productId);
-    }
-  };
-
-  if (catalog.loading) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center px-4">
-        <p className="text-sm font-medium text-on-surface-variant">Cargando catálogo…</p>
-      </div>
-    );
-  }
 
   const isEmpty = catalog.categories.length === 0 && catalog.products.length === 0;
+  const hasActiveFilters = searchTerm.trim().length > 0 || selectedCategoryId !== 'all';
+  const plural = catalog.products.length === 1 ? '' : 's';
 
   return (
-    <div className="flex min-h-full w-full flex-col bg-surface">
-      <CatalogHeader
-        productCount={catalog.products.length}
-        canManage={isAdmin}
-        onCreateCategory={() => setCategoryDialog({ category: null })}
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
+      <PageHeader
+        title={isAdmin ? 'Gestión de Catálogo' : 'Catálogo'}
+        description={`${catalog.products.length} producto${plural} registrado${plural} en ${catalog.categories.length} categorías.`}
+        actions={
+          isAdmin && (
+            <Button
+              icon={Plus}
+              onClick={() => setCategoryDialog({ category: null })}
+              className="w-full sm:w-auto"
+            >
+              Nueva categoría
+            </Button>
+          )
+        }
       />
 
-      {!isEmpty && (
-        <CatalogFilters
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-          selectedCategoryId={selectedCategoryId}
-          onCategoryChange={setSelectedCategoryId}
-          categories={catalog.categories}
+      {catalog.loading && <LoadingState rows={4} />}
+
+      {!catalog.loading && catalog.error && (
+        <InlineAlert message={catalog.error} className="mb-4" />
+      )}
+
+      {!catalog.loading && isEmpty && (
+        <EmptyState
+          icon={PackageSearch}
+          title="No hay productos"
+          description={
+            isAdmin
+              ? 'Agrega tu primera categoría y producto al catálogo.'
+              : 'El catálogo aún no tiene productos.'
+          }
+          action={
+            isAdmin && (
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setCategoryDialog({ category: null })}
+                >
+                  Nueva categoría
+                </Button>
+                <Button size="sm" onClick={() => setProductDialog({ product: null })}>
+                  Nuevo producto
+                </Button>
+              </div>
+            )
+          }
         />
       )}
 
-      {catalog.error && (
-        <div
-          role="alert"
-          className="mx-4 mb-4 rounded-xl border border-error/40 bg-error/5 p-3 text-sm text-error"
-        >
-          {catalog.error}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-4 px-4 pb-24">
-        {isEmpty ? (
-          <CatalogEmptyState
-            canManage={isAdmin}
-            onCreateCategory={() => setCategoryDialog({ category: null })}
-            onCreateProduct={() => setProductDialog({ product: null })}
+      {!catalog.loading && !isEmpty && (
+        <>
+          <CatalogFilters
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            selectedCategoryId={selectedCategoryId}
+            onCategoryChange={setSelectedCategoryId}
+            categories={catalog.categories}
           />
-        ) : (
-          displayedCategories.map((category) => (
-            <CategorySection
-              key={category.id}
-              category={category}
-              products={filteredProducts.filter((product) => product.categoryId === category.id)}
-              canManage={isAdmin}
-              onCreateProduct={(categoryId) => setProductDialog({ product: null, categoryId })}
-              onEditCategory={(target) => setCategoryDialog({ category: target })}
-              onDeleteCategory={handleDeleteCategory}
-              onEditProduct={(product) => setProductDialog({ product })}
-              onDeleteProduct={handleDeleteProduct}
-              onToggleProduct={(product) => void catalog.toggleProduct(product)}
+
+          {filteredProducts.length === 0 && hasActiveFilters ? (
+            <EmptyState
+              title="No se encontraron productos con los filtros aplicados."
+              action={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSelectedCategoryId('all');
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              }
             />
-          ))
-        )}
-      </div>
+          ) : (
+            <div className="space-y-4">
+              {displayedCategories.map((category) => (
+                <CategorySection
+                  key={category.id}
+                  category={category}
+                  products={filteredProducts.filter(
+                    (product) => product.categoryId === category.id,
+                  )}
+                  canManage={isAdmin}
+                  onCreateProduct={(categoryId) => setProductDialog({ product: null, categoryId })}
+                  onEditCategory={(target) => setCategoryDialog({ category: target })}
+                  onDeleteCategory={(categoryId) => {
+                    setDeleteError(null);
+                    setDeleteTarget({ type: 'category', id: categoryId });
+                  }}
+                  onEditProduct={(product) => setProductDialog({ product })}
+                  onDeleteProduct={(productId) => {
+                    setDeleteError(null);
+                    setDeleteTarget({ type: 'product', id: productId });
+                  }}
+                  onToggleProduct={(product) => void catalog.toggleProduct(product)}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
 
       {isAdmin && categoryDialog && (
         <CategoryFormDialog
@@ -128,6 +193,28 @@ export function CatalogView() {
           initialCategoryId={productDialog.categoryId}
           onSave={(payload) => catalog.saveProduct(productDialog.product, payload)}
           onClose={() => setProductDialog(null)}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={deleteTarget.type === 'category' ? 'Eliminar categoría' : 'Eliminar producto'}
+          description={
+            deleteTarget.type === 'category'
+              ? CATALOG_MESSAGES.confirmDeleteCategory
+              : CATALOG_MESSAGES.confirmDeleteProduct
+          }
+          confirmLabel="Eliminar"
+          variant="danger"
+          isConfirming={isDeleting}
+          error={deleteError}
+          onConfirm={() => void handleConfirmDelete()}
+          onClose={() => {
+            if (!isDeleting) {
+              setDeleteTarget(null);
+              setDeleteError(null);
+            }
+          }}
         />
       )}
     </div>

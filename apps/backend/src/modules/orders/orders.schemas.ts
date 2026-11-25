@@ -6,6 +6,7 @@ import {
   CANCEL_REASON_MIN_LENGTH,
   DELIVERY_METHODS,
   MAX_ORDER_NUMBER,
+  ORDER_PAYMENT_STATUSES,
   ORDER_STATUSES,
   POSITIVE_INTEGER_PATTERN,
   SEARCH_MAX_LENGTH,
@@ -14,8 +15,10 @@ import {
 /** Messages shown to the end user (Spanish). */
 const VALIDATION_MESSAGES = {
   idInvalid: 'El identificador del pedido no es válido.',
+  eventIdInvalid: 'El identificador del evento no es válido.',
   orderNumberInvalid: 'Introduce un número de pedido válido.',
   statusInvalid: 'El estado indicado no es válido.',
+  paymentStatusInvalid: 'El estado de pago indicado no es válido.',
   deliveryMethodInvalid: 'La modalidad indicada no es válida.',
   dateInvalid: 'Introduce una fecha y hora válidas.',
   dateRangeInvalid: 'La fecha final no puede ser anterior a la inicial.',
@@ -29,6 +32,7 @@ const VALIDATION_MESSAGES = {
 } as const;
 
 const status = z.enum(ORDER_STATUSES, VALIDATION_MESSAGES.statusInvalid);
+const paymentStatus = z.enum(ORDER_PAYMENT_STATUSES, VALIDATION_MESSAGES.paymentStatusInvalid);
 
 /** ISO 8601 with an offset, so the server never guesses the client's time zone. */
 const scheduledDate = z.iso
@@ -52,6 +56,15 @@ export const listOrdersQuerySchema = z
       .union([status, z.array(status)], VALIDATION_MESSAGES.statusInvalid)
       .optional()
       .transform((value) => (Array.isArray(value) || value === undefined ? value : [value])),
+    paymentStatus: z
+      .union([paymentStatus, z.array(paymentStatus)], VALIDATION_MESSAGES.paymentStatusInvalid)
+      .optional()
+      .transform((value) => (Array.isArray(value) || value === undefined ? value : [value])),
+    eventId: z
+      .string(VALIDATION_MESSAGES.eventIdInvalid)
+      .trim()
+      .min(1, VALIDATION_MESSAGES.eventIdInvalid)
+      .optional(),
     deliveryMethod: z.enum(DELIVERY_METHODS, VALIDATION_MESSAGES.deliveryMethodInvalid).optional(),
     scheduledFrom: scheduledDate.optional(),
     scheduledTo: scheduledDate.optional(),

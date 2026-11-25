@@ -1,77 +1,122 @@
-import { useState } from 'react';
-import { Outlet, NavLink, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
-  Store,
-  ChefHat,
   Calculator,
-  LineChart,
+  CalendarDays,
+  ChefHat,
+  ClipboardList,
+  Contact,
   FlaskConical,
-  Users,
-  Menu,
-  X,
+  LineChart,
   LogOut,
+  Menu,
+  Store,
+  Users,
+  X,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { authStore, useAuthStore } from '../../features/auth/auth.store';
 import { visibleNavigation, type NavIcon } from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
-const ICONS: Record<NavIcon, typeof Store> = {
+const ICONS: Record<NavIcon, LucideIcon> = {
   pos: Calculator,
   kds: ChefHat,
-  dashboard: LineChart,
+  metrics: LineChart,
   catalog: Store,
-  sandbox: FlaskConical,
+  dev: FlaskConical,
   users: Users,
-  orders: Store,
-  customers: Users,
+  events: CalendarDays,
+  orders: ClipboardList,
+  customers: Contact,
 };
 
 export function AppLayout() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const auth = useAuthStore();
+  const userName = auth.user?.name?.trim() ?? '';
+  const isOnline = useOnlineStatus();
+
+  const initials =
+    userName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('') || 'U';
 
   const bottomItems = visibleNavigation(auth, 'bottom');
   const drawerItems = visibleNavigation(auth, 'drawer');
 
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsDrawerOpen(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isDrawerOpen]);
+
   const handleLogout = async () => {
     setIsLoggingOut(true);
-    await authStore.logout();
-    setIsDrawerOpen(false);
+    try {
+      await authStore.logout();
+      setIsDrawerOpen(false);
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
-    <div className="bg-surface font-body-md text-on-surface flex flex-col min-h-screen overflow-x-hidden">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-surface font-body-md text-on-surface">
       <OfflineBanner />
 
-      {/* 1. SIDEBAR DRAWER */}
+      {/* Sidebar Drawer */}
       {isDrawerOpen && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/20 backdrop-blur-sm transition-opacity"
+        <button
+          type="button"
+          aria-label="Cerrar menú"
           onClick={() => setIsDrawerOpen(false)}
+          className="fixed inset-0 z-60 cursor-default bg-black/20 backdrop-blur-sm transition-opacity"
         />
       )}
 
-      <div
-        className={`fixed top-0 left-0 h-full w-72 bg-surface shadow-2xl z-70 transform transition-transform duration-300 ease-in-out ${
-          isDrawerOpen ? 'translate-x-0' : '-translate-x-full'
-        } flex flex-col`}
+      <aside
+        aria-label="Menú de opciones"
+        aria-hidden={!isDrawerOpen}
+        className={`fixed left-0 top-0 z-70 flex h-full w-72 transform flex-col bg-surface shadow-2xl transition-transform duration-300 ease-in-out ${
+          isDrawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
+        }`}
       >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-surface-variant/30">
-          <span className="font-headline-sm font-bold text-on-surface tracking-tight">
+        <div className="flex h-16 items-center justify-between border-b border-surface-variant/30 px-4">
+          <span className="font-headline-sm font-bold tracking-tight text-on-surface">
             Opciones
           </span>
           <button
+            type="button"
             onClick={() => setIsDrawerOpen(false)}
             aria-label="Cerrar menú"
-            className="p-2 -mr-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/30 rounded-full transition-colors"
+            className="-mr-2 rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-variant/30 hover:text-on-surface"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 py-4 px-3 flex flex-col gap-1 overflow-y-auto">
+        <nav
+          aria-label="Navegación secundaria"
+          className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
+        >
           {drawerItems.map((item) => {
             const Icon = ICONS[item.icon];
             return (
@@ -80,85 +125,97 @@ export function AppLayout() {
                 to={item.to}
                 onClick={() => setIsDrawerOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-3 rounded-xl transition-colors font-medium text-sm ${
+                  `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-primary/10 text-primary'
                       : 'text-on-surface-variant hover:bg-surface-variant/30 hover:text-on-surface'
                   }`
                 }
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="h-5 w-5" aria-hidden="true" />
                 {item.label}
               </NavLink>
             );
           })}
 
-          <div className="mt-auto pt-4 border-t border-surface-variant/30">
+          <div className="mt-auto border-t border-surface-variant/30 pt-4">
             <button
               type="button"
               onClick={() => void handleLogout()}
               disabled={isLoggingOut}
               aria-busy={isLoggingOut}
-              className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-error hover:bg-error/10 transition-colors font-medium text-sm disabled:cursor-not-allowed disabled:opacity-70"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="h-5 w-5" aria-hidden="true" />
               {isLoggingOut ? 'Cerrando sesión…' : 'Cerrar Sesión'}
             </button>
           </div>
-        </div>
-      </div>
+        </nav>
+      </aside>
 
-      {/* 2. HEADER GLOBAL */}
-      <header className="fixed top-0 w-full z-50 pt-safe bg-surface/90 backdrop-blur-xl border-b border-surface-variant/10 shadow-[0_1px_6px_rgba(0,0,0,0.015)]">
-        <div className="h-16 px-4 flex items-center justify-between">
-          <div className="flex-1 flex justify-start">
+      {/* Global Header */}
+      <header className="pt-safe fixed top-0 z-50 w-full border-b border-surface-variant/10 bg-surface/90 shadow-[0_1px_6px_rgba(0,0,0,0.015)] backdrop-blur-xl">
+        <div className="flex h-16 items-center justify-between px-4">
+          <div className="flex flex-1 justify-start">
             <button
+              type="button"
               onClick={() => setIsDrawerOpen(true)}
-              className="p-2 -ml-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/20 active:scale-95 rounded-full transition-all"
               aria-label="Abrir menú secundario"
+              aria-expanded={isDrawerOpen}
+              className="-ml-2 rounded-full p-2 text-on-surface-variant transition-all hover:bg-surface-variant/20 hover:text-on-surface active:scale-95"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex items-center gap-2 select-none">
-            <span className="font-display text-lg font-bold tracking-tight text-primary leading-none">
+          <div className="flex select-none items-center gap-2">
+            <span className="font-display text-lg font-bold leading-none tracking-tight text-primary">
               Naticake
             </span>
-            <span className="inline-flex items-center gap-1.5 bg-tertiary/10 border border-tertiary/10 px-2.5 pt-1 pb-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
-              <span className="font-label-sm text-[9px] text-tertiary font-bold tracking-wider uppercase leading-none mt-px">
-                En línea
+            {isOnline && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-tertiary/10 bg-tertiary/10 px-2.5 pb-0.5 pt-1">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tertiary" />
+                <span className="mt-px font-label-sm text-[9px] font-bold uppercase leading-none tracking-wider text-tertiary">
+                  En línea
+                </span>
               </span>
-            </span>
+            )}
           </div>
 
-          <div className="flex-1 flex justify-end">
+          <div className="flex flex-1 justify-end">
             <Link
               to="/profile"
-              className="relative active:scale-95 hover:brightness-95 transition-all focus:outline-none focus:ring-2 focus:ring-primary/40 rounded-full"
+              aria-label="Ir al perfil de usuario"
+              className="relative rounded-full transition-all hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-95"
             >
               <div className="relative">
-                <img
-                  alt="Perfil de usuario"
-                  className="w-9 h-9 rounded-full object-cover border-2 border-surface shadow-sm"
-                  src="https://ui-avatars.com/api/?name=Staff&background=d9776e&color=fff"
-                />
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-tertiary border-2 border-surface rounded-full"></span>
+                <div
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-primary-container text-xs font-bold text-white shadow-sm"
+                >
+                  {initials}
+                </div>
+
+                {isOnline && (
+                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-tertiary" />
+                )}
               </div>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* 3. CONTENEDOR PRINCIPAL */}
-      <main className="flex flex-col relative w-full pt-16 pb-20 bg-surface min-h-screen">
+      {/* Main Content */}
+      <main className="relative flex min-h-screen w-full flex-col bg-surface pb-20 pt-16">
         <Outlet />
       </main>
 
-      {/* 4. BOTTOM NAVIGATION: only what the user may open */}
-      <nav className="fixed bottom-0 w-full z-40 pb-safe bg-surface-container-lowest/95 backdrop-blur-xl border-t border-surface-variant/20 shadow-[0_-4px_24px_rgba(0,0,0,0.04)]">
-        <div className="flex items-center justify-around h-16 px-2 max-w-md mx-auto">
+      {/* Bottom Navigation */}
+      <nav
+        aria-label="Navegación principal"
+        className="pb-safe fixed bottom-0 z-40 w-full border-t border-surface-variant/20 bg-surface-container-lowest/95 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] backdrop-blur-xl"
+      >
+        <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
           {bottomItems.map((item) => {
             const Icon = ICONS[item.icon];
             return (
@@ -166,15 +223,15 @@ export function AppLayout() {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center min-w-16 h-12 rounded-xl transition-all ${
+                  `flex h-12 min-w-16 flex-col items-center justify-center rounded-xl transition-all ${
                     isActive
-                      ? 'text-primary scale-105'
+                      ? 'scale-105 text-primary'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`
                 }
               >
-                <Icon className="w-6 h-6" />
-                <span className="font-label-sm text-[11px] mt-1 font-medium">{item.label}</span>
+                <Icon className="h-6 w-6" aria-hidden="true" />
+                <span className="mt-1 font-label-sm text-[11px] font-medium">{item.label}</span>
               </NavLink>
             );
           })}

@@ -1,9 +1,12 @@
-import { useState, useMemo } from 'react';
-import { Timer, Search, X, UtensilsCrossed } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Timer, UtensilsCrossed } from 'lucide-react';
 
-import type { Order, OrderStatus } from './kitchen.types';
-import { FilterButton } from './components/FilterButton';
+import { FilterPills } from '../../components/ui/FilterPills';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { SearchInput } from '../../components/ui/SearchInput';
+import { EmptyState } from '../../components/ui/states/EmptyState';
 import { OrderCard } from './components/OrderCard';
+import type { Order, OrderStatus } from './kitchen.types';
 
 // Data simulada adaptada a las reglas de Naticake
 const MOCK_ORDERS: Order[] = [
@@ -53,29 +56,38 @@ const MOCK_ORDERS: Order[] = [
   },
 ];
 
+type KitchenFilter = OrderStatus | 'all';
+
 export function KitchenView() {
-  const [activeFilter, setActiveFilter] = useState<OrderStatus | 'all'>('all');
+  const [activeFilter, setActiveFilter] = useState<KitchenFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [orders, setOrders] = useState<Order[]>(MOCK_ORDERS);
 
   const filteredOrders = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return orders.filter((order) => {
       const matchesFilter = activeFilter === 'all' || order.status === activeFilter;
       const searchStr = `${order.displayId} ${order.customerName}`.toLowerCase();
-      const matchesSearch = searchQuery === '' || searchStr.includes(searchQuery.toLowerCase());
+      const matchesSearch = !query || searchStr.includes(query);
       return matchesFilter && matchesSearch;
     });
   }, [orders, activeFilter, searchQuery]);
 
-  const counts = useMemo(
-    () => ({
+  const filterOptions = useMemo(() => {
+    const counts = {
       all: orders.length,
       pending: orders.filter((o) => o.status === 'pending').length,
       prep: orders.filter((o) => o.status === 'prep').length,
       ready: orders.filter((o) => o.status === 'ready').length,
-    }),
-    [orders],
-  );
+    };
+
+    return [
+      { value: 'all' as const, label: `Todos (${counts.all})` },
+      { value: 'pending' as const, label: `Pendientes (${counts.pending})` },
+      { value: 'prep' as const, label: `En Horno (${counts.prep})` },
+      { value: 'ready' as const, label: `Listos (${counts.ready})` },
+    ];
+  }, [orders]);
 
   const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
@@ -97,99 +109,61 @@ export function KitchenView() {
   };
 
   return (
-    <div className="flex flex-col w-full px-4 pb-24 gap-4 bg-surface min-h-full">
-      {/* 1. Métrica en Vivo (Más limpia y horizontal) */}
-      <div className="mt-4 flex flex-row items-center justify-between bg-surface-variant/10 rounded-2xl p-4 border border-surface-variant/30">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-            <Timer className="w-5 h-5" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider font-bold mb-0.5">
-              Tiempo Promedio
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 pb-24">
+      <PageHeader
+        title="Cocina"
+        description="Seguimiento en vivo de pedidos en preparación."
+        actions={
+          <div className="inline-flex items-center gap-2 rounded-xl border border-surface-variant/20 bg-surface-container-lowest px-3 py-1.5 shadow-sm">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-tertiary" />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-on-surface">
+              3 Hornos
             </span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl text-on-surface leading-none font-bold">18 min</span>
-              <span className="text-[11px] text-tertiary font-medium">(-3 min)</span>
-            </div>
           </div>
-        </div>
+        }
+      />
 
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface shadow-sm border border-surface-variant/20 shrink-0">
-          <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
-          <span className="text-[10px] text-on-surface font-bold uppercase tracking-wide">
-            3 Hornos
+      {/* Métrica en vivo */}
+      <div className="flex items-center gap-3 rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-4 shadow-sm">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Timer className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div className="flex flex-col">
+          <span className="font-label-sm mb-0.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+            Tiempo Promedio
           </span>
-        </div>
-      </div>
-
-      {/* 2. Buscador */}
-      <div className="relative w-full">
-        <div className="flex items-center w-full bg-surface-variant/20 border border-surface-variant/30 rounded-2xl px-3.5 focus-within:bg-surface focus-within:border-primary/50 transition-all">
-          <Search className="text-on-surface-variant/70 w-5 h-5" />
-          <input
-            className="w-full bg-transparent py-3 pl-2.5 pr-4 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none"
-            placeholder="Buscar por #ID o cliente..."
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {searchQuery && (
-            <button
-              aria-label="Limpiar"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant/30"
-              onClick={() => setSearchQuery('')}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* 3. Filtros */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-        <FilterButton
-          label="Todos"
-          active={activeFilter === 'all'}
-          count={counts.all}
-          onClick={() => setActiveFilter('all')}
-        />
-        <FilterButton
-          label="Pendientes"
-          active={activeFilter === 'pending'}
-          count={counts.pending}
-          onClick={() => setActiveFilter('pending')}
-          indicatorColor="bg-secondary"
-          countColor="bg-secondary/10 text-secondary"
-        />
-        <FilterButton
-          label="En Horno"
-          active={activeFilter === 'prep'}
-          count={counts.prep}
-          onClick={() => setActiveFilter('prep')}
-          indicatorColor="bg-primary"
-          countColor="bg-primary/10 text-primary"
-        />
-        <FilterButton
-          label="Listos"
-          active={activeFilter === 'ready'}
-          count={counts.ready}
-          onClick={() => setActiveFilter('ready')}
-          indicatorColor="bg-tertiary"
-          countColor="bg-tertiary/10 text-tertiary"
-        />
-      </div>
-
-      {/* 4. Lista de Órdenes */}
-      <div className="flex flex-col gap-4 w-full">
-        {filteredOrders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-16 h-16 rounded-full bg-surface-variant/30 flex items-center justify-center mb-4 text-on-surface-variant">
-              <UtensilsCrossed className="w-8 h-8 opacity-50" />
-            </div>
-            <p className="text-lg text-on-surface font-bold">¡Mesada al día!</p>
-            <p className="text-sm text-on-surface-variant mt-1">No hay pedidos en esta sección.</p>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-xl font-bold leading-none text-on-surface">18 min</span>
+            <span className="text-[11px] font-medium text-tertiary">(-3 min)</span>
           </div>
+        </div>
+      </div>
+
+      {/* Buscador y filtros */}
+      <div className="flex flex-col gap-3">
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Buscar por #ID o cliente..."
+          ariaLabel="Buscar pedidos en cocina"
+        />
+
+        <FilterPills
+          options={filterOptions}
+          value={activeFilter}
+          onChange={setActiveFilter}
+          ariaLabel="Filtrar pedidos por estado en cocina"
+        />
+      </div>
+
+      {/* Lista de órdenes */}
+      <div className="flex flex-col gap-4">
+        {filteredOrders.length === 0 ? (
+          <EmptyState
+            icon={UtensilsCrossed}
+            title="¡Mesada al día!"
+            description="No hay pedidos en esta sección."
+          />
         ) : (
           filteredOrders.map((order) => (
             <OrderCard

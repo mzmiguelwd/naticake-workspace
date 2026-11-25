@@ -70,10 +70,15 @@ function errorMessage(error: unknown): string {
 const isUncertain = (error: unknown): boolean =>
   !(error instanceof ApiError) || error.status >= SERVER_ERROR_MIN_STATUS;
 
+const DEFAULT_CANCELLATION_API = {
+  lookup: ordersApi.getCancellationContext,
+  cancel: ordersApi.cancel,
+};
+
 // A synchronous lock prevents duplicate requests before React has rendered the busy state.
 export function createCancellationFlow(
   changed: (state: CancellationState) => void,
-  api = { lookup: ordersApi.getCancellationContext, cancel: ordersApi.cancel },
+  api = DEFAULT_CANCELLATION_API,
 ) {
   let state: CancellationState = INITIAL_STATE;
 

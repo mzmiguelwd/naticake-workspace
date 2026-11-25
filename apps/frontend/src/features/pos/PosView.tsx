@@ -1,8 +1,8 @@
 import { History, ClipboardList, Store, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
-import { TodayOrdersTab } from './components/TodayOrdersTab';
-import { LiveCheckoutTab } from './components/LiveCheckoutTab';
+import { TodayOrdersTab } from './components/today-orders/TodayOrdersTab';
+import { LiveCheckoutTab } from './components/checkout/LiveCheckoutTab';
 import { ManualEntryTab } from './components/ManualEntryTab';
 import {
   DEFAULT_POS_TAB,
@@ -42,16 +42,20 @@ export function PosView() {
   };
 
   return (
-    <div className="flex flex-col w-full bg-surface min-h-full pb-32">
-      <div className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-3 pb-4 px-4 border-b border-surface-variant/20 shadow-sm">
-        <h1 className="font-display text-xl font-bold text-on-surface mb-3 px-1">
+    <div className="flex min-h-full w-full flex-col bg-surface pb-32">
+      <div className="sticky top-0 z-30 border-b border-surface-variant/20 bg-surface/95 px-4 pb-4 pt-3 shadow-sm backdrop-blur-md">
+        <h1 className="mb-3 px-1 font-display text-xl font-bold text-on-surface">
           Caja y Registro
         </h1>
 
-        <div className="relative flex p-1 bg-surface-variant/30 rounded-xl">
-          <div className="absolute inset-0 p-1 pointer-events-none">
+        <div
+          role="tablist"
+          aria-label="Secciones de caja"
+          className="relative flex rounded-xl bg-surface-variant/30 p-1"
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 p-1">
             <div
-              className="h-full bg-surface rounded-lg shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out"
+              className="h-full rounded-lg bg-surface shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out"
               style={{
                 width: `${TAB_WIDTH_PERCENT}%`,
                 transform: `translateX(${activeIndex * 100}%)`,
@@ -67,12 +71,14 @@ export function PosView() {
               <button
                 key={tab}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => selectTab(tab)}
-                className={`relative flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-bold transition-all z-10 active:scale-[0.97] ${
+                className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-bold transition-all active:scale-[0.97] ${
                   isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
-                <Icon className={`w-4 h-4 transition-transform ${isActive ? 'scale-110' : ''}`} />
+                <Icon className={`h-4 w-4 transition-transform ${isActive ? 'scale-110' : ''}`} />
                 <span className="hidden sm:inline">{POS_TAB_LABELS[tab]}</span>
                 <span className="sm:hidden">{POS_TAB_LABELS[tab].split(' ')[0]}</span>
               </button>
@@ -81,7 +87,7 @@ export function PosView() {
         </div>
       </div>
 
-      <div className="flex-1 mt-2">
+      <div role="tabpanel" className="mt-2 flex-1">
         {activeTab === 'live' && <LiveCheckoutTab />}
         {activeTab === 'manual' && <ManualEntryTab />}
         {activeTab === 'orders' && <TodayOrdersTab />}

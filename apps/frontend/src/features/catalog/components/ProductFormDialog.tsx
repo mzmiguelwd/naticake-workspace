@@ -1,8 +1,11 @@
 import { useState, type SubmitEvent } from 'react';
 
+import { Button } from '../../../components/ui/Button';
+import { Dialog } from '../../../components/ui/Dialog';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import {
   CATALOG_MESSAGES,
-  FIELD_INPUT_CLASS,
   PREP_TIME_MAX_MINUTES,
   PREP_TIME_MIN_MINUTES,
   PRODUCT_MIN_PRICE,
@@ -14,11 +17,8 @@ import {
   getErrorMessage,
   productToForm,
   type ProductForm,
-  type ProductPayload,
 } from '../catalog.forms';
-import type { Category, Product } from '../catalog.types';
-import { CatalogDialog, CatalogDialogActions } from './CatalogDialog';
-import { CatalogField } from './CatalogField';
+import type { Category, Product, ProductPayload } from '../catalog.types';
 import { ProductImageField } from './ProductImageField';
 
 type ProductFormDialogProps = {
@@ -63,70 +63,87 @@ export function ProductFormDialog({
   };
 
   return (
-    <CatalogDialog
-      title={product ? 'Editar producto' : 'Nuevo producto'}
-      size="lg"
-      onClose={onClose}
-    >
-      <form noValidate onSubmit={handleSubmit} className="space-y-4">
-        <CatalogField label="Nombre">
-          <input
-            value={form.name}
-            onChange={(event) => setField('name', event.target.value)}
-            className={FIELD_INPUT_CLASS}
-            placeholder="Ej. Chocolate, Vainilla, Red Velvet"
-          />
-        </CatalogField>
+    <Dialog title={product ? 'Editar producto' : 'Nuevo producto'} size="lg" onClose={onClose}>
+      <form noValidate onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
+        <FormField id="product-name" label="Nombre">
+          {(aria) => (
+            <input
+              id="product-name"
+              {...aria}
+              value={form.name}
+              onChange={(event) => setField('name', event.target.value)}
+              className={FORM_CONTROL_CLASS}
+              placeholder="Ej. Chocolate, Vainilla, Red Velvet"
+            />
+          )}
+        </FormField>
 
-        <CatalogField label="Descripción">
-          <textarea
-            value={form.description}
-            onChange={(event) => setField('description', event.target.value)}
-            className={`${FIELD_INPUT_CLASS} min-h-20`}
-            placeholder="Descripción del producto"
-          />
-        </CatalogField>
+        <FormField id="product-description" label="Descripción">
+          {(aria) => (
+            <textarea
+              id="product-description"
+              {...aria}
+              value={form.description}
+              onChange={(event) => setField('description', event.target.value)}
+              className={`${FORM_CONTROL_CLASS} min-h-20`}
+              placeholder="Descripción del producto"
+            />
+          )}
+        </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <CatalogField label="Precio">
-            <input
-              type="number"
-              min={PRODUCT_MIN_PRICE}
-              step="1"
-              value={form.price}
-              onChange={(event) => setField('price', event.target.value)}
-              onBlur={() => setField('price', formatPriceInput(form.price))}
-              className={FIELD_INPUT_CLASS}
-            />
-          </CatalogField>
-          <CatalogField label="Prep (min)">
-            <input
-              type="number"
-              min={PREP_TIME_MIN_MINUTES}
-              max={PREP_TIME_MAX_MINUTES}
-              value={form.prepTimeMinutes}
-              onChange={(event) => setField('prepTimeMinutes', event.target.value)}
-              className={FIELD_INPUT_CLASS}
-            />
-          </CatalogField>
+          <FormField id="product-price" label="Precio">
+            {(aria) => (
+              <input
+                id="product-price"
+                type="number"
+                min={PRODUCT_MIN_PRICE}
+                step="1"
+                {...aria}
+                value={form.price}
+                onChange={(event) => setField('price', event.target.value)}
+                onBlur={() => setField('price', formatPriceInput(form.price))}
+                className={FORM_CONTROL_CLASS}
+              />
+            )}
+          </FormField>
+
+          <FormField id="product-prep-time" label="Prep (min)">
+            {(aria) => (
+              <input
+                id="product-prep-time"
+                type="number"
+                min={PREP_TIME_MIN_MINUTES}
+                max={PREP_TIME_MAX_MINUTES}
+                {...aria}
+                value={form.prepTimeMinutes}
+                onChange={(event) => setField('prepTimeMinutes', event.target.value)}
+                className={FORM_CONTROL_CLASS}
+              />
+            )}
+          </FormField>
         </div>
 
-        <CatalogField label="Categoría">
-          <select
-            value={form.categoryId}
-            onChange={(event) => setField('categoryId', event.target.value)}
-            className={FIELD_INPUT_CLASS}
-          >
-            <option value="">Selecciona una categoría</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </CatalogField>
+        <FormField id="product-category" label="Categoría">
+          {(aria) => (
+            <select
+              id="product-category"
+              {...aria}
+              value={form.categoryId}
+              onChange={(event) => setField('categoryId', event.target.value)}
+              className={FORM_CONTROL_CLASS}
+            >
+              <option value="">Selecciona una categoría</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
 
-        <div className="flex items-center justify-between rounded-xl border border-surface-variant bg-surface-container-lowest px-3 py-2.5">
+        <div className="flex items-center justify-between rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
           <span className="text-sm font-medium text-on-surface">Producto activo</span>
           <button
             type="button"
@@ -134,10 +151,14 @@ export function ProductFormDialog({
             aria-checked={form.isActive}
             aria-label="Producto activo"
             onClick={() => setField('isActive', !form.isActive)}
-            className={`relative inline-flex h-7 w-12 items-center rounded-full transition ${form.isActive ? 'bg-primary' : 'bg-surface-variant'}`}
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${
+              form.isActive ? 'bg-primary' : 'bg-on-surface-variant/35'
+            }`}
           >
             <span
-              className={`inline-block h-5 w-5 rounded-full bg-white transition ${form.isActive ? 'translate-x-6' : 'translate-x-1'}`}
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                form.isActive ? 'translate-x-6' : 'translate-x-1'
+              }`}
             />
           </button>
         </div>
@@ -152,18 +173,17 @@ export function ProductFormDialog({
           onError={setError}
         />
 
-        {error && (
-          <p role="alert" className="text-sm text-error">
-            {error}
-          </p>
-        )}
+        {error && <InlineAlert message={error} />}
 
-        <CatalogDialogActions
-          submitting={submitting}
-          submitLabel={product ? 'Guardar' : 'Crear'}
-          onCancel={onClose}
-        />
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" onClick={onClose} disabled={submitting}>
+            Cancelar
+          </Button>
+          <Button type="submit" isLoading={submitting} loadingText="Guardando…">
+            {product ? 'Guardar' : 'Crear'}
+          </Button>
+        </div>
       </form>
-    </CatalogDialog>
+    </Dialog>
   );
 }

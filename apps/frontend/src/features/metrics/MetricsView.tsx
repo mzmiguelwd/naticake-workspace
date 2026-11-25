@@ -1,10 +1,19 @@
 import { useState } from 'react';
-import { RefreshCw, Calendar, ChevronRight, Download, Flag } from 'lucide-react';
+import { Calendar, ChevronRight, Download, Flag, RefreshCw } from 'lucide-react';
 
-import type { Period, TopProduct } from './metrics.types';
+import { Button } from '../../components/ui/Button';
+import { FilterPills } from '../../components/ui/FilterPills';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { KpiSummary } from './components/KpiSummary';
-import { WeeklyTrendChart } from './components/WeeklyTrendChart';
 import { TopProductCard } from './components/TopProductCard';
+import { WeeklyTrendChart } from './components/WeeklyTrendChart';
+import type { Period, TopProduct } from './metrics.types';
+
+const PERIOD_OPTIONS: { value: Period; label: string }[] = [
+  { value: 'Hoy', label: 'Hoy' },
+  { value: 'Esta Semana', label: 'Esta Semana' },
+  { value: 'Este Mes', label: 'Este Mes' },
+];
 
 // Data simulada adaptada a Naticake (Galletas predefinidas)
 const TOP_PRODUCTS: TopProduct[] = [
@@ -54,75 +63,61 @@ export function MetricsView() {
   const [activePeriod, setActivePeriod] = useState<Period>('Esta Semana');
 
   return (
-    <div className="flex flex-col w-full px-4 pb-24 gap-6 pt-4 bg-surface min-h-full">
-      {/* 1. Header Contextual (Layout corregido) */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 pb-24">
+      <PageHeader
+        title="Rendimiento del Negocio"
+        description="Métricas clave y ritmo de venta en tiempo real."
+        actions={
           <div className="flex items-center gap-2">
-            <span className="px-2 py-1 rounded-md bg-secondary/10 text-secondary text-[10px] font-bold tracking-wide uppercase whitespace-nowrap">
-              Vista Propietaria
+            <span className="flex items-center gap-1 text-[11px] font-medium text-on-surface-variant">
+              <RefreshCw className="h-3 w-3 text-tertiary" aria-hidden="true" />
+              hace 2 min
             </span>
-            <span className="text-[11px] text-on-surface-variant font-medium flex items-center gap-1">
-              <RefreshCw className="w-3 h-3 text-tertiary" /> hace 2 min
-            </span>
-          </div>
-          <button
-            aria-label="Actualizar datos"
-            className="p-2 rounded-full bg-surface-variant/20 text-on-surface-variant hover:bg-surface-variant/30 active:scale-95 transition-all"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-on-surface leading-tight">
-            Rendimiento del Negocio
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-0.5">
-            Métricas clave y ritmo de venta en tiempo real
-          </p>
-        </div>
-      </div>
-
-      {/* 2. Selector de Tiempo */}
-      <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-surface-variant/20 border border-surface-variant/30 rounded-xl">
-          {['Hoy', 'Esta Semana', 'Este Mes'].map((period) => (
             <button
-              key={period}
-              onClick={() => setActivePeriod(period as Period)}
-              className={`py-2 text-center rounded-lg text-sm transition-all ${
-                activePeriod === period
-                  ? 'bg-surface text-primary font-bold shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface font-medium'
-              }`}
+              type="button"
+              aria-label="Actualizar datos"
+              className="rounded-full bg-surface-variant/20 p-2 text-on-surface-variant transition-all hover:bg-surface-variant/30 active:scale-95"
             >
-              {period}
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </button>
-          ))}
-        </div>
+          </div>
+        }
+      />
+
+      {/* Selector de tiempo */}
+      <div className="flex flex-col gap-3">
+        <FilterPills
+          options={PERIOD_OPTIONS}
+          value={activePeriod}
+          onChange={setActivePeriod}
+          ariaLabel="Filtrar métricas por periodo"
+        />
         <div className="flex items-center justify-between px-1">
-          <span className="text-xs text-on-surface-variant flex items-center gap-1.5 font-medium">
-            <Calendar className="w-3.5 h-3.5" /> Del 18 al 24 de Octubre
+          <span className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Del 18 al 24 de Octubre
           </span>
-          <span className="text-xs text-primary font-bold">vs. Semana anterior</span>
+          <span className="text-xs font-bold text-primary">vs. Semana anterior</span>
         </div>
       </div>
 
-      {/* 3. Módulos Extraídos */}
+      {/* Módulos de métricas */}
       <KpiSummary />
       <WeeklyTrendChart />
 
-      {/* 4. Top Productos (Ranking) */}
+      {/* Top Productos */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between px-1">
           <div>
-            <h2 className="text-lg font-bold text-on-surface leading-tight">Top Galletas</h2>
-            <span className="text-xs text-on-surface-variant font-medium">
+            <h2 className="text-lg font-bold leading-tight text-on-surface">Top Galletas</h2>
+            <span className="text-xs font-medium text-on-surface-variant">
               Ranking por recaudación
             </span>
           </div>
-          <button className="text-sm text-primary font-bold flex items-center hover:underline">
-            Ver reporte <ChevronRight className="w-4 h-4 ml-0.5" />
+          <button
+            type="button"
+            className="flex items-center text-sm font-bold text-primary hover:underline"
+          >
+            Ver reporte <ChevronRight className="ml-0.5 h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -133,14 +128,14 @@ export function MetricsView() {
         </div>
       </div>
 
-      {/* 5. Acciones Finales */}
-      <div className="flex flex-col gap-3 mt-2">
-        <button className="w-full h-12 rounded-xl bg-surface-variant/20 border border-surface-variant/30 text-on-surface text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all">
-          <Download className="w-4 h-4 text-primary" /> Descargar Reporte PDF
-        </button>
-        <button className="w-full h-12 rounded-xl bg-primary/10 text-primary text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all">
-          <Flag className="w-4 h-4" /> Configurar Metas Semanales
-        </button>
+      {/* Acciones finales */}
+      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+        <Button variant="secondary" icon={Download} className="h-12 w-full">
+          Descargar Reporte PDF
+        </Button>
+        <Button variant="soft" icon={Flag} className="h-12 w-full">
+          Configurar Metas Semanales
+        </Button>
       </div>
     </div>
   );

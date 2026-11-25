@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+
 import type { RequestUser } from '../modules/auth/index.js';
 
 // Adds the fields set by the requestLogging middleware (src/shared/http/request-logging.ts).
