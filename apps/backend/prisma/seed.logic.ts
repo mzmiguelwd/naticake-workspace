@@ -1,11 +1,11 @@
 import { hash } from 'argon2';
 
+import type { SystemRole } from '../src/generated/prisma/client.js';
 import {
   PERMISSION_DESCRIPTIONS,
-  PERMISSIONS,
   type PermissionKey,
+  PERMISSIONS,
 } from '../src/shared/permissions/permissions.js';
-import type { SystemRole } from '../src/generated/prisma/client.js';
 
 export const SEED_PERMISSIONS: Record<string, string> = PERMISSION_DESCRIPTIONS;
 

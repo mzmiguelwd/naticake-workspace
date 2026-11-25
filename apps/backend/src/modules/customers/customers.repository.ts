@@ -1,7 +1,7 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
-import { isTransactionConflict, isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
+import { isTransactionConflict, isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { lockPhoneIdentityRaw } from '../../shared/db/raw/queries.js';
 import { buildPagination } from '../../shared/http/pagination.js';
 import {

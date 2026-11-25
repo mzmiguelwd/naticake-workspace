@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import { type RequestHandler, Router } from 'express';
 
 import { EVENTS_PATHS } from './events.constants.js';
 import type { EventsController } from './events.controller.js';

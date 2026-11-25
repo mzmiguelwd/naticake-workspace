@@ -4,8 +4,12 @@ import type {
   Prisma,
 } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
-import { isTransactionConflict } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
+import { isTransactionConflict } from '../../shared/db/prisma-errors.js';
+import { findOrCreateCustomerInTransaction } from '../customers/customers.service.js';
+import type { UpdateOrderInput } from './editing/order-editing.schemas.js';
+import { MIN_DELIVERY_ADDRESS_LENGTH } from './orders.constants.js';
+import { ordersErrors } from './orders.errors.js';
 import type {
   CancellationContextDto,
   OrderSnapshot,
@@ -13,11 +17,6 @@ import type {
   TransitionCommand,
   TransitionResult,
 } from './orders.types.js';
-
-import { findOrCreateCustomerInTransaction } from '../customers/customers.service.js';
-import { MIN_DELIVERY_ADDRESS_LENGTH } from './orders.constants.js';
-import { ordersErrors } from './orders.errors.js';
-import type { UpdateOrderInput } from './editing/order-editing.schemas.js';
 
 const snapshotSelect = {
   id: true,

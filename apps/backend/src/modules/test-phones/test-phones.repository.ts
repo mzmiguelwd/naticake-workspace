@@ -1,6 +1,6 @@
 import type { Prisma } from '../../generated/prisma/client.js';
-import { isRecordNotFound, isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { prisma } from '../../shared/db/prisma.js';
+import { isRecordNotFound, isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { lockPhoneIdentityRaw } from '../../shared/db/raw/queries.js';
 import { TEST_PHONES_FAILURES } from './test-phones.constants.js';
 import type { CreateTestPhoneResult, TestPhonesRepository } from './test-phones.types.js';

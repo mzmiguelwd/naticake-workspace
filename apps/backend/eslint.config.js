@@ -1,62 +1,86 @@
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
+
 import base from '../../eslint.config.base.js';
 
-// Backend ESLint config: shared base + backend-specific rules.
-// No type-aware linting on purpose, so no parserOptions.project is needed.
+// Backend ESLint config: shared base + backend-specific architecture rules.
+
+const PRISMA_IMPORT_PATTERN = {
+  group: ['@prisma/*', '**/generated/**', '**/shared/db/prisma.js'],
+  message: 'Only *.repository.ts files may import Prisma. Call a repository instead.',
+  allowTypeImports: true,
+};
+
+const CONFIG_IMPORT_PATTERN = {
+  group: ['**/config/index.js'],
+  message: 'Business layers receive configuration as parameters. Only composition roots read env.',
+};
+
+const RAW_SQL_MESSAGE = 'Raw SQL is only allowed in src/shared/db/raw.';
+const RAW_SQL_RESTRICTIONS = [
+  '$queryRaw',
+  '$executeRaw',
+  '$queryRawUnsafe',
+  '$executeRawUnsafe',
+].map((property) => ({ property, message: RAW_SQL_MESSAGE }));
+
+const PROCESS_ENV_RESTRICTION = {
+  object: 'process',
+  property: 'env',
+  message: 'Read configuration through src/config. Only src/config may touch process.env.',
+};
+
 export default [
-  // Applied migrations are generated SQL, never lint them.
-  { ignores: ['prisma/migrations/**'] },
   ...base,
   {
-    // Architecture rule: only *.repository.ts files (and shared/db) may touch Prisma.
-    // Services and controllers must go through a repository.
+    plugins: { 'simple-import-sort': simpleImportSort },
+    rules: {
+      'simple-import-sort/imports': 'error',
+      'simple-import-sort/exports': 'error',
+    },
+  },
+  {
     files: ['src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [PRISMA_IMPORT_PATTERN] }],
+      'no-restricted-properties': ['error', ...RAW_SQL_RESTRICTIONS, PROCESS_ENV_RESTRICTION],
+    },
+  },
+  {
+    // Business layers must not read configuration or touch Prisma.
+    files: ['src/**/*.service.ts', 'src/**/*.controller.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            {
-              group: ['@prisma/*', '**/generated/**', '**/shared/db/prisma.js'],
-              message: 'Only *.repository.ts files may import Prisma. Call a repository instead.',
-              allowTypeImports: true,
-            },
-          ],
-        },
-      ],
-      'no-restricted-properties': [
-        'error',
-        {
-          property: '$queryRaw',
-          message: 'Raw SQL is only allowed in src/shared/db/raw.',
-        },
-        {
-          property: '$executeRaw',
-          message: 'Raw SQL is only allowed in src/shared/db/raw.',
-        },
-        {
-          property: '$queryRawUnsafe',
-          message: 'Raw SQL is only allowed in src/shared/db/raw.',
-        },
-        {
-          property: '$executeRawUnsafe',
-          message: 'Raw SQL is only allowed in src/shared/db/raw.',
-        },
+        { patterns: [PRISMA_IMPORT_PATTERN, CONFIG_IMPORT_PATTERN] },
       ],
     },
   },
   {
-    // Allowed to import Prisma: repositories, shared/db and the composition root (server.ts),
+    // Repositories may import Prisma, but must not read configuration.
+    files: ['src/**/*.repository.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [CONFIG_IMPORT_PATTERN] }],
+    },
+  },
+  {
+    // Allowed to import Prisma and config: shared/db and the composition root (server.ts),
     // which owns the process lifecycle (connect/disconnect on shutdown).
-    files: ['src/**/*.repository.ts', 'src/shared/db/**/*.ts', 'src/server.ts'],
+    files: ['src/shared/db/**/*.ts', 'src/server.ts'],
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
   {
+    // Raw SQL is allowed here, but reading process.env still is not.
     files: ['src/shared/db/raw/**/*.ts'],
-    rules: { 'no-restricted-properties': 'off' },
+    rules: { 'no-restricted-properties': ['error', PROCESS_ENV_RESTRICTION] },
   },
   {
-    // RF-HT11-1: Order.status changes only through the state machine, whose single writer
-    // is orders.repository.ts. The cancellation of payments and the history live there too.
+    // The only place that reads process.env.
+    files: ['src/config/**/*.ts'],
+    rules: { 'no-restricted-properties': ['error', ...RAW_SQL_RESTRICTIONS] },
+  },
+  {
+    // Order.status changes only through the state machine, whose single writer is
+    // orders.repository.ts. Cancelling payments and writing the history live there too.
     files: ['src/**/*.ts'],
     ignores: ['src/modules/orders/orders.repository.ts', 'src/**/__tests__/**'],
     rules: {
@@ -65,8 +89,7 @@ export default [
         {
           selector:
             "CallExpression[callee.object.property.name='order'][callee.property.name=/^(update|updateMany|upsert)$/]",
-          message:
-            'Order.status is written only by orders.repository.ts (RF-HT11-1). Use transitionOrder.',
+          message: 'Order.status is written only by orders.repository.ts. Use transitionOrder.',
         },
       ],
     },

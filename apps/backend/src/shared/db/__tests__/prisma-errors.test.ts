@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { Prisma } from '../../../generated/prisma/client.js';
 import { isUniqueViolation } from '../prisma-errors.js';
 

@@ -1,5 +1,5 @@
-import { authenticate, requirePermission } from '../auth/index.js';
 import { PERMISSIONS } from '../../shared/permissions/permissions.js';
+import { authenticate, requirePermission } from '../auth/index.js';
 import { orderCreationRepository } from './creation/order-creation.repository.js';
 import { createOrderCreationService } from './creation/order-creation.service.js';
 import { createOrdersController } from './orders.controller.js';

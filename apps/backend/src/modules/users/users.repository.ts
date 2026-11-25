@@ -1,6 +1,6 @@
-import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../shared/db/prisma.js';
+import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { lockAdminRoleForUpdateRaw } from '../../shared/db/raw/queries.js';
 import { USERS_PAGE_SIZE } from './users.constants.js';
 import type {

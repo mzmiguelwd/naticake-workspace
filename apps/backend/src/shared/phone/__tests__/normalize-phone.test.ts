@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { normalizePhone } from '../normalize-phone.js';
 
 describe('normalizePhone', () => {

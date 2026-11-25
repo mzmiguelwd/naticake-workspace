@@ -9,14 +9,14 @@ import {
   requestContextStore,
 } from '../../shared/context/index.js';
 import { httpErrors } from '../../shared/errors/app-error.js';
+import type { PermissionKey } from '../../shared/permissions/permissions.js';
 import { type UserPermissionCache, userPermissionCache } from './auth.cache.js';
 import { BEARER_PREFIX } from './auth.constants.js';
 import { authErrors } from './auth.errors.js';
+import { hasPermission } from './auth.permissions.js';
 import { type AuthRepository, authRepository } from './auth.repository.js';
 import { type AccessTokenPayload, verifyAccessToken } from './auth.tokens.js';
 import type { UserWithPermissions } from './auth.types.js';
-import type { PermissionKey } from '../../shared/permissions/permissions.js';
-import { hasPermission } from './auth.permissions.js';
 
 /** The authenticated user attached to `req.user`. Never includes the password hash. */
 export type RequestUser = UserWithPermissions;

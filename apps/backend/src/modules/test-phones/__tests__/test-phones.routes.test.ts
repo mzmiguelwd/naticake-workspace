@@ -1,11 +1,12 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
+
 import { createApp } from '../../../app.js';
 import { createLogger } from '../../../shared/logger/create-logger.js';
-import { createAuthenticate } from '../../auth/auth.middleware.js';
 import { InMemoryUserPermissionCache } from '../../auth/auth.cache.js';
+import { createAuthenticate } from '../../auth/auth.middleware.js';
 import { createTokenIssuer } from '../../auth/auth.tokens.js';
-import type { TestPhonesRepository, TestPhone } from '../test-phones.types.js';
+import type { TestPhone, TestPhonesRepository } from '../test-phones.types.js';
 
 const phone = '12345678';
 function setup(role: 'ADMIN' | 'DEV' | null = 'DEV', permissions = ['dev:access']) {

@@ -5,20 +5,20 @@ import { httpErrors } from '../../shared/errors/app-error.js';
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import { PERMISSIONS } from '../../shared/permissions/permissions.js';
 import { hasPermission } from '../auth/index.js';
+import type { createOrderCreationService } from './creation/order-creation.service.js';
+import { updateOrderSchema } from './editing/order-editing.schemas.js';
+import { updateOrder } from './editing/order-editing.service.js';
 import {
-  cancelOrderSchema,
   cancellationQuerySchema,
+  cancelOrderSchema,
   listOrdersQuerySchema,
   orderIdParamSchema,
   transitionOrderSchema,
 } from './orders.schemas.js';
 import * as ordersService from './orders.service.js';
-import type { createOrderCreationService } from './creation/order-creation.service.js';
 import type { OrderTransitionActor } from './orders.types.js';
 import { recordOrderPaymentsSchema } from './payments/order-payments.schemas.js';
 import * as orderPaymentsService from './payments/order-payments.service.js';
-import { updateOrder } from './editing/order-editing.service.js';
-import { updateOrderSchema } from './editing/order-editing.schemas.js';
 
 // authenticate always sets req.user; this guards against a route mounted without it.
 function requireUser(req: Request) {

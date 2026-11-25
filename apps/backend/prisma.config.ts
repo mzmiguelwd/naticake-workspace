@@ -1,4 +1,5 @@
 import 'dotenv/config';
+
 import { defineConfig, env } from 'prisma/config';
 
 // The Prisma CLI (migrate, generate, studio) reads DIRECT_URL:

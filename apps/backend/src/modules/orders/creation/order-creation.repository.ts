@@ -1,14 +1,14 @@
 import type { OrderPaymentStatus, Prisma } from '../../../generated/prisma/client.js';
-import { findOrCreateCustomerInTransaction } from '../../customers/customers.service.js';
-import { isTransactionConflict, isUniqueViolation } from '../../../shared/db/prisma-errors.js';
 import { prisma } from '../../../shared/db/prisma.js';
+import { isTransactionConflict, isUniqueViolation } from '../../../shared/db/prisma-errors.js';
+import { findOrCreateCustomerInTransaction } from '../../customers/customers.service.js';
+import { ordersErrors } from '../orders.errors.js';
 import type {
   CreatedOrder,
   NewOrder,
-  OrderCreationRepository,
   OrderableProduct,
+  OrderCreationRepository,
 } from './order-creation.types.js';
-import { ordersErrors } from '../orders.errors.js';
 
 const MAX_CREATION_RETRIES = 2;
 

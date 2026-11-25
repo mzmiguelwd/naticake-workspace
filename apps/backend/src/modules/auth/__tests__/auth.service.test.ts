@@ -1,12 +1,12 @@
 import { hash } from 'argon2';
 import { describe, expect, it, vi } from 'vitest';
 
+import { MILLISECONDS_PER_SECOND } from '../../../shared/time/time.constants.js';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_GRACE_WINDOW_MS } from '../auth.constants.js';
 import type { AuthRepository } from '../auth.repository.js';
 import { createAuthService } from '../auth.service.js';
 import { createTokenIssuer, hashRefreshToken } from '../auth.tokens.js';
 import type { LoginUser, ReuseDetectedEvent, StoredRefreshToken } from '../auth.types.js';
-import { MILLISECONDS_PER_SECOND } from '../../../shared/time/time.constants.js';
 
 const NOW = new Date('2030-01-01T00:00:00.000Z');
 const ONE_DAY_MS = 24 * 60 * 60 * MILLISECONDS_PER_SECOND;

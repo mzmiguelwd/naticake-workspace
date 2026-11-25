@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import { type RequestHandler, Router } from 'express';
 
 import { ORDERS_PATHS } from './orders.constants.js';
 import type { OrdersController } from './orders.controller.js';

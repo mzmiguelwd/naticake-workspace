@@ -1,5 +1,6 @@
-import { httpErrors } from '../../../shared/errors/app-error.js';
 import type { DataScope } from '../../../shared/context/index.js';
+import { httpErrors } from '../../../shared/errors/app-error.js';
+import { MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
 import { createOrderSchema } from './order-creation.schemas.js';
 import type {
   CreatedOrder,
@@ -7,7 +8,6 @@ import type {
   OrderCreationActor,
   OrderCreationRepository,
 } from './order-creation.types.js';
-import { MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
 
 const MAX_SCHEDULE_DAYS = 30;
 const MINUTE_MS = 60_000;

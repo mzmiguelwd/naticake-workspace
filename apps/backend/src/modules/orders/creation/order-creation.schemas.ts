@@ -1,9 +1,10 @@
 import { z } from 'zod';
+
 import { phoneSchema } from '../../../shared/phone/phone-schema.js';
 import {
-  POS_PAYMENT_METHODS,
   MAX_QUANTITY_PER_PRODUCT,
   MIN_DELIVERY_ADDRESS_LENGTH,
+  POS_PAYMENT_METHODS,
 } from '../orders.constants.js';
 
 export const INITIAL_ORDER_STATUSES = ['PENDING', 'DELIVERED'] as const;

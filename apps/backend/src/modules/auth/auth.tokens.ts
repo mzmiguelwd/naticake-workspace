@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { z } from 'zod';
 
+import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_BYTES,
@@ -13,7 +14,6 @@ import {
 } from './auth.constants.js';
 import { accessTokenPayloadSchema } from './auth.schemas.js';
 import type { AuthenticatedUser } from './auth.types.js';
-import { MILLISECONDS_PER_SECOND } from '../../shared/time/time.constants.js';
 
 export interface SessionTokens {
   accessToken: string;

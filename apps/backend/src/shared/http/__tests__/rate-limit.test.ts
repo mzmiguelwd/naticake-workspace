@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from '../../errors/error-handler.js';
 import {
-  GLOBAL_RATE_LIMIT,
-  GLOBAL_RATE_LIMIT_ERROR_CODE,
-  TOO_MANY_REQUESTS_MESSAGE,
   clientIp,
   createGlobalRateLimiter,
   createRouteRateLimiter,
+  GLOBAL_RATE_LIMIT,
+  GLOBAL_RATE_LIMIT_ERROR_CODE,
+  TOO_MANY_REQUESTS_MESSAGE,
 } from '../rate-limit.js';
 
 const ROUTE_LIMIT = 2;

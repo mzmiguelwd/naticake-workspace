@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { seedDatabase, SEED_PERMISSIONS, SEED_ROLES, type SeedClient } from '../seed.logic.js';
+import { SEED_PERMISSIONS, SEED_ROLES, type SeedClient, seedDatabase } from '../seed.logic.js';
 
 function createSeedHarness(initialAdminCount = 0) {
   let adminCount = initialAdminCount;

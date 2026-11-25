@@ -1,6 +1,6 @@
 import type { Prisma } from '../../generated/prisma/client.js';
-import { getDataScope, tryGetRequestContext } from '../../shared/context/index.js';
 import type { DataScope } from '../../shared/context/index.js';
+import { getDataScope, tryGetRequestContext } from '../../shared/context/index.js';
 import { customersErrors } from './customers.errors.js';
 import * as customersRepository from './customers.repository.js';
 import { findOrCreateCustomerSchema } from './customers.schemas.js';
