@@ -94,4 +94,16 @@ export default [
       ],
     },
   },
+  {
+    // Rules that need type information. They only cover the files tsconfig.json includes.
+    files: ['src/**/*.ts', 'prisma/**/*.ts'],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+    },
+  },
 ];
