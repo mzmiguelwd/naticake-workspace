@@ -1,7 +1,10 @@
 -- ============================================================
--- Naticake: verification of the init migration.
--- Local:    docker compose exec db psql -U postgres -d naticake -v ON_ERROR_STOP=1 -f /sql/verify_init.sql
--- Supabase: paste into the SQL Editor after applying the migration.
+-- Naticake: integrity checks for the database rules Prisma cannot express
+-- (CHECK constraints, the isTest trigger, the partial KDS index and RLS).
+--
+-- Apply ALL migrations first, then run:
+--   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f apps/backend/prisma/sql/verify_init.sql
+-- CI does exactly that on every push, against an empty Postgres.
 --
 -- WARNING: run ONLY against a database with NO orders. The script inserts temporary
 -- rows and deletes them again, but it also resets the orderNumber sequence, which would
@@ -27,13 +30,22 @@ BEGIN
   INSERT INTO customers (phone, "updatedAt") VALUES ('570000000001', now());
   INSERT INTO customers (phone, "isTest", "updatedAt") VALUES ('570000000002', true, now());
 
-  -- 1) PAID without paidAt must fail
+  -- 1) Payment status PAID without paidAt must fail
   BEGIN
-    INSERT INTO orders (id, "customerPhone", status, "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    INSERT INTO orders (id, "customerPhone", "paymentStatus", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
     VALUES (gen_random_uuid()::text, '570000000001', 'PAID', 'PICKUP', now() + interval '1 day', 10000, 10000, now());
-    INSERT INTO _verify VALUES ('PAID without paidAt', 'FAIL: allowed');
+    INSERT INTO _verify VALUES ('Payment PAID without paidAt', 'FAIL: allowed');
   EXCEPTION WHEN check_violation THEN
-    INSERT INTO _verify VALUES ('PAID without paidAt', 'OK: rejected');
+    INSERT INTO _verify VALUES ('Payment PAID without paidAt', 'OK: rejected');
+  END;
+
+  -- 1b) Positive control: PAID with paidAt must be accepted (the rule is not over-restrictive)
+  BEGIN
+    INSERT INTO orders (id, "customerPhone", "paymentStatus", "paidAt", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'PAID', now(), 'PICKUP', now() + interval '1 day', 10000, 10000, now());
+    INSERT INTO _verify VALUES ('Payment PAID with paidAt (control)', 'OK: accepted');
+  EXCEPTION WHEN OTHERS THEN
+    INSERT INTO _verify VALUES ('Payment PAID with paidAt (control)', 'FAIL: ' || SQLERRM);
   END;
 
   -- 2) Delivery without an address must fail
@@ -125,7 +137,7 @@ SELECT 'RLS enabled on all tables',
             ELSE 'FAIL: ' || string_agg(tablename, ', ') FILTER (WHERE NOT rowsecurity) END
 FROM pg_tables WHERE schemaname = 'public';
 
--- The KDS index must be partial AND have the exact predicate from RF-HT02-5.
+-- The KDS index must be partial and filter on the operational statuses the kitchen screen shows.
 INSERT INTO _verify
 SELECT 'Partial KDS index',
        CASE WHEN EXISTS (
@@ -133,7 +145,7 @@ SELECT 'Partial KDS index',
               WHERE schemaname = 'public'
                 AND indexname = 'orders_kds_idx'
                 AND indexdef LIKE '%WHERE%'
-                AND indexdef LIKE '%''PAID''%'
+                AND indexdef LIKE '%''PENDING''%'
                 AND indexdef LIKE '%''IN_PREPARATION''%'
                 AND indexdef LIKE '%"isTest" = false%')
             THEN 'OK' ELSE 'FAIL' END;
