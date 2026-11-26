@@ -3,10 +3,15 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getRequestContext } from '../../../shared/context/index.js';
 import { errorHandler } from '../../../shared/errors/error-handler.js';
 import { InMemoryUserPermissionCache } from '../auth.cache.js';
 import { TOKEN_AUDIENCE, TOKEN_ISSUER } from '../auth.constants.js';
-import { createAuthenticate, createRequirePermission } from '../auth.middleware.js';
+import {
+  createAuthenticate,
+  createRequireAdmin,
+  createRequirePermission,
+} from '../auth.middleware.js';
 import type { AuthRepository } from '../auth.repository.js';
 import type { UserWithPermissions } from '../auth.types.js';
 
@@ -67,6 +72,7 @@ describe('authenticate and requirePermission', () => {
 
   function buildTestApp() {
     const app = express();
+    const requireAdmin = createRequireAdmin();
     app.use(express.json());
     // errorHandler logs 5xx errors through req.log.
     app.use((req, _res, next) => {
@@ -79,6 +85,12 @@ describe('authenticate and requirePermission', () => {
     });
     app.get('/orders', authenticate, requirePermission('orders:view'), (_req, res) => {
       res.json({ orders: [] });
+    });
+    app.get('/context', authenticate, (_req, res) => {
+      res.json({ context: getRequestContext() });
+    });
+    app.post('/admin-only', authenticate, requireAdmin, (_req, res) => {
+      res.json({ ok: true });
     });
     app.post(
       '/payments/confirm',
@@ -321,5 +333,65 @@ describe('authenticate and requirePermission', () => {
 
     expect(res.status).toBe(200);
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
+  });
+
+  describe('requireAdmin', () => {
+    it('allows an active Admin and rejects non-admin roles including Dev', async () => {
+      const admin = buildUser({
+        role: { id: 'role-admin', name: 'Admin', systemRole: 'ADMIN' },
+      });
+      const dev = buildUser({
+        id: 'user-dev',
+        role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
+        permissions: ['orders:view'],
+      });
+
+      loadsUser(admin);
+      const adminRes = await request(buildTestApp())
+        .post('/admin-only')
+        .set('Authorization', bearerFor(admin));
+      expect(adminRes.status).toBe(200);
+
+      loadsUser(dev);
+      const devRes = await request(buildTestApp())
+        .post('/admin-only')
+        .set('Authorization', bearerFor(dev));
+      expect(devRes.status).toBe(FORBIDDEN.status);
+      expect(devRes.body.error.code).toBe(FORBIDDEN.code);
+    });
+  });
+
+  describe('request context', () => {
+    it('sets isTest to true only for DEV users', async () => {
+      const dev = buildUser({
+        id: 'dev-1',
+        role: { id: 'role-dev', name: 'Dev', systemRole: 'DEV' },
+      });
+      const cashier = buildUser({ id: 'cashier-1' });
+
+      loadsUser(dev);
+      const devRes = await request(buildTestApp())
+        .get('/context')
+        .set('Authorization', bearerFor(dev));
+      expect(devRes.status).toBe(200);
+      expect(devRes.body.context).toMatchObject({
+        userId: 'dev-1',
+        systemRole: 'DEV',
+        isTest: true,
+        actor: 'user',
+      });
+
+      loadsUser(cashier);
+      const cashierRes = await request(buildTestApp())
+        .get('/context')
+        .set('Authorization', bearerFor(cashier));
+      expect(cashierRes.status).toBe(200);
+      expect(cashierRes.body.context).toMatchObject({
+        userId: 'cashier-1',
+        systemRole: null,
+        isTest: false,
+        actor: 'user',
+      });
+    });
   });
 });

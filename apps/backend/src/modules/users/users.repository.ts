@@ -2,6 +2,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { lockAdminRoleForUpdateRaw } from '../../shared/db/raw/queries.js';
+import { buildPagination } from '../../shared/http/pagination.js';
 import { USERS_PAGE_SIZE } from './users.constants.js';
 import type {
   AssignableRoleDto,
@@ -85,12 +86,7 @@ export async function findUsers(filters: UserListFilters): Promise<PaginatedUser
 
   return {
     data: users,
-    pagination: {
-      page: filters.page,
-      pageSize: USERS_PAGE_SIZE,
-      total,
-      totalPages: Math.ceil(total / USERS_PAGE_SIZE),
-    },
+    pagination: buildPagination(filters.page, USERS_PAGE_SIZE, total),
   };
 }
 

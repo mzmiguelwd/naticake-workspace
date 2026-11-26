@@ -37,7 +37,7 @@ export function createAuthModule({
   });
 
   return createAuthRouter(
-    createAuthController(service),
+    createAuthController(service, { secureCookies: env.NODE_ENV !== 'development' }),
     createLoginRateLimiter(),
     authenticate,
     allowedOrigins,

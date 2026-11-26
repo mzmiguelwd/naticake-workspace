@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { HEALTH_ERROR_MESSAGES } from '../health.constants.js';
 import { createHealthService } from '../health.service.js';
 
 afterEach(() => {
@@ -32,7 +33,7 @@ describe('health service', () => {
     expect(report.status).toBe('degraded');
     if (report.status === 'degraded') {
       expect(report.cause).toBeInstanceOf(Error);
-      expect((report.cause as Error).message).toMatch(/timed out/);
+      expect((report.cause as Error).message).toBe(HEALTH_ERROR_MESSAGES.databaseTimeout);
     }
   });
 

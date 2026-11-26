@@ -41,7 +41,7 @@ function isTestActor(user: UserWithPermissions): boolean {
   return user.role.systemRole === 'DEV';
 }
 
-/** RF-HT09-1: after `authenticate`, a context with the request data is open for every service. */
+/** After `authenticate`, a context with the request data is open for every service. */
 function buildContext(req: Request, user: UserWithPermissions): RequestContext {
   return {
     userId: user.id,
@@ -67,7 +67,7 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
     }
   }
 
-  /** RF-HT06-3: cache first, then the repository (never Prisma directly, RF-HT06-8). */
+  /** Cache first, then the repository (never Prisma directly). */
   async function loadUser(userId: string): Promise<UserWithPermissions | null> {
     const cached = cache.get(userId);
     if (cached) return cached;
@@ -91,7 +91,7 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
 
       const user = await loadUser(userId);
 
-      // RF-HT06-5 and RF-HT06-6: an inactive user is rejected, Admin included.
+      // An inactive user is rejected, Admin included.
       if (!user?.isActive) {
         if (user) cache.invalidate(userId);
         next(authErrors.unauthenticated());
@@ -107,9 +107,9 @@ export function createAuthenticate(options: AuthenticateOptions = {}): RequestHa
 }
 
 /**
- * Requires at least one of the given permissions (RF-HT06-2). Admin bypasses the permission
- * check (RF-HT06-6). Dev is authorized like any other role: it always works with test data,
- * and that is enforced by the data layer (isTest = true), not here (adjustment A-6).
+ * Requires at least one of the given permissions. Admin bypasses the permission
+ * check. Dev is authorized like any other role: it always works with test data,
+ * and that is enforced by the data layer (isTest = true), not here.
  */
 export function createRequirePermission() {
   return (permissionOrPermissions: PermissionKey | PermissionKey[]): RequestHandler => {
@@ -133,7 +133,7 @@ export function createRequirePermission() {
   };
 }
 
-/** Catalog mutations are reserved for the Admin system role, regardless of permission rows. */
+/** Restricts access to the Admin system role, regardless of permission rows. */
 export function createRequireAdmin(): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const user = req.user;

@@ -89,6 +89,7 @@ describe('POST /auth/login', () => {
 
     const response = await request(createApp(service)).post('/auth/login').send(loginInput);
 
+    expect(response.headers['cache-control']).toBe('no-store');
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       accessToken: session.accessToken,
@@ -242,6 +243,7 @@ describe('POST /auth/refresh', () => {
       .post('/auth/refresh')
       .set('Cookie', REFRESH_COOKIE);
 
+    expect(response.headers['cache-control']).toBe('no-store');
     expect(response.status).toBe(200);
     expect(service.refresh).toHaveBeenCalledWith('old-refresh-token');
     expect(response.body).toEqual({

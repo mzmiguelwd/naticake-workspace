@@ -10,6 +10,7 @@ vi.mock('../../auth/index.js', () => ({
 
 vi.mock('../users.repository.js', () => ({
   findUsers: vi.fn(),
+  findUserById: vi.fn(),
   findUserByEmail: vi.fn(),
   findAssignableRole: vi.fn(),
   findAssignableRoles: vi.fn(),
@@ -18,16 +19,13 @@ vi.mock('../users.repository.js', () => ({
   updateUserStatus: vi.fn(),
 }));
 
-vi.mocked(usersRepository.createUser).mockResolvedValue({
-  status: 'email_taken',
-});
-
 import argon2 from 'argon2';
 
 import { invalidateUserCache } from '../../auth/index.js';
 import * as usersRepository from '../users.repository.js';
 import {
   createUser,
+  getUserProfile,
   listAssignableRoles,
   listUsers,
   updateUser,
@@ -159,13 +157,13 @@ describe('updateUser', () => {
     expect(invalidateUserCache).toHaveBeenCalledWith(user.id);
   });
 
-  it('does not check the role nor invalidate the cache when only the name changes', async () => {
+  it('does not check the role but invalidates the cache when only the name changes', async () => {
     vi.mocked(usersRepository.updateUser).mockResolvedValue({ status: 'updated', user });
 
     await updateUser(user.id, { name: 'Nuevo' });
 
     expect(usersRepository.findAssignableRole).not.toHaveBeenCalled();
-    expect(invalidateUserCache).not.toHaveBeenCalled();
+    expect(invalidateUserCache).toHaveBeenCalledWith(user.id);
   });
 
   it('rejects a role that cannot be assigned without touching the user', async () => {
@@ -233,5 +231,23 @@ describe('updateUserStatus', () => {
     });
 
     expect(invalidateUserCache).not.toHaveBeenCalled();
+  });
+});
+
+describe('getUserProfile', () => {
+  it('returns the user profile when found', async () => {
+    vi.mocked(usersRepository.findUserById).mockResolvedValue(user);
+
+    await expect(getUserProfile(user.id)).resolves.toEqual(user);
+    expect(usersRepository.findUserById).toHaveBeenCalledWith(user.id);
+  });
+
+  it('throws 404 USER_NOT_FOUND when the user does not exist', async () => {
+    vi.mocked(usersRepository.findUserById).mockResolvedValue(null);
+
+    await expect(getUserProfile('missing')).rejects.toMatchObject({
+      status: 404,
+      code: 'USER_NOT_FOUND',
+    });
   });
 });

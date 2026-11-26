@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import type { SystemRole } from '../../generated/prisma/client.js';
+import type { PaginationMetaDto } from '../../shared/http/pagination.js';
 import type {
   createUserSchema,
   listUsersQuerySchema,
@@ -35,13 +36,6 @@ export type UserDto = {
   isActive: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
-};
-
-export type PaginationMetaDto = {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
 };
 
 export type PaginatedUsersDto = {

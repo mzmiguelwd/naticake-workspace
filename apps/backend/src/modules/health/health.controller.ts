@@ -9,6 +9,7 @@ export function createHealthController(service: HealthService, version: string) 
     // Deliberate exception to the error envelope: deployment probes require status/version.
     /** GET /health: 200 when the database answers, 503 otherwise. Always reports the version. */
     async check(req: Request, res: Response): Promise<void> {
+      res.setHeader('Cache-Control', 'no-store');
       const report = await service.check();
 
       if (report.status === HEALTH_STATUS.ok) {

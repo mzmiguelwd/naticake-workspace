@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
+import { MAX_PAGE } from '../../../shared/http/pagination.js';
 import {
   createUserSchema,
   listUsersQuerySchema,
@@ -44,6 +45,7 @@ describe('listUsersQuerySchema', () => {
     ['page', { page: '0' }],
     ['page', { page: '1.5' }],
     ['page', { page: 'abc' }],
+    ['page', { page: String(MAX_PAGE + 1) }],
     ['status', { status: 'pending' }],
     ['roleId', { roleId: 'not-a-uuid' }],
   ])('rejects an invalid %s', (field, query) => {

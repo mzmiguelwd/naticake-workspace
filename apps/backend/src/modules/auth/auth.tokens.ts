@@ -37,7 +37,10 @@ export function hashRefreshToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function createTokenIssuer(jwtSecret: string): TokenIssuer {
+export function createTokenIssuer(
+  jwtSecret: string,
+  now: () => Date = () => new Date(),
+): TokenIssuer {
   return {
     createSession(user) {
       const payload = {
@@ -58,7 +61,7 @@ export function createTokenIssuer(jwtSecret: string): TokenIssuer {
         accessToken,
         refreshToken: randomBytes(REFRESH_TOKEN_BYTES).toString('base64url'),
         refreshExpiresAt: new Date(
-          Date.now() + REFRESH_TOKEN_TTL_SECONDS * MILLISECONDS_PER_SECOND,
+          now().getTime() + REFRESH_TOKEN_TTL_SECONDS * MILLISECONDS_PER_SECOND,
         ),
       };
     },
