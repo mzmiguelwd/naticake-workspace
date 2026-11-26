@@ -122,18 +122,18 @@ describe('complete serialized records', () => {
       expect(output()).not.toContain(value);
     expect(JSON.parse(output()).msg).toBe('event');
   });
-});
 
-it('preserves technical text and drops phone-keyed entries in the emitted JSON', () => {
-  const { logger, output } = capture();
-  const technical =
-    '2026-10-23 16:30:00 order 123456789012 id b31f63b2-44ec-4f18-a282-573001234567';
-  logger
-    .child({ directory: { '573001234567': 'synthetic-private' } })
-    .info({ technical }, 'Call +57 300 123 4567');
-  const record = JSON.parse(output());
-  expect(record.technical).toBe(technical);
-  expect(record.directory).toEqual({});
-  expect(record.msg).toBe('Call ********4567');
-  expect(output()).not.toContain('synthetic-private');
+  it('preserves technical text and drops phone-keyed entries in the emitted JSON', () => {
+    const { logger, output } = capture();
+    const technical =
+      '2026-10-23 16:30:00 order 123456789012 id b31f63b2-44ec-4f18-a282-573001234567';
+    logger
+      .child({ directory: { '573001234567': 'synthetic-private' } })
+      .info({ technical }, 'Call +57 300 123 4567');
+    const record = JSON.parse(output());
+    expect(record.technical).toBe(technical);
+    expect(record.directory).toEqual({});
+    expect(record.msg).toBe('Call ********4567');
+    expect(output()).not.toContain('synthetic-private');
+  });
 });

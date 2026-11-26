@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { SEED_PERMISSIONS, SEED_ROLES, type SeedClient, seedDatabase } from '../seed.logic.js';
+import {
+  SEED_PERMISSIONS,
+  SEED_ROLES,
+  type SeedClient,
+  seedDatabase,
+  syncRbac,
+} from '../seed.logic.js';
 
 function createSeedHarness(initialAdminCount = 0) {
   let adminCount = initialAdminCount;
@@ -14,7 +20,7 @@ function createSeedHarness(initialAdminCount = 0) {
       count: vi.fn(async () => Object.keys(SEED_PERMISSIONS).length),
     },
     role: {
-      upsert: vi.fn(async () => undefined),
+      upsert: vi.fn(async (_args: unknown) => undefined),
       findUniqueOrThrow: vi.fn(async () => ({ id: 'admin-role-id' })),
       count: vi.fn(async () => SEED_ROLES.length),
     },
@@ -32,8 +38,38 @@ const seedConfig = {
   initialAdminPassword: 'UnaClaveSegura2026!',
 };
 
+describe('syncRbac', () => {
+  it('syncs system roles on update without overwriting editable roles', async () => {
+    const { prisma } = createSeedHarness();
+
+    const result = await syncRbac(prisma);
+
+    expect(result).toEqual({
+      permissions: Object.keys(SEED_PERMISSIONS).length,
+      roles: SEED_ROLES.length,
+    });
+    expect(prisma.permission.upsert).toHaveBeenCalledTimes(Object.keys(SEED_PERMISSIONS).length);
+    expect(prisma.role.upsert).toHaveBeenCalledTimes(SEED_ROLES.length);
+
+    const roleUpsertCalls = prisma.role.upsert.mock.calls.map(
+      ([args]) => args as { where: { name: string }; update: Record<string, unknown> },
+    );
+
+    for (const role of SEED_ROLES) {
+      const call = roleUpsertCalls.find((c) => c.where.name === role.name);
+      expect(call).toBeDefined();
+
+      if (role.systemRole) {
+        expect(call?.update).toHaveProperty('permissions.deleteMany', {});
+      } else {
+        expect(call?.update).toEqual({});
+      }
+    }
+  });
+});
+
 describe('seedDatabase', () => {
-  it('is idempotent and creates exactly one Admin across repeated runs', async () => {
+  it('is idempotent and creates the initial Admin with expected data once', async () => {
     const { prisma, userCreate, getAdminCount } = createSeedHarness();
     const hashPassword = vi.fn(async () => '$argon2id$hashed-password');
 
@@ -42,12 +78,17 @@ describe('seedDatabase', () => {
 
     expect(getAdminCount()).toBe(1);
     expect(userCreate).toHaveBeenCalledTimes(1);
+    expect(userCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        email: seedConfig.initialAdminEmail,
+        name: 'Administrador inicial',
+        passwordHash: '$argon2id$hashed-password',
+        isActive: true,
+        roleId: 'admin-role-id',
+      }),
+    });
     expect(hashPassword).toHaveBeenCalledTimes(1);
     expect(hashPassword).toHaveBeenCalledWith(seedConfig.initialAdminPassword);
-    expect(prisma.permission.upsert).toHaveBeenCalledTimes(
-      Object.keys(SEED_PERMISSIONS).length * 2,
-    );
-    expect(prisma.role.upsert).toHaveBeenCalledTimes(SEED_ROLES.length * 2);
   });
 
   it('does not overwrite or create another Admin when one already exists', async () => {
@@ -60,24 +101,5 @@ describe('seedDatabase', () => {
     expect(result.admins).toBe(1);
     expect(userCreate).not.toHaveBeenCalled();
     expect(hashPassword).not.toHaveBeenCalled();
-  });
-
-  it('creates the initial Admin only when no Admin-role user exists', async () => {
-    const { prisma, userCreate } = createSeedHarness();
-
-    await seedDatabase(prisma, seedConfig, {
-      hashPassword: vi.fn(async () => '$argon2id$test-hash'),
-    });
-
-    expect(userCreate).toHaveBeenCalledTimes(1);
-    expect(userCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        email: seedConfig.initialAdminEmail,
-        name: 'Administrador inicial',
-        passwordHash: '$argon2id$test-hash',
-        isActive: true,
-        roleId: 'admin-role-id',
-      }),
-    });
   });
 });

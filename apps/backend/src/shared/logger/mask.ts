@@ -1,13 +1,18 @@
 import { isCredentialKey } from '../sensitive-keys.js';
 
 // Logs are diagnostic records, never a copy of request bodies or credentials.
-const PHONE_KEY = /phone$|^(waid|wa_id|msisdn|recipient)$/i;
+const PHONE_KEY = /phone$|^(waid|msisdn|recipient)$/i;
 // In free text, require an explicit international '+', the project's E.164 country
 // prefix (57) or a Colombian mobile number (10 digits starting with 3, optionally
-// grouped as 300 123 4567). Other bare digit runs may be technical identifiers.
-// Boundaries prevent matching a numeric suffix inside a UUID or a longer number.
-const PHONE_TEXT =
-  /(?<![\w+-])(?:\+\d(?:[ ()-]?\d){9,14}|57(?:[ ()-]?\d){10}|3\d{2}[ -]?\d{3}[ -]?\d{4})(?![\w-])/g;
+// grouped as 300 123 4567). Order matters: more specific prefixes run first.
+const PHONE_TEXT_PATTERNS = [
+  /(?<![\w+-])\+\d(?:[ ()-]?\d){9,14}(?![\w-])/g,
+  /(?<![\w+-])57(?:[ ()-]?\d){10}(?![\w-])/g,
+  /(?<![\w+-])3\d{2}[ -]?\d{3}[ -]?\d{4}(?![\w-])/g,
+] as const;
+function maskPhonesInText(value: string): string {
+  return PHONE_TEXT_PATTERNS.reduce((text, pattern) => text.replace(pattern, maskPhone), value);
+}
 const PHONE_PROPERTY = /^(?:\+?\d[ ()-]*){10,15}$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,7 +35,7 @@ export function sanitizeLogValue(value: unknown, key = '', depth = 0): unknown {
   if (PHONE_KEY.test(normalizedKey) && typeof value === 'number') return maskPhone(String(value));
   if (typeof value === 'string') {
     if (normalizedKey === 'requestId' && UUID.test(value)) return value;
-    return PHONE_KEY.test(normalizedKey) ? maskPhone(value) : value.replace(PHONE_TEXT, maskPhone);
+    return PHONE_KEY.test(normalizedKey) ? maskPhone(value) : maskPhonesInText(value);
   }
   if (value === null || typeof value !== 'object') return value;
   // Truncate instead of returning an unsanitized subtree, including cycles.
@@ -40,7 +45,7 @@ export function sanitizeLogValue(value: unknown, key = '', depth = 0): unknown {
     Object.entries(value)
       // Dynamic phone-like keys are not a supported schema: omit the entry,
       // rather than rename it and risk collisions with legitimate properties.
-      .filter(([k]) => !PHONE_PROPERTY.test(k) && k.replace(PHONE_TEXT, '') === k)
+      .filter(([k]) => !PHONE_PROPERTY.test(k) && maskPhonesInText(k) === k)
       .map(([k, v]) => [k, sanitizeLogValue(v, k, depth + 1)]),
   );
 }
