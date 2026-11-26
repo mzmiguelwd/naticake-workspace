@@ -32,8 +32,8 @@ BEGIN
 
   -- 1) Payment status PAID without paidAt must fail
   BEGIN
-    INSERT INTO orders (id, "customerPhone", "paymentStatus", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
-    VALUES (gen_random_uuid()::text, '570000000001', 'PAID', 'PICKUP', now() + interval '1 day', 10000, 10000, now());
+    INSERT INTO orders (id, "customerPhone", source, "paymentStatus", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PAID', 'PICKUP', now() + interval '1 day', 10000, 10000, now());
     INSERT INTO _verify VALUES ('Payment PAID without paidAt', 'FAIL: allowed');
   EXCEPTION WHEN check_violation THEN
     INSERT INTO _verify VALUES ('Payment PAID without paidAt', 'OK: rejected');
@@ -41,8 +41,8 @@ BEGIN
 
   -- 1b) Positive control: PAID with paidAt must be accepted (the rule is not over-restrictive)
   BEGIN
-    INSERT INTO orders (id, "customerPhone", "paymentStatus", "paidAt", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
-    VALUES (gen_random_uuid()::text, '570000000001', 'PAID', now(), 'PICKUP', now() + interval '1 day', 10000, 10000, now());
+    INSERT INTO orders (id, "customerPhone", source, "paymentStatus", "paidAt", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PAID', now(), 'PICKUP', now() + interval '1 day', 10000, 10000, now());
     INSERT INTO _verify VALUES ('Payment PAID with paidAt (control)', 'OK: accepted');
   EXCEPTION WHEN OTHERS THEN
     INSERT INTO _verify VALUES ('Payment PAID with paidAt (control)', 'FAIL: ' || SQLERRM);
@@ -50,8 +50,8 @@ BEGIN
 
   -- 2) Delivery without an address must fail
   BEGIN
-    INSERT INTO orders (id, "customerPhone", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
-    VALUES (gen_random_uuid()::text, '570000000001', 'DELIVERY', now() + interval '1 day', 10000, 10000, now());
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'DELIVERY', now() + interval '1 day', 10000, 10000, now());
     INSERT INTO _verify VALUES ('Delivery without address', 'FAIL: allowed');
   EXCEPTION WHEN check_violation THEN
     INSERT INTO _verify VALUES ('Delivery without address', 'OK: rejected');
@@ -59,8 +59,8 @@ BEGIN
 
   -- 3) Positive control: a valid order must be accepted
   BEGIN
-    INSERT INTO orders (id, "customerPhone", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
-    VALUES (v_order_id, '570000000001', 'PICKUP', now() + interval '1 day', 10000, 10000, now());
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (v_order_id, '570000000001', 'POS', 'PICKUP', now() + interval '1 day', 10000, 10000, now());
     INSERT INTO _verify VALUES ('Valid order (control)', 'OK: accepted');
   EXCEPTION WHEN OTHERS THEN
     INSERT INTO _verify VALUES ('Valid order (control)', 'FAIL: ' || SQLERRM);
@@ -68,20 +68,41 @@ BEGIN
 
   -- 4) Test order for a real customer must fail (isTest trigger, on INSERT)
   BEGIN
-    INSERT INTO orders (id, "customerPhone", "isTest", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
-    VALUES (gen_random_uuid()::text, '570000000001', true, 'PICKUP', now() + interval '1 day', 10000, 10000, now());
+    INSERT INTO orders (id, "customerPhone", source, "isTest", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', true, 'PICKUP', now() + interval '1 day', 10000, 10000, now());
     INSERT INTO _verify VALUES ('isTest differs from customer (insert)', 'FAIL: allowed');
   EXCEPTION WHEN check_violation THEN
     INSERT INTO _verify VALUES ('isTest differs from customer (insert)', 'OK: rejected');
   END;
 
+  -- 4b) Non-existent customer phone must raise foreign_key_violation (not check_violation from trigger)
+  BEGIN
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '579999999999', 'POS', 'PICKUP', now() + interval '1 day', 10000, 10000, now());
+    INSERT INTO _verify VALUES ('Non-existent customer raises FK error', 'FAIL: allowed');
+  EXCEPTION
+    WHEN foreign_key_violation THEN
+      INSERT INTO _verify VALUES ('Non-existent customer raises FK error', 'OK: rejected');
+    WHEN OTHERS THEN
+      INSERT INTO _verify VALUES ('Non-existent customer raises FK error', 'FAIL: ' || SQLSTATE || ' ' || SQLERRM);
+  END;
+
   -- 5) A total of 0 must fail
   BEGIN
-    INSERT INTO orders (id, "customerPhone", "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
-    VALUES (gen_random_uuid()::text, '570000000001', 'PICKUP', now() + interval '1 day', 0, 0, now());
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PICKUP', now() + interval '1 day', 0, 0, now());
     INSERT INTO _verify VALUES ('Total 0', 'FAIL: allowed');
   EXCEPTION WHEN check_violation THEN
     INSERT INTO _verify VALUES ('Total 0', 'OK: rejected');
+  END;
+
+  -- 5b) Mismatched order total (total != subtotal + deliveryFee) must fail
+  BEGIN
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, "deliveryFee", total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PICKUP', now() + interval '1 day', 10000, 2000, 15000, now());
+    INSERT INTO _verify VALUES ('Order total mismatch', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Order total mismatch', 'OK: rejected');
   END;
 
   -- 6) Flipping isTest on an existing order must fail (isTest trigger, on UPDATE)
@@ -111,6 +132,15 @@ BEGIN
     INSERT INTO _verify VALUES ('Quantity 0', 'OK: rejected');
   END;
 
+  -- 7b) Mismatched lineTotal (lineTotal != quantity * unitPrice) must fail
+  BEGIN
+    INSERT INTO order_items (id, "orderId", "productId", quantity, "unitPrice", "lineTotal")
+    VALUES (gen_random_uuid()::text, v_order_id, v_prod_id, 2, 1000, 1500);
+    INSERT INTO _verify VALUES ('Order item lineTotal mismatch', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Order item lineTotal mismatch', 'OK: rejected');
+  END;
+
   -- 8) The same product twice in one order must fail (unique orderId + productId)
   INSERT INTO order_items (id, "orderId", "productId", quantity, "unitPrice", "lineTotal")
   VALUES (gen_random_uuid()::text, v_order_id, v_prod_id, 1, 1000, 1000);
@@ -120,6 +150,33 @@ BEGIN
     INSERT INTO _verify VALUES ('Duplicate product in order', 'FAIL: allowed');
   EXCEPTION WHEN unique_violation THEN
     INSERT INTO _verify VALUES ('Duplicate product in order', 'OK: rejected');
+  END;
+
+  -- 9) Payment amount <= 0 must fail
+  BEGIN
+    INSERT INTO payments (id, "orderId", method, amount)
+    VALUES (gen_random_uuid()::text, v_order_id, 'CASH', 0);
+    INSERT INTO _verify VALUES ('Payment amount 0', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Payment amount 0', 'OK: rejected');
+  END;
+
+  -- 10) Negative product price must fail
+  BEGIN
+    INSERT INTO products (id, name, price, "categoryId", "updatedAt")
+    VALUES (gen_random_uuid()::text, 'tmp-neg', -100, v_cat_id, now());
+    INSERT INTO _verify VALUES ('Negative product price', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Negative product price', 'OK: rejected');
+  END;
+
+  -- 11) Event with endsAt <= startsAt must fail
+  BEGIN
+    INSERT INTO events (id, name, location, "startsAt", "endsAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, 'tmp-event', 'Cali', now() + interval '2 days', now() + interval '1 day', now());
+    INSERT INTO _verify VALUES ('Event endsAt before startsAt', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Event endsAt before startsAt', 'OK: rejected');
   END;
 
   -- Cleanup (only the rows created above)

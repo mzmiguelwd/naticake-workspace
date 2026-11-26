@@ -122,6 +122,11 @@ jobs:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: npm run db:migrate:deploy --workspace=@naticake/backend
 
+      - name: Sync RBAC (roles and permissions)
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: npm run db:sync-rbac --workspace=@naticake/backend
+
       # Pinning the commit keeps this run tied to the commit it just migrated, even if
       # another merge lands on main while the build is in progress.
       # Render answers 404 when it does not know the SHA, which fails this step at once.
