@@ -5,8 +5,8 @@ import type {
 } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 import { prisma } from '../../shared/db/prisma.js';
-import { isTransactionConflict } from '../../shared/db/prisma-errors.js';
-import { findOrCreateCustomerInTransaction } from '../customers/customers.service.js';
+import { isForeignKeyViolation, isTransactionConflict } from '../../shared/db/prisma-errors.js';
+import { findOrCreateCustomerInTransaction } from '../customers/index.js';
 import type { UpdateOrderInput } from './editing/order-editing.schemas.js';
 import { MIN_DELIVERY_ADDRESS_LENGTH } from './orders.constants.js';
 import { ordersErrors } from './orders.errors.js';
@@ -35,7 +35,7 @@ const transitionedSelect = {
   cancelledAt: true,
 } satisfies Prisma.OrderSelect;
 
-/** An order of the other mode is reported as missing (RN-06). */
+/** An order of the other mode is reported as missing. */
 export function findOrderForTransition(
   id: string,
   scope: DataScope,
@@ -74,7 +74,7 @@ async function applyTransition(
   tx: Prisma.TransactionClient,
   command: TransitionCommand,
 ): Promise<TransitionResult> {
-  // Only an order still in `from` can move; anything else lost the race (RF-HT11-5).
+  // Only an order still in `from` can move; anything else lost the race.
   const current = await tx.order.findFirst({
     where: { id: command.id, isTest: command.scope.isTest, status: command.from },
     select: { id: true },
@@ -124,7 +124,7 @@ async function applyTransition(
 }
 
 /**
- * The only place that writes `Order.status` (RF-HT11-1). State, timestamp, refund and history
+ * The only place that writes `Order.status`. State, timestamp, refund and history
  * are written in one serializable transaction: a failure in any step rolls everything back.
  */
 export async function transitionOrder(command: TransitionCommand): Promise<TransitionResult> {
@@ -272,7 +272,10 @@ async function resolveUpdatedItems(
   }
 
   const itemsToCreate = inputItems.map((item) => {
-    const unitPrice = productMap.get(item.productId)!;
+    const unitPrice = productMap.get(item.productId);
+    if (unitPrice === undefined) {
+      throw ordersErrors.invalidOrderEdit('Uno o más productos no existen o están inactivos.');
+    }
     const lineTotal = Number((unitPrice * item.quantity).toFixed(2));
     return { productId: item.productId, quantity: item.quantity, unitPrice, lineTotal };
   });
@@ -331,79 +334,91 @@ function buildOrderAuditDiff(
 
 /** Updates logistics, customer, and/or items atomically without touching Order.status. */
 export async function updateOrder({ orderId, input, editedById, scope }: UpdateOrderCommand) {
-  return prisma.$transaction(async (tx) => {
-    const current = await tx.order.findFirst({
-      where: { id: orderId, isTest: scope.isTest },
-      include: {
-        items: { include: { product: { select: { name: true } } } },
-        payments: { where: { status: 'CONFIRMED' }, select: { amount: true } },
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const current = await tx.order.findFirst({
+          where: { id: orderId, isTest: scope.isTest },
+          include: {
+            items: { include: { product: { select: { name: true } } } },
+            payments: { where: { status: 'CONFIRMED' }, select: { amount: true } },
+          },
+        });
+
+        if (!current) throw ordersErrors.orderNotFound();
+        if (TERMINAL_STATUSES.has(current.status)) throw ordersErrors.orderNotEditable();
+
+        const logistics = resolveLogistics(current, input);
+
+        if (
+          logistics.customerPhone &&
+          (input.customerPhone !== undefined || input.customerName !== undefined)
+        ) {
+          await findOrCreateCustomerInTransaction(
+            tx,
+            logistics.customerPhone,
+            input.customerName ?? undefined,
+            scope,
+          );
+        }
+
+        const { itemsToCreate, subtotal } = await resolveUpdatedItems(
+          tx,
+          input.items,
+          Number(current.subtotal),
+        );
+
+        const nextTotal = Number((subtotal + logistics.deliveryFee).toFixed(2));
+        const paidAmount = current.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+
+        if (toCents(nextTotal) < toCents(paidAmount)) {
+          throw ordersErrors.totalBelowPaidAmount();
+        }
+
+        const nextPaymentStatus = resolvePaymentStatus(nextTotal, paidAmount);
+        const nextPaidAt = nextPaymentStatus === 'PAID' ? (current.paidAt ?? new Date()) : null;
+        const changes = buildOrderAuditDiff(current, logistics, itemsToCreate, nextTotal);
+
+        const updated = await tx.order.update({
+          where: { id: current.id },
+          data: {
+            ...logistics,
+            subtotal,
+            total: nextTotal,
+            paymentStatus: nextPaymentStatus,
+            paidAt: nextPaidAt,
+            ...(itemsToCreate ? { items: { deleteMany: {}, create: itemsToCreate } } : {}),
+          },
+          include: {
+            items: { include: { product: { select: { name: true } } } },
+          },
+        });
+
+        if (Object.keys(changes).length > 0) {
+          const action: OrderAuditAction =
+            itemsToCreate || changes.deliveryFee ? 'ITEMS_UPDATED' : 'DETAILS_UPDATED';
+
+          await tx.orderAuditLog.create({
+            data: {
+              orderId: current.id,
+              action,
+              reason: input.reason ?? null,
+              changes: changes as Prisma.InputJsonValue,
+              changedById: editedById,
+            },
+          });
+        }
+
+        return updated;
       },
-    });
-
-    if (!current) throw ordersErrors.orderNotFound();
-    if (TERMINAL_STATUSES.has(current.status)) throw ordersErrors.orderNotEditable();
-
-    const logistics = resolveLogistics(current, input);
-
-    if (
-      logistics.customerPhone &&
-      (input.customerPhone !== undefined || input.customerName !== undefined)
-    ) {
-      await findOrCreateCustomerInTransaction(
-        tx,
-        logistics.customerPhone,
-        input.customerName ?? undefined,
-        scope,
-      );
-    }
-
-    const { itemsToCreate, subtotal } = await resolveUpdatedItems(
-      tx,
-      input.items,
-      Number(current.subtotal),
+      { isolationLevel: 'Serializable' },
     );
-
-    const nextTotal = Number((subtotal + logistics.deliveryFee).toFixed(2));
-    const paidAmount = current.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-
-    if (toCents(nextTotal) < toCents(paidAmount)) {
-      throw ordersErrors.totalBelowPaidAmount();
+  } catch (error) {
+    if (isTransactionConflict(error)) throw ordersErrors.stateConflict();
+    if (isForeignKeyViolation(error)) {
+      throw ordersErrors.invalidOrderEdit('El evento seleccionado no existe.');
     }
 
-    const nextPaymentStatus = resolvePaymentStatus(nextTotal, paidAmount);
-    const nextPaidAt = nextPaymentStatus === 'PAID' ? (current.paidAt ?? new Date()) : null;
-    const changes = buildOrderAuditDiff(current, logistics, itemsToCreate, nextTotal);
-
-    const updated = await tx.order.update({
-      where: { id: current.id },
-      data: {
-        ...logistics,
-        subtotal,
-        total: nextTotal,
-        paymentStatus: nextPaymentStatus,
-        paidAt: nextPaidAt,
-        ...(itemsToCreate ? { items: { deleteMany: {}, create: itemsToCreate } } : {}),
-      },
-      include: {
-        items: { include: { product: { select: { name: true } } } },
-      },
-    });
-
-    if (Object.keys(changes).length > 0) {
-      const action: OrderAuditAction =
-        itemsToCreate || changes.deliveryFee ? 'ITEMS_UPDATED' : 'DETAILS_UPDATED';
-
-      await tx.orderAuditLog.create({
-        data: {
-          orderId: current.id,
-          action,
-          reason: input.reason ?? null,
-          changes: changes as Prisma.InputJsonValue,
-          changedById: editedById,
-        },
-      });
-    }
-
-    return updated;
-  });
+    throw error;
+  }
 }

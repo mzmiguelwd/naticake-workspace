@@ -28,7 +28,7 @@ export type StatusChange = { from: OrderStatus; to: OrderStatus };
 
 /**
  * Who asks for the change. A user is checked against the permission of the transition;
- * the system (for example payment confirmation) only does what its flow declares (RF-HT11-7).
+ * the system (for example payment confirmation) only does what its flow declares.
  */
 export type OrderTransitionActor =
   | { type: 'user'; userId: string; can: (permission: PermissionKey) => boolean }
@@ -119,7 +119,7 @@ export type OrderDetailItemDto = {
   lineTotal?: number;
 };
 
-/** Amounts and `payments` are present only with `orders:view_financials` (RF-HU11-3). */
+/** Amounts and `payments` are present only with `orders:view_financials`. */
 export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
   items: OrderDetailItemDto[];
   statusHistory: OrderStatusChangeDto[];
@@ -129,7 +129,7 @@ export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
 
 export type OrderAuditLogDto = {
   id: string;
-  action: OrderAuditAction; // importado desde '../../generated/prisma/client.js'
+  action: OrderAuditAction;
   reason: string | null;
   changes: Record<string, { from: unknown; to: unknown }>;
   createdAt: Date;

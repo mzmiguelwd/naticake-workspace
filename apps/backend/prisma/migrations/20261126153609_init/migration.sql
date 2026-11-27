@@ -152,7 +152,7 @@ CREATE TABLE "orders" (
     "customerPhone" TEXT,
     "eventId" TEXT,
     "createdById" TEXT,
-    "source" "OrderSource" NOT NULL DEFAULT 'WHATSAPP',
+    "source" "OrderSource" NOT NULL,
     "isTest" BOOLEAN NOT NULL DEFAULT false,
     "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
     "paymentStatus" "OrderPaymentStatus" NOT NULL DEFAULT 'UNPAID',
@@ -285,6 +285,9 @@ CREATE INDEX "orders_customerPhone_createdAt_idx" ON "orders"("customerPhone", "
 CREATE INDEX "orders_eventId_paymentStatus_idx" ON "orders"("eventId", "paymentStatus");
 
 -- CreateIndex
+CREATE INDEX "orders_createdById_idx" ON "orders"("createdById");
+
+-- CreateIndex
 CREATE INDEX "order_items_productId_idx" ON "order_items"("productId");
 
 -- CreateIndex
@@ -294,10 +297,22 @@ CREATE UNIQUE INDEX "order_items_orderId_productId_key" ON "order_items"("orderI
 CREATE INDEX "payments_orderId_status_idx" ON "payments"("orderId", "status");
 
 -- CreateIndex
+CREATE INDEX "payments_confirmedById_idx" ON "payments"("confirmedById");
+
+-- CreateIndex
+CREATE INDEX "payments_voidedById_idx" ON "payments"("voidedById");
+
+-- CreateIndex
 CREATE INDEX "order_status_history_orderId_createdAt_idx" ON "order_status_history"("orderId", "createdAt");
 
 -- CreateIndex
+CREATE INDEX "order_status_history_changedById_idx" ON "order_status_history"("changedById");
+
+-- CreateIndex
 CREATE INDEX "order_audit_logs_orderId_createdAt_idx" ON "order_audit_logs"("orderId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "order_audit_logs_changedById_idx" ON "order_audit_logs"("changedById");
 
 -- AddForeignKey
 ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -330,7 +345,7 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_orderId_fkey" FOREIGN KEY 
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_productId_fkey" FOREIGN KEY ("productId") REFERENCES "products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "payments" ADD CONSTRAINT "payments_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "payments" ADD CONSTRAINT "payments_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "payments" ADD CONSTRAINT "payments_confirmedById_fkey" FOREIGN KEY ("confirmedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -339,13 +354,13 @@ ALTER TABLE "payments" ADD CONSTRAINT "payments_confirmedById_fkey" FOREIGN KEY 
 ALTER TABLE "payments" ADD CONSTRAINT "payments_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "order_status_history" ADD CONSTRAINT "order_status_history_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "order_status_history" ADD CONSTRAINT "order_status_history_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "order_status_history" ADD CONSTRAINT "order_status_history_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "order_audit_logs" ADD CONSTRAINT "order_audit_logs_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "order_audit_logs" ADD CONSTRAINT "order_audit_logs_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "order_audit_logs" ADD CONSTRAINT "order_audit_logs_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -362,15 +377,34 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_paid_requires_paidat"
 ALTER TABLE "orders" ADD CONSTRAINT "orders_delivery_requires_address"
   CHECK ("deliveryMethod" <> 'DELIVERY' OR "deliveryAddress" IS NOT NULL);
 
--- Valid amounts and quantities
-ALTER TABLE "orders" ADD CONSTRAINT "orders_total_positive" CHECK ("total" > 0);
-ALTER TABLE "order_items" ADD CONSTRAINT "order_items_qty_positive" CHECK ("quantity" > 0);
+-- Valid amounts, quantities and dates
+ALTER TABLE "orders" ADD CONSTRAINT "orders_total_positive"
+  CHECK ("total" > 0);
+
+ALTER TABLE "orders" ADD CONSTRAINT "orders_amounts_valid"
+  CHECK ("subtotal" >= 0 AND "deliveryFee" >= 0 AND "total" = "subtotal" + "deliveryFee");
+
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_qty_positive"
+  CHECK ("quantity" > 0);
+
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_amounts_valid"
+  CHECK ("unitPrice" >= 0 AND "lineTotal" = "quantity" * "unitPrice");
+
+ALTER TABLE "payments" ADD CONSTRAINT "payments_amount_positive"
+  CHECK ("amount" > 0);
+
+ALTER TABLE "products" ADD CONSTRAINT "products_price_non_negative"
+  CHECK ("price" >= 0);
+
+ALTER TABLE "events" ADD CONSTRAINT "events_dates_valid"
+  CHECK ("endsAt" > "startsAt");
 
 -- Partial index for the KDS query (only real, active orders)
 CREATE INDEX "orders_kds_idx" ON "orders" ("scheduledFor")
   WHERE status IN ('PENDING', 'IN_PREPARATION') AND "isTest" = false;
 
--- orders.isTest must match customers.isTest when a customer is linked
+-- orders.isTest must match customers.isTest when a customer is linked.
+-- If the phone does not exist, let the foreign key constraint raise 23503.
 CREATE OR REPLACE FUNCTION public.enforce_order_customer_test_flag()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -384,6 +418,10 @@ BEGIN
   END IF;
 
   SELECT "isTest" INTO customer_is_test FROM customers WHERE phone = NEW."customerPhone";
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+
   IF customer_is_test IS DISTINCT FROM NEW."isTest" THEN
     RAISE EXCEPTION 'orders.isTest (%) must match customers.isTest (%) of customer %',
       NEW."isTest", customer_is_test, NEW."customerPhone"

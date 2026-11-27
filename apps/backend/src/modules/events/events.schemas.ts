@@ -1,11 +1,23 @@
 import { z } from 'zod';
 
-import { EVENT_LIMITS, EVENT_MESSAGES } from './events.constants.js';
+import { EVENT_LIMITS } from './events.constants.js';
+
+/** Messages shown to the end user (Spanish). */
+const VALIDATION_MESSAGES = {
+  idInvalid: 'El identificador del evento no es válido.',
+  nameMin: 'El nombre debe tener al menos 2 caracteres.',
+  nameMax: `Máximo ${EVENT_LIMITS.nameMax} caracteres.`,
+  locationMin: 'La ubicación debe tener al menos 2 caracteres.',
+  locationMax: `Máximo ${EVENT_LIMITS.locationMax} caracteres.`,
+  notesMax: `Máximo ${EVENT_LIMITS.notesMax} caracteres.`,
+  invalidDateRange: 'La fecha de finalización debe ser posterior a la fecha de inicio.',
+  emptyUpdate: 'Debes enviar al menos un campo para actualizar.',
+} as const;
 
 export const eventStatusSchema = z.enum(['ACTIVE', 'CLOSED']);
 
 export const eventIdParamSchema = z.object({
-  id: z.string().trim().min(1, 'El identificador del evento es obligatorio.'),
+  id: z.uuid(VALIDATION_MESSAGES.idInvalid),
 });
 
 export const listEventsQuerySchema = z.object({
@@ -18,21 +30,21 @@ export const listEventsQuerySchema = z.object({
 });
 
 export const createEventSchema = z
-  .object({
+  .strictObject({
     name: z
       .string()
       .trim()
-      .min(2, 'El nombre debe tener al menos 2 caracteres.')
-      .max(EVENT_LIMITS.nameMax, `Máximo ${EVENT_LIMITS.nameMax} caracteres.`),
+      .min(2, VALIDATION_MESSAGES.nameMin)
+      .max(EVENT_LIMITS.nameMax, VALIDATION_MESSAGES.nameMax),
     location: z
       .string()
       .trim()
-      .min(2, 'La ubicación debe tener al menos 2 caracteres.')
-      .max(EVENT_LIMITS.locationMax, `Máximo ${EVENT_LIMITS.locationMax} caracteres.`),
+      .min(2, VALIDATION_MESSAGES.locationMin)
+      .max(EVENT_LIMITS.locationMax, VALIDATION_MESSAGES.locationMax),
     notes: z
       .string()
       .trim()
-      .max(EVENT_LIMITS.notesMax, `Máximo ${EVENT_LIMITS.notesMax} caracteres.`)
+      .max(EVENT_LIMITS.notesMax, VALIDATION_MESSAGES.notesMax)
       .nullable()
       .optional()
       .transform((value) => value || null),
@@ -41,40 +53,40 @@ export const createEventSchema = z
     status: eventStatusSchema.default('ACTIVE'),
   })
   .refine((data) => data.endsAt > data.startsAt, {
-    message: EVENT_MESSAGES.invalidDateRange,
+    message: VALIDATION_MESSAGES.invalidDateRange,
     path: ['endsAt'],
   });
 
 export const updateEventSchema = z
-  .object({
+  .strictObject({
     name: z
       .string()
       .trim()
-      .min(2, 'El nombre debe tener al menos 2 caracteres.')
-      .max(EVENT_LIMITS.nameMax, `Máximo ${EVENT_LIMITS.nameMax} caracteres.`)
+      .min(2, VALIDATION_MESSAGES.nameMin)
+      .max(EVENT_LIMITS.nameMax, VALIDATION_MESSAGES.nameMax)
       .optional(),
     location: z
       .string()
       .trim()
-      .min(2, 'La ubicación debe tener al menos 2 caracteres.')
-      .max(EVENT_LIMITS.locationMax, `Máximo ${EVENT_LIMITS.locationMax} caracteres.`)
+      .min(2, VALIDATION_MESSAGES.locationMin)
+      .max(EVENT_LIMITS.locationMax, VALIDATION_MESSAGES.locationMax)
       .optional(),
     notes: z
       .string()
       .trim()
-      .max(EVENT_LIMITS.notesMax, `Máximo ${EVENT_LIMITS.notesMax} caracteres.`)
+      .max(EVENT_LIMITS.notesMax, VALIDATION_MESSAGES.notesMax)
       .nullable()
-      .optional()
-      .transform((value) => (value === '' ? null : value)),
+      .transform((value) => (value === '' ? null : value))
+      .optional(),
     startsAt: z.coerce.date().optional(),
     endsAt: z.coerce.date().optional(),
     status: eventStatusSchema.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
-    message: 'Debes enviar al menos un campo para actualizar.',
+    message: VALIDATION_MESSAGES.emptyUpdate,
   });
 
-export const updateEventStatusSchema = z.object({
+export const updateEventStatusSchema = z.strictObject({
   status: eventStatusSchema,
 });
 

@@ -1,5 +1,5 @@
-const PHONE_FORMAT = /^\+?[0-9]+(?: +[0-9]+)*$/;
-const E164_WITHOUT_PLUS = /^[1-9][0-9]{7,14}$/;
+const PHONE_FORMAT = /^\+?\d+(?: +\d+)*$/;
+const E164_WITHOUT_PLUS = /^[1-9]\d{7,14}$/;
 
 /**
  * Normalizes an international phone number to E.164 without "+" (8 to 15 digits).
@@ -7,7 +7,7 @@ const E164_WITHOUT_PLUS = /^[1-9][0-9]{7,14}$/;
  */
 export function normalizePhone(input: string): string | null {
   const value = input.trim();
-  const phone = value.replace(/ /g, '').replace(/^\+/, '');
+  const phone = value.replaceAll(' ', '').replace(/^\+/, '');
 
   if (!PHONE_FORMAT.test(value) || !E164_WITHOUT_PLUS.test(phone)) return null;
 

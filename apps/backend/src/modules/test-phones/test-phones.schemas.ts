@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { phoneSchema } from '../../shared/phone/phone-schema.js';
 import { LABEL_MAX_LENGTH } from './test-phones.constants.js';
 
-export { phoneSchema };
+export const testPhoneParamsSchema = z.object({ phone: phoneSchema });
 
 /** Messages shown to the end user (Spanish). */
 const VALIDATION_MESSAGES = {

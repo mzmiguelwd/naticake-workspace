@@ -69,7 +69,8 @@ function buildSearchFilter(search: string | undefined): Prisma.CustomerWhereInpu
   if (!search) return {};
 
   if (PHONE_SEARCH_PATTERN.test(search)) {
-    return { phone: { startsWith: search.replace(NON_DIGITS, '') } };
+    const digits = search.replace(NON_DIGITS, '');
+    if (digits.length > 0) return { phone: { startsWith: digits } };
   }
 
   return { name: { contains: search, mode: 'insensitive' } };
@@ -135,14 +136,14 @@ export async function withPhoneIdentityInTransaction<T>(
 
 /**
  * Runs `operation` in a transaction holding an advisory lock on the phone, so two concurrent
- * requests for the same new phone create a single customer (RF-HU08-2). A writer outside the
+ * requests for the same new phone create a single customer. A writer outside the
  * lock can still win the race, so unique violations and transaction conflicts are retried.
  */
-export async function withPhoneIdentity<T>(
+export function withPhoneIdentity<T>(
   phone: string,
   operation: (session: CustomerIdentitySession) => Promise<T>,
 ): Promise<T> {
-  for (let attempt = 0; ; attempt += 1) {
+  const run = async (attempt: number): Promise<T> => {
     try {
       return await prisma.$transaction(
         (tx) => withPhoneIdentityInTransaction(tx, phone, operation),
@@ -151,8 +152,12 @@ export async function withPhoneIdentity<T>(
     } catch (error) {
       if (!isUniqueViolation(error) && !isTransactionConflict(error)) throw error;
       if (attempt >= IDENTITY_MAX_RETRIES) throw customersErrors.customerConflict();
+
+      return run(attempt + 1);
     }
-  }
+  };
+
+  return run(0);
 }
 
 export async function findCustomers(
@@ -175,7 +180,7 @@ export async function findCustomers(
   return { data, pagination: buildPagination(page, CUSTOMERS_PAGE_SIZE, total) };
 }
 
-/** A customer of the other mode is reported as missing (RN-06). */
+/** A customer of the other mode is reported as missing. */
 export async function findCustomerDetail(
   phone: string,
   scope: DataScope,
@@ -183,7 +188,13 @@ export async function findCustomerDetail(
 ): Promise<CustomerDetailDto | null> {
   const customer = await prisma.customer.findFirst({
     where: { phone, isTest: scope.isTest },
-    select: detailSelect,
+    select: {
+      ...detailSelect,
+      orders: {
+        ...detailSelect.orders,
+        where: { isTest: scope.isTest },
+      },
+    },
   });
   if (!customer) return null;
 

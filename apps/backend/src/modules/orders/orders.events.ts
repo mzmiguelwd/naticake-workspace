@@ -14,7 +14,7 @@ export type OrderStatusChangedEvent = {
   occurredAt: Date;
 };
 
-/** Sent to the KDS when an order leaves the queue (RF-HU12-4). */
+/** Sent to the KDS when an order leaves the queue. */
 export type OrderRemovedEvent = {
   orderId: string;
   orderNumber: number;
@@ -27,5 +27,5 @@ type OrderEventMap = {
   [ORDER_EVENTS.removed]: [OrderRemovedEvent];
 };
 
-/** In-process bus. Events are published only after the transition is committed (RF-HT11-6). */
+/** In-process bus. Events are published only after the transition is committed. */
 export const orderEvents = new EventEmitter<OrderEventMap>();

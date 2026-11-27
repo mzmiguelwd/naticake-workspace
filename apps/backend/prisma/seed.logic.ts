@@ -73,15 +73,20 @@ export const SEED_ROLES: SeedRole[] = [
   },
 ];
 
-export interface SeedClient {
+export interface RbacSyncClient {
   permission: {
     upsert(args: unknown): Promise<unknown>;
     count(): Promise<number>;
   };
   role: {
     upsert(args: unknown): Promise<unknown>;
-    findUniqueOrThrow(args: unknown): Promise<{ id: string }>;
     count(): Promise<number>;
+  };
+}
+
+export interface SeedClient extends RbacSyncClient {
+  role: RbacSyncClient['role'] & {
+    findUniqueOrThrow(args: unknown): Promise<{ id: string }>;
   };
   user: {
     count(args: unknown): Promise<number>;
@@ -98,13 +103,13 @@ export interface SeedDependencies {
   hashPassword?: (password: string) => Promise<string>;
 }
 
-export async function seedDatabase(
-  prisma: SeedClient,
-  config: SeedConfig,
-  dependencies: SeedDependencies = {},
-): Promise<{ permissions: number; roles: number; admins: number }> {
-  const hashPassword = dependencies.hashPassword ?? hash;
-
+/**
+ * Idempotent RBAC sync: safe to run on every deploy.
+ * Upserts permissions and default roles without overwriting editable roles.
+ */
+export async function syncRbac(
+  prisma: RbacSyncClient,
+): Promise<{ permissions: number; roles: number }> {
   for (const role of SEED_ROLES) {
     const unknown = role.permissions.filter((key) => !(key in SEED_PERMISSIONS));
     if (unknown.length > 0) {
@@ -134,12 +139,28 @@ export async function seedDatabase(
           systemRole: role.systemRole,
           permissions: { create: permissionRows },
         },
-        // System roles are not editable from the UI, so the seed keeps them in sync.
+        // System roles are not editable from the UI, so the sync keeps them in sync.
         // Editable roles (Cashier, Kitchen) are never overwritten: the Admin owns them.
         update: role.systemRole ? { permissions: { deleteMany: {}, create: permissionRows } } : {},
       });
     }),
   );
+
+  const [permissions, roles] = await Promise.all([prisma.permission.count(), prisma.role.count()]);
+
+  return { permissions, roles };
+}
+
+/**
+ * Creates the initial Admin user if no Admin exists yet.
+ * Intended for explicit one-time bootstrap, never run during CI/CD deploys.
+ */
+export async function bootstrapAdmin(
+  prisma: SeedClient,
+  config: SeedConfig,
+  dependencies: SeedDependencies = {},
+): Promise<{ admins: number }> {
+  const hashPassword = dependencies.hashPassword ?? hash;
 
   const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'Admin' } });
   const existingAdminCount = await prisma.user.count({ where: { roleId: adminRole.id } });
@@ -156,11 +177,17 @@ export async function seedDatabase(
     });
   }
 
-  const [permissions, roles, admins] = await Promise.all([
-    prisma.permission.count(),
-    prisma.role.count(),
-    prisma.user.count({ where: { roleId: adminRole.id } }),
-  ]);
+  const admins = await prisma.user.count({ where: { roleId: adminRole.id } });
+  return { admins };
+}
+
+export async function seedDatabase(
+  prisma: SeedClient,
+  config: SeedConfig,
+  dependencies: SeedDependencies = {},
+): Promise<{ permissions: number; roles: number; admins: number }> {
+  const { permissions, roles } = await syncRbac(prisma);
+  const { admins } = await bootstrapAdmin(prisma, config, dependencies);
 
   return { permissions, roles, admins };
 }

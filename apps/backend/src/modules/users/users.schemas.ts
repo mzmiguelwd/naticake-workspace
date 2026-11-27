@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MAX_PAGE } from '../../shared/http/pagination.js';
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
@@ -61,6 +62,7 @@ export const listUsersQuerySchema = z.object({
     .number(VALIDATION_MESSAGES.pageInvalid)
     .int(VALIDATION_MESSAGES.pageInvalid)
     .min(USERS_FIRST_PAGE, VALIDATION_MESSAGES.pageInvalid)
+    .max(MAX_PAGE, VALIDATION_MESSAGES.pageInvalid)
     .default(USERS_FIRST_PAGE),
   roleId: roleIdSchema.optional(),
   status: z.enum(USER_STATUS_FILTERS, VALIDATION_MESSAGES.statusFilterInvalid).optional(),

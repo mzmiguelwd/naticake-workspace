@@ -49,7 +49,7 @@ function publishEvents(
   }
 }
 
-/** The single entry point to change an order's status (RF-HT11-1). */
+/** The single entry point to change an order's status. */
 export async function transitionOrder(input: TransitionOrderInput): Promise<OrderTransitionDto> {
   const current = await ordersRepository.findOrderForTransition(input.orderId, input.scope);
   if (!current) throw ordersErrors.orderNotFound();
@@ -77,7 +77,7 @@ export async function transitionOrder(input: TransitionOrderInput): Promise<Orde
   return result.order;
 }
 
-/** Without financial access only the statuses of adjustment A-7 can be requested. */
+/** Without financial access only the statuses of adjustment can be requested. */
 function visibleStatuses(
   requested: OrderStatus[] | undefined,
   includeFinancials: boolean,
@@ -96,7 +96,7 @@ export function listOrders({ status, ...filters }: ListOrdersQuery, includeFinan
   );
 }
 
-/** 404 also for an order of the other mode or one the caller may not see (RF-HU11-4). */
+/** 404 also for an order of the other mode or one the caller may not see. */
 export async function getOrderDetail(id: string, includeFinancials: boolean) {
   const order = await ordersDetailRepository.findOrderDetail(
     id,

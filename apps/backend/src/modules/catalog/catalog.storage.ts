@@ -73,7 +73,10 @@ function createSupabaseStorage(config: {
   serviceRoleKey: string;
   bucket: string;
 }): ImageStorage {
-  const baseUrl = config.url.replace(/\/+$/, '');
+  let baseUrl = config.url;
+  while (baseUrl.endsWith('/')) {
+    baseUrl = baseUrl.slice(0, -1);
+  }
   const bucketPath = encodeURIComponent(config.bucket);
   const objectApi = `${baseUrl}/storage/v1/object/${bucketPath}`;
   const publicPrefix = `${baseUrl}/storage/v1/object/public/${bucketPath}/`;
@@ -104,7 +107,10 @@ function createSupabaseStorage(config: {
     async remove(url) {
       if (!url.startsWith(publicPrefix)) return;
 
-      const response = await fetch(`${objectApi}/${url.slice(publicPrefix.length)}`, {
+      const objectPath = url.slice(publicPrefix.length);
+      if (!objectPath || objectPath.includes('..')) return;
+
+      const response = await fetch(`${objectApi}/${objectPath}`, {
         method: 'DELETE',
         headers: authorization,
         signal: timeout(),

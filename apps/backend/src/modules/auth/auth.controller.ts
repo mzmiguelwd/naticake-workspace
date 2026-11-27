@@ -12,18 +12,9 @@ import { loginSchema } from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
 import type { AuthSession } from './auth.types.js';
 
-// The browser only deletes a cookie when name, path, secure and sameSite match the ones
-// it was set with, so setting and clearing share this single definition.
-const REFRESH_COOKIE_BASE: CookieOptions = {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'strict',
-  path: REFRESH_COOKIE_PATH,
-};
-
-const REFRESH_COOKIE_SET_OPTIONS: CookieOptions = {
-  ...REFRESH_COOKIE_BASE,
-  maxAge: REFRESH_TOKEN_TTL_SECONDS * MILLISECONDS_PER_SECOND,
+export type AuthControllerOptions = {
+  /** Defaults to true; set to false only in local HTTP development. */
+  secureCookies?: boolean;
 };
 
 function readRefreshCookie(req: Request): string {
@@ -32,17 +23,35 @@ function readRefreshCookie(req: Request): string {
   return typeof value === 'string' ? value : '';
 }
 
-function sendSession(res: Response, session: AuthSession): void {
-  res.cookie(REFRESH_COOKIE_NAME, session.refreshToken, REFRESH_COOKIE_SET_OPTIONS);
-  // The refresh token travels only in the cookie, never in the body.
-  res.status(HTTP_STATUS.ok).json({
-    accessToken: session.accessToken,
-    expiresIn: session.expiresIn,
-    user: session.user,
-  });
-}
+export function createAuthController(
+  service: AuthService,
+  { secureCookies = true }: AuthControllerOptions = {},
+) {
+  // The browser only deletes a cookie when name, path, secure and sameSite match the ones
+  // it was set with, so setting and clearing share this single definition.
+  const refreshCookieBase: CookieOptions = {
+    httpOnly: true,
+    secure: secureCookies,
+    sameSite: 'strict',
+    path: REFRESH_COOKIE_PATH,
+  };
 
-export function createAuthController(service: AuthService) {
+  const refreshCookieSetOptions: CookieOptions = {
+    ...refreshCookieBase,
+    maxAge: REFRESH_TOKEN_TTL_SECONDS * MILLISECONDS_PER_SECOND,
+  };
+
+  function sendSession(res: Response, session: AuthSession): void {
+    res.setHeader('Cache-Control', 'no-store');
+    res.cookie(REFRESH_COOKIE_NAME, session.refreshToken, refreshCookieSetOptions);
+    // The refresh token travels only in the cookie, never in the body.
+    res.status(HTTP_STATUS.ok).json({
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user: session.user,
+    });
+  }
+
   return {
     async login(req: Request, res: Response): Promise<void> {
       const input = loginSchema.parse(req.body);
@@ -57,11 +66,11 @@ export function createAuthController(service: AuthService) {
     async logout(req: Request, res: Response): Promise<void> {
       await service.logout(readRefreshCookie(req));
 
-      res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_BASE);
+      res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieBase);
       res.status(HTTP_STATUS.noContent).end();
     },
 
-    /** GET /auth/me: who is calling, their role and effective permissions (RF-HT08-6). */
+    /** GET /auth/me: who is calling, their role and effective permissions. */
     me(req: Request, res: Response): void {
       const current = req.user;
       // authenticate always sets req.user; this guards against a route mounted without it.

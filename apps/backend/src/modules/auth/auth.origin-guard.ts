@@ -13,7 +13,7 @@ function parseOrigin(value: string): string | null {
 }
 
 /**
- * Rejects requests whose Origin header is not on the allowed list (RF-HT07-6).
+ * Rejects requests whose Origin header is not on the allowed list.
  * A malformed Origin (including the literal "null") is rejected, never a 500.
  * A request without Origin is allowed: browsers always send it on cross-site POSTs,
  * and the refresh cookie is SameSite=Strict, so only non-browser clients omit it.
@@ -21,7 +21,9 @@ function parseOrigin(value: string): string | null {
 export function createOriginGuard(
   allowedOrigins: string[] = DEFAULT_ALLOWED_ORIGINS,
 ): RequestHandler {
-  const allowed = new Set(allowedOrigins);
+  const allowed = new Set(
+    allowedOrigins.map(parseOrigin).filter((origin): origin is string => origin !== null),
+  );
 
   return (req, _res, next) => {
     const origin = req.headers.origin;

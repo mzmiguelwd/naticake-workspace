@@ -54,17 +54,13 @@ export const listOrdersQuerySchema = z
   .strictObject({
     status: z
       .union([status, z.array(status)], VALIDATION_MESSAGES.statusInvalid)
-      .optional()
-      .transform((value) => (Array.isArray(value) || value === undefined ? value : [value])),
+      .transform((value) => (Array.isArray(value) ? value : [value]))
+      .optional(),
     paymentStatus: z
       .union([paymentStatus, z.array(paymentStatus)], VALIDATION_MESSAGES.paymentStatusInvalid)
-      .optional()
-      .transform((value) => (Array.isArray(value) || value === undefined ? value : [value])),
-    eventId: z
-      .string(VALIDATION_MESSAGES.eventIdInvalid)
-      .trim()
-      .min(1, VALIDATION_MESSAGES.eventIdInvalid)
+      .transform((value) => (Array.isArray(value) ? value : [value]))
       .optional(),
+    eventId: z.uuid(VALIDATION_MESSAGES.eventIdInvalid).optional(),
     deliveryMethod: z.enum(DELIVERY_METHODS, VALIDATION_MESSAGES.deliveryMethodInvalid).optional(),
     scheduledFrom: scheduledDate.optional(),
     scheduledTo: scheduledDate.optional(),

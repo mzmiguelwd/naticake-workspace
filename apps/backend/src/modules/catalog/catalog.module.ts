@@ -7,7 +7,7 @@ import { createCatalogController } from './catalog.controller.js';
 import { createCatalogRouter } from './catalog.routes.js';
 import { getLocalImageDirectory } from './catalog.storage.js';
 
-/** Anyone who sells or manages products may read the current menu (RF-HU07-1). */
+/** Anyone who sells or manages products may read the current menu. */
 const MENU_PERMISSIONS = [PERMISSIONS.ordersCreate, PERMISSIONS.productsManage];
 
 export interface CatalogModuleOptions {

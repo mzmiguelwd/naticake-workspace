@@ -17,7 +17,7 @@ export const PERMISSION_CACHE_TTL_SECONDS = 60;
 /**
  * Two tabs share one refresh cookie, so both can present the same token at once.
  * A token rotated less than this long ago is accepted once more instead of being
- * treated as theft (RF-HU02-7). Trade-off: a stolen token also works inside this
+ * treated as theft. Trade-off: a stolen token also works inside this
  * window. It is a constant on purpose; it is not worth an environment variable.
  */
 export const REFRESH_GRACE_WINDOW_MS = 10_000;

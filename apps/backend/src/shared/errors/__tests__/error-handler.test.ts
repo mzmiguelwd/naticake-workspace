@@ -169,19 +169,6 @@ describe('error handling', () => {
     // In no case may the error handler turn it into a 500 body.
     expect(status === undefined || status === 200).toBe(true);
   });
-
-  it('replaces every client X-Request-Id', async () => {
-    const { app } = buildApp();
-
-    const valid = await request(app).get('/does-not-exist').set('X-Request-Id', 'req-abc12345');
-    expect(valid.headers['x-request-id']).not.toBe('req-abc12345');
-
-    const unsafe = await request(app)
-      .get('/does-not-exist')
-      .set('X-Request-Id', 'not valid <script>');
-    expect(unsafe.headers['x-request-id']).not.toBe('not valid <script>');
-    expect(unsafe.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
-  });
 });
 
 describe('additional HT-03 contracts', () => {

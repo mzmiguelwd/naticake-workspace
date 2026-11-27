@@ -21,7 +21,7 @@ export function createCustomersController() {
       const user = req.user;
       if (!user) throw httpErrors.unauthorized();
 
-      // RF-HU09-3: totals are hidden without orders:view_financials (Admin bypasses).
+      // Totals are hidden without orders:view_financials (Admin bypasses).
       const includeTotals = hasPermission(user, PERMISSIONS.ordersViewFinancials);
 
       res

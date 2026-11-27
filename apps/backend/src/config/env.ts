@@ -71,7 +71,13 @@ const envSchema = z
     JWT_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH),
     // Number of trusted proxy hops in front of the app. Required in production: a wrong value
     // breaks per-IP rate limiting. Outside production it is optional and the app uses 0.
-    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().max(MAX_TRUSTED_PROXY_HOPS).optional(),
+    TRUST_PROXY_HOPS: z
+      .string()
+      .trim()
+      .min(1)
+      .transform(Number)
+      .pipe(z.number().int().nonnegative().max(MAX_TRUSTED_PROXY_HOPS))
+      .optional(),
     // Browser origins allowed to call cookie routes (POST /auth/refresh and /auth/logout).
     // Comma separated, e.g. "https://naticake.vercel.app". Optional outside production,
     // where the auth router falls back to the local Vite origins.
