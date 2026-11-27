@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// Mock dependencies before importing the service
 vi.mock('../catalog.repository.js', () => ({
   createProduct: vi.fn(),
   updateProduct: vi.fn(),
@@ -12,45 +11,52 @@ vi.mock('../catalog.repository.js', () => ({
 
 vi.mock('../catalog.storage.js', () => ({
   imageStorage: {
-    save: vi.fn().mockResolvedValue('http://mocked-url/image.jpg'),
+    save: vi.fn().mockResolvedValue('/api/uploads/new-image.jpg'),
     remove: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
 import * as repository from '../catalog.repository.js';
 import * as service from '../catalog.service.js';
+import { imageStorage } from '../catalog.storage.js';
+import type { CategoryDto, ProductDto } from '../catalog.types.js';
 
 afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
-const mockProduct = {
+const mockCategory: CategoryDto = {
+  id: 1,
+  name: 'Tortas',
+  sortOrder: 1,
+};
+
+const mockProduct: ProductDto = {
   id: 'p1',
   name: 'Torta de zanahoria',
   description: null,
   price: 65000,
   imageUrl: null,
   categoryId: 1,
+  category: mockCategory,
   prepTimeMinutes: 40,
   isActive: true,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
 
-const mockCategory = {
-  id: 1,
-  name: 'Tortas',
-  sortOrder: 1,
+const sampleUpload = {
+  type: 'upload' as const,
+  mimeType: 'image/jpeg' as const,
+  data: Buffer.from('fake-jpeg'),
 };
 
 describe('catalog service logic', () => {
   it('creates a product with the selected category and defaults', async () => {
     vi.mocked(repository.createProduct).mockResolvedValue({
-      status: 'saved',
+      status: 'created',
       product: mockProduct,
-    } as never);
+    });
 
     const result = await service.createProduct({
       name: 'Torta de zanahoria',
@@ -73,10 +79,10 @@ describe('catalog service logic', () => {
     );
   });
 
-  it('rejects product creation when the category does not exist', async () => {
+  it('rejects product creation when the category does not exist and cleans up uploaded image', async () => {
     vi.mocked(repository.createProduct).mockResolvedValue({
       status: 'category_not_found',
-    } as never);
+    });
 
     await expect(
       service.createProduct({
@@ -85,28 +91,46 @@ describe('catalog service logic', () => {
         categoryId: 99,
         prepTimeMinutes: 10,
         isActive: true,
-        image: null,
+        image: sampleUpload,
       }),
-    ).rejects.toMatchObject({ status: 404 });
+    ).rejects.toMatchObject({ status: 404, code: 'CATEGORY_NOT_FOUND' });
+
+    expect(imageStorage.save).toHaveBeenCalledWith(sampleUpload);
+    expect(imageStorage.remove).toHaveBeenCalledWith('/api/uploads/new-image.jpg');
   });
 
-  it('updates product fields without forwarding database fields', async () => {
+  it('updates product fields without touching the image when image is undefined', async () => {
     vi.mocked(repository.updateProduct).mockResolvedValue({
-      status: 'saved',
+      status: 'updated',
       product: mockProduct,
-      previousImageUrl: null,
-    } as never);
+      previousImageUrl: '/api/uploads/old-image.jpg',
+    });
 
     await service.updateProduct('p1', { price: 70000, image: undefined });
 
     expect(repository.updateProduct).toHaveBeenCalledWith('p1', { price: 70000 });
+    expect(imageStorage.save).not.toHaveBeenCalled();
+    expect(imageStorage.remove).not.toHaveBeenCalled();
+  });
+
+  it('removes the previous image when a product image is replaced', async () => {
+    vi.mocked(repository.updateProduct).mockResolvedValue({
+      status: 'updated',
+      product: { ...mockProduct, imageUrl: '/api/uploads/new-image.jpg' },
+      previousImageUrl: '/api/uploads/old-image.jpg',
+    });
+
+    await service.updateProduct('p1', { image: sampleUpload });
+
+    expect(imageStorage.save).toHaveBeenCalledWith(sampleUpload);
+    expect(imageStorage.remove).toHaveBeenCalledWith('/api/uploads/old-image.jpg');
   });
 
   it('updates a category name and sort order', async () => {
     vi.mocked(repository.updateCategory).mockResolvedValue({
       status: 'saved',
       category: mockCategory,
-    } as never);
+    });
 
     await service.updateCategory(1, { name: 'Postres', sortOrder: 2 });
 
@@ -114,7 +138,7 @@ describe('catalog service logic', () => {
   });
 
   it('rejects duplicate category names', async () => {
-    vi.mocked(repository.createCategory).mockResolvedValue({ status: 'name_taken' } as never);
+    vi.mocked(repository.createCategory).mockResolvedValue({ status: 'name_taken' });
 
     await expect(service.createCategory({ name: 'Bebidas', sortOrder: 1 })).rejects.toMatchObject({
       status: 409,
@@ -123,7 +147,7 @@ describe('catalog service logic', () => {
   });
 
   it('blocks deleting a category while products still exist', async () => {
-    vi.mocked(repository.deleteCategory).mockResolvedValue({ status: 'has_products' } as never);
+    vi.mocked(repository.deleteCategory).mockResolvedValue({ status: 'has_products' });
 
     await expect(service.deleteCategory(1)).rejects.toMatchObject({
       status: 409,
@@ -132,11 +156,23 @@ describe('catalog service logic', () => {
   });
 
   it('blocks deleting a product with existing order items', async () => {
-    vi.mocked(repository.deleteProduct).mockResolvedValue({ status: 'has_order_items' } as never);
+    vi.mocked(repository.deleteProduct).mockResolvedValue({ status: 'has_order_items' });
 
     await expect(service.deleteProduct('p1')).rejects.toMatchObject({
       status: 409,
       code: 'PRODUCT_HAS_ORDER_ITEMS',
     });
+    expect(imageStorage.remove).not.toHaveBeenCalled();
+  });
+
+  it('deletes the product image after a successful product deletion', async () => {
+    vi.mocked(repository.deleteProduct).mockResolvedValue({
+      status: 'deleted',
+      imageUrl: '/api/uploads/old-image.jpg',
+    });
+
+    await service.deleteProduct('p1');
+
+    expect(imageStorage.remove).toHaveBeenCalledWith('/api/uploads/old-image.jpg');
   });
 });

@@ -11,6 +11,7 @@ import {
   PREP_TIME_MIN_MINUTES,
   PRICE_MAX_DECIMALS,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_IMAGE_URL_MAX_LENGTH,
   PRODUCT_MAX_PRICE,
   PRODUCT_NAME_MAX_LENGTH,
   SORT_ORDER_MAX,
@@ -50,8 +51,7 @@ const IMAGE_ISSUES = {
 
 type ImageIssue = keyof typeof IMAGE_ISSUES;
 
-const DATA_URL_PATTERN = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]*={0,2})$/i;
-const BASE64_PADDING = /=+$/;
+const DATA_URL_PATTERN = /^data:(image\/(?:jpeg|png|webp));base64,([a-z\d+/]*={0,2})$/i;
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -69,19 +69,25 @@ function parseDataUrl(value: string): ProductImageInput | ImageIssue {
 
   const data = Buffer.from(base64, 'base64');
   const isRealBase64 =
-    base64.length > 0 &&
-    data.toString('base64').replace(BASE64_PADDING, '') === base64.replace(BASE64_PADDING, '');
+    base64.length > 0 && data.toString('base64').replaceAll('=', '') === base64.replaceAll('=', '');
   if (!isRealBase64) return 'data';
   if (data.byteLength > MAX_IMAGE_BYTES) return 'size';
 
   return { type: 'upload', mimeType: mime.toLowerCase() as ImageMimeType, data };
 }
 
+function isLocalUploadUrl(value: string): boolean {
+  return value.startsWith(`${UPLOADS_PUBLIC_PREFIX}/`) && !value.includes('..');
+}
+
 /** Blank means "no image"; a URL (external or one of our uploads) is kept as is. */
 function parseImage(raw: string): ProductImageInput | null | ImageIssue {
   const value = raw.trim();
   if (value === '') return null;
-  if (isHttpUrl(value) || value.startsWith(`${UPLOADS_PUBLIC_PREFIX}/`)) {
+  if (
+    value.length <= PRODUCT_IMAGE_URL_MAX_LENGTH &&
+    (isHttpUrl(value) || isLocalUploadUrl(value))
+  ) {
     return { type: 'url', url: value };
   }
 
