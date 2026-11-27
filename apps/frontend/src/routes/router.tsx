@@ -1,33 +1,38 @@
+import { type ComponentType, lazy, type ReactElement, Suspense } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
-// Guards
-import { PublicRoute } from './PublicRoute';
-import { ProtectedRoute } from './ProtectedRoute';
-import { PermissionRoute } from './PermissionRoute';
-import { ROUTE_PERMISSIONS } from './navigation';
-
-// Layouts
-import { PublicLayout } from '../components/layout/PublicLayout';
 import { AppLayout } from '../components/layout/AppLayout';
+import { PublicLayout } from '../components/layout/PublicLayout';
+import { ROUTE_PERMISSIONS } from './navigation';
+import { PermissionRoute } from './PermissionRoute';
+import { ProtectedRoute } from './ProtectedRoute';
+import { PublicRoute } from './PublicRoute';
 
-// Views
-import { LoginView } from '../features/auth/LoginView';
-import { PosView } from '../features/pos/PosView';
-import { KitchenView } from '../features/kitchen/KitchenView';
-import { MetricsView } from '../features/metrics/MetricsView';
-import { NotFoundView } from '../features/error/NotFoundView';
-import { ProfileView } from '../features/profile/ProfileView';
-import { CatalogView } from '../features/catalog/CatalogView';
-import { DevView } from '../features/dev/DevView';
-import { UsersView } from '../features/users/UsersView';
-import { CustomersView } from '../features/customers/CustomersView';
-import { OrdersView } from '../features/orders/OrdersView';
-import { EventsView } from '../features/events/EventsView';
-import { EventDetailView } from '../features/events/EventDetailView';
+const RouteFallback = (
+  <div className="flex min-h-[40vh] items-center justify-center text-sm text-neutral-500">
+    Cargando...
+  </div>
+);
 
-/** A route that needs a permission: without it the user sees EC-05 (RF-HT08-2). */
-function guarded(path: string, permission: string, element: React.ReactElement): RouteObject {
+function lazyView<T extends Record<string, ComponentType>>(
+  loader: () => Promise<T>,
+  exportName: keyof T,
+): ReactElement {
+  const Component = lazy<ComponentType>(async () => {
+    const mod = await loader();
+    return { default: mod[exportName] };
+  });
+
+  return (
+    <Suspense fallback={RouteFallback}>
+      <Component />
+    </Suspense>
+  );
+}
+
+/** A route that requires a permission to be accessed. */
+function guarded(path: string, permission: string, element: ReactElement): RouteObject {
   return {
     element: <PermissionRoute permission={permission} />,
     children: [{ path, element }],
@@ -35,25 +40,24 @@ function guarded(path: string, permission: string, element: React.ReactElement):
 }
 
 export const router = createBrowserRouter([
-  // ==================================================
-  // Rutas Públicas (Solo para invitados)
-  // ==================================================
+  // Public routes (guests only)
   {
     element: <PublicRoute />,
     children: [
       {
         element: <PublicLayout />,
         children: [
-          { path: '/login', element: <LoginView /> },
+          {
+            path: '/login',
+            element: lazyView(() => import('../features/auth/LoginView'), 'LoginView'),
+          },
           { path: '/', element: <Navigate to="/login" replace /> },
         ],
       },
     ],
   },
 
-  // ==================================================
-  // Rutas Protegidas (Solo Staff / Admin)
-  // ==================================================
+  // Protected routes (staff / admin)
   {
     element: <ProtectedRoute />,
     children: [
@@ -62,28 +66,67 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <Navigate to="pos" replace /> },
-          guarded('pos', ROUTE_PERMISSIONS.pos, <PosView />),
-          guarded('kitchen', ROUTE_PERMISSIONS.kds, <KitchenView />),
-          guarded('orders', ROUTE_PERMISSIONS.orders, <OrdersView />),
-          guarded('users', ROUTE_PERMISSIONS.users, <UsersView />),
-          guarded('customers', ROUTE_PERMISSIONS.customers, <CustomersView />),
-          guarded('metrics', ROUTE_PERMISSIONS.metrics, <MetricsView />),
-          guarded('events', ROUTE_PERMISSIONS.events, <EventsView />),
-          guarded('events/:id', ROUTE_PERMISSIONS.events, <EventDetailView />),
-          { path: 'catalog', element: <CatalogView /> },
-          guarded('dev', ROUTE_PERMISSIONS.dev, <DevView />),
-          // Only needs a session.
-          { path: 'profile', element: <ProfileView /> },
+          guarded(
+            'pos',
+            ROUTE_PERMISSIONS.pos,
+            lazyView(() => import('../features/pos/PosView'), 'PosView'),
+          ),
+          guarded(
+            'kitchen',
+            ROUTE_PERMISSIONS.kds,
+            lazyView(() => import('../features/kitchen/KitchenView'), 'KitchenView'),
+          ),
+          guarded(
+            'orders',
+            ROUTE_PERMISSIONS.orders,
+            lazyView(() => import('../features/orders/OrdersView'), 'OrdersView'),
+          ),
+          guarded(
+            'users',
+            ROUTE_PERMISSIONS.users,
+            lazyView(() => import('../features/users/UsersView'), 'UsersView'),
+          ),
+          guarded(
+            'customers',
+            ROUTE_PERMISSIONS.customers,
+            lazyView(() => import('../features/customers/CustomersView'), 'CustomersView'),
+          ),
+          guarded(
+            'metrics',
+            ROUTE_PERMISSIONS.metrics,
+            lazyView(() => import('../features/metrics/MetricsView'), 'MetricsView'),
+          ),
+          guarded(
+            'events',
+            ROUTE_PERMISSIONS.events,
+            lazyView(() => import('../features/events/EventsView'), 'EventsView'),
+          ),
+          guarded(
+            'events/:id',
+            ROUTE_PERMISSIONS.events,
+            lazyView(() => import('../features/events/EventDetailView'), 'EventDetailView'),
+          ),
+          {
+            path: 'catalog',
+            element: lazyView(() => import('../features/catalog/CatalogView'), 'CatalogView'),
+          },
+          guarded(
+            'dev',
+            ROUTE_PERMISSIONS.dev,
+            lazyView(() => import('../features/dev/DevView'), 'DevView'),
+          ),
+          {
+            path: 'profile',
+            element: lazyView(() => import('../features/profile/ProfileView'), 'ProfileView'),
+          },
         ],
       },
     ],
   },
 
-  // ==================================================
-  // Fallback 404
-  // ==================================================
+  // 404 fallback
   {
     path: '*',
-    element: <NotFoundView />,
+    element: lazyView(() => import('../features/error/NotFoundView'), 'NotFoundView'),
   },
 ]);
