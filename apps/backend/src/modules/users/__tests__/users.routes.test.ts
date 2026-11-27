@@ -8,6 +8,7 @@ import { createUsersRouter } from '../users.routes.js';
 import * as usersService from '../users.service.js';
 
 vi.mock('../users.service.js', () => ({
+  getUserProfile: vi.fn(),
   listUsers: vi.fn(),
   listAssignableRoles: vi.fn(),
   createUser: vi.fn(),
@@ -255,5 +256,31 @@ describe('access control', () => {
     expect(usersService.createUser).not.toHaveBeenCalled();
     expect(usersService.updateUser).not.toHaveBeenCalled();
     expect(usersService.updateUserStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /users/me', () => {
+  it('returns the authenticated user profile with no-store without requiring users:manage', async () => {
+    vi.mocked(usersService.getUserProfile).mockResolvedValue(responseUser);
+    const withUser: RequestHandler = (req, _res, next) => {
+      req.user = { ...responseUser, permissions: [] };
+      next();
+    };
+    const app = createApp({ authenticate: withUser, requireUsersManage: denyAll });
+
+    const response = await request(app).get('/users/me');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.body.user.id).toBe(USER_ID);
+    expect(usersService.getUserProfile).toHaveBeenCalledWith(USER_ID);
+  });
+
+  it('answers 401 when req.user is missing', async () => {
+    const response = await request(createApp()).get('/users/me');
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+    expect(usersService.getUserProfile).not.toHaveBeenCalled();
   });
 });

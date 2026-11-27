@@ -1,8 +1,9 @@
 // Naticake data model. Prisma ORM 7 · PostgreSQL (Supabase).
 //
 // The connection is NOT declared here: it lives in prisma.config.ts (Prisma 7).
-// Rules Prisma cannot express (CHECK constraints, trigger, partial index, RLS)
-// live in the init migration, at the end of its migration.sql.
+// Rules Prisma cannot express (CHECK constraints, the isTest trigger, the partial KDS index
+// and Row Level Security) live as hand-written SQL in prisma/migrations and are checked by
+// prisma/sql/verify_init.sql.
 // Every new table must also enable Row Level Security in its migration.
 
 generator client {
@@ -65,7 +66,7 @@ enum PaymentStatus {
 }
 
 enum OrderSource {
-  WHATSAPP // Created via WhatsApp channel
+  WHATSAPP // Created via the WhatsApp channel
   POS      // Created manually by staff
 }
 
@@ -145,14 +146,14 @@ model User {
   @@map("users")
 }
 
-// Session renewal tokens. Only the hash is stored (HU-02).
+// Session renewal tokens. Only the hash is stored.
 model RefreshToken {
   id           String    @id @default(uuid())
   userId       String
   tokenHash    String    @unique
   expiresAt    DateTime
   revokedAt    DateTime?
-  replacedById String?   // Token that replaced it during rotation
+  replacedById String?   // Token that replaced this one during rotation (not a foreign key)
   createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -187,7 +188,7 @@ model Customer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Retention metrics (denormalized; updated when an order becomes PAID)
+  // Retention metrics (denormalized counters)
   firstOrderAt DateTime?
   lastOrderAt  DateTime?
   totalOrders  Int       @default(0)
@@ -219,7 +220,7 @@ model Product {
   imageUrl        String?
   prepTimeMinutes Int      @default(40)
   isActive        Boolean  @default(true) // Sold out / off menu without deleting it
-  // Flavor/profile tags (HU-31): lowercase, no spaces, e.g. ["chocolate", "best-seller", "vegan"].
+  // Flavor/profile tags: lowercase, no spaces, e.g. ["chocolate", "best-seller", "vegan"].
   // Normalization and the maximum number of tags are validated by the service (Zod).
   tags            String[] @default([])
   categoryId      Int
@@ -235,7 +236,7 @@ model Product {
 }
 
 // ============================================================
-// EVENTS & ORDERS
+// EVENTS AND ORDERS
 // ============================================================
 
 model Event {
@@ -256,15 +257,18 @@ model Event {
 }
 
 model Order {
-  id            String             @id @default(uuid())
+  id          String @id @default(uuid())
   // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)
-  orderNumber   Int                @unique @default(autoincrement())
+  orderNumber Int    @unique @default(autoincrement())
+
+  // Origin
   customerPhone String?
   eventId       String?
-  createdById   String?            // null if created by an automated channel
-  source        OrderSource        @default(WHATSAPP)
-  isTest        Boolean            @default(false) // Must match customer.isTest (enforced by trigger)
+  createdById   String?     // null if created by an automated channel
+  source        OrderSource
+  isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
 
+  // Workflow state. Operational status and payment status evolve independently.
   status         OrderStatus        @default(PENDING)
   paymentStatus  OrderPaymentStatus @default(UNPAID)
   deliveryMethod DeliveryMethod     // Required: every order defines its logistics
@@ -302,6 +306,7 @@ model Order {
   @@index([isTest, status, scheduledFor]) // Main KDS query
   @@index([customerPhone, createdAt])
   @@index([eventId, paymentStatus])
+  @@index([createdById])
   @@map("orders")
 }
 
@@ -331,7 +336,7 @@ model Payment {
   amount          Decimal       @db.Decimal(12, 2)
   reference       String?       // Transaction number / bank reference
   proofUrl        String?       // Payment proof stored in Supabase Storage
-  rejectionReason String?       // Reason when the payment is rejected (HU-16)
+  rejectionReason String?       // Reason when the payment is rejected
   confirmedById   String?
   confirmedAt     DateTime?
   voidReason      String?
@@ -339,11 +344,13 @@ model Payment {
   voidedAt        DateTime?
   createdAt       DateTime      @default(now())
 
-  order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
   confirmedBy User? @relation("PaymentConfirmedBy", fields: [confirmedById], references: [id])
   voidedBy    User? @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
 
   @@index([orderId, status])
+  @@index([confirmedById])
+  @@index([voidedById])
   @@map("payments")
 }
 
@@ -357,10 +364,11 @@ model OrderStatusHistory {
   changedById String?      // null = system
   createdAt   DateTime     @default(now())
 
-  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
   changedBy User? @relation(fields: [changedById], references: [id])
 
   @@index([orderId, createdAt])
+  @@index([changedById])
   @@map("order_status_history")
 }
 
@@ -374,9 +382,10 @@ model OrderAuditLog {
   changedById String?
   createdAt   DateTime         @default(now())
 
-  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
   changedBy User? @relation("OrderAuditChangedBy", fields: [changedById], references: [id])
 
   @@index([orderId, createdAt])
+  @@index([changedById])
   @@map("order_audit_logs")
 }

@@ -9,7 +9,7 @@ const PHONE_MESSAGES = {
   type: 'El teléfono debe ser texto.',
   tooLong: 'El teléfono es demasiado largo.',
   invalid:
-    'Indica un teléfono internacional de 8 a 15 dígitos, con indicativo del país y solo dígitos y espacios.',
+    'Indica un teléfono internacional de 8 a 15 dígitos, con indicativo del país, dígitos, espacios y un "+" inicial opcional.',
 } as const;
 
 /** Accepts any common phone format and yields E.164 without "+" (8 to 15 digits). */

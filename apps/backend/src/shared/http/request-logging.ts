@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Logger } from 'pino';
 
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
  * Builds the function that turns a URL into the path that is safe to log.
@@ -27,7 +28,7 @@ function createPathRedactor(redactedRoutes: readonly string[]): (originalUrl: st
     let inspected = rawPath;
     for (;;) {
       const decoded = inspected.replace(/%([0-9a-f]{2})/gi, (_match, hex: string) =>
-        String.fromCharCode(Number.parseInt(hex, 16)),
+        String.fromCodePoint(Number.parseInt(hex, 16)),
       );
       if (decoded === inspected) break;
       inspected = decoded;
@@ -40,6 +41,14 @@ function createPathRedactor(redactedRoutes: readonly string[]): (originalUrl: st
     if (!suffix || /^\/+$/.test(suffix)) return rawPath;
     return `${inspected.slice(0, end)}/[REDACTED]`;
   };
+}
+
+type RequestLogLevel = 'error' | 'warn' | 'debug' | 'info';
+
+function resolveLogLevel(statusCode: number, path: string): RequestLogLevel {
+  if (statusCode >= 500) return 'error';
+  if (statusCode >= 400) return 'warn';
+  return path === '/health' ? 'debug' : 'info';
 }
 
 /**
@@ -64,15 +73,7 @@ export function requestLogging(logger: Logger, redactedRoutes: readonly string[]
       const durationMs = Math.round(Number(process.hrtime.bigint() - startedAt) / 1e6);
       // The query string is dropped on purpose: it may contain tickets or tokens.
       const path = loggedPath(req.originalUrl);
-      const isHealthy = path === '/health' && res.statusCode < 400;
-      const level =
-        res.statusCode >= 500
-          ? 'error'
-          : res.statusCode >= 400
-            ? 'warn'
-            : isHealthy
-              ? 'debug'
-              : 'info';
+      const level = resolveLogLevel(res.statusCode, path);
 
       req.log[level](
         {

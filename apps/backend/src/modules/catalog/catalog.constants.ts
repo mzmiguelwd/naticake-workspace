@@ -1,6 +1,7 @@
 export const CATEGORY_NAME_MAX_LENGTH = 60;
 export const PRODUCT_NAME_MAX_LENGTH = 120;
 export const PRODUCT_DESCRIPTION_MAX_LENGTH = 500;
+export const PRODUCT_IMAGE_URL_MAX_LENGTH = 2_048;
 
 export const PREP_TIME_MIN_MINUTES = 1;
 export const PREP_TIME_MAX_MINUTES = 480;

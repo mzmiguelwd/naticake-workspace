@@ -2,11 +2,12 @@ import { z } from 'zod';
 
 import { MAX_PAGE } from '../../shared/http/pagination.js';
 import { phoneSchema } from '../../shared/phone/phone-schema.js';
-import { SEARCH_MAX_LENGTH } from './customers.constants.js';
+import { CUSTOMER_NAME_MAX_LENGTH, SEARCH_MAX_LENGTH } from './customers.constants.js';
 
 /** Messages shown to the end user (Spanish). */
 const VALIDATION_MESSAGES = {
   nameType: 'El nombre debe ser texto.',
+  nameTooLong: `El nombre no puede superar los ${CUSTOMER_NAME_MAX_LENGTH} caracteres.`,
   searchType: 'La búsqueda debe ser texto.',
   searchTooLong: `La búsqueda no puede superar los ${SEARCH_MAX_LENGTH} caracteres.`,
   pageInvalid: 'La página debe ser un entero mayor o igual a 1.',
@@ -21,8 +22,10 @@ export const findOrCreateCustomerSchema = z.object({
   phone: phoneSchema,
   name: z
     .string(VALIDATION_MESSAGES.nameType)
+    .trim()
+    .max(CUSTOMER_NAME_MAX_LENGTH, VALIDATION_MESSAGES.nameTooLong)
     .nullish()
-    .transform((name) => name?.trim() || null),
+    .transform((name) => name || null),
 });
 
 export const searchCustomersQuerySchema = z.object({

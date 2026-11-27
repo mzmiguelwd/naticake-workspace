@@ -32,6 +32,7 @@ export const listSelect = {
   customer: { select: { name: true } },
   items: {
     select: { id: true, productId: true, quantity: true, product: { select: { name: true } } },
+    orderBy: { product: { name: 'asc' } },
   },
   payments: {
     where: { status: 'CONFIRMED' },
@@ -53,7 +54,7 @@ export type FindOrdersParams = Omit<ListOrdersQuery, 'status'> & {
   statuses: OrderStatus[] | undefined;
 };
 
-/** Amounts are read but only exposed when the caller may see them (RF-HU11-3). */
+/** Amounts are read but only exposed when the caller may see them. */
 function toListItem(record: OrderRecord, includeFinancials: boolean): OrderListItemDto {
   const { customer, items, payments, subtotal, total, deliveryFee, ...order } = record;
   const visible = {
@@ -75,7 +76,7 @@ function toListItem(record: OrderRecord, includeFinancials: boolean): OrderListI
   };
 }
 
-/** `digits` may be part of a phone number or a whole order number (RF-HU11-1). */
+/** `digits` may be part of a phone number or a whole order number. */
 function searchFilter(digits: string): Prisma.OrderWhereInput {
   const conditions: Prisma.OrderWhereInput[] = [{ customerPhone: { contains: digits } }];
 
@@ -117,7 +118,7 @@ function buildWhere(
   };
 }
 
-/** Orders of the other mode are never listed (RN-06). */
+/** Orders of the other mode are never listed. */
 export async function findOrders(
   { page, ...filters }: FindOrdersParams,
   scope: DataScope,

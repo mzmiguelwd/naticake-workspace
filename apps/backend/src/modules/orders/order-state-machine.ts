@@ -10,7 +10,7 @@ const CANCELLABLE_FROM = [
   'READY',
 ] as const satisfies readonly OrderStatus[];
 
-/** Operational transitions only (RF-HT11-2). Payment state lives in Order.paymentStatus. */
+/** Operational transitions only. Payment state lives in Order.paymentStatus. */
 const TRANSITIONS: readonly TransitionRule[] = [
   // Forward transitions (standard and fast-track)
   {

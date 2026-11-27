@@ -7,6 +7,7 @@ import { findOrCreateCustomerSchema } from './customers.schemas.js';
 import type {
   CustomerDetailDto,
   CustomerDto,
+  CustomerIdentitySession,
   PaginatedCustomersDto,
   SearchCustomersQuery,
 } from './customers.types.js';
@@ -16,6 +17,26 @@ function assertSameScope(customerIsTest: boolean, actorIsTest: boolean | undefin
   if (actorIsTest !== undefined && actorIsTest !== customerIsTest) {
     throw customersErrors.scopeMismatch();
   }
+}
+
+async function resolveCustomerIdentity(
+  identity: CustomerIdentitySession,
+  name: string | null,
+  actorIsTest: boolean | undefined,
+): Promise<CustomerDto> {
+  const existing = await identity.find();
+
+  if (existing) {
+    assertSameScope(existing.isTest, actorIsTest);
+
+    // The name is only ever filled in, never overwritten.
+    return name !== null && existing.name === null ? identity.assignName(name) : existing;
+  }
+
+  const isTest = actorIsTest === true || (await identity.isTestPhone());
+  assertSameScope(isTest, actorIsTest);
+
+  return identity.create(name, isTest);
 }
 
 /**
@@ -30,23 +51,9 @@ export async function findOrCreateCustomer(
   const input = findOrCreateCustomerSchema.parse({ phone, name });
   const actorIsTest = tryGetRequestContext()?.isTest;
 
-  return customersRepository.withPhoneIdentity(input.phone, async (identity) => {
-    const existing = await identity.find();
-
-    if (existing) {
-      assertSameScope(existing.isTest, actorIsTest);
-
-      // The name is only ever filled in, never overwritten (RF-HU08-4).
-      return input.name !== null && existing.name === null
-        ? identity.assignName(input.name)
-        : existing;
-    }
-
-    const isTest = actorIsTest === true || (await identity.isTestPhone());
-    assertSameScope(isTest, actorIsTest);
-
-    return identity.create(input.name, isTest);
-  });
+  return customersRepository.withPhoneIdentity(input.phone, (identity) =>
+    resolveCustomerIdentity(identity, input.name, actorIsTest),
+  );
 }
 
 /**
@@ -61,22 +68,9 @@ export async function findOrCreateCustomerInTransaction(
 ): Promise<CustomerDto> {
   const input = findOrCreateCustomerSchema.parse({ phone, name });
 
-  return customersRepository.withPhoneIdentityInTransaction(tx, input.phone, async (identity) => {
-    const existing = await identity.find();
-
-    if (existing) {
-      assertSameScope(existing.isTest, scope.isTest);
-
-      return input.name !== null && existing.name === null
-        ? identity.assignName(input.name)
-        : existing;
-    }
-
-    const isTest = scope.isTest || (await identity.isTestPhone());
-    assertSameScope(isTest, scope.isTest);
-
-    return identity.create(input.name, isTest);
-  });
+  return customersRepository.withPhoneIdentityInTransaction(tx, input.phone, (identity) =>
+    resolveCustomerIdentity(identity, input.name, scope.isTest),
+  );
 }
 
 export function searchCustomers(query: SearchCustomersQuery): Promise<PaginatedCustomersDto> {

@@ -51,8 +51,8 @@ export async function updateUser(id: string, input: UpdateUserInput) {
   if (result.status === 'not_found') throw usersErrors.userNotFound();
   if (result.status === 'last_admin') throw usersErrors.lastAdminRoleChange();
 
-  // Invalidate only after the transaction has been confirmed.
-  if (input.roleId !== undefined) invalidateUserCache(id);
+  // Invalidate only after the transaction has been confirmed (name and role are cached in auth).
+  invalidateUserCache(id);
 
   return result.user;
 }

@@ -186,7 +186,7 @@ export async function updateProduct(
   }
 }
 
-/** Products with order history are never deleted (RF-HU06-5). */
+/** Products with order history are never deleted. */
 export async function deleteProduct(id: string): Promise<ProductDeleteResult> {
   if ((await prisma.orderItem.count({ where: { productId: id } })) > 0) {
     return { status: 'has_order_items' };

@@ -49,12 +49,17 @@ describe('parseEnv', () => {
     },
   );
 
-  it.each(['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET', 'PORT', 'LOG_LEVEL', 'NODE_ENV'])(
-    'does not treat an empty %s as unset',
-    (name) => {
-      expect(() => parseEnv({ ...valid, [name]: '' })).toThrow(new RegExp(name));
-    },
-  );
+  it.each([
+    'DATABASE_URL',
+    'DIRECT_URL',
+    'JWT_SECRET',
+    'PORT',
+    'LOG_LEVEL',
+    'NODE_ENV',
+    'TRUST_PROXY_HOPS',
+  ])('does not treat an empty %s as unset', (name) => {
+    expect(() => parseEnv({ ...valid, [name]: '' })).toThrow(new RegExp(name));
+  });
 
   it.each([
     ['JWT_SECRET', 'too-short'],

@@ -60,7 +60,7 @@ function setup(role: 'ADMIN' | 'DEV' | null = 'DEV', permissions = ['dev:access'
   return { app, repository, token, items, lines };
 }
 
-describe('HU-05 HTTP', () => {
+describe('test-phones routes', () => {
   it('normalizes, lists, updates and retires registry entries', async () => {
     const { app, token, repository } = setup();
     const created = await request(app)
@@ -184,5 +184,18 @@ describe('HU-05 HTTP', () => {
     const logs = lines.join('');
     for (const value of [phone, 'Private label', 'invalid-private-label', 'secret='])
       expect(logs).not.toContain(value);
+  });
+
+  it('returns a field-level validation error for an invalid phone param', async () => {
+    const { app, token } = setup();
+
+    const response = await request(app)
+      .patch('/test-phones/invalid-phone')
+      .auth(token, { type: 'bearer' })
+      .send({ label: 'Test' });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(response.body.error.details).toEqual([expect.objectContaining({ field: 'phone' })]);
   });
 });

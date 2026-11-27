@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 
+import { httpErrors } from '../../shared/errors/app-error.js';
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import {
   createUserSchema,
@@ -13,8 +14,11 @@ import * as usersService from './users.service.js';
 export function createUsersController() {
   return {
     async getMe(req: Request, res: Response) {
-      const user = await usersService.getUserProfile(req.user!.id);
+      if (!req.user) throw httpErrors.unauthorized();
 
+      const user = await usersService.getUserProfile(req.user.id);
+
+      res.setHeader('Cache-Control', 'no-store');
       return res.status(HTTP_STATUS.ok).json({ user });
     },
 

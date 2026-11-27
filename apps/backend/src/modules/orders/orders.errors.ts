@@ -1,4 +1,5 @@
 import { httpErrors } from '../../shared/errors/app-error.js';
+import { CANCEL_REASON_MAX_LENGTH, CANCEL_REASON_MIN_LENGTH } from './orders.constants.js';
 
 /** Stable identifiers the frontend can rely on. */
 export const ORDERS_ERROR_CODES = {
@@ -25,7 +26,7 @@ const ERROR_MESSAGES = {
   stateConflict: 'El pedido cambió. Consulta su estado actual antes de continuar.',
   refundRequired: 'Confirma que ya devolviste externamente todos los pagos confirmados.',
   insufficientPayments: 'Los pagos confirmados no cubren el total del pedido.',
-  invalidCancellationReason: 'El motivo de cancelación debe tener entre 5 y 200 caracteres.',
+  invalidCancellationReason: `El motivo de cancelación debe tener entre ${CANCEL_REASON_MIN_LENGTH} y ${CANCEL_REASON_MAX_LENGTH} caracteres.`,
   systemTransitionNotAllowed: 'El sistema no está autorizado para realizar esta transición.',
   creationConflict:
     'No fue posible crear el pedido por un conflicto de concurrencia. Intenta nuevamente.',

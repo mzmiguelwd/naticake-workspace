@@ -76,7 +76,7 @@ function toAuditLogDto(log: OrderDetailRecord['auditLogs'][number], includeFinan
   };
 }
 
-/** Amounts and payments are read but only exposed with financial access (RF-HU11-3). */
+/** Amounts and payments are read but only exposed with financial access. */
 function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderDetailDto {
   const { customer, items, subtotal, total, deliveryFee, payments, auditLogs, ...order } = record;
   const visible = {
@@ -104,8 +104,8 @@ function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderD
 }
 
 /**
- * `null` when the order does not exist, belongs to the other mode (RN-06)
- * or has a status the caller may not see (RF-HU11-3).
+ * `null` when the order does not exist, belongs to the other mode
+ * or has a status the caller may not see.
  */
 export async function findOrderDetail(
   id: string,

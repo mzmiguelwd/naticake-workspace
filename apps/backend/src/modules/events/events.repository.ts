@@ -1,4 +1,6 @@
+import type { DataScope } from '../../shared/context/index.js';
 import { prisma } from '../../shared/db/prisma.js';
+import { isForeignKeyViolation, isRecordNotFound } from '../../shared/db/prisma-errors.js';
 import type { CreateEventInput, EventStatusInput, UpdateEventInput } from './events.schemas.js';
 
 export interface ListEventsFilter {
@@ -10,6 +12,9 @@ export interface EventFinancialSummary {
   totalPaid: number;
   pendingBalance: number;
 }
+
+export type EventDeleteResult =
+  { status: 'deleted' } | { status: 'not_found' } | { status: 'has_orders' };
 
 const ZERO_SUMMARY: EventFinancialSummary = {
   totalSales: 0,
@@ -25,13 +30,22 @@ function fromCents(cents: number): number {
   return cents / 100;
 }
 
-async function getFinancialSummaries(eventIds: string[]) {
+const ordersCountInclude = (scope: DataScope) => ({
+  _count: {
+    select: {
+      orders: { where: { isTest: scope.isTest } },
+    },
+  },
+});
+
+async function getFinancialSummaries(eventIds: string[], scope: DataScope) {
   const summaries = new Map<string, EventFinancialSummary>();
   if (eventIds.length === 0) return summaries;
 
   const orders = await prisma.order.findMany({
     where: {
       eventId: { in: eventIds },
+      isTest: scope.isTest,
       status: { not: 'CANCELLED' },
     },
     select: {
@@ -70,8 +84,12 @@ async function getFinancialSummaries(eventIds: string[]) {
 
 async function attachFinancials<T extends { id: string }>(
   events: T[],
+  scope: DataScope,
 ): Promise<(T & EventFinancialSummary)[]> {
-  const summaries = await getFinancialSummaries(events.map((event) => event.id));
+  const summaries = await getFinancialSummaries(
+    events.map((event) => event.id),
+    scope,
+  );
   return events.map((event) => ({
     ...event,
     ...(summaries.get(event.id) ?? ZERO_SUMMARY),
@@ -79,36 +97,28 @@ async function attachFinancials<T extends { id: string }>(
 }
 
 export const eventsRepository = {
-  async findMany(filter: ListEventsFilter) {
+  async findMany(filter: ListEventsFilter, scope: DataScope) {
     const events = await prisma.event.findMany({
       where: filter.status ? { status: filter.status } : undefined,
       orderBy: [{ status: 'asc' }, { startsAt: 'desc' }],
-      include: {
-        _count: {
-          select: { orders: true },
-        },
-      },
+      include: ordersCountInclude(scope),
     });
 
-    return attachFinancials(events);
+    return attachFinancials(events, scope);
   },
 
-  async findById(id: string) {
+  async findById(id: string, scope: DataScope) {
     const event = await prisma.event.findUnique({
       where: { id },
-      include: {
-        _count: {
-          select: { orders: true },
-        },
-      },
+      include: ordersCountInclude(scope),
     });
 
     if (!event) return null;
-    const [enriched] = await attachFinancials([event]);
+    const [enriched] = await attachFinancials([event], scope);
     return enriched;
   },
 
-  async create(data: CreateEventInput) {
+  async create(data: CreateEventInput, scope: DataScope) {
     const event = await prisma.event.create({
       data: {
         name: data.name,
@@ -118,50 +128,58 @@ export const eventsRepository = {
         endsAt: data.endsAt,
         status: data.status,
       },
-      include: {
-        _count: {
-          select: { orders: true },
-        },
-      },
+      include: ordersCountInclude(scope),
     });
 
     return { ...event, ...ZERO_SUMMARY };
   },
 
-  async update(id: string, data: UpdateEventInput) {
-    const event = await prisma.event.update({
-      where: { id },
-      data,
-      include: {
-        _count: {
-          select: { orders: true },
-        },
-      },
-    });
+  async update(id: string, data: UpdateEventInput, scope: DataScope) {
+    try {
+      const event = await prisma.event.update({
+        where: { id },
+        data,
+        include: ordersCountInclude(scope),
+      });
 
-    const [enriched] = await attachFinancials([event]);
-    return enriched;
+      const [enriched] = await attachFinancials([event], scope);
+      return enriched;
+    } catch (error) {
+      if (isRecordNotFound(error)) return null;
+      throw error;
+    }
   },
 
-  async updateStatus(id: string, status: EventStatusInput) {
-    const event = await prisma.event.update({
-      where: { id },
-      data: { status },
-      include: {
-        _count: {
-          select: { orders: true },
-        },
-      },
-    });
+  async updateStatus(id: string, status: EventStatusInput, scope: DataScope) {
+    try {
+      const event = await prisma.event.update({
+        where: { id },
+        data: { status },
+        include: ordersCountInclude(scope),
+      });
 
-    const [enriched] = await attachFinancials([event]);
-    return enriched;
+      const [enriched] = await attachFinancials([event], scope);
+      return enriched;
+    } catch (error) {
+      if (isRecordNotFound(error)) return null;
+      throw error;
+    }
   },
 
-  remove(id: string) {
-    return prisma.event.delete({
-      where: { id },
-    });
+  /** Checks all orders (real or test) before deleting; the foreign key covers races. */
+  async remove(id: string): Promise<EventDeleteResult> {
+    if ((await prisma.order.count({ where: { eventId: id } })) > 0) {
+      return { status: 'has_orders' };
+    }
+
+    try {
+      await prisma.event.delete({ where: { id } });
+      return { status: 'deleted' };
+    } catch (error) {
+      if (isForeignKeyViolation(error)) return { status: 'has_orders' };
+      if (isRecordNotFound(error)) return { status: 'not_found' };
+      throw error;
+    }
   },
 };
 

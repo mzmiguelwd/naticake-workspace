@@ -3,6 +3,9 @@ import type { DatabaseCheck, HealthService } from './health.types.js';
 
 // The query itself is not cancelled when the timeout wins; it just stops being awaited.
 async function withTimeout(promise: Promise<void>, ms: number): Promise<void> {
+  // Prevent an unhandled rejection if the underlying query fails after the timeout wins.
+  promise.catch(() => undefined);
+
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(HEALTH_ERROR_MESSAGES.databaseTimeout)), ms);

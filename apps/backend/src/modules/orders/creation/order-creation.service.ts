@@ -1,6 +1,8 @@
 import type { DataScope } from '../../../shared/context/index.js';
 import { httpErrors } from '../../../shared/errors/app-error.js';
+import { MINUTE_MS } from '../../../shared/time/time.constants.js';
 import { MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
+import { ordersErrors } from '../orders.errors.js';
 import { createOrderSchema } from './order-creation.schemas.js';
 import type {
   CreatedOrder,
@@ -10,7 +12,6 @@ import type {
 } from './order-creation.types.js';
 
 const MAX_SCHEDULE_DAYS = 30;
-const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const MAX_TOTAL_QUANTITY = 100;
 
@@ -70,18 +71,18 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       const products = await repository.findProductsByIds(items.map((item) => item.productId));
       const productsById = new Map(products.map((product) => [product.id, product]));
 
-      const unavailable = items.filter((item) => {
+      const resolvedItems = items.map((item) => {
         const product = productsById.get(item.productId);
-        return !product?.isActive;
-      });
+        if (!product?.isActive) {
+          throw fieldError('items', 'Uno o más productos no existen o no están disponibles.');
+        }
 
-      if (unavailable.length > 0) {
-        throw fieldError('items', 'Uno o más productos no existen o no están disponibles.');
-      }
+        return { product, quantity: item.quantity };
+      });
 
       const now = Date.now();
       const latestPreparationMinutes = Math.max(
-        ...items.map((item) => productsById.get(item.productId)!.prepTimeMinutes),
+        ...resolvedItems.map((item) => item.product.prepTimeMinutes),
       );
 
       const scheduledAt = input.scheduledFor.getTime();
@@ -89,7 +90,6 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
 
       if (actor.source !== 'POS') {
         const earliestSchedule = now + latestPreparationMinutes * MINUTE_MS;
-
         const earliestAllowed = earliestSchedule - 2 * MINUTE_MS;
 
         if (scheduledAt < earliestAllowed) {
@@ -109,20 +109,26 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
 
       const deliveryFee = input.deliveryMethod === 'DELIVERY' ? toCents(input.deliveryFee ?? 0) : 0;
 
-      const orderItems = items.map((item) => {
-        const product = productsById.get(item.productId)!;
+      const orderItems = resolvedItems.map(({ product, quantity }) => {
         const unitPrice = toCents(product.price);
 
         return {
-          productId: item.productId,
-          quantity: item.quantity,
+          productId: product.id,
+          quantity,
           unitPrice: fromCents(unitPrice),
-          lineTotal: fromCents(unitPrice * item.quantity),
+          lineTotal: fromCents(unitPrice * quantity),
         };
       });
 
       const subtotal = orderItems.reduce((sum, item) => sum + toCents(item.lineTotal), 0);
       const total = subtotal + deliveryFee;
+
+      const initialPaidCents =
+        input.initialPayments?.reduce((sum, payment) => sum + toCents(payment.amount), 0) ?? 0;
+
+      if (initialPaidCents > total) {
+        throw ordersErrors.paymentExceedsBalance();
+      }
 
       const newOrder: NewOrder = {
         customerPhone: input.customerPhone ?? null,

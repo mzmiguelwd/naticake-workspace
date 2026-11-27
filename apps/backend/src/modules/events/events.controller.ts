@@ -53,7 +53,7 @@ export function createEventsController(eventsService: EventsService) {
       const { id } = eventIdParamSchema.parse(req.params);
       await eventsService.remove(id);
 
-      res.status(HTTP_STATUS.noContent).send();
+      res.status(HTTP_STATUS.noContent).end();
     },
   };
 }

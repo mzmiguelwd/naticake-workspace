@@ -1,12 +1,13 @@
 import type {
   DeliveryMethod,
   OrderPaymentStatus,
+  OrderSource,
   OrderStatus,
+  PaymentMethod,
 } from '../../../generated/prisma/client.js';
 import type { DataScope } from '../../../shared/context/index.js';
 
-export type OrderSource = 'POS' | 'WHATSAPP';
-export type PaymentMethod = 'BANK_TRANSFER' | 'NEQUI' | 'CARD' | 'CASH';
+export type { OrderSource, PaymentMethod };
 
 export type OrderCreationActor = {
   createdById: string | null;
