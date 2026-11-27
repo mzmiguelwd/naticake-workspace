@@ -20,18 +20,21 @@ const optionalPhone = z.preprocess(
   phoneSchema.optional(),
 );
 
-const orderItemSchema = z
-  .object({
-    productId: z.uuid(),
-    quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
-  })
-  .strict();
+const optionalUuid = z.preprocess(
+  (value) => (typeof value === 'string' && !value.trim() ? undefined : value),
+  z.uuid('El identificador del evento no es válido.').optional(),
+);
+
+const orderItemSchema = z.strictObject({
+  productId: z.uuid(),
+  quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
+});
 
 export const createOrderSchema = z
-  .object({
+  .strictObject({
     customerPhone: optionalPhone,
-    customerName: optionalText(120),
-    eventId: optionalText(64),
+    customerName: optionalText(100),
+    eventId: optionalUuid,
     items: z.array(orderItemSchema).min(1).max(50),
     deliveryMethod: z.enum(['PICKUP', 'DELIVERY']),
     deliveryAddress: optionalText(500),
@@ -41,11 +44,12 @@ export const createOrderSchema = z
     initialStatus: z.enum(INITIAL_ORDER_STATUSES).default('PENDING'),
     initialPayments: z
       .array(
-        z.object({
+        z.strictObject({
           method: z.enum(POS_PAYMENT_METHODS),
-          amount: z.number().positive(),
+          amount: z.number().positive().max(100_000_000).multipleOf(0.01),
         }),
       )
+      .max(10)
       .optional(),
   })
   .superRefine((value, ctx) => {

@@ -40,7 +40,7 @@ export const SEARCH_MAX_LENGTH = 32;
 
 export const ORDERS_PAGE_SIZE = 20;
 
-/** Without orders:view_financials only these orders are listed (adjustment A-7). */
+/** Without orders:view_financials only these orders are listed. */
 export const STATUSES_WITHOUT_FINANCIALS: readonly OrderStatus[] = [
   'PENDING',
   'IN_PREPARATION',

@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 import { phoneSchema } from '../../../shared/phone/phone-schema.js';
-import { MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
+import { DELIVERY_METHODS, MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
+
+const MAX_TOTAL_QUANTITY = 100;
 
 const nullableText = (max: number) =>
   z.preprocess(
@@ -14,19 +16,22 @@ const nullablePhone = z.preprocess(
   phoneSchema.nullable().optional(),
 );
 
-const editOrderItemSchema = z
-  .object({
-    productId: z.uuid(),
-    quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
-  })
-  .strict();
+const nullableUuid = z.preprocess(
+  (value) => (typeof value === 'string' && !value.trim() ? null : value),
+  z.uuid('El identificador del evento no es válido.').nullable().optional(),
+);
+
+const editOrderItemSchema = z.strictObject({
+  productId: z.uuid(),
+  quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
+});
 
 export const updateOrderSchema = z
-  .object({
+  .strictObject({
     customerPhone: nullablePhone,
-    customerName: nullableText(120),
-    eventId: nullableText(64),
-    deliveryMethod: z.enum(['PICKUP', 'DELIVERY']).optional(),
+    customerName: nullableText(100),
+    eventId: nullableUuid,
+    deliveryMethod: z.enum(DELIVERY_METHODS).optional(),
     deliveryAddress: nullableText(500),
     deliveryNotes: nullableText(500),
     deliveryFee: z.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
@@ -37,6 +42,33 @@ export const updateOrderSchema = z
     items: z.array(editOrderItemSchema).min(1).max(50).optional(),
     reason: nullableText(300),
   })
-  .strict();
+  .superRefine((data, ctx) => {
+    if (Object.keys(data).length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Debes enviar al menos un campo para actualizar.',
+      });
+    }
+
+    if (!data.items) return;
+
+    const uniqueIds = new Set(data.items.map((item) => item.productId));
+    if (uniqueIds.size !== data.items.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['items'],
+        message: 'No repitas el mismo producto en la lista de ítems.',
+      });
+    }
+
+    const totalQuantity = data.items.reduce((sum, item) => sum + item.quantity, 0);
+    if (totalQuantity > MAX_TOTAL_QUANTITY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['items'],
+        message: `La cantidad total máxima es ${MAX_TOTAL_QUANTITY}.`,
+      });
+    }
+  });
 
 export type UpdateOrderInput = z.infer<typeof updateOrderSchema>;
