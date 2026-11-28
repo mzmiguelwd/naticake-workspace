@@ -58,6 +58,7 @@ export const ORDERS_PATHS = {
 } as const;
 
 export const ORDER_EVENTS = {
+  created: 'order.created',
   statusChanged: 'order.status_changed',
   removed: 'order.removed',
 } as const;

@@ -1,7 +1,13 @@
 import type { DataScope } from '../../../shared/context/index.js';
 import { httpErrors } from '../../../shared/errors/app-error.js';
+import { logger } from '../../../shared/logger/index.js';
 import { MINUTE_MS } from '../../../shared/time/time.constants.js';
-import { MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
+import { orderEvents } from '../index.js';
+import {
+  MAX_QUANTITY_PER_PRODUCT,
+  ORDER_EVENTS,
+  ORDERS_LOG_MESSAGES,
+} from '../orders.constants.js';
 import { ordersErrors } from '../orders.errors.js';
 import { createOrderSchema } from './order-creation.schemas.js';
 import type {
@@ -150,7 +156,21 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         initialStatus: input.initialStatus,
       };
 
-      return repository.createOrder(newOrder);
+      const created = await repository.createOrder(newOrder);
+
+      try {
+        orderEvents.emit(ORDER_EVENTS.created, {
+          orderId: created.id,
+          orderNumber: created.orderNumber,
+          status: created.status,
+          isTest: scope.isTest,
+          occurredAt: new Date(),
+        });
+      } catch (error) {
+        logger.error({ err: error, orderId: created.id }, ORDERS_LOG_MESSAGES.eventListenerFailed);
+      }
+
+      return created;
     },
   };
 }

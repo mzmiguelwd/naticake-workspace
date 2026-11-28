@@ -1,22 +1,44 @@
-export type OrderStatus = 'pending' | 'prep' | 'ready';
+export type KdsOrderStatus = 'PENDING' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+export type KdsDeliveryMethod = 'PICKUP' | 'DELIVERY';
 
-export interface OrderItem {
+export interface KdsQueueItemProduct {
   id: string;
-  quantity: number;
+  productId: string;
   name: string;
-  details?: string;
-  modifications?: string;
-  checked?: boolean;
+  quantity: number;
 }
 
-export interface Order {
+export interface KdsQueueItem {
   id: string;
-  displayId: string;
-  customerName: string;
-  customerPhone: string;
-  status: OrderStatus;
-  timeAgo: string;
-  deliveryType: 'pickup' | 'table' | 'scheduled';
-  deliveryDetail: string;
-  items: OrderItem[];
+  orderNumber: number;
+  isTest: boolean;
+  status: KdsOrderStatus;
+  deliveryMethod: KdsDeliveryMethod;
+  scheduledFor: string;
+  preparationStartedAt: string | null;
+  maxPrepTimeMinutes: number;
+  customerName: string | null;
+  deliveryNotes: string | null;
+  eventName: string | null;
+  items: KdsQueueItemProduct[];
 }
+
+export interface KdsQueueResponse {
+  data: KdsQueueItem[];
+}
+
+export interface KdsStreamTicketResponse {
+  ticket: string;
+  expiresInSeconds: number;
+}
+
+export interface KdsRemovedPayload {
+  id: string;
+  orderNumber: number;
+  status: KdsOrderStatus;
+}
+
+export type KdsConnectionState = 'connecting' | 'connected' | 'reconnecting';
+
+export type KdsTransitionTarget = 'PENDING' | 'IN_PREPARATION' | 'READY' | 'DELIVERED';
+export type KdsFilter = 'ALL' | 'PENDING' | 'IN_PREPARATION' | 'READY';

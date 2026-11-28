@@ -15,6 +15,7 @@ import { createCatalogModule, isProductMutation } from './modules/catalog/index.
 import { createCustomersModule } from './modules/customers/index.js';
 import { createEventsModule } from './modules/events/index.js';
 import { createHealthModule, type DatabaseCheck } from './modules/health/index.js';
+import { createKdsModule } from './modules/kds/index.js';
 import { createOrdersModule } from './modules/orders/index.js';
 import {
   createTestPhonesModule,
@@ -36,6 +37,7 @@ const ROUTE_SEGMENTS = {
   customers: 'customers',
   orders: 'orders',
   events: 'events',
+  kds: 'kds',
 } as const;
 
 // Routes whose next path segment is a phone number: it is masked in access logs.
@@ -110,6 +112,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use(`/${ROUTE_SEGMENTS.customers}`, createCustomersModule());
   app.use(`/${ROUTE_SEGMENTS.orders}`, createOrdersModule());
   app.use(`/${ROUTE_SEGMENTS.events}`, createEventsModule());
+  app.use(`/${ROUTE_SEGMENTS.kds}`, createKdsModule({ logger: deps.logger }));
 
   // Always last.
   app.use(notFoundHandler);

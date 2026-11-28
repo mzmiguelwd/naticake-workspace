@@ -9,6 +9,7 @@ import type { Server } from 'node:http';
 
 import { createApp } from './app.js';
 import { env } from './config/index.js';
+import { kdsStreamHub } from './modules/kds/index.js';
 import { prisma } from './shared/db/prisma.js';
 import { logger } from './shared/logger/index.js';
 
@@ -74,6 +75,7 @@ async function shutdown(signal: string): Promise<void> {
   }, SHUTDOWN_TIMEOUT_MS).unref();
 
   try {
+    kdsStreamHub.closeAll();
     await closeServer(server);
     await prisma.$disconnect();
     logger.info('Shutdown complete');
