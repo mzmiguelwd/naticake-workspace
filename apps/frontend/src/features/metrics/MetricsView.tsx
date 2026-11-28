@@ -1,142 +1,114 @@
 import { useState } from 'react';
-import { Calendar, ChevronRight, Download, Flag, RefreshCw } from 'lucide-react';
 
-import { Button } from '../../components/ui/Button';
 import { FilterPills } from '../../components/ui/FilterPills';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { KpiSummary } from './components/KpiSummary';
-import { TopProductCard } from './components/TopProductCard';
-import { WeeklyTrendChart } from './components/WeeklyTrendChart';
-import type { Period, TopProduct } from './metrics.types';
+import { ErrorState } from '../../components/ui/states/ErrorState';
+import { MetricsSkeleton } from './components/MetricsSkeleton';
+import { PrepTimesTab } from './components/PrepTimesTab';
+import { RetentionTab } from './components/RetentionTab';
+import { SalesTab } from './components/SalesTab';
+import { useMetricsReports } from './metrics.hooks';
+import type { DateRange, MetricsPreset, MetricsTab, SalesGroupBy } from './metrics.types';
+import { getPresetRange } from './metrics.utils';
 
-const PERIOD_OPTIONS: { value: Period; label: string }[] = [
-  { value: 'Hoy', label: 'Hoy' },
-  { value: 'Esta Semana', label: 'Esta Semana' },
-  { value: 'Este Mes', label: 'Este Mes' },
+const PRESET_OPTIONS = [
+  { value: '7d' as const, label: 'Últimos 7 días' },
+  { value: '30d' as const, label: 'Últimos 30 días' },
+  { value: 'month' as const, label: 'Este mes' },
+  { value: 'custom' as const, label: 'Personalizado' },
 ];
 
-// Data simulada adaptada a Naticake (Galletas predefinidas)
-const TOP_PRODUCTS: TopProduct[] = [
-  {
-    id: '1',
-    rank: 1,
-    name: 'Galleta Choco Chips Clásica',
-    unitsSold: 145,
-    revenue: 652500,
-    catalogShare: 44,
-    isSpecial: false,
-    image: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=150',
-  },
-  {
-    id: '2',
-    rank: 2,
-    name: 'Galleta Red Velvet Rellena',
-    unitsSold: 92,
-    revenue: 478400,
-    catalogShare: 32,
-    isSpecial: false,
-    image: 'https://images.unsplash.com/photo-1618923850107-d1a234d7a73a?w=150',
-  },
-  {
-    id: '3',
-    rank: 3,
-    name: 'Galleta Doble Chocolate',
-    unitsSold: 48,
-    revenue: 230400,
-    catalogShare: 15,
-    isSpecial: false,
-    image: 'https://images.unsplash.com/photo-1606822299863-1250f2fb1962?w=150',
-  },
-  {
-    id: '4',
-    rank: 4,
-    name: 'Galleta Macadamia Especial',
-    unitsSold: 24,
-    revenue: 132000,
-    catalogShare: 9,
-    isSpecial: true,
-    image: '',
-  },
+const TAB_OPTIONS = [
+  { value: 'sales' as const, label: 'Ventas' },
+  { value: 'retention' as const, label: 'Retención' },
+  { value: 'prep' as const, label: 'Cocina' },
 ];
 
 export function MetricsView() {
-  const [activePeriod, setActivePeriod] = useState<Period>('Esta Semana');
+  const [preset, setPreset] = useState<MetricsPreset>('30d');
+  const [range, setRange] = useState<DateRange>(() => getPresetRange('30d'));
+  const [groupBy, setGroupBy] = useState<SalesGroupBy>('day');
+  const [activeTab, setActiveTab] = useState<MetricsTab>('sales');
+
+  const { sales, retention, prepTimes, isLoading, error, refetch } = useMetricsReports(
+    range,
+    groupBy,
+  );
+
+  function handlePresetChange(next: MetricsPreset) {
+    setPreset(next);
+    if (next !== 'custom') {
+      setRange(getPresetRange(next));
+    }
+  }
+
+  function handleDateChange(field: 'from' | 'to', value: string) {
+    if (!value) return;
+    setPreset('custom');
+    setRange((prev) => ({ ...prev, [field]: value }));
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 pb-24">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 pb-24">
       <PageHeader
-        title="Rendimiento del Negocio"
-        description="Métricas clave y ritmo de venta en tiempo real."
-        actions={
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1 text-[11px] font-medium text-on-surface-variant">
-              <RefreshCw className="h-3 w-3 text-tertiary" aria-hidden="true" />
-              hace 2 min
-            </span>
-            <button
-              type="button"
-              aria-label="Actualizar datos"
-              className="rounded-full bg-surface-variant/20 p-2 text-on-surface-variant transition-all hover:bg-surface-variant/30 active:scale-95"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        }
+        title="Métricas"
+        description="Resumen de ventas, retención de clientes y tiempos de cocina."
       />
 
-      {/* Selector de tiempo */}
-      <div className="flex flex-col gap-3">
-        <FilterPills
-          options={PERIOD_OPTIONS}
-          value={activePeriod}
-          onChange={setActivePeriod}
-          ariaLabel="Filtrar métricas por periodo"
-        />
-        <div className="flex items-center justify-between px-1">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Del 18 al 24 de Octubre
-          </span>
-          <span className="text-xs font-bold text-primary">vs. Semana anterior</span>
-        </div>
-      </div>
+      {/* Controles de rango */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <FilterPills
+            options={PRESET_OPTIONS}
+            value={preset}
+            onChange={handlePresetChange}
+            ariaLabel="Seleccionar periodo de métricas"
+          />
 
-      {/* Módulos de métricas */}
-      <KpiSummary />
-      <WeeklyTrendChart />
-
-      {/* Top Productos */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between px-1">
-          <div>
-            <h2 className="text-lg font-bold leading-tight text-on-surface">Top Galletas</h2>
-            <span className="text-xs font-medium text-on-surface-variant">
-              Ranking por recaudación
-            </span>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
+              <span>Desde</span>
+              <input
+                type="date"
+                value={range.from}
+                max={range.to}
+                onChange={(e) => handleDateChange('from', e.target.value)}
+                className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-xs font-semibold text-on-surface"
+              />
+            </label>
+            <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
+              <span>Hasta</span>
+              <input
+                type="date"
+                value={range.to}
+                min={range.from}
+                onChange={(e) => handleDateChange('to', e.target.value)}
+                className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-xs font-semibold text-on-surface"
+              />
+            </label>
           </div>
-          <button
-            type="button"
-            className="flex items-center text-sm font-bold text-primary hover:underline"
-          >
-            Ver reporte <ChevronRight className="ml-0.5 h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          {TOP_PRODUCTS.map((prod) => (
-            <TopProductCard key={prod.id} product={prod} />
-          ))}
         </div>
       </div>
 
-      {/* Acciones finales */}
-      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-        <Button variant="secondary" icon={Download} className="h-12 w-full">
-          Descargar Reporte PDF
-        </Button>
-        <Button variant="soft" icon={Flag} className="h-12 w-full">
-          Configurar Metas Semanales
-        </Button>
-      </div>
+      {/* Selector de sección */}
+      <FilterPills
+        options={TAB_OPTIONS}
+        value={activeTab}
+        onChange={setActiveTab}
+        ariaLabel="Secciones de métricas"
+      />
+
+      {isLoading && <MetricsSkeleton />}
+      {!isLoading && error && <ErrorState message={error} onRetry={refetch} />}
+      {!isLoading && !error && activeTab === 'sales' && sales && (
+        <SalesTab data={sales} groupBy={groupBy} onGroupByChange={setGroupBy} />
+      )}
+      {!isLoading && !error && activeTab === 'retention' && retention && (
+        <RetentionTab data={retention} />
+      )}
+      {!isLoading && !error && activeTab === 'prep' && prepTimes && (
+        <PrepTimesTab data={prepTimes} />
+      )}
     </div>
   );
 }
