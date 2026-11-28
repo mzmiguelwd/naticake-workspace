@@ -34,6 +34,14 @@ export function CheckoutSuccess({
           <span className="text-on-surface-variant">Subtotal</span>
           <span className="text-on-surface">{formatPrice(order.subtotal)}</span>
         </div>
+        {order.discount > 0 && (
+          <div className="flex justify-between gap-2 font-medium text-primary">
+            <span className="truncate">
+              Descuento{order.discountReason ? ` (${order.discountReason})` : ''}
+            </span>
+            <span className="shrink-0">-{formatPrice(order.discount)}</span>
+          </div>
+        )}
         <div className="flex justify-between font-medium">
           <span className="text-on-surface-variant">Domicilio</span>
           <span className="text-on-surface">{formatPrice(order.deliveryFee)}</span>

@@ -151,6 +151,24 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
 
             {order.total !== undefined && (
               <li className="mt-2 space-y-1.5 border-t border-surface-variant/20 pt-3">
+                {order.subtotal !== undefined &&
+                  order.discount !== undefined &&
+                  order.discount > 0 && (
+                    <div className="flex items-center justify-between text-xs text-on-surface-variant">
+                      <span>Subtotal</span>
+                      <span className="font-semibold text-on-surface">
+                        {formatCurrency(order.subtotal)}
+                      </span>
+                    </div>
+                  )}
+                {order.discount !== undefined && order.discount > 0 && (
+                  <div className="flex items-center justify-between gap-2 text-xs text-primary">
+                    <span className="truncate font-semibold">
+                      Descuento{order.discountReason ? ` (${order.discountReason})` : ''}
+                    </span>
+                    <span className="shrink-0 font-bold">-{formatCurrency(order.discount)}</span>
+                  </div>
+                )}
                 {order.deliveryFee !== undefined && order.deliveryFee > 0 && (
                   <div className="flex items-center justify-between text-xs text-on-surface-variant">
                     <span>Domicilio</span>
