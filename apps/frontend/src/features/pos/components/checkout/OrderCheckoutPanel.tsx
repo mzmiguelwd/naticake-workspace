@@ -296,7 +296,7 @@ export function OrderCheckoutPanel({
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [isImmediate, setIsImmediate] = useState(true);
   const [scheduledFor, setScheduledFor] = useState('');
-  const [initialStatus, setInitialStatus] = useState<InitialOrderStatus>('PENDING');
+  const [initialStatus, setInitialStatus] = useState<InitialOrderStatus>('DELIVERED');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -316,6 +316,14 @@ export function OrderCheckoutPanel({
     setDiscount(nextDiscount);
     setDiscountReason(nextReason);
     setFieldErrors((curr) => ({ ...curr, discount: '', discountReason: '' }));
+
+    const nextTotal = Math.max(0, subtotal - Math.min(nextDiscount, subtotal) + deliveryFeeAmount);
+    setPayments((curr) => {
+      if (curr.length === 1 && curr[0].amount > nextTotal) {
+        return nextTotal > 0 ? [{ ...curr[0], amount: nextTotal }] : [];
+      }
+      return curr;
+    });
   };
 
   const handleSelectCustomer = (phone: string) => {
@@ -340,6 +348,8 @@ export function OrderCheckoutPanel({
       setDeliveryAddress('');
       setDeliveryNotes('');
       setDeliveryFee('');
+    } else {
+      setInitialStatus('PENDING');
     }
     setFieldErrors((curr) => ({
       ...curr,
@@ -444,7 +454,7 @@ export function OrderCheckoutPanel({
     setScheduledFor('');
     setPayments([]);
     setSelectedEventId(undefined);
-    setInitialStatus('PENDING');
+    setInitialStatus('DELIVERED');
   };
 
   if (createdOrder) {
@@ -585,19 +595,6 @@ export function OrderCheckoutPanel({
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => handleInitialStatusChange('PENDING')}
-            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 ${
-              initialStatus === 'PENDING'
-                ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
-                : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
-            }`}
-          >
-            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Por preparar</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => handleInitialStatusChange('DELIVERED')}
             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 ${
               initialStatus === 'DELIVERED'
@@ -607,6 +604,19 @@ export function OrderCheckoutPanel({
           >
             <PackageCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Entregado ahora</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleInitialStatusChange('PENDING')}
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 ${
+              initialStatus === 'PENDING'
+                ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
+                : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
+            }`}
+          >
+            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Por preparar</span>
           </button>
         </div>
       </div>

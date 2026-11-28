@@ -240,7 +240,7 @@ model Product {
 // ============================================================
 
 model Event {
-  id        String      @id @default(cuid())
+  id        String      @id @default(uuid())
   name      String      @db.VarChar(120)
   location  String      @db.VarChar(200)
   notes     String?     @db.VarChar(500)

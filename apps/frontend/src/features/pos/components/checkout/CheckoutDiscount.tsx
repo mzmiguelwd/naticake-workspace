@@ -1,5 +1,5 @@
 import { Sparkles, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
@@ -17,6 +17,19 @@ interface CheckoutDiscountProps {
   errors: Record<string, string>;
 }
 
+function computeCommittedDiscount(raw: string, mode: DiscountMode, subtotal: number): number {
+  const parsed = Number(raw);
+  if (!raw.trim() || !Number.isFinite(parsed) || parsed < 0) return 0;
+
+  if (mode === 'target') {
+    if (parsed >= subtotal) return 0;
+    return Math.max(0, subtotal - parsed);
+  }
+
+  if (parsed <= 0) return 0;
+  return Math.min(parsed, subtotal);
+}
+
 export function CheckoutDiscount({
   subtotal,
   discount,
@@ -25,11 +38,31 @@ export function CheckoutDiscount({
   errors,
 }: Readonly<CheckoutDiscountProps>) {
   const [mode, setMode] = useState<DiscountMode>('target');
+  const [draft, setDraft] = useState<string | null>(null);
 
   const isComboActive = discount === COMBO_DISCOUNT && discountReason === 'Combo';
   const targetPrice = Math.max(0, subtotal - discount);
 
+  let committedValue = '';
+  if (discount > 0) {
+    committedValue = String(mode === 'target' ? targetPrice : discount);
+  }
+
+  const inputValue = draft ?? committedValue;
+
+  const commitDraft = (raw: string) => {
+    setDraft(null);
+    const nextDiscount = computeCommittedDiscount(raw, mode, subtotal);
+    onChange(nextDiscount, nextDiscount > 0 ? discountReason : '');
+  };
+
+  const handleModeChange = (nextMode: DiscountMode) => {
+    if (draft !== null) commitDraft(draft);
+    setMode(nextMode);
+  };
+
   const handleToggleCombo = () => {
+    setDraft(null);
     if (isComboActive) {
       onChange(0, '');
       return;
@@ -38,29 +71,18 @@ export function CheckoutDiscount({
     onChange(COMBO_DISCOUNT, 'Combo');
   };
 
-  const handleAmountChange = (raw: string) => {
-    const parsed = Number(raw);
-    if (!raw.trim() || !Number.isFinite(parsed) || parsed <= 0) {
-      onChange(0, '');
-      return;
-    }
-    onChange(Math.min(parsed, subtotal), discountReason);
+  const handleClear = () => {
+    setDraft(null);
+    onChange(0, '');
   };
 
-  const handleTargetPriceChange = (raw: string) => {
-    const parsed = Number(raw);
-    if (!raw.trim() || !Number.isFinite(parsed) || parsed >= subtotal) {
-      onChange(0, '');
-      return;
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitDraft(e.currentTarget.value);
+      e.currentTarget.blur();
     }
-    const computedDiscount = Math.max(0, subtotal - Math.max(0, parsed));
-    onChange(computedDiscount, discountReason);
   };
-
-  let inputValue: number | string = '';
-  if (discount > 0) {
-    inputValue = mode === 'target' ? targetPrice : discount;
-  }
 
   return (
     <div className="space-y-3">
@@ -83,7 +105,7 @@ export function CheckoutDiscount({
         {discount > 0 && (
           <button
             type="button"
-            onClick={() => onChange(0, '')}
+            onClick={handleClear}
             className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-error hover:bg-error/10"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -96,7 +118,7 @@ export function CheckoutDiscount({
       <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-surface-variant/20 p-1 text-xs font-bold">
         <button
           type="button"
-          onClick={() => setMode('target')}
+          onClick={() => handleModeChange('target')}
           className={`rounded-md py-1.5 transition-colors ${
             mode === 'target'
               ? 'bg-surface-container-lowest text-on-surface shadow-sm'
@@ -107,7 +129,7 @@ export function CheckoutDiscount({
         </button>
         <button
           type="button"
-          onClick={() => setMode('amount')}
+          onClick={() => handleModeChange('amount')}
           className={`rounded-md py-1.5 transition-colors ${
             mode === 'amount'
               ? 'bg-surface-container-lowest text-on-surface shadow-sm'
@@ -118,7 +140,7 @@ export function CheckoutDiscount({
         </button>
       </div>
 
-      {/* Input numérico */}
+      {/* Input numérico (confirma al quitar foco o presionar Enter) */}
       <div>
         <label className="mb-1 block text-xs font-semibold text-on-surface-variant">
           {mode === 'target'
@@ -132,11 +154,9 @@ export function CheckoutDiscount({
           step={500}
           value={inputValue}
           placeholder={mode === 'target' ? String(subtotal) : '0'}
-          onChange={(e) =>
-            mode === 'target'
-              ? handleTargetPriceChange(e.target.value)
-              : handleAmountChange(e.target.value)
-          }
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={(e) => commitDraft(e.currentTarget.value)}
+          onKeyDown={handleKeyDown}
           className="w-full rounded-xl border border-surface-variant/40 bg-surface px-3 py-2 text-sm font-bold text-on-surface tabular-nums focus:border-primary focus:outline-none"
         />
         {errors.discount && (

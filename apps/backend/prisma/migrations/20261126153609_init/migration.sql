@@ -383,11 +383,16 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_delivery_requires_address"
 ALTER TABLE "orders" ADD CONSTRAINT "orders_total_positive"
   CHECK ("total" > 0);
 
-ALTER TABLE "orders" ADD CONSTRAINT "orders_amounts_valid"
-  CHECK ("subtotal" >= 0 AND "deliveryFee" >= 0 AND "total" = "subtotal" + "deliveryFee");
-
-ALTER TABLE "orders" ADD CONSTRAINT "orders_discount_valid"
-  CHECK ("discount" >= 0 AND "discount" <= "subtotal" AND "total" = "subtotal" - "discount" + "deliveryFee");
+ALTER TABLE "orders"
+  ADD CONSTRAINT "orders_amounts_valid"
+  CHECK (
+    "subtotal" >= 0
+    AND "deliveryFee" >= 0
+    AND "discount" >= 0
+    AND "discount" <= "subtotal"
+    AND "total" > 0
+    AND "total" = "subtotal" - "discount" + "deliveryFee"
+  );
 
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_qty_positive"
   CHECK ("quantity" > 0);
