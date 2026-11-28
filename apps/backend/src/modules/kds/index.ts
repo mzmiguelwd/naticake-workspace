@@ -8,12 +8,15 @@ export interface KdsModuleOptions extends KdsServiceDeps {
   bindEvents?: boolean;
 }
 
+let unbindOrderEvents: (() => void) | null = null;
+
 export function createKdsModule(options: KdsModuleOptions = {}): Router {
   const hub = options.hub ?? kdsStreamHub;
   const service = new KdsService({ ...options, hub });
 
   if (options.bindEvents !== false) {
-    service.bindOrderEvents();
+    unbindOrderEvents?.();
+    unbindOrderEvents = service.bindOrderEvents();
   }
 
   return createKdsRouter(service, hub);

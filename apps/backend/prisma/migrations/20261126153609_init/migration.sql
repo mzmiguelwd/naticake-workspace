@@ -384,6 +384,9 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_total_positive"
 ALTER TABLE "orders" ADD CONSTRAINT "orders_amounts_valid"
   CHECK ("subtotal" >= 0 AND "deliveryFee" >= 0 AND "total" = "subtotal" + "deliveryFee");
 
+ALTER TABLE "orders" ADD CONSTRAINT "orders_discount_valid"
+  CHECK ("discount" >= 0 AND "discount" <= "subtotal" AND "total" = "subtotal" - "discount" + "deliveryFee");
+
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_qty_positive"
   CHECK ("quantity" > 0);
 

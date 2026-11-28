@@ -1,0 +1,268 @@
+import type { Prisma } from '../../../generated/prisma/client.js';
+
+type RawQueryExecutor = Pick<Prisma.TransactionClient, '$queryRaw'>;
+
+export interface SalesSummaryRow {
+  ordersCount: number;
+  grossSubtotal: string;
+  totalRevenue: string;
+  deliveryFees: string;
+  avgTicket: string;
+}
+
+export interface SalesSeriesRow {
+  bucket: string;
+  ordersCount: number;
+  totalRevenue: string;
+}
+
+export interface TopProductRow {
+  productId: string;
+  productName: string;
+  categoryName: string;
+  unitsSold: number;
+  grossAmount: string;
+}
+
+export interface CategorySalesRow {
+  categoryId: number;
+  categoryName: string;
+  unitsSold: number;
+  grossAmount: string;
+}
+
+export interface RetentionSummaryRow {
+  totalCustomers: number;
+  newCustomers: number;
+  returningCustomers: number;
+}
+
+export interface TopCustomerRow {
+  phone: string;
+  name: string | null;
+  ordersCount: number;
+  totalSpent: string;
+  lastOrderAt: Date;
+}
+
+export interface PrepTimesSummaryRow {
+  sampleSize: number;
+  avgMinutes: number | null;
+  p50Minutes: number | null;
+  p90Minutes: number | null;
+  p95Minutes: number | null;
+  withinEstimateCount: number;
+}
+
+export async function getSalesSummaryRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<SalesSummaryRow> {
+  const rows = await executor.$queryRaw<SalesSummaryRow[]>`
+    SELECT
+      COUNT(*)::int AS "ordersCount",
+      COALESCE(SUM("subtotal"), 0)::text AS "grossSubtotal",
+      COALESCE(SUM("total"), 0)::text AS "totalRevenue",
+      COALESCE(SUM("deliveryFee"), 0)::text AS "deliveryFees",
+      COALESCE(AVG("total"), 0)::numeric(12, 2)::text AS "avgTicket"
+    FROM "orders"
+    WHERE "isTest" = ${isTest}
+      AND "status"::text <> 'CANCELLED'
+      AND "createdAt" >= ${from}
+      AND "createdAt" <= ${to}
+  `;
+  return (
+    rows[0] ?? {
+      ordersCount: 0,
+      grossSubtotal: '0',
+      totalRevenue: '0',
+      deliveryFees: '0',
+      avgTicket: '0',
+    }
+  );
+}
+
+export async function getSalesSeriesRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+  groupBy: 'day' | 'week' | 'month',
+): Promise<SalesSeriesRow[]> {
+  return executor.$queryRaw<SalesSeriesRow[]>`
+    SELECT
+      TO_CHAR(
+        DATE_TRUNC(${groupBy}, "createdAt" AT TIME ZONE 'America/Bogota'),
+        'YYYY-MM-DD'
+      ) AS "bucket",
+      COUNT(*)::int AS "ordersCount",
+      COALESCE(SUM("total"), 0)::text AS "totalRevenue"
+    FROM "orders"
+    WHERE "isTest" = ${isTest}
+      AND "status"::text <> 'CANCELLED'
+      AND "createdAt" >= ${from}
+      AND "createdAt" <= ${to}
+    GROUP BY 1
+    ORDER BY 1 ASC
+  `;
+}
+
+export async function getTopProductsRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+  limit = 10,
+): Promise<TopProductRow[]> {
+  return executor.$queryRaw<TopProductRow[]>`
+    SELECT
+      p."id" AS "productId",
+      p."name" AS "productName",
+      c."name" AS "categoryName",
+      COALESCE(SUM(oi."quantity"), 0)::int AS "unitsSold",
+      COALESCE(SUM(oi."lineTotal"), 0)::text AS "grossAmount"
+    FROM "order_items" oi
+    INNER JOIN "orders" o ON o."id" = oi."orderId"
+    INNER JOIN "products" p ON p."id" = oi."productId"
+    INNER JOIN "categories" c ON c."id" = p."categoryId"
+    WHERE o."isTest" = ${isTest}
+      AND o."status"::text <> 'CANCELLED'
+      AND o."createdAt" >= ${from}
+      AND o."createdAt" <= ${to}
+    GROUP BY p."id", p."name", c."name"
+    ORDER BY "unitsSold" DESC, SUM(oi."lineTotal") DESC
+    LIMIT ${limit}
+  `;
+}
+
+export async function getSalesByCategoryRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<CategorySalesRow[]> {
+  return executor.$queryRaw<CategorySalesRow[]>`
+    SELECT
+      c."id" AS "categoryId",
+      c."name" AS "categoryName",
+      COALESCE(SUM(oi."quantity"), 0)::int AS "unitsSold",
+      COALESCE(SUM(oi."lineTotal"), 0)::text AS "grossAmount"
+    FROM "order_items" oi
+    INNER JOIN "orders" o ON o."id" = oi."orderId"
+    INNER JOIN "products" p ON p."id" = oi."productId"
+    INNER JOIN "categories" c ON c."id" = p."categoryId"
+    WHERE o."isTest" = ${isTest}
+      AND o."status"::text <> 'CANCELLED'
+      AND o."createdAt" >= ${from}
+      AND o."createdAt" <= ${to}
+    GROUP BY c."id", c."name"
+    ORDER BY "unitsSold" DESC
+  `;
+}
+
+export async function getRetentionSummaryRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<RetentionSummaryRow> {
+  const rows = await executor.$queryRaw<RetentionSummaryRow[]>`
+    WITH active_customers AS (
+      SELECT DISTINCT o."customerPhone" AS phone
+      FROM "orders" o
+      WHERE o."isTest" = ${isTest}
+        AND o."status"::text <> 'CANCELLED'
+        AND o."customerPhone" IS NOT NULL
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+    )
+    SELECT
+      COUNT(*)::int AS "totalCustomers",
+      COUNT(*) FILTER (
+        WHERE c."firstOrderAt" >= ${from} AND c."firstOrderAt" <= ${to}
+      )::int AS "newCustomers",
+      COUNT(*) FILTER (
+        WHERE c."firstOrderAt" < ${from}
+      )::int AS "returningCustomers"
+    FROM active_customers ac
+    INNER JOIN "customers" c ON c."phone" = ac.phone
+    WHERE c."isTest" = ${isTest}
+  `;
+  return rows[0] ?? { totalCustomers: 0, newCustomers: 0, returningCustomers: 0 };
+}
+
+export async function getTopCustomersRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+  limit = 10,
+): Promise<TopCustomerRow[]> {
+  return executor.$queryRaw<TopCustomerRow[]>`
+    SELECT
+      c."phone" AS "phone",
+      c."name" AS "name",
+      COUNT(o."id")::int AS "ordersCount",
+      COALESCE(SUM(o."total"), 0)::text AS "totalSpent",
+      MAX(o."createdAt") AS "lastOrderAt"
+    FROM "orders" o
+    INNER JOIN "customers" c ON c."phone" = o."customerPhone"
+    WHERE o."isTest" = ${isTest}
+      AND c."isTest" = ${isTest}
+      AND o."status"::text <> 'CANCELLED'
+      AND o."createdAt" >= ${from}
+      AND o."createdAt" <= ${to}
+    GROUP BY c."phone", c."name"
+    ORDER BY "ordersCount" DESC, SUM(o."total") DESC
+    LIMIT ${limit}
+  `;
+}
+
+export async function getPreparationTimesRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<PrepTimesSummaryRow> {
+  const rows = await executor.$queryRaw<PrepTimesSummaryRow[]>`
+    WITH durations AS (
+      SELECT
+        o."id",
+        EXTRACT(EPOCH FROM (o."readyAt" - o."preparationStartedAt")) / 60.0 AS prep_minutes,
+        COALESCE(MAX(p."prepTimeMinutes"), 0) AS max_est_minutes
+      FROM "orders" o
+      LEFT JOIN "order_items" oi ON oi."orderId" = o."id"
+      LEFT JOIN "products" p ON p."id" = oi."productId"
+      WHERE o."isTest" = ${isTest}
+        AND o."status"::text <> 'CANCELLED'
+        AND o."preparationStartedAt" IS NOT NULL
+        AND o."readyAt" IS NOT NULL
+        AND o."readyAt" >= o."preparationStartedAt"
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+      GROUP BY o."id", o."readyAt", o."preparationStartedAt"
+    )
+    SELECT
+      COUNT(*)::int AS "sampleSize",
+      ROUND(AVG(prep_minutes)::numeric, 1)::float8 AS "avgMinutes",
+      ROUND((PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY prep_minutes))::numeric, 1)::float8 AS "p50Minutes",
+      ROUND((PERCENTILE_CONT(0.90) WITHIN GROUP (ORDER BY prep_minutes))::numeric, 1)::float8 AS "p90Minutes",
+      ROUND((PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY prep_minutes))::numeric, 1)::float8 AS "p95Minutes",
+      COUNT(*) FILTER (
+        WHERE max_est_minutes > 0 AND prep_minutes <= max_est_minutes
+      )::int AS "withinEstimateCount"
+    FROM durations
+  `;
+  return (
+    rows[0] ?? {
+      sampleSize: 0,
+      avgMinutes: null,
+      p50Minutes: null,
+      p90Minutes: null,
+      p95Minutes: null,
+      withinEstimateCount: 0,
+    }
+  );
+}
