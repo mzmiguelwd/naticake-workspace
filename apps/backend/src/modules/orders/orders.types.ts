@@ -124,6 +124,8 @@ export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
   items: OrderDetailItemDto[];
   statusHistory: OrderStatusChangeDto[];
   payments?: OrderPaymentDto[];
+  discount?: number;
+  discountReason?: string | null;
   auditLogs: OrderAuditLogDto[];
 };
 

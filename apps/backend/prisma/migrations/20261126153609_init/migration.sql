@@ -162,6 +162,8 @@ CREATE TABLE "orders" (
     "deliveryFee" DECIMAL(12,2) NOT NULL DEFAULT 0,
     "scheduledFor" TIMESTAMP(3) NOT NULL,
     "subtotal" DECIMAL(12,2) NOT NULL,
+    "discount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+    "discountReason" VARCHAR(200),
     "total" DECIMAL(12,2) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,

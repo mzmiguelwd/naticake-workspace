@@ -35,6 +35,8 @@ export const updateOrderSchema = z
     deliveryAddress: nullableText(500),
     deliveryNotes: nullableText(500),
     deliveryFee: z.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
+    discount: z.number().min(0).max(100_000_000).multipleOf(0.01).optional(),
+    discountReason: nullableText(200),
     scheduledFor: z.iso
       .datetime({ offset: true })
       .transform((value) => new Date(value))
@@ -47,6 +49,14 @@ export const updateOrderSchema = z
       ctx.addIssue({
         code: 'custom',
         message: 'Debes enviar al menos un campo para actualizar.',
+      });
+    }
+
+    if (data.discount !== undefined && data.discount > 0 && !data.discountReason) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['discountReason'],
+        message: 'Debes indicar el motivo del descuento.',
       });
     }
 

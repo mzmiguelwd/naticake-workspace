@@ -332,6 +332,34 @@ function buildOrderAuditDiff(
   return changes;
 }
 
+function resolveUpdatedPricing(
+  current: { discount: unknown; discountReason: string | null },
+  input: { discount?: number; discountReason?: string | null },
+  subtotal: number,
+  deliveryFee: number,
+) {
+  const currentDiscount = Number(current.discount);
+  const nextDiscount = input.discount ?? currentDiscount;
+
+  if (toCents(nextDiscount) > toCents(subtotal)) {
+    throw ordersErrors.invalidOrderEdit('El descuento no puede superar el subtotal del pedido.');
+  }
+
+  let nextDiscountReason: string | null = null;
+  if (nextDiscount > 0) {
+    nextDiscountReason =
+      input.discountReason !== undefined ? input.discountReason : current.discountReason;
+  }
+
+  const nextTotal = Number((subtotal - nextDiscount + deliveryFee).toFixed(2));
+
+  if (toCents(nextTotal) <= 0) {
+    throw ordersErrors.invalidOrderEdit('El total del pedido debe ser mayor a cero.');
+  }
+
+  return { currentDiscount, nextDiscount, nextDiscountReason, nextTotal };
+}
+
 /** Updates logistics, customer, and/or items atomically without touching Order.status. */
 export async function updateOrder({ orderId, input, editedById, scope }: UpdateOrderCommand) {
   try {
@@ -368,7 +396,9 @@ export async function updateOrder({ orderId, input, editedById, scope }: UpdateO
           Number(current.subtotal),
         );
 
-        const nextTotal = Number((subtotal + logistics.deliveryFee).toFixed(2));
+        const { currentDiscount, nextDiscount, nextDiscountReason, nextTotal } =
+          resolveUpdatedPricing(current, input, subtotal, logistics.deliveryFee);
+
         const paidAmount = current.payments.reduce((sum, p) => sum + Number(p.amount), 0);
 
         if (toCents(nextTotal) < toCents(paidAmount)) {
@@ -379,11 +409,20 @@ export async function updateOrder({ orderId, input, editedById, scope }: UpdateO
         const nextPaidAt = nextPaymentStatus === 'PAID' ? (current.paidAt ?? new Date()) : null;
         const changes = buildOrderAuditDiff(current, logistics, itemsToCreate, nextTotal);
 
+        if (toCents(nextDiscount) !== toCents(currentDiscount)) {
+          changes.discount = { from: currentDiscount, to: nextDiscount };
+        }
+        if (nextDiscountReason !== current.discountReason) {
+          changes.discountReason = { from: current.discountReason, to: nextDiscountReason };
+        }
+
         const updated = await tx.order.update({
           where: { id: current.id },
           data: {
             ...logistics,
             subtotal,
+            discount: nextDiscount,
+            discountReason: nextDiscountReason,
             total: nextTotal,
             paymentStatus: nextPaymentStatus,
             paidAt: nextPaidAt,
@@ -396,7 +435,9 @@ export async function updateOrder({ orderId, input, editedById, scope }: UpdateO
 
         if (Object.keys(changes).length > 0) {
           const action: OrderAuditAction =
-            itemsToCreate || changes.deliveryFee ? 'ITEMS_UPDATED' : 'DETAILS_UPDATED';
+            itemsToCreate || changes.deliveryFee || changes.discount
+              ? 'ITEMS_UPDATED'
+              : 'DETAILS_UPDATED';
 
           await tx.orderAuditLog.create({
             data: {

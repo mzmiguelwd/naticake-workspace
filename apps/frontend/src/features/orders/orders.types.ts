@@ -60,6 +60,8 @@ export type OrderListItem = {
   readyNotifiedAt: string | null;
   items: { id: string; productId: string; name: string; quantity: number }[];
   subtotal?: number;
+  discount?: number;
+  discountReason?: string | null;
   total?: number;
   paidAmount?: number;
   deliveryFee?: number;
@@ -83,6 +85,8 @@ export type CreateOrderInput = {
   deliveryAddress?: string;
   deliveryNotes?: string;
   deliveryFee?: number;
+  discount?: number;
+  discountReason?: string;
   scheduledFor: string;
   eventId?: string;
   initialStatus?: InitialOrderStatus;
@@ -114,6 +118,8 @@ export type CreatedOrder = {
   deliveryFee: number;
   scheduledFor: string;
   subtotal: number;
+  discount: number;
+  discountReason: string | null;
   total: number;
   createdAt: string;
   items: CreatedOrderItem[];
@@ -207,6 +213,8 @@ export type UpdateOrderInput = {
   deliveryAddress?: string | null;
   deliveryNotes?: string | null;
   deliveryFee?: number;
+  discount?: number;
+  discountReason?: string | null;
   scheduledFor?: string;
   items?: CreateOrderItemInput[];
   reason?: string | null;

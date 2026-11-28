@@ -1,7 +1,12 @@
+import { CalendarClock, Clock, PackageCheck, Sparkles, Tag, Truck, User } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 
+import { Button } from '../../../../components/ui/Button';
+import { InlineAlert } from '../../../../components/ui/InlineAlert';
 import { ApiError } from '../../../../lib/http';
+import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { useCustomerSearch } from '../../../customers/customers.hooks';
+import { useEvents } from '../../../events/events.hooks';
 import { ordersApi } from '../../../orders/orders.api';
 import type {
   CreateOrderInput,
@@ -10,16 +15,15 @@ import type {
   InitialOrderStatus,
   PaymentEntry,
 } from '../../../orders/orders.types';
+import { CURRENCY_SYMBOL } from '../../pos.constants';
 import { CheckoutCustomer } from './CheckoutCustomer';
 import { CheckoutDelivery } from './CheckoutDelivery';
+import { CheckoutDiscount } from './CheckoutDiscount';
+import { CheckoutEvent } from './CheckoutEvent';
 import { CheckoutPayment } from './CheckoutPayment';
 import { CheckoutSchedule } from './CheckoutSchedule';
+import { CheckoutSection } from './CheckoutSection';
 import { CheckoutSuccess } from './CheckoutSuccess';
-import { useEvents } from '../../../events/events.hooks';
-import { CheckoutEvent } from './CheckoutEvent';
-import { Clock, PackageCheck } from 'lucide-react';
-import { Button } from '../../../../components/ui/Button';
-import { InlineAlert } from '../../../../components/ui/InlineAlert';
 
 const COLOMBIA_DIAL_CODE = '+57';
 const COLOMBIA_LOCAL_DIGITS = 10;
@@ -30,6 +34,8 @@ const MAX_SCHEDULE_DAYS = 30;
 const MS_PER_MINUTE = 60_000;
 const SCHEDULE_GRACE_MS = 2 * MS_PER_MINUTE;
 const MS_PER_DAY = 86_400_000;
+
+type SectionKey = 'discount' | 'customer' | 'delivery' | 'schedule' | 'event';
 
 type CheckoutItem = {
   productId: string;
@@ -50,6 +56,9 @@ type CheckoutFormValues = {
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string;
   deliveryFee: string;
+  discount: number;
+  discountReason: string;
+  subtotal: number;
   isImmediate: boolean;
   scheduledFor: string;
   maxPrepTime: number;
@@ -89,41 +98,173 @@ function validatePhone(phone: string, isRequired: boolean): string | null {
   return null;
 }
 
+function validateDelivery(values: CheckoutFormValues, errors: Record<string, string>) {
+  if (values.deliveryMethod !== 'DELIVERY') return;
+
+  if (values.deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
+    errors.deliveryAddress = `Debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`;
+  }
+
+  const fee = Number(values.deliveryFee);
+  if (values.deliveryFee.trim() === '' || !Number.isFinite(fee) || fee < 0) {
+    errors.deliveryFee = 'Tarifa inválida.';
+  }
+}
+
+function validateDiscount(values: CheckoutFormValues, errors: Record<string, string>) {
+  if (values.discount > values.subtotal) {
+    errors.discount = 'El descuento no puede superar el subtotal.';
+    return;
+  }
+
+  if (values.discount > 0 && !values.discountReason.trim()) {
+    errors.discountReason = 'Indica el motivo del descuento.';
+  }
+
+  const feeNumber = values.deliveryMethod === 'DELIVERY' ? Number(values.deliveryFee || 0) : 0;
+  if (values.subtotal - values.discount + feeNumber <= 0) {
+    errors.discount = 'El total del pedido debe ser mayor a cero.';
+  }
+}
+
+function validateSchedule(values: CheckoutFormValues, errors: Record<string, string>) {
+  if (values.isImmediate) return;
+
+  if (!values.scheduledFor) {
+    errors.scheduledFor = 'Selecciona la fecha y hora.';
+    return;
+  }
+
+  const selectedTime = new Date(values.scheduledFor).getTime();
+  const now = Date.now();
+
+  if (selectedTime < now + values.maxPrepTime * MS_PER_MINUTE - SCHEDULE_GRACE_MS) {
+    errors.scheduledFor = 'Tiempo de preparación insuficiente.';
+  } else if (selectedTime > now + MAX_SCHEDULE_DAYS * MS_PER_DAY) {
+    errors.scheduledFor = `Máximo ${MAX_SCHEDULE_DAYS} días.`;
+  }
+}
+
 function validateCheckoutForm(values: CheckoutFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
 
   const phoneError = validatePhone(values.customerPhone, values.deliveryMethod === 'DELIVERY');
-  if (phoneError) {
-    errors.customerPhone = phoneError;
-  }
+  if (phoneError) errors.customerPhone = phoneError;
 
-  if (values.deliveryMethod === 'DELIVERY') {
-    if (values.deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
-      errors.deliveryAddress = `Debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`;
-    }
-
-    const fee = Number(values.deliveryFee);
-    if (values.deliveryFee.trim() === '' || !Number.isFinite(fee) || fee < 0) {
-      errors.deliveryFee = 'Tarifa inválida.';
-    }
-  }
-
-  if (!values.isImmediate) {
-    if (!values.scheduledFor) {
-      errors.scheduledFor = 'Selecciona la fecha y hora.';
-    } else {
-      const selectedTime = new Date(values.scheduledFor).getTime();
-      const now = Date.now();
-
-      if (selectedTime < now + values.maxPrepTime * MS_PER_MINUTE - SCHEDULE_GRACE_MS) {
-        errors.scheduledFor = 'Tiempo de preparación insuficiente.';
-      } else if (selectedTime > now + MAX_SCHEDULE_DAYS * MS_PER_DAY) {
-        errors.scheduledFor = `Máximo ${MAX_SCHEDULE_DAYS} días.`;
-      }
-    }
-  }
+  validateDelivery(values, errors);
+  validateDiscount(values, errors);
+  validateSchedule(values, errors);
 
   return errors;
+}
+
+function getSectionWithFirstError(errors: Record<string, string>): SectionKey | null {
+  if (errors.discount || errors.discountReason) return 'discount';
+  if (errors.customerPhone || errors.customerName) return 'customer';
+  if (errors.deliveryAddress || errors.deliveryFee) return 'delivery';
+  if (errors.scheduledFor) return 'schedule';
+  if (errors.eventId) return 'event';
+  return null;
+}
+
+function buildSectionSummaries(params: {
+  effectiveDiscount: number;
+  discountReason: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryMethod: DeliveryMethod;
+  deliveryFeeAmount: number;
+  isImmediate: boolean;
+  scheduledFor: string;
+}) {
+  const {
+    effectiveDiscount,
+    discountReason,
+    customerName,
+    customerPhone,
+    deliveryMethod,
+    deliveryFeeAmount,
+    isImmediate,
+    scheduledFor,
+  } = params;
+
+  let discountSummary = 'Sin descuento · Combo -$1.000 disponible';
+  if (effectiveDiscount > 0) {
+    const reasonSuffix = discountReason ? ` · ${discountReason}` : '';
+    discountSummary = `-${CURRENCY_SYMBOL}${formatCatalogPrice(effectiveDiscount)}${reasonSuffix}`;
+  }
+
+  const hasCustomer = Boolean(customerName.trim() || hasPhoneValue(customerPhone));
+  let customerSummary =
+    deliveryMethod === 'DELIVERY' ? 'Requerido para domicilio' : 'Anónimo (opcional)';
+  if (hasCustomer) {
+    const phonePart = hasPhoneValue(customerPhone) ? customerPhone.trim() : '';
+    customerSummary = [customerName.trim(), phonePart].filter(Boolean).join(' · ');
+  }
+
+  let deliverySummary = 'Recoger en tienda';
+  if (deliveryMethod === 'DELIVERY') {
+    const feeSuffix =
+      deliveryFeeAmount > 0 ? ` · +${CURRENCY_SYMBOL}${formatCatalogPrice(deliveryFeeAmount)}` : '';
+    deliverySummary = `Domicilio${feeSuffix}`;
+  }
+
+  let scheduleSummary = 'Ahora (inmediato)';
+  if (!isImmediate) {
+    scheduleSummary = scheduledFor
+      ? new Date(scheduledFor).toLocaleString('es-CO', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : 'Seleccionar fecha y hora';
+  }
+
+  return { discountSummary, customerSummary, deliverySummary, scheduleSummary, hasCustomer };
+}
+
+function buildCreateOrderInput(params: {
+  customerPhone: string;
+  customerName: string;
+  effectiveEventId: string;
+  items: CheckoutItem[];
+  deliveryMethod: DeliveryMethod;
+  deliveryAddress: string;
+  deliveryNotes: string;
+  deliveryFee: string;
+  effectiveDiscount: number;
+  discountReason: string;
+  isImmediate: boolean;
+  scheduledFor: string;
+  initialStatus: InitialOrderStatus;
+  payments: PaymentEntry[];
+}): CreateOrderInput {
+  const trimmedPhone = params.customerPhone.trim();
+  const phoneProvided = hasPhoneValue(trimmedPhone);
+
+  return {
+    ...(phoneProvided ? { customerPhone: trimmedPhone } : {}),
+    ...(params.customerName.trim() ? { customerName: params.customerName.trim() } : {}),
+    ...(params.effectiveEventId ? { eventId: params.effectiveEventId } : {}),
+    items: params.items.map(({ productId, quantity }) => ({ productId, quantity })),
+    deliveryMethod: params.deliveryMethod,
+    ...(params.deliveryMethod === 'DELIVERY'
+      ? {
+          deliveryAddress: params.deliveryAddress.trim(),
+          deliveryNotes: params.deliveryNotes.trim() || undefined,
+          deliveryFee: Number(params.deliveryFee),
+        }
+      : {}),
+    ...(params.effectiveDiscount > 0
+      ? { discount: params.effectiveDiscount, discountReason: params.discountReason.trim() }
+      : {}),
+    scheduledFor: params.isImmediate
+      ? new Date().toISOString()
+      : new Date(params.scheduledFor).toISOString(),
+    initialStatus: params.initialStatus,
+    ...(params.payments.length > 0 ? { initialPayments: params.payments } : {}),
+  };
 }
 
 export function OrderCheckoutPanel({
@@ -137,6 +278,11 @@ export function OrderCheckoutPanel({
   const { events: activeEvents } = useEvents(true);
   const [selectedEventId, setSelectedEventId] = useState<string | undefined>(undefined);
   const effectiveEventId = selectedEventId ?? activeEvents[0]?.id ?? '';
+
+  const [openSection, setOpenSection] = useState<SectionKey | null>(null);
+
+  const [discount, setDiscount] = useState(0);
+  const [discountReason, setDiscountReason] = useState('');
 
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerName, setCustomerName] = useState('');
@@ -158,7 +304,19 @@ export function OrderCheckoutPanel({
   const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
 
   const maxPrepTime = Math.max(...items.map((item) => item.prepTimeMinutes), 0);
-  const totalAmount = subtotal + (deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0);
+  const effectiveDiscount = Math.min(discount, subtotal);
+  const deliveryFeeAmount = deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0;
+  const totalAmount = Math.max(0, subtotal - effectiveDiscount + deliveryFeeAmount);
+
+  const toggleSection = (key: SectionKey) => {
+    setOpenSection((curr) => (curr === key ? null : key));
+  };
+
+  const handleDiscountChange = (nextDiscount: number, nextReason: string) => {
+    setDiscount(nextDiscount);
+    setDiscountReason(nextReason);
+    setFieldErrors((curr) => ({ ...curr, discount: '', discountReason: '' }));
+  };
 
   const handleSelectCustomer = (phone: string) => {
     const customer = customerSearch.data?.data.find((item) => item.phone === phone);
@@ -193,9 +351,7 @@ export function OrderCheckoutPanel({
 
   const handleImmediateChange = (immediate: boolean) => {
     setIsImmediate(immediate);
-    if (!immediate) {
-      setInitialStatus('PENDING');
-    }
+    if (!immediate) setInitialStatus('PENDING');
   };
 
   const handleInitialStatusChange = (status: InitialOrderStatus) => {
@@ -217,6 +373,9 @@ export function OrderCheckoutPanel({
       deliveryMethod,
       deliveryAddress,
       deliveryFee,
+      discount: effectiveDiscount,
+      discountReason,
+      subtotal,
       isImmediate,
       scheduledFor,
       maxPrepTime,
@@ -224,29 +383,27 @@ export function OrderCheckoutPanel({
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
+      const sectionToOpen = getSectionWithFirstError(errors);
+      if (sectionToOpen) setOpenSection(sectionToOpen);
       return;
     }
 
-    const trimmedPhone = customerPhone.trim();
-    const phoneProvided = hasPhoneValue(trimmedPhone);
-
-    const input: CreateOrderInput = {
-      ...(phoneProvided ? { customerPhone: trimmedPhone } : {}),
-      ...(customerName.trim() ? { customerName: customerName.trim() } : {}),
-      ...(effectiveEventId ? { eventId: effectiveEventId } : {}),
-      items: items.map(({ productId, quantity }) => ({ productId, quantity })),
+    const input = buildCreateOrderInput({
+      customerPhone,
+      customerName,
+      effectiveEventId,
+      items,
       deliveryMethod,
-      ...(deliveryMethod === 'DELIVERY'
-        ? {
-            deliveryAddress: deliveryAddress.trim(),
-            deliveryNotes: deliveryNotes.trim() || undefined,
-            deliveryFee: Number(deliveryFee),
-          }
-        : {}),
-      scheduledFor: isImmediate ? new Date().toISOString() : new Date(scheduledFor).toISOString(),
+      deliveryAddress,
+      deliveryNotes,
+      deliveryFee,
+      effectiveDiscount,
+      discountReason,
+      isImmediate,
+      scheduledFor,
       initialStatus,
-      ...(payments.length > 0 ? { initialPayments: payments } : {}),
-    };
+      payments,
+    });
 
     setIsSubmitting(true);
     try {
@@ -256,9 +413,12 @@ export function OrderCheckoutPanel({
     } catch (error) {
       if (error instanceof ApiError) {
         setSubmitError(error.message);
-        setFieldErrors(
-          Object.fromEntries(error.fieldErrors.map(({ field, message }) => [field, message])),
+        const mapped = Object.fromEntries(
+          error.fieldErrors.map(({ field, message }) => [field, message]),
         );
+        setFieldErrors(mapped);
+        const sectionToOpen = getSectionWithFirstError(mapped);
+        if (sectionToOpen) setOpenSection(sectionToOpen);
       } else {
         setSubmitError('Ocurrió un error inesperado.');
       }
@@ -270,6 +430,9 @@ export function OrderCheckoutPanel({
   const handleReset = () => {
     onStartNewOrder();
     setCreatedOrder(null);
+    setOpenSection(null);
+    setDiscount(0);
+    setDiscountReason('');
     setCustomerPhone('');
     setCustomerName('');
     setSelectedCustomerPhone(null);
@@ -290,60 +453,140 @@ export function OrderCheckoutPanel({
     );
   }
 
+  const { discountSummary, customerSummary, deliverySummary, scheduleSummary, hasCustomer } =
+    buildSectionSummaries({
+      effectiveDiscount,
+      discountReason,
+      customerName,
+      customerPhone,
+      deliveryMethod,
+      deliveryFeeAmount,
+      isImmediate,
+      scheduledFor,
+    });
+
+  const selectedEventName = activeEvents.find((ev) => ev.id === effectiveEventId)?.name;
+
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
-      <CheckoutEvent
-        events={activeEvents}
-        selectedEventId={effectiveEventId}
-        onChange={(value) => {
-          setSelectedEventId(value);
-          setFieldErrors((curr) => ({ ...curr, eventId: '' }));
-        }}
-        error={fieldErrors.eventId}
-      />
+    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
+      <div className="space-y-2">
+        <CheckoutSection
+          title="Combo o descuento"
+          summary={discountSummary}
+          icon={<Tag className="h-4 w-4" />}
+          isOpen={openSection === 'discount'}
+          onToggle={() => toggleSection('discount')}
+          hasError={Boolean(fieldErrors.discount || fieldErrors.discountReason)}
+          isHighlighted={effectiveDiscount > 0}
+        >
+          <CheckoutDiscount
+            subtotal={subtotal}
+            discount={effectiveDiscount}
+            discountReason={discountReason}
+            onChange={handleDiscountChange}
+            errors={fieldErrors}
+          />
+        </CheckoutSection>
 
-      <CheckoutCustomer
-        searchHook={customerSearch}
-        phone={customerPhone}
-        onPhoneChange={handlePhoneChange}
-        name={customerName}
-        onNameChange={setCustomerName}
-        selectedPhone={selectedCustomerPhone}
-        onSelect={handleSelectCustomer}
-        isPhoneRequired={deliveryMethod === 'DELIVERY'}
-        errors={fieldErrors}
-      />
+        <CheckoutSection
+          title="Cliente"
+          summary={customerSummary}
+          icon={<User className="h-4 w-4" />}
+          isOpen={openSection === 'customer'}
+          onToggle={() => toggleSection('customer')}
+          hasError={Boolean(fieldErrors.customerPhone || fieldErrors.customerName)}
+          isHighlighted={hasCustomer}
+        >
+          <CheckoutCustomer
+            searchHook={customerSearch}
+            phone={customerPhone}
+            onPhoneChange={handlePhoneChange}
+            name={customerName}
+            onNameChange={setCustomerName}
+            selectedPhone={selectedCustomerPhone}
+            onSelect={handleSelectCustomer}
+            isPhoneRequired={deliveryMethod === 'DELIVERY'}
+            errors={fieldErrors}
+          />
+        </CheckoutSection>
 
-      <CheckoutDelivery
-        method={deliveryMethod}
-        onMethodChange={handleDeliveryMethodChange}
-        address={deliveryAddress}
-        onAddressChange={setDeliveryAddress}
-        notes={deliveryNotes}
-        onNotesChange={setDeliveryNotes}
-        fee={deliveryFee}
-        onFeeChange={setDeliveryFee}
-        errors={fieldErrors}
-      />
+        <CheckoutSection
+          title="Entrega"
+          summary={deliverySummary}
+          icon={<Truck className="h-4 w-4" />}
+          isOpen={openSection === 'delivery'}
+          onToggle={() => toggleSection('delivery')}
+          hasError={Boolean(fieldErrors.deliveryAddress || fieldErrors.deliveryFee)}
+          isHighlighted={deliveryMethod === 'DELIVERY'}
+        >
+          <CheckoutDelivery
+            method={deliveryMethod}
+            onMethodChange={handleDeliveryMethodChange}
+            address={deliveryAddress}
+            onAddressChange={setDeliveryAddress}
+            notes={deliveryNotes}
+            onNotesChange={setDeliveryNotes}
+            fee={deliveryFee}
+            onFeeChange={setDeliveryFee}
+            errors={fieldErrors}
+          />
+        </CheckoutSection>
 
-      <CheckoutPayment total={totalAmount} payments={payments} onChange={setPayments} />
+        <CheckoutSection
+          title="Programación"
+          summary={scheduleSummary}
+          icon={<CalendarClock className="h-4 w-4" />}
+          isOpen={openSection === 'schedule'}
+          onToggle={() => toggleSection('schedule')}
+          hasError={Boolean(fieldErrors.scheduledFor)}
+          isHighlighted={!isImmediate}
+        >
+          <CheckoutSchedule
+            isImmediate={isImmediate}
+            onImmediateChange={handleImmediateChange}
+            scheduledFor={scheduledFor}
+            onScheduledForChange={setScheduledFor}
+            maxPrepTime={maxPrepTime}
+            errors={fieldErrors}
+          />
+        </CheckoutSection>
 
-      <CheckoutSchedule
-        isImmediate={isImmediate}
-        onImmediateChange={handleImmediateChange}
-        scheduledFor={scheduledFor}
-        onScheduledForChange={setScheduledFor}
-        maxPrepTime={maxPrepTime}
-        errors={fieldErrors}
-      />
+        {activeEvents.length > 0 && (
+          <CheckoutSection
+            title="Evento / Feria"
+            summary={selectedEventName ?? 'Sin evento asociado'}
+            icon={<Sparkles className="h-4 w-4" />}
+            isOpen={openSection === 'event'}
+            onToggle={() => toggleSection('event')}
+            hasError={Boolean(fieldErrors.eventId)}
+            isHighlighted={Boolean(effectiveEventId)}
+          >
+            <CheckoutEvent
+              events={activeEvents}
+              selectedEventId={effectiveEventId}
+              onChange={(value) => {
+                setSelectedEventId(value);
+                setFieldErrors((curr) => ({ ...curr, eventId: '' }));
+              }}
+              error={fieldErrors.eventId}
+            />
+          </CheckoutSection>
+        )}
+      </div>
 
-      <div className="border-t border-surface-variant/30 pt-5">
-        <h3 className="mb-3 text-sm font-bold text-on-surface">Estado inicial del pedido</h3>
-        <div className="grid grid-cols-2 gap-3">
+      <div className="border-t border-surface-variant/25 pt-4">
+        <CheckoutPayment total={totalAmount} payments={payments} onChange={setPayments} />
+      </div>
+
+      <div className="border-t border-surface-variant/25 pt-4">
+        <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+          Estado inicial
+        </h3>
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => handleInitialStatusChange('PENDING')}
-            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 ${
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 ${
               initialStatus === 'PENDING'
                 ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
                 : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
@@ -356,7 +599,7 @@ export function OrderCheckoutPanel({
           <button
             type="button"
             onClick={() => handleInitialStatusChange('DELIVERED')}
-            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 ${
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 ${
               initialStatus === 'DELIVERED'
                 ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
                 : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
@@ -375,9 +618,10 @@ export function OrderCheckoutPanel({
         disabled={isSubmitting || items.length === 0}
         isLoading={isSubmitting}
         loadingText="Procesando…"
-        className="mt-2 h-12 w-full"
+        className="h-12 w-full"
       >
-        Confirmar Pedido
+        Confirmar Pedido · {CURRENCY_SYMBOL}
+        {formatCatalogPrice(totalAmount)}
       </Button>
     </form>
   );

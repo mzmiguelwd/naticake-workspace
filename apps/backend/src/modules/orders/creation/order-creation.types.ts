@@ -42,6 +42,8 @@ export type NewOrder = {
   deliveryFee: number;
   scheduledFor: Date;
   subtotal: number;
+  discount: number;
+  discountReason: string | null;
   total: number;
   items: NewOrderItem[];
   initialPayments?: { method: PaymentMethod; amount: number }[];

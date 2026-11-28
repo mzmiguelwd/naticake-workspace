@@ -127,7 +127,17 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       });
 
       const subtotal = orderItems.reduce((sum, item) => sum + toCents(item.lineTotal), 0);
-      const total = subtotal + deliveryFee;
+      const discount = toCents(input.discount);
+
+      if (discount > subtotal) {
+        throw fieldError('discount', 'El descuento no puede superar el subtotal del pedido.');
+      }
+
+      const total = subtotal - discount + deliveryFee;
+
+      if (total <= 0) {
+        throw fieldError('discount', 'El total del pedido debe ser mayor a cero.');
+      }
 
       const initialPaidCents =
         input.initialPayments?.reduce((sum, payment) => sum + toCents(payment.amount), 0) ?? 0;
@@ -150,6 +160,8 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         deliveryFee: fromCents(deliveryFee),
         scheduledFor: input.scheduledFor,
         subtotal: fromCents(subtotal),
+        discount: fromCents(discount),
+        discountReason: discount > 0 ? (input.discountReason ?? null) : null,
         total: fromCents(total),
         items: orderItems,
         initialPayments: input.initialPayments,
