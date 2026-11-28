@@ -1,4 +1,4 @@
-import { CreditCard, MapPin, Package, Pencil, User } from 'lucide-react';
+import { Ban, CreditCard, Layers, MapPin, Package, Pencil, User } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
@@ -9,7 +9,7 @@ import { formatCurrency } from '../../../utils/currency';
 import { useOrderDetail } from '../orders.hooks';
 import type { OrderDetail, PaymentMethod, PaymentStatus } from '../orders.types';
 import { formatOrderNumber } from '../orders.utils';
-import { OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
+import { OrderBulkBadge, OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
 import { OrderDetailTimeline } from './OrderDetailTimeline';
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -25,13 +25,65 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   REFUNDED: 'Reembolsado',
 };
 
+interface OrderDetailHeaderBarProps {
+  order: OrderDetail;
+  allowEditDelivered: boolean;
+  onEdit?: (order: OrderDetail) => void;
+  onCancel?: (order: OrderDetail) => void;
+}
+
+function OrderDetailHeaderBar({
+  order,
+  allowEditDelivered,
+  onEdit,
+  onCancel,
+}: Readonly<OrderDetailHeaderBarProps>) {
+  const isNotCancelled = order.status !== 'CANCELLED';
+  const canEditStatus = allowEditDelivered || order.status !== 'DELIVERED';
+  const isEditable = onEdit !== undefined && isNotCancelled && canEditStatus;
+  const isCancellable = onCancel !== undefined && isNotCancelled;
+
+  return (
+    <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {order.isBulkEntry && <OrderBulkBadge />}
+        <OrderStatusBadge status={order.status} />
+        {isNotCancelled && <OrderPaymentBadge paymentStatus={order.paymentStatus} />}
+      </div>
+
+      {(isEditable || isCancellable) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {isEditable && (
+            <Button size="sm" variant="soft" icon={Pencil} onClick={() => onEdit(order)}>
+              Editar pedido
+            </Button>
+          )}
+          {isCancellable && (
+            <Button size="sm" variant="dangerGhost" icon={Ban} onClick={() => onCancel(order)}>
+              Anular
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface OrderDetailDialogProps {
   orderId: string;
   onClose: () => void;
   onEdit?: (order: OrderDetail) => void;
+  onCancel?: (order: OrderDetail) => void;
+  allowEditDelivered?: boolean;
 }
 
-export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDetailDialogProps>) {
+export function OrderDetailDialog({
+  orderId,
+  onClose,
+  onEdit,
+  onCancel,
+  allowEditDelivered = false,
+}: Readonly<OrderDetailDialogProps>) {
   const { order, isLoading, error, refresh } = useOrderDetail(orderId);
 
   const title = order ? `Pedido ${formatOrderNumber(order)}` : 'Detalle del pedido';
@@ -55,26 +107,25 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
       order.total !== undefined
         ? Math.max(0, Math.round((order.total - confirmedPaid) * 100) / 100)
         : 0;
-    const isEditable =
-      onEdit !== undefined && order.status !== 'DELIVERED' && order.status !== 'CANCELLED';
 
     return (
       <div className="flex flex-col gap-6">
-        {/* Badges de estado + acción de editar */}
-        <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <OrderStatusBadge status={order.status} />
-            {order.status !== 'CANCELLED' && (
-              <OrderPaymentBadge paymentStatus={order.paymentStatus} />
-            )}
-          </div>
+        <OrderDetailHeaderBar
+          order={order}
+          allowEditDelivered={allowEditDelivered}
+          onEdit={onEdit}
+          onCancel={onCancel}
+        />
 
-          {isEditable && (
-            <Button size="sm" variant="soft" icon={Pencil} onClick={() => onEdit(order)}>
-              Editar pedido
-            </Button>
-          )}
-        </div>
+        {order.isBulkEntry && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-900">
+            <Layers className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
+            <p>
+              <strong>Venta registrada en bloque (modo manual).</strong> Suma a ingresos y productos
+              vendidos, pero se excluye del ticket promedio y tiempos de cocina.
+            </p>
+          </div>
+        )}
 
         {/* Resumen de cliente y entrega */}
         <section className="space-y-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest p-4 text-sm shadow-sm">
@@ -88,7 +139,8 @@ export function OrderDetailDialog({ orderId, onClose, onEdit }: Readonly<OrderDe
                   Cliente
                 </p>
                 <p className="mt-0.5 font-bold text-on-surface">
-                  {order.customerName ?? 'Cliente mostrador'}
+                  {order.customerName ??
+                    (order.isBulkEntry ? 'Registro en bloque' : 'Cliente mostrador')}
                 </p>
                 {order.customerPhone && (
                   <p className="text-xs text-on-surface-variant">{order.customerPhone}</p>

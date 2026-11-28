@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import { phoneSchema } from '../../../shared/phone/phone-schema.js';
-import { DELIVERY_METHODS, MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
+import {
+  DELIVERY_METHODS,
+  MAX_QUANTITY_PER_PRODUCT,
+  POS_PAYMENT_METHODS,
+} from '../orders.constants.js';
 
 const MAX_TOTAL_QUANTITY = 100;
 
@@ -43,6 +47,8 @@ export const updateOrderSchema = z
       .optional(),
     items: z.array(editOrderItemSchema).min(1).max(50).optional(),
     reason: nullableText(300),
+    refundConfirmed: z.boolean().optional(),
+    refundMethod: z.enum(POS_PAYMENT_METHODS).optional(),
   })
   .superRefine((data, ctx) => {
     if (Object.keys(data).length === 0) {
@@ -57,6 +63,14 @@ export const updateOrderSchema = z
         code: 'custom',
         path: ['discountReason'],
         message: 'Debes indicar el motivo del descuento.',
+      });
+    }
+
+    if (data.refundConfirmed && !data.refundMethod) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['refundMethod'],
+        message: 'Debes indicar el método de devolución.',
       });
     }
 

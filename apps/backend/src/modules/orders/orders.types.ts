@@ -67,10 +67,12 @@ export type OrderTransitionDto = OrderSnapshot & {
 export type OrderListItemDto = {
   id: string;
   orderNumber: number;
+  eventId: string | null;
   customerPhone: string | null;
   customerName: string | null;
   status: OrderStatus;
   isTest: boolean;
+  isBulkEntry: boolean;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
   deliveryNotes: string | null;

@@ -166,6 +166,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         items: orderItems,
         initialPayments: input.initialPayments,
         initialStatus: input.initialStatus,
+        isBulkEntry: input.isBulkEntry,
       };
 
       const created = await repository.createOrder(newOrder);

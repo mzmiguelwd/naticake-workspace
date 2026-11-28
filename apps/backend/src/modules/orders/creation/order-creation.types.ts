@@ -45,6 +45,7 @@ export type NewOrder = {
   discount: number;
   discountReason: string | null;
   total: number;
+  isBulkEntry?: boolean;
   items: NewOrderItem[];
   initialPayments?: { method: PaymentMethod; amount: number }[];
   initialStatus: 'PENDING' | 'DELIVERED';
@@ -68,6 +69,7 @@ export type CreatedOrder = {
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   isTest: boolean;
+  isBulkEntry: boolean;
   source: OrderSource;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;

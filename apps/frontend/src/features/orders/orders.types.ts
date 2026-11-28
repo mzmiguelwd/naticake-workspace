@@ -50,6 +50,7 @@ export type OrderListItem = {
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   isTest: boolean;
+  isBulkEntry?: boolean;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
   deliveryNotes: string | null;
@@ -90,6 +91,7 @@ export type CreateOrderInput = {
   scheduledFor: string;
   eventId?: string;
   initialStatus?: InitialOrderStatus;
+  isBulkEntry?: boolean;
   initialPayments?: PaymentEntry[];
 };
 
@@ -111,6 +113,7 @@ export type CreatedOrder = {
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   isTest: boolean;
+  isBulkEntry: boolean;
   source: 'POS' | 'WHATSAPP';
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
@@ -215,6 +218,8 @@ export type UpdateOrderInput = {
   deliveryFee?: number;
   discount?: number;
   discountReason?: string | null;
+  refundConfirmed?: boolean;
+  refundMethod?: PaymentMethod;
   scheduledFor?: string;
   items?: CreateOrderItemInput[];
   reason?: string | null;

@@ -66,7 +66,7 @@ export async function getSalesSummaryRaw(
       COALESCE(SUM("subtotal"), 0)::text AS "grossSubtotal",
       COALESCE(SUM("total"), 0)::text AS "totalRevenue",
       COALESCE(SUM("deliveryFee"), 0)::text AS "deliveryFees",
-      COALESCE(AVG("total"), 0)::numeric(12, 2)::text AS "avgTicket"
+      COALESCE(AVG("total") FILTER (WHERE NOT "isBulkEntry"), 0)::numeric(12, 2)::text AS "avgTicket"
     FROM "orders"
     WHERE "isTest" = ${isTest}
       AND "status"::text <> 'CANCELLED'
@@ -236,6 +236,7 @@ export async function getPreparationTimesRaw(
       LEFT JOIN "order_items" oi ON oi."orderId" = o."id"
       LEFT JOIN "products" p ON p."id" = oi."productId"
       WHERE o."isTest" = ${isTest}
+        AND o."isBulkEntry" = false
         AND o."status"::text <> 'CANCELLED'
         AND o."preparationStartedAt" IS NOT NULL
         AND o."readyAt" IS NOT NULL

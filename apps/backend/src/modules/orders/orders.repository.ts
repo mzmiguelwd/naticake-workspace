@@ -154,7 +154,6 @@ export async function updateOrderPaymentStateInTx(
   });
 }
 
-const TERMINAL_STATUSES = new Set(['DELIVERED', 'CANCELLED']);
 const toCents = (value: number): number => Math.round(value * 100);
 
 type AuditDiff = Record<string, { from: unknown; to: unknown }>;
@@ -187,7 +186,11 @@ function resolveDeliveryText(
 type EditableOrder = Prisma.OrderGetPayload<{
   include: {
     items: { include: { product: { select: { name: true } } } };
-    payments: { where: { status: 'CONFIRMED' }; select: { amount: true } };
+    payments: {
+      where: { status: 'CONFIRMED' };
+      select: { id: true; amount: true; method: true };
+      orderBy: { createdAt: 'desc' };
+    };
   };
 }>;
 
@@ -360,6 +363,61 @@ function resolveUpdatedPricing(
   return { currentDiscount, nextDiscount, nextDiscountReason, nextTotal };
 }
 
+async function applyPartialRefundInTx(
+  tx: Prisma.TransactionClient,
+  params: {
+    orderId: string;
+    confirmedPayments: EditableOrder['payments'];
+    refundAmount: number;
+    refundMethod: 'CASH' | 'BANK_TRANSFER' | 'CARD';
+    editedById: string;
+  },
+): Promise<void> {
+  let remainingCents = toCents(params.refundAmount);
+  const idsToDelete: string[] = [];
+  let partialUpdate: { id: string; nextAmount: number } | null = null;
+
+  for (const payment of params.confirmedPayments) {
+    if (remainingCents <= 0) break;
+
+    const paymentCents = toCents(Number(payment.amount));
+
+    if (paymentCents <= remainingCents) {
+      idsToDelete.push(payment.id);
+      remainingCents -= paymentCents;
+    } else {
+      partialUpdate = {
+        id: payment.id,
+        nextAmount: Number(((paymentCents - remainingCents) / 100).toFixed(2)),
+      };
+      remainingCents = 0;
+    }
+  }
+
+  if (idsToDelete.length > 0) {
+    await tx.payment.deleteMany({ where: { id: { in: idsToDelete } } });
+  }
+
+  if (partialUpdate) {
+    await tx.payment.update({
+      where: { id: partialUpdate.id },
+      data: { amount: partialUpdate.nextAmount },
+    });
+  }
+
+  await tx.payment.create({
+    data: {
+      orderId: params.orderId,
+      method: params.refundMethod,
+      amount: params.refundAmount,
+      status: 'REFUNDED',
+      reference: 'Devolución por ajuste de pedido',
+      confirmedAt: new Date(),
+      confirmedById: params.editedById,
+    },
+  });
+}
+
 /** Updates logistics, customer, and/or items atomically without touching Order.status. */
 export async function updateOrder({ orderId, input, editedById, scope }: UpdateOrderCommand) {
   try {
@@ -369,12 +427,16 @@ export async function updateOrder({ orderId, input, editedById, scope }: UpdateO
           where: { id: orderId, isTest: scope.isTest },
           include: {
             items: { include: { product: { select: { name: true } } } },
-            payments: { where: { status: 'CONFIRMED' }, select: { amount: true } },
+            payments: {
+              where: { status: 'CONFIRMED' },
+              select: { id: true, amount: true, method: true },
+              orderBy: { createdAt: 'desc' },
+            },
           },
         });
 
         if (!current) throw ordersErrors.orderNotFound();
-        if (TERMINAL_STATUSES.has(current.status)) throw ordersErrors.orderNotEditable();
+        if (current.status === 'CANCELLED') throw ordersErrors.orderNotEditable();
 
         const logistics = resolveLogistics(current, input);
 
@@ -400,12 +462,28 @@ export async function updateOrder({ orderId, input, editedById, scope }: UpdateO
           resolveUpdatedPricing(current, input, subtotal, logistics.deliveryFee);
 
         const paidAmount = current.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+        const refundCents = toCents(paidAmount) - toCents(nextTotal);
+        let effectivePaidAmount = paidAmount;
+        let refundRecord: { amount: number; method: string } | null = null;
 
-        if (toCents(nextTotal) < toCents(paidAmount)) {
-          throw ordersErrors.totalBelowPaidAmount();
+        if (refundCents > 0) {
+          if (!input.refundConfirmed || !input.refundMethod) {
+            throw ordersErrors.totalBelowPaidAmount();
+          }
+
+          const refundAmount = Number((refundCents / 100).toFixed(2));
+          await applyPartialRefundInTx(tx, {
+            orderId: current.id,
+            confirmedPayments: current.payments,
+            refundAmount,
+            refundMethod: input.refundMethod,
+            editedById,
+          });
+          effectivePaidAmount = nextTotal;
+          refundRecord = { amount: refundAmount, method: input.refundMethod };
         }
 
-        const nextPaymentStatus = resolvePaymentStatus(nextTotal, paidAmount);
+        const nextPaymentStatus = resolvePaymentStatus(nextTotal, effectivePaidAmount);
         const nextPaidAt = nextPaymentStatus === 'PAID' ? (current.paidAt ?? new Date()) : null;
         const changes = buildOrderAuditDiff(current, logistics, itemsToCreate, nextTotal);
 
@@ -414,6 +492,9 @@ export async function updateOrder({ orderId, input, editedById, scope }: UpdateO
         }
         if (nextDiscountReason !== current.discountReason) {
           changes.discountReason = { from: current.discountReason, to: nextDiscountReason };
+        }
+        if (refundRecord) {
+          changes.refund = { from: null, to: refundRecord };
         }
 
         const updated = await tx.order.update({

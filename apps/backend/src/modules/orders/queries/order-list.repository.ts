@@ -18,6 +18,7 @@ export const listSelect = {
   status: true,
   paymentStatus: true,
   isTest: true,
+  isBulkEntry: true,
   deliveryMethod: true,
   deliveryAddress: true,
   deliveryNotes: true,

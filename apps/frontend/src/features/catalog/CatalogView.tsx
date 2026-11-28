@@ -74,7 +74,7 @@ export function CatalogView() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
-        title={isAdmin ? 'Gestión de Catálogo' : 'Catálogo'}
+        title={'Catálogo de Productos'}
         description={`${catalog.products.length} producto${plural} registrado${plural} en ${catalog.categories.length} categorías.`}
         actions={
           isAdmin && (

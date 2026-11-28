@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Ban, ClipboardList, Wallet } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Wallet } from 'lucide-react';
 
 import { Button } from '../../../../components/ui/Button';
+import { FilterPills, type FilterPillOption } from '../../../../components/ui/FilterPills';
+import { InlineAlert } from '../../../../components/ui/InlineAlert';
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { EmptyState } from '../../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../../components/ui/states/ErrorState';
@@ -24,14 +26,66 @@ import {
   isOrderFinalStatus,
 } from './today-orders.utils';
 
+type TodayFilterKey = 'ALL' | 'PENDING' | 'UNPAID' | 'UNDELIVERED' | 'COMPLETED';
+
+interface CancelTarget {
+  id: string;
+  orderNumber: number;
+}
+
 const EMPTY_ORDERS: OrderListItem[] = [];
+
+const FILTER_LABELS: readonly { value: TodayFilterKey; label: string }[] = [
+  { value: 'ALL', label: 'Todos' },
+  { value: 'PENDING', label: 'Pendientes' },
+  { value: 'UNPAID', label: 'Por cobrar' },
+  { value: 'UNDELIVERED', label: 'Por entregar' },
+  { value: 'COMPLETED', label: 'Completados' },
+];
+
+function matchesTodayFilter(order: OrderListItem, filter: TodayFilterKey): boolean {
+  if (filter === 'ALL') return true;
+
+  const isCancelled = order.status === 'CANCELLED';
+  const isDelivered = order.status === 'DELIVERED';
+  const hasBalance = calculateOrderBalance(order) > 0;
+
+  if (filter === 'UNPAID') return !isCancelled && hasBalance;
+  if (filter === 'UNDELIVERED') return !isCancelled && !isDelivered;
+  if (filter === 'PENDING') return !isCancelled && (!isDelivered || hasBalance);
+
+  return isDelivered && !hasBalance;
+}
+
+function buildFilterOptions(orders: OrderListItem[]): FilterPillOption<TodayFilterKey>[] {
+  const counts: Record<TodayFilterKey, number> = {
+    ALL: orders.length,
+    PENDING: 0,
+    UNPAID: 0,
+    UNDELIVERED: 0,
+    COMPLETED: 0,
+  };
+
+  for (const order of orders) {
+    if (matchesTodayFilter(order, 'PENDING')) counts.PENDING += 1;
+    if (matchesTodayFilter(order, 'UNPAID')) counts.UNPAID += 1;
+    if (matchesTodayFilter(order, 'UNDELIVERED')) counts.UNDELIVERED += 1;
+    if (matchesTodayFilter(order, 'COMPLETED')) counts.COMPLETED += 1;
+  }
+
+  return FILTER_LABELS.map(({ value, label }) => ({
+    value,
+    label: `${label} (${counts[value]})`,
+  }));
+}
 
 export function TodayOrdersTab() {
   const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<TodayFilterKey>('ALL');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderToEdit, setOrderToEdit] = useState<OrderDetail | null>(null);
 
-  const [orderToCancel, setOrderToCancel] = useState<OrderListItem | null>(null);
+  const [orderToCancel, setOrderToCancel] = useState<CancelTarget | null>(null);
   const [isCanceling, setIsCanceling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
@@ -39,21 +93,38 @@ export function TodayOrdersTab() {
   const [isRecordingPayment, setIsRecordingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
+  const [deliveringOrderId, setDeliveringOrderId] = useState<string | null>(null);
+  const [deliveryError, setDeliveryError] = useState<string | null>(null);
+
   const initialFilters = useMemo(() => ({ ...getTodayDateRange(), page: FIRST_PAGE }), []);
 
   const { data, isLoading, error, refresh } = useOrders(initialFilters);
   const orders = data?.data ?? EMPTY_ORDERS;
 
-  const visibleOrders = useMemo(() => filterAndSortTodayOrders(orders, search), [orders, search]);
+  const filterOptions = useMemo(() => buildFilterOptions(orders), [orders]);
 
-  const handleOpenCancel = (order: OrderListItem) => {
-    setCancelError(null);
-    setOrderToCancel(order);
-  };
+  const visibleOrders = useMemo(() => {
+    const searched = filterAndSortTodayOrders(orders, search);
+    return searched.filter((order) => matchesTodayFilter(order, activeFilter));
+  }, [orders, search, activeFilter]);
 
   const handleOpenPay = (order: OrderListItem) => {
     setPaymentError(null);
     setOrderToPay(order);
+  };
+
+  const handleDeliverOrder = async (order: OrderListItem) => {
+    setDeliveringOrderId(order.id);
+    setDeliveryError(null);
+
+    try {
+      await ordersApi.deliver(order.id);
+      await refresh();
+    } catch (err: unknown) {
+      setDeliveryError(toApiError(err, 'No se pudo marcar el pedido como entregado.').message);
+    } finally {
+      setDeliveringOrderId(null);
+    }
   };
 
   const handleCancelOrder = async (reason: string) => {
@@ -77,7 +148,7 @@ export function TodayOrdersTab() {
     }
   };
 
-  const handleRecordPayments = async (payments: PaymentEntry[]) => {
+  const handleRecordPayments = async (payments: PaymentEntry[], markAsDelivered: boolean) => {
     if (!orderToPay) return;
 
     setIsRecordingPayment(true);
@@ -85,6 +156,9 @@ export function TodayOrdersTab() {
 
     try {
       await ordersApi.recordPayments(orderToPay.id, { payments });
+      if (markAsDelivered) {
+        await ordersApi.deliver(orderToPay.id);
+      }
       await refresh();
       setOrderToPay(null);
     } catch (err: unknown) {
@@ -98,9 +172,11 @@ export function TodayOrdersTab() {
     const balance = calculateOrderBalance(order);
     const paidAmount = order.paidAmount ?? 0;
     const canPay = order.status !== 'CANCELLED' && balance > 0;
-    const isCancellable = !isOrderFinalStatus(order.status);
+    const canDeliver = !isOrderFinalStatus(order.status);
 
-    if (!canPay && !isCancellable) return undefined;
+    if (!canPay && !canDeliver) return undefined;
+
+    const isDelivering = deliveringOrderId === order.id;
 
     return (
       <>
@@ -109,14 +185,17 @@ export function TodayOrdersTab() {
             {paidAmount > 0 ? 'Abonar saldo' : 'Cobrar'}
           </Button>
         )}
-        {isCancellable && (
+        {canDeliver && (
           <Button
             size="sm"
-            variant="dangerGhost"
-            icon={Ban}
-            onClick={() => handleOpenCancel(order)}
+            variant={canPay ? 'secondary' : 'soft'}
+            icon={CheckCircle2}
+            isLoading={isDelivering}
+            loadingText="Entregando…"
+            disabled={deliveringOrderId !== null}
+            onClick={() => void handleDeliverOrder(order)}
           >
-            Anular pedido
+            Entregar
           </Button>
         )}
       </>
@@ -145,8 +224,12 @@ export function TodayOrdersTab() {
         <div className="mt-4 px-4">
           <EmptyState
             icon={ClipboardList}
-            title="No hay pedidos hoy"
-            description="Los pedidos registrados en el turno actual aparecerán aquí."
+            title={activeFilter === 'ALL' ? 'No hay pedidos hoy' : 'Sin pedidos en este filtro'}
+            description={
+              activeFilter === 'ALL'
+                ? 'Los pedidos registrados en el turno actual aparecerán aquí.'
+                : 'Prueba cambiando el filtro o limpiando la búsqueda.'
+            }
           />
         </div>
       );
@@ -177,15 +260,35 @@ export function TodayOrdersTab() {
         />
       </div>
 
+      <FilterPills
+        value={activeFilter}
+        onChange={setActiveFilter}
+        options={filterOptions}
+        ariaLabel="Filtrar pedidos de hoy"
+        className="px-4 pt-1"
+      />
+
+      {deliveryError && (
+        <div className="mt-3 px-4">
+          <InlineAlert message={deliveryError} />
+        </div>
+      )}
+
       {renderOrdersContent()}
 
       {selectedOrderId && (
         <OrderDetailDialog
           orderId={selectedOrderId}
+          allowEditDelivered
           onClose={() => setSelectedOrderId(null)}
           onEdit={(order) => {
             setSelectedOrderId(null);
             setOrderToEdit(order);
+          }}
+          onCancel={(order) => {
+            setSelectedOrderId(null);
+            setCancelError(null);
+            setOrderToCancel({ id: order.id, orderNumber: order.orderNumber });
           }}
         />
       )}
@@ -213,10 +316,13 @@ export function TodayOrdersTab() {
           customerLabel={getCustomerDisplayLabel(orderToPay)}
           total={orderToPay.total ?? 0}
           paidAmount={orderToPay.paidAmount ?? 0}
+          canDeliver={!isOrderFinalStatus(orderToPay.status)}
           isSubmitting={isRecordingPayment}
           error={paymentError}
           onClose={() => setOrderToPay(null)}
-          onConfirm={(payments) => void handleRecordPayments(payments)}
+          onConfirm={(payments, markAsDelivered) =>
+            void handleRecordPayments(payments, markAsDelivered)
+          }
         />
       )}
     </div>

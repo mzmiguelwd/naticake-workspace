@@ -1,9 +1,8 @@
-import { History, ClipboardList, Store, type LucideIcon } from 'lucide-react';
+import { ClipboardList, History, Store, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
-import { TodayOrdersTab } from './components/today-orders/TodayOrdersTab';
 import { LiveCheckoutTab } from './components/checkout/LiveCheckoutTab';
-import { ManualEntryTab } from './components/ManualEntryTab';
+import { TodayOrdersTab } from './components/today-orders/TodayOrdersTab';
 import {
   DEFAULT_POS_TAB,
   POS_TAB_IDS,
@@ -11,6 +10,8 @@ import {
   POS_TAB_PARAM,
   type PosTab,
 } from './pos.constants';
+import { BulkEntryTab } from './components/bulk-entry/BulkEntryTab';
+import { useBulkEntryStore } from './components/bulk-entry/bulk-entry.store';
 
 const TAB_ICONS: Record<PosTab, LucideIcon> = {
   live: Store,
@@ -29,6 +30,10 @@ export function PosView() {
   const activeTab = parseTab(searchParams.get(POS_TAB_PARAM));
   const activeIndex = POS_TAB_IDS.indexOf(activeTab);
 
+  const bulkDraftUnits = useBulkEntryStore((state) =>
+    Object.values(state.quantities).reduce((sum, qty) => sum + qty, 0),
+  );
+
   const selectTab = (tab: PosTab) => {
     setSearchParams(
       (previous) => {
@@ -44,9 +49,7 @@ export function PosView() {
   return (
     <div className="flex min-h-full w-full flex-col bg-surface pb-32">
       <div className="sticky top-0 z-30 border-b border-surface-variant/20 bg-surface/95 px-4 pb-4 pt-3 shadow-sm backdrop-blur-md">
-        <h1 className="mb-3 px-1 font-display text-xl font-bold text-on-surface">
-          Caja y Registro
-        </h1>
+        <h1 className="mb-3 px-1 font-display text-xl font-bold text-on-surface">Caja</h1>
 
         <div
           role="tablist"
@@ -81,6 +84,11 @@ export function PosView() {
                 <Icon className={`h-4 w-4 transition-transform ${isActive ? 'scale-110' : ''}`} />
                 <span className="hidden sm:inline">{POS_TAB_LABELS[tab]}</span>
                 <span className="sm:hidden">{POS_TAB_LABELS[tab].split(' ')[0]}</span>
+                {tab === 'manual' && bulkDraftUnits > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold tabular-nums text-on-primary">
+                    {bulkDraftUnits}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -89,7 +97,7 @@ export function PosView() {
 
       <div role="tabpanel" className="mt-2 flex-1">
         {activeTab === 'live' && <LiveCheckoutTab />}
-        {activeTab === 'manual' && <ManualEntryTab />}
+        {activeTab === 'manual' && <BulkEntryTab />}
         {activeTab === 'orders' && <TodayOrdersTab />}
       </div>
     </div>

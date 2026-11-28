@@ -44,6 +44,7 @@ export const createOrderSchema = z
     discountReason: optionalText(200),
     scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
     initialStatus: z.enum(INITIAL_ORDER_STATUSES).default('PENDING'),
+    isBulkEntry: z.boolean().default(false),
     initialPayments: z
       .array(
         z.strictObject({
