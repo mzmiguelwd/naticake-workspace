@@ -5,9 +5,10 @@ import { Dialog } from '../../../components/ui/Dialog';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
+import { formatCurrency } from '../../../utils/currency';
 import { catalogApi } from '../../catalog/catalog.api';
 import { ordersApi } from '../orders.api';
-import type { DeliveryMethod, OrderDetail, UpdateOrderInput } from '../orders.types';
+import type { DeliveryMethod, OrderDetail, PaymentMethod, UpdateOrderInput } from '../orders.types';
 import { formatOrderNumber } from '../orders.utils';
 import {
   EditOrderItemsSection,
@@ -19,6 +20,12 @@ export type { EditableCatalogProduct };
 
 const MIN_DELIVERY_ADDRESS_LENGTH = 10;
 
+const REFUND_METHOD_OPTIONS: readonly { value: PaymentMethod; label: string }[] = [
+  { value: 'CASH', label: 'Efectivo' },
+  { value: 'BANK_TRANSFER', label: 'Transferencia' },
+  { value: 'CARD', label: 'Tarjeta' },
+];
+
 interface EditOrderDialogProps {
   order: OrderDetail;
   /** Optional list of active catalog products to allow adding new items. */
@@ -27,10 +34,144 @@ interface EditOrderDialogProps {
   onUpdated: () => Promise<void> | void;
 }
 
+interface EditOrderRefundSectionProps {
+  refundAmount: number;
+  refundMethod: PaymentMethod;
+  refundConfirmed: boolean;
+  disabled: boolean;
+  onMethodChange: (method: PaymentMethod) => void;
+  onConfirmedChange: (confirmed: boolean) => void;
+}
+
+function EditOrderRefundSection({
+  refundAmount,
+  refundMethod,
+  refundConfirmed,
+  disabled,
+  onMethodChange,
+  onConfirmedChange,
+}: Readonly<EditOrderRefundSectionProps>) {
+  return (
+    <section className="space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 text-sm">
+      <div>
+        <p className="font-bold text-amber-950">
+          Devolución requerida: {formatCurrency(refundAmount)}
+        </p>
+        <p className="mt-0.5 text-xs text-amber-900/80">
+          El nuevo total es menor al monto ya abonado. Indica cómo devolviste la diferencia al
+          cliente.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        {REFUND_METHOD_OPTIONS.map(({ value, label }) => {
+          const isSelected = refundMethod === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              disabled={disabled}
+              onClick={() => onMethodChange(value)}
+              className={`rounded-lg border px-2.5 py-2 text-xs font-bold transition-colors ${
+                isSelected
+                  ? 'border-primary bg-primary text-on-primary'
+                  : 'border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:border-primary/40'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      <label className="flex cursor-pointer items-start gap-2.5 text-xs font-medium text-amber-950">
+        <input
+          type="checkbox"
+          checked={refundConfirmed}
+          disabled={disabled}
+          onChange={(event) => onConfirmedChange(event.target.checked)}
+          className="mt-0.5 h-4 w-4 rounded border-amber-400 accent-primary"
+        />
+        <span>
+          Confirmo que entregué la devolución de {formatCurrency(refundAmount)} al cliente
+        </span>
+      </label>
+    </section>
+  );
+}
+
 function toDatetimeLocalValue(isoDate: string): string {
   const date = new Date(isoDate);
   const offsetMs = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+}
+
+function validateEditDelivery(params: {
+  deliveryMethod: DeliveryMethod;
+  customerPhone: string;
+  deliveryAddress: string;
+  numericFee: number;
+}): string | null {
+  if (params.deliveryMethod !== 'DELIVERY') return null;
+
+  if (!params.customerPhone.trim()) {
+    return 'El teléfono del cliente es obligatorio para envíos a domicilio.';
+  }
+  if (params.deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
+    return `La dirección debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`;
+  }
+  if (!Number.isFinite(params.numericFee) || params.numericFee < 0) {
+    return 'La tarifa de domicilio no es válida.';
+  }
+
+  return null;
+}
+
+function validateEditFinancials(params: {
+  hasFinancials: boolean;
+  numericDiscount: number;
+  discountReason: string;
+  subtotal: number;
+  nextTotal: number;
+  isBelowPaid: boolean;
+  refundConfirmed: boolean;
+}): string | null {
+  if (params.hasFinancials) {
+    if (!Number.isFinite(params.numericDiscount) || params.numericDiscount < 0) {
+      return 'El descuento no es válido.';
+    }
+    if (params.numericDiscount > params.subtotal) {
+      return 'El descuento no puede superar el subtotal del pedido.';
+    }
+    if (params.numericDiscount > 0 && !params.discountReason.trim()) {
+      return 'Debes indicar el motivo del descuento.';
+    }
+    if (params.nextTotal <= 0) {
+      return 'El total del pedido debe ser mayor a cero.';
+    }
+  }
+
+  if (params.isBelowPaid && !params.refundConfirmed) {
+    return 'Debes confirmar la devolución del excedente antes de guardar.';
+  }
+
+  return null;
+}
+
+function validateEditOrder(params: {
+  deliveryMethod: DeliveryMethod;
+  customerPhone: string;
+  deliveryAddress: string;
+  numericFee: number;
+  hasFinancials: boolean;
+  numericDiscount: number;
+  discountReason: string;
+  subtotal: number;
+  nextTotal: number;
+  isBelowPaid: boolean;
+  refundConfirmed: boolean;
+}): string | null {
+  return validateEditDelivery(params) ?? validateEditFinancials(params);
 }
 
 export function EditOrderDialog({
@@ -39,14 +180,20 @@ export function EditOrderDialog({
   onClose,
   onUpdated,
 }: Readonly<EditOrderDialogProps>) {
+  const hasFinancials = order.total !== undefined;
+
   const [customerPhone, setCustomerPhone] = useState(order.customerPhone ?? '');
   const [customerName, setCustomerName] = useState(order.customerName ?? '');
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>(order.deliveryMethod);
   const [deliveryAddress, setDeliveryAddress] = useState(order.deliveryAddress ?? '');
   const [deliveryNotes, setDeliveryNotes] = useState(order.deliveryNotes ?? '');
   const [deliveryFee, setDeliveryFee] = useState(String(order.deliveryFee ?? 0));
+  const [discount, setDiscount] = useState(String(order.discount ?? 0));
+  const [discountReason, setDiscountReason] = useState(order.discountReason ?? '');
   const [scheduledFor, setScheduledFor] = useState(toDatetimeLocalValue(order.scheduledFor));
   const [reason, setReason] = useState('');
+  const [refundMethod, setRefundMethod] = useState<PaymentMethod>('CASH');
+  const [refundConfirmed, setRefundConfirmed] = useState(false);
   const [loadedCatalogProducts, setLoadedCatalogProducts] = useState<EditableCatalogProduct[]>([]);
 
   const hasProvidedProducts = availableProducts.length > 0;
@@ -88,9 +235,17 @@ export function EditOrderDialog({
     0;
 
   const numericFee = deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0;
+  const numericDiscount = hasFinancials ? Number(discount || 0) : 0;
+  const safeDiscount =
+    Number.isFinite(numericDiscount) && numericDiscount > 0 ? numericDiscount : 0;
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const nextTotal = subtotal + (Number.isFinite(numericFee) ? numericFee : 0);
-  const isBelowPaid = order.total !== undefined && nextTotal < confirmedPaid;
+  const nextTotal = Math.max(
+    0,
+    subtotal - safeDiscount + (Number.isFinite(numericFee) ? numericFee : 0),
+  );
+  const isBelowPaid = hasFinancials && nextTotal < confirmedPaid;
+  const refundAmount = isBelowPaid ? Math.round((confirmedPaid - nextTotal) * 100) / 100 : 0;
+  const isSaveDisabled = isSubmitting || (isBelowPaid && !refundConfirmed);
 
   const addableProducts = catalogProducts.filter(
     (product) => !items.some((item) => item.productId === product.id),
@@ -130,23 +285,22 @@ export function EditOrderDialog({
     event.preventDefault();
     setError(null);
 
-    if (deliveryMethod === 'DELIVERY') {
-      if (!customerPhone.trim()) {
-        setError('El teléfono del cliente es obligatorio para envíos a domicilio.');
-        return;
-      }
-      if (deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
-        setError(`La dirección debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`);
-        return;
-      }
-      if (!Number.isFinite(numericFee) || numericFee < 0) {
-        setError('La tarifa de domicilio no es válida.');
-        return;
-      }
-    }
+    const validationError = validateEditOrder({
+      deliveryMethod,
+      customerPhone,
+      deliveryAddress,
+      numericFee,
+      hasFinancials,
+      numericDiscount,
+      discountReason,
+      subtotal,
+      nextTotal,
+      isBelowPaid,
+      refundConfirmed,
+    });
 
-    if (isBelowPaid) {
-      setError('El nuevo total no puede ser menor al monto ya abonado.');
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
@@ -157,6 +311,13 @@ export function EditOrderDialog({
       deliveryAddress: deliveryMethod === 'DELIVERY' ? deliveryAddress.trim() : null,
       deliveryNotes: deliveryMethod === 'DELIVERY' ? deliveryNotes.trim() || null : null,
       deliveryFee: numericFee,
+      ...(hasFinancials
+        ? {
+            discount: safeDiscount,
+            discountReason: safeDiscount > 0 ? discountReason.trim() : null,
+          }
+        : {}),
+      ...(isBelowPaid ? { refundConfirmed: true, refundMethod } : {}),
       scheduledFor: new Date(scheduledFor).toISOString(),
       items: items.map(({ productId, quantity }) => ({ productId, quantity })),
       reason: reason.trim() || null,
@@ -307,7 +468,7 @@ export function EditOrderDialog({
         <EditOrderItemsSection
           items={items}
           addableProducts={addableProducts}
-          showTotals={order.total !== undefined}
+          showTotals={hasFinancials}
           nextTotal={nextTotal}
           confirmedPaid={confirmedPaid}
           isBelowPaid={isBelowPaid}
@@ -315,6 +476,60 @@ export function EditOrderDialog({
           onRemoveItem={handleRemoveItem}
           onAddProduct={handleAddProduct}
         />
+
+        {/* Devolución parcial si el nuevo total queda por debajo de lo abonado */}
+        {isBelowPaid && (
+          <EditOrderRefundSection
+            refundAmount={refundAmount}
+            refundMethod={refundMethod}
+            refundConfirmed={refundConfirmed}
+            disabled={isSubmitting}
+            onMethodChange={setRefundMethod}
+            onConfirmedChange={setRefundConfirmed}
+          />
+        )}
+
+        {/* Descuento / Combo */}
+        {hasFinancials && (
+          <section className="grid grid-cols-1 gap-3 border-t border-surface-variant/20 pt-5 sm:grid-cols-3">
+            <FormField id="edit-order-discount" label="Descuento">
+              {(aria) => (
+                <input
+                  id="edit-order-discount"
+                  type="number"
+                  min={0}
+                  max={subtotal}
+                  step={500}
+                  {...aria}
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value)}
+                  className={FORM_CONTROL_CLASS}
+                />
+              )}
+            </FormField>
+
+            <div className="sm:col-span-2">
+              <FormField
+                id="edit-order-discount-reason"
+                label={safeDiscount > 0 ? 'Motivo del descuento *' : 'Motivo del descuento'}
+              >
+                {(aria) => (
+                  <input
+                    id="edit-order-discount-reason"
+                    type="text"
+                    maxLength={200}
+                    {...aria}
+                    value={discountReason}
+                    onChange={(e) => setDiscountReason(e.target.value)}
+                    placeholder="Ej: Combo galleta + granizado"
+                    disabled={safeDiscount <= 0}
+                    className={FORM_CONTROL_CLASS}
+                  />
+                )}
+              </FormField>
+            </div>
+          </section>
+        )}
 
         {/* Motivo de auditoría */}
         <section className="border-t border-surface-variant/20 pt-5">
@@ -326,7 +541,7 @@ export function EditOrderDialog({
                 {...aria}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Ej: El cliente agregó un producto / cambió dirección"
+                placeholder="Ej: El cliente devolvió una galleta"
                 className={FORM_CONTROL_CLASS}
               />
             )}
@@ -341,7 +556,7 @@ export function EditOrderDialog({
           </Button>
           <Button
             type="submit"
-            disabled={isSubmitting || isBelowPaid}
+            disabled={isSaveDisabled}
             isLoading={isSubmitting}
             loadingText="Guardando…"
           >

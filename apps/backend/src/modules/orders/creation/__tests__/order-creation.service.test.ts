@@ -39,6 +39,7 @@ const sampleCreatedOrder: CreatedOrder = {
   status: 'PENDING',
   paymentStatus: 'UNPAID',
   isTest: false,
+  isBulkEntry: false,
   source: 'POS',
   deliveryMethod: 'PICKUP',
   deliveryAddress: null,

@@ -96,13 +96,40 @@ BEGIN
     INSERT INTO _verify VALUES ('Total 0', 'OK: rejected');
   END;
 
-  -- 5b) Mismatched order total (total != subtotal + deliveryFee) must fail
+  -- 5b) Mismatched order total (total != subtotal - discount + deliveryFee) must fail
   BEGIN
     INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, "deliveryFee", total, "updatedAt")
     VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PICKUP', now() + interval '1 day', 10000, 2000, 15000, now());
     INSERT INTO _verify VALUES ('Order total mismatch', 'FAIL: allowed');
   EXCEPTION WHEN check_violation THEN
     INSERT INTO _verify VALUES ('Order total mismatch', 'OK: rejected');
+  END;
+
+  -- 5c) Negative discount must fail
+  BEGIN
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, discount, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PICKUP', now() + interval '1 day', 10000, -1000, 11000, now());
+    INSERT INTO _verify VALUES ('Negative order discount', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Negative order discount', 'OK: rejected');
+  END;
+
+  -- 5d) Discount greater than subtotal must fail
+  BEGIN
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, discount, total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PICKUP', now() + interval '1 day', 10000, 11000, -1000, now());
+    INSERT INTO _verify VALUES ('Discount exceeds subtotal', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Discount exceeds subtotal', 'OK: rejected');
+  END;
+
+  -- 5e) Positive control: valid order with discount (e.g. combo) must be accepted
+  BEGIN
+    INSERT INTO orders (id, "customerPhone", source, "deliveryMethod", "scheduledFor", subtotal, discount, "discountReason", total, "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'POS', 'PICKUP', now() + interval '1 day', 21000, 1000, 'Combo galleta + granizado', 20000, now());
+    INSERT INTO _verify VALUES ('Valid order with discount (control)', 'OK: accepted');
+  EXCEPTION WHEN OTHERS THEN
+    INSERT INTO _verify VALUES ('Valid order with discount (control)', 'FAIL: ' || SQLERRM);
   END;
 
   -- 6) Flipping isTest on an existing order must fail (isTest trigger, on UPDATE)

@@ -67,10 +67,12 @@ export type OrderTransitionDto = OrderSnapshot & {
 export type OrderListItemDto = {
   id: string;
   orderNumber: number;
+  eventId: string | null;
   customerPhone: string | null;
   customerName: string | null;
   status: OrderStatus;
   isTest: boolean;
+  isBulkEntry: boolean;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
   deliveryNotes: string | null;
@@ -124,6 +126,8 @@ export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
   items: OrderDetailItemDto[];
   statusHistory: OrderStatusChangeDto[];
   payments?: OrderPaymentDto[];
+  discount?: number;
+  discountReason?: string | null;
   auditLogs: OrderAuditLogDto[];
 };
 

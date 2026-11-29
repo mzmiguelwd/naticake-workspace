@@ -60,6 +60,7 @@ async function executeCreateOrder(
           eventId: order.eventId ?? null,
           source: order.source,
           isTest: customer ? customer.isTest : order.scope.isTest,
+          isBulkEntry: order.isBulkEntry ?? false,
           status: initialStatus,
           deliveredAt: initialStatus === 'DELIVERED' ? now : undefined,
           paymentStatus: initialPaymentStatus,
@@ -70,6 +71,8 @@ async function executeCreateOrder(
           deliveryFee: order.deliveryFee,
           scheduledFor: order.scheduledFor,
           subtotal: order.subtotal,
+          discount: order.discount,
+          discountReason: order.discountReason,
           total: order.total,
           items: {
             create: order.items,
@@ -118,6 +121,7 @@ async function executeCreateOrder(
         status: created.status,
         paymentStatus: created.paymentStatus,
         isTest: created.isTest,
+        isBulkEntry: created.isBulkEntry,
         source: created.source,
         deliveryMethod: created.deliveryMethod,
         deliveryAddress: created.deliveryAddress,
@@ -125,6 +129,8 @@ async function executeCreateOrder(
         deliveryFee: Number(created.deliveryFee),
         scheduledFor: created.scheduledFor,
         subtotal: Number(created.subtotal),
+        discount: Number(created.discount),
+        discountReason: created.discountReason,
         total: Number(created.total),
         createdAt: created.createdAt,
         items: created.items.map((item) => ({

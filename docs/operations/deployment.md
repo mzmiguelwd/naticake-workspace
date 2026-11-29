@@ -1,0 +1,93 @@
+# Deployment & CI/CD
+
+## 1. Environments
+
+| Environment    | Frontend                                 | API                                                                         | Database                                          | When It Deploys                    |
+| -------------- | ---------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------- |
+| **Local**      | `npm run dev:frontend` (Vite)            | `npm run dev:backend`                                                       | Docker Postgres 17 ([`local-db.md`](local-db.md)) | Manual                             |
+| **Production** | Vercel (Root Directory: `apps/frontend`) | Render `naticake-backend` (Free) at `https://naticake-backend.onrender.com` | Supabase (Session pooler, port 5432)              | On push to `main`, after CI passes |
+
+There is **no staging environment**. Supabase is the real production database; test data is isolated via the `isTest` flag and the `DEV` role. Never empty or truncate the production database once real data exists.
+
+---
+
+## 2. Branching & Release Strategy
+
+- `feature/* -> develop`: **Squash merge** after code review and green CI.
+- `develop -> main`: **Merge commit** after green CI; triggers the production deployment workflow.
+- **Releases:** Tag stable production baselines on `main` using annotated tags (e.g. `git tag -a v1.0.0 -m "Release v1.0.0: first stable production version"`).
+
+---
+
+## 3. Single `/api` Path (No CORS)
+
+The browser always calls `/api/...` (`VITE_API_URL=/api`).
+
+- **Local:** The Vite dev proxy (`apps/frontend/vite.config.ts`) forwards `/api` to `http://localhost:3000` (stripping `/api`) and `/uploads` to `http://localhost:3000`.
+- **Production:** The rewrite in `apps/frontend/vercel.json` forwards `/api/*` to Render and strips `/api`. The backend intentionally enables no CORS.
+
+---
+
+## 4. CI/CD Pipeline (`.github/workflows/ci-cd.yaml`)
+
+Uses `actions/checkout@v5` and `actions/setup-node@v5` (native Node.js 24 runtime, version pinned via `.nvmrc`). PR runs cancel superseded runs; pushes to `main` never cancel each other.
+
+### Job 1: `ci` — `Lint, test and build` (Required Branch Protection Check)
+
+Triggers on Pull Requests targeting `main` or `develop`, and on pushes to `main`:
+
+1. Starts a disposable **PostgreSQL 17** service container (`postgres:17`, matching Supabase and `docker-compose.yaml`).
+2. Installs dependencies (`npm ci --include=dev`).
+3. Runs `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` across all workspaces.
+4. Applies all migrations to the empty Postgres container (`npm run db:migrate:deploy --workspace=@naticake/backend`).
+5. Executes `psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f apps/backend/prisma/sql/verify_init.sql` to verify CHECK constraints, triggers, partial indexes, and RLS before merge.
+
+### Job 2: `deploy` — `Deploy to Render` (Push to `main` only)
+
+Runs inside GitHub environment `production` with `concurrency: deploy-production` (`cancel-in-progress: false`) so migrations never overlap:
+
+1. Installs dependencies (`npm ci --include=dev`).
+2. Applies pending database migrations (`npm run db:migrate:deploy --workspace=@naticake/backend`) using `secrets.DIRECT_URL`.
+3. Runs RBAC synchronization (`npm run db:sync-rbac --workspace=@naticake/backend`, which executes `prisma generate` first before running `prisma/sync-rbac.ts`).
+4. Triggers the Render deploy hook pinned to the exact commit (`curl -fsS -X POST "${HOOK_URL}&ref=${GITHUB_SHA}"`). Render auto-deploy is disabled in `render.yaml`.
+5. Polls `GET /health` (`vars.API_HEALTH_URL`) up to 40 times (15 s intervals, ~10 min max; 20 min job timeout) until `.version` matches `github.sha` (Render exposes it as `RENDER_GIT_COMMIT`). If Render's build fails, `/health` keeps reporting the old SHA and the workflow fails—check the **Events** tab in Render.
+
+### Migration Safety Rule
+
+Migrations run **before** the new code goes live, so every migration must remain backward-compatible with the currently deployed code: **add before removing**, and drop obsolete columns/tables in a subsequent deploy. Never edit or rename an applied migration. Every new table must enable Row Level Security (RLS).
+
+---
+
+## 5. One-Time Platform Setup
+
+### Render (`render.yaml`)
+
+1. **New -> Blueprint** -> connect repository -> **Apply**.
+   Keep the service name `naticake-backend` (a different name creates a new, empty service).
+2. Populate environment variables marked `sync: false`:
+   - `DATABASE_URL` and `DIRECT_URL` (Supabase Session pooler, port 5432)
+   - `ALLOWED_ORIGINS` (exact public frontend origins, comma-separated, no path or trailing slash, e.g. `https://naticake.vercel.app` — never the Render domain; Vercel preview domains are blocked unless explicitly listed)
+   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (production uses `IMAGE_STORAGE_DRIVER=supabase` and `SUPABASE_STORAGE_BUCKET=menu-images`)
+3. Copy the Deploy Hook URL from **Settings -> Deploy Hook**.
+
+### GitHub
+
+1. **Settings -> Environments -> `production`:**
+   - Secrets: `DIRECT_URL`, `RENDER_DEPLOY_HOOK_URL`
+   - Variables: `API_HEALTH_URL`
+2. **Settings -> Branches:** Protect `main` requiring pull requests and the `Lint, test and build` status check.
+
+### Vercel
+
+1. Root Directory: `apps/frontend`
+2. Node.js Version: `24.x` (matches `.nvmrc`)
+3. Environment Variable: `VITE_API_URL=/api`
+
+---
+
+## 6. Operations, Rollbacks & Secrets
+
+- **Render Free Plan Behavior:** Sleeps after 15 minutes without traffic; cold starts take ~1 minute (handled by the deploy polling loop). Upgrade to **Starter** ($7/month, always-on) before serving real customers or deploying Phase 4 (WhatsApp webhook + `pg-boss` workers).
+- **Rolling Back:** Revert the offending commit on `main` and let the pipeline redeploy the previous code. Migrations only move forward; fix database issues with a new incremental migration.
+- **Secret Rotation:** `DIRECT_URL` is stored in three places (Render `DIRECT_URL`, Render `DATABASE_URL`, and GitHub `production` secret `DIRECT_URL`). Rotate all three simultaneously whenever the Supabase password changes. Render's build also requires `DIRECT_URL` because `npm run build` runs `prisma generate` and `prisma.config.ts` requires it. `JWT_SECRET` is auto-generated by Render. Never commit secrets.
+- **Adding a Second Environment Later:** Requires its own Supabase project, its own Render service, and its own GitHub environment. Never point two backends at the same database.

@@ -8,6 +8,7 @@ const CANCELLABLE_FROM = [
   'PENDING',
   'IN_PREPARATION',
   'READY',
+  'DELIVERED',
 ] as const satisfies readonly OrderStatus[];
 
 /** Operational transitions only. Payment state lives in Order.paymentStatus. */

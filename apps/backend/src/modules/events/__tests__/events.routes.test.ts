@@ -146,6 +146,7 @@ describe('POST /events', () => {
       name: 'Feria Dulce',
       location: 'Centro Comercial Jardín Plaza',
       notes: null,
+      image: null,
       startsAt: new Date('2030-05-01T10:00:00.000Z'),
       endsAt: new Date('2030-05-03T20:00:00.000Z'),
       status: 'ACTIVE',

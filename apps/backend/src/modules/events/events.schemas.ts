@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { imageField } from '../catalog/catalog.schemas.js';
 import { EVENT_LIMITS } from './events.constants.js';
 
 /** Messages shown to the end user (Spanish). */
@@ -48,6 +49,8 @@ export const createEventSchema = z
       .nullable()
       .optional()
       .transform((value) => value || null),
+    image: imageField.optional(),
+    imageUrl: imageField.optional(),
     startsAt: z.coerce.date(),
     endsAt: z.coerce.date(),
     status: eventStatusSchema.default('ACTIVE'),
@@ -55,7 +58,11 @@ export const createEventSchema = z
   .refine((data) => data.endsAt > data.startsAt, {
     message: VALIDATION_MESSAGES.invalidDateRange,
     path: ['endsAt'],
-  });
+  })
+  .transform(({ image, imageUrl, ...event }) => ({
+    ...event,
+    image: image !== undefined ? image : (imageUrl ?? null),
+  }));
 
 export const updateEventSchema = z
   .strictObject({
@@ -78,13 +85,21 @@ export const updateEventSchema = z
       .nullable()
       .transform((value) => (value === '' ? null : value))
       .optional(),
+    image: imageField.optional(),
+    imageUrl: imageField.optional(),
     startsAt: z.coerce.date().optional(),
     endsAt: z.coerce.date().optional(),
     status: eventStatusSchema.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: VALIDATION_MESSAGES.emptyUpdate,
-  });
+  })
+  .transform(({ image, imageUrl, ...changes }) => ({
+    ...changes,
+    ...(image !== undefined || imageUrl !== undefined
+      ? { image: image !== undefined ? image : imageUrl }
+      : {}),
+  }));
 
 export const updateEventStatusSchema = z.strictObject({
   status: eventStatusSchema,

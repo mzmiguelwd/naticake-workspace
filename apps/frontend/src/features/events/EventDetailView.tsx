@@ -144,8 +144,18 @@ export function EventDetailView() {
       {event && (
         <div className="space-y-6">
           {/* Event Header */}
-          <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-5 shadow-sm">
-            <div className="min-w-0 space-y-2.5">
+          <div className="overflow-hidden rounded-2xl border border-surface-variant/30 bg-surface-container-lowest shadow-sm">
+            {event.imageUrl && (
+              <div className="aspect-21/9 max-h-64 w-full overflow-hidden border-b border-surface-variant/20 bg-surface-variant/20">
+                <img
+                  src={event.imageUrl}
+                  alt={`Stand de ${event.name}`}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            )}
+
+            <div className="min-w-0 space-y-2.5 p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="wrap-break-word text-xl font-bold text-on-surface">{event.name}</h1>
                 <span

@@ -10,30 +10,22 @@ const user = (name: string, systemRole: 'ADMIN' | 'DEV' | null = null) => ({
 const labels = (items: { label: string }[]) => items.map((item) => item.label);
 
 describe('visibleNavigation', () => {
-  it('shows Cocina the KDS and read-only catalog', () => {
+  it('shows Cocina only the KDS in bottom nav and no drawer modules', () => {
     const state = {
       user: user('Kitchen'),
       permissions: ['orders:view', 'orders:advance_kitchen'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Cocina']);
-    // 'orders:view' otorga acceso a 'Pedidos' en el drawer
-    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
-      'Catálogo de Productos',
-      'Pedidos',
-    ]);
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([]);
   });
 
-  it('shows the Cajero the till and read-only catalog', () => {
+  it('shows the Cajero only the till in bottom nav and no drawer modules', () => {
     const state = {
       user: user('Cashier'),
       permissions: ['orders:view', 'orders:create', 'payments:confirm'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja']);
-    // 'orders:view' otorga acceso a 'Pedidos' en el drawer
-    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
-      'Catálogo de Productos',
-      'Pedidos',
-    ]);
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([]);
   });
 
   it('shows Admin everything without any permission rows', () => {
@@ -49,13 +41,10 @@ describe('visibleNavigation', () => {
     ]);
   });
 
-  it('shows Dev the read-only catalog and development', () => {
+  it('shows Dev only development when granted dev:access', () => {
     const state = { user: user('Dev', 'DEV'), permissions: ['dev:access'] };
     expect(visibleNavigation(state, 'bottom')).toEqual([]);
-    expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
-      'Catálogo de Productos',
-      'Desarrollo',
-    ]);
+    expect(labels(visibleNavigation(state, 'drawer'))).toEqual(['Desarrollo']);
   });
 
   it('shows nothing without a user', () => {

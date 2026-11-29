@@ -15,6 +15,7 @@ const sampleEvent = {
   name: 'Feria Dulce',
   location: 'Centro Comercial Jardín Plaza',
   notes: null,
+  imageUrl: null,
   startsAt: new Date('2030-05-01T10:00:00.000Z'),
   endsAt: new Date('2030-05-03T20:00:00.000Z'),
   status: 'ACTIVE' as const,
@@ -97,6 +98,7 @@ describe('events service', () => {
         name: sampleEvent.name,
         location: sampleEvent.location,
         notes: null,
+        image: null,
         startsAt: sampleEvent.startsAt,
         endsAt: sampleEvent.endsAt,
         status: 'ACTIVE' as const,
@@ -104,7 +106,18 @@ describe('events service', () => {
 
       const service = createEventsService(repository);
       await expect(service.create(input)).resolves.toEqual(sampleEvent);
-      expect(repository.create).toHaveBeenCalledWith(input, { isTest: false });
+      expect(repository.create).toHaveBeenCalledWith(
+        {
+          name: input.name,
+          location: input.location,
+          notes: input.notes,
+          startsAt: input.startsAt,
+          endsAt: input.endsAt,
+          status: input.status,
+          imageUrl: null,
+        },
+        { isTest: false },
+      );
     });
   });
 
@@ -179,7 +192,7 @@ describe('events service', () => {
   describe('remove', () => {
     it('resolves when the event is deleted', async () => {
       const repository = createRepository();
-      vi.mocked(repository.remove).mockResolvedValue({ status: 'deleted' });
+      vi.mocked(repository.remove).mockResolvedValue({ status: 'deleted', imageUrl: null });
 
       const service = createEventsService(repository);
       await expect(service.remove(EVENT_ID)).resolves.toBeUndefined();

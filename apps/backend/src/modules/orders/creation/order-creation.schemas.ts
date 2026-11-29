@@ -40,8 +40,11 @@ export const createOrderSchema = z
     deliveryAddress: optionalText(500),
     deliveryNotes: optionalText(500),
     deliveryFee: z.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
+    discount: z.number().min(0).max(100_000_000).multipleOf(0.01).default(0),
+    discountReason: optionalText(200),
     scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
     initialStatus: z.enum(INITIAL_ORDER_STATUSES).default('PENDING'),
+    isBulkEntry: z.boolean().default(false),
     initialPayments: z
       .array(
         z.strictObject({
@@ -77,6 +80,14 @@ export const createOrderSchema = z
         code: 'custom',
         path: ['deliveryFee'],
         message: 'La tarifa de domicilio es obligatoria.',
+      });
+    }
+
+    if (value.discount > 0 && !value.discountReason) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['discountReason'],
+        message: 'Debes indicar el motivo del descuento.',
       });
     }
   });

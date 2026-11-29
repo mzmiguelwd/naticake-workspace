@@ -14,7 +14,17 @@ export interface EventFinancialSummary {
 }
 
 export type EventDeleteResult =
-  { status: 'deleted' } | { status: 'not_found' } | { status: 'has_orders' };
+  | { status: 'deleted'; imageUrl: string | null }
+  | { status: 'not_found' }
+  | { status: 'has_orders' };
+
+export type CreateEventPersistenceInput = Omit<CreateEventInput, 'image'> & {
+  imageUrl: string | null;
+};
+
+export type UpdateEventPersistenceInput = Omit<UpdateEventInput, 'image'> & {
+  imageUrl?: string | null;
+};
 
 const ZERO_SUMMARY: EventFinancialSummary = {
   totalSales: 0,
@@ -118,12 +128,13 @@ export const eventsRepository = {
     return enriched;
   },
 
-  async create(data: CreateEventInput, scope: DataScope) {
+  async create(data: CreateEventPersistenceInput, scope: DataScope) {
     const event = await prisma.event.create({
       data: {
         name: data.name,
         location: data.location,
         notes: data.notes,
+        imageUrl: data.imageUrl,
         startsAt: data.startsAt,
         endsAt: data.endsAt,
         status: data.status,
@@ -134,7 +145,7 @@ export const eventsRepository = {
     return { ...event, ...ZERO_SUMMARY };
   },
 
-  async update(id: string, data: UpdateEventInput, scope: DataScope) {
+  async update(id: string, data: UpdateEventPersistenceInput, scope: DataScope) {
     try {
       const event = await prisma.event.update({
         where: { id },
@@ -173,8 +184,11 @@ export const eventsRepository = {
     }
 
     try {
-      await prisma.event.delete({ where: { id } });
-      return { status: 'deleted' };
+      const deleted = await prisma.event.delete({
+        where: { id },
+        select: { imageUrl: true },
+      });
+      return { status: 'deleted', imageUrl: deleted.imageUrl };
     } catch (error) {
       if (isForeignKeyViolation(error)) return { status: 'has_orders' };
       if (isRecordNotFound(error)) return { status: 'not_found' };

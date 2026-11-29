@@ -36,9 +36,24 @@ describe('resolveTransition', () => {
     expect(rule.timestampField).toBeUndefined();
   });
 
-  it('rejects transitions from terminal statuses with 422 INVALID_TRANSITION', () => {
+  it('allows cancelling a delivered order with permission and a valid reason', () => {
+    const rule = resolveTransition(
+      'DELIVERED',
+      'CANCELLED',
+      userWith(PERMISSIONS.ordersCancel),
+      'Cliente devolvió el pedido',
+    );
+
+    expect(rule).toMatchObject({
+      from: 'DELIVERED',
+      to: 'CANCELLED',
+      timestampField: 'cancelledAt',
+    });
+  });
+
+  it('rejects invalid transitions from delivered or cancelled statuses with 422 INVALID_TRANSITION', () => {
     expect(() =>
-      resolveTransition('DELIVERED', 'CANCELLED', userWith(PERMISSIONS.ordersCancel), 'Motivo'),
+      resolveTransition('DELIVERED', 'READY', userWith(PERMISSIONS.ordersAdvanceKitchen)),
     ).toThrowError(expect.objectContaining({ status: 422, code: 'INVALID_TRANSITION' }));
 
     expect(() =>

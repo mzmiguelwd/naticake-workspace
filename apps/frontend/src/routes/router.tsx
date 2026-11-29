@@ -106,10 +106,11 @@ export const router = createBrowserRouter([
             ROUTE_PERMISSIONS.events,
             lazyView(() => import('../features/events/EventDetailView'), 'EventDetailView'),
           ),
-          {
-            path: 'catalog',
-            element: lazyView(() => import('../features/catalog/CatalogView'), 'CatalogView'),
-          },
+          guarded(
+            'catalog',
+            ROUTE_PERMISSIONS.catalog,
+            lazyView(() => import('../features/catalog/CatalogView'), 'CatalogView'),
+          ),
           guarded(
             'dev',
             ROUTE_PERMISSIONS.dev,

@@ -50,6 +50,7 @@ export type OrderListItem = {
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   isTest: boolean;
+  isBulkEntry?: boolean;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
   deliveryNotes: string | null;
@@ -60,6 +61,8 @@ export type OrderListItem = {
   readyNotifiedAt: string | null;
   items: { id: string; productId: string; name: string; quantity: number }[];
   subtotal?: number;
+  discount?: number;
+  discountReason?: string | null;
   total?: number;
   paidAmount?: number;
   deliveryFee?: number;
@@ -83,9 +86,12 @@ export type CreateOrderInput = {
   deliveryAddress?: string;
   deliveryNotes?: string;
   deliveryFee?: number;
+  discount?: number;
+  discountReason?: string;
   scheduledFor: string;
   eventId?: string;
   initialStatus?: InitialOrderStatus;
+  isBulkEntry?: boolean;
   initialPayments?: PaymentEntry[];
 };
 
@@ -107,6 +113,7 @@ export type CreatedOrder = {
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   isTest: boolean;
+  isBulkEntry: boolean;
   source: 'POS' | 'WHATSAPP';
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
@@ -114,6 +121,8 @@ export type CreatedOrder = {
   deliveryFee: number;
   scheduledFor: string;
   subtotal: number;
+  discount: number;
+  discountReason: string | null;
   total: number;
   createdAt: string;
   items: CreatedOrderItem[];
@@ -207,6 +216,10 @@ export type UpdateOrderInput = {
   deliveryAddress?: string | null;
   deliveryNotes?: string | null;
   deliveryFee?: number;
+  discount?: number;
+  discountReason?: string | null;
+  refundConfirmed?: boolean;
+  refundMethod?: PaymentMethod;
   scheduledFor?: string;
   items?: CreateOrderItemInput[];
   reason?: string | null;
