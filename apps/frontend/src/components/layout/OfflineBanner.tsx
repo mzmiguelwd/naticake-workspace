@@ -15,7 +15,7 @@ export function OfflineBanner({ forceVisible = false }: Readonly<OfflineBannerPr
   return (
     <output
       aria-live="polite"
-      className="fixed inset-x-0 top-16 z-55 flex items-center justify-center gap-2 border-b border-amber-200 bg-amber-100 px-4 py-2.5 text-sm font-medium text-amber-950"
+      className="fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-55 flex items-center justify-center gap-2 border-b border-amber-200 bg-amber-100 px-4 py-2.5 text-sm font-medium text-amber-950"
     >
       <WifiOff className="h-4 w-4 shrink-0 text-amber-800" aria-hidden="true" />
       <span>Sin conexión. Reintentando…</span>

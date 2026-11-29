@@ -23,7 +23,7 @@ export function LoginForm() {
 
   async function login() {
     try {
-      const user = await authStore.login(email, password);
+      const user = await authStore.login(email.trim(), password);
       void navigate(resolveDestination(location.state, getLandingRoute(user)), { replace: true });
     } catch (loginError) {
       // The store already exposes the error; only a wrong password clears the field.
@@ -47,6 +47,9 @@ export function LoginForm() {
             <input
               id="email"
               type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
               {...aria}
               className={`${FORM_CONTROL_CLASS} h-12 pl-11 pr-4`}
               placeholder="correo@naticake.com"
@@ -84,7 +87,8 @@ export function LoginForm() {
             />
             <button
               type="button"
-              className="absolute right-1 flex h-10 w-10 items-center justify-center text-outline transition-all hover:text-on-surface active:scale-95"
+              disabled={isLoading}
+              className="absolute right-1 flex h-10 w-10 items-center justify-center rounded-lg text-outline transition-all hover:text-on-surface active:scale-95 disabled:opacity-50"
               onClick={() => setShowPassword((visible) => !visible)}
               aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
             >

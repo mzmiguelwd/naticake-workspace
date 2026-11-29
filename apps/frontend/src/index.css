@@ -15,12 +15,14 @@
   --color-error: #ba1a1a;
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
 
   /* Surfaces and borders */
   --color-surface: #fff8f6;
   --color-surface-variant: #9c8480;
   --color-surface-container-lowest: #ffffff;
   --color-surface-container-low: #fff1ed;
+  --color-surface-container: #fbeae5;
   --color-surface-container-high: #f7e4df;
   --color-on-surface: #231917;
   --color-on-surface-variant: #554240;
@@ -47,6 +49,8 @@
     margin: 0;
     padding: 0;
     overscroll-behavior: none;
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
     font-family: var(--font-body);
     color: var(--color-on-surface);
     background-color: var(--color-surface);

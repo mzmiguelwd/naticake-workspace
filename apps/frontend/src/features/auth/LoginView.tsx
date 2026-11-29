@@ -1,55 +1,45 @@
 import { LifeBuoy } from 'lucide-react';
 
-import { APP_LOGO_SRC } from './auth.constants';
 import { LoginForm } from './components/LoginForm';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function LoginView() {
   return (
-    <main className="relative flex flex-col w-full min-h-screen items-center justify-center p-4 z-10 bg-surface">
-      {/* Main Mobile Container */}
-      <div className="flex flex-col items-center justify-center w-full max-w-sm mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-        {/* Header & Logo */}
-        <div className="flex flex-col items-center w-full mb-8 text-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-6 rounded-full bg-surface-container-high text-on-surface-variant shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
-            <span className="text-[10px] font-bold tracking-widest uppercase">Uso Interno</span>
+    <main className="relative z-10 flex w-full flex-1 flex-col items-center justify-center p-4">
+      <div className="mx-auto flex w-full max-w-sm flex-col items-center justify-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {/* Header and brand title */}
+        <div className="mb-7 flex w-full flex-col items-center text-center">
+          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-3 py-1 text-on-surface-variant shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-tertiary animate-pulse" aria-hidden="true" />
+            <span className="text-[10px] font-bold uppercase tracking-widest">Uso interno</span>
           </div>
 
-          <div className="p-1.5 rounded-3xl bg-surface-container-lowest shadow-xl shadow-primary/5 border border-surface-container-high mb-5">
-            <div className="w-20 h-20 rounded-[18px] overflow-hidden bg-surface-container-low flex items-center justify-center">
-              <img alt="Naticake Logo" className="w-full h-full object-cover" src={APP_LOGO_SRC} />
-            </div>
-          </div>
-
-          <h1 className="text-3xl text-on-surface font-bold tracking-tight">Naticake</h1>
-          <p className="text-sm text-on-surface-variant font-medium mt-1">
-            Sistema de Gestión & POS
+          <h1 className="font-display text-4xl font-bold tracking-tight text-primary">Naticake</h1>
+          <p className="mt-1.5 text-sm font-medium text-on-surface-variant">
+            Sistema de gestión y POS
           </p>
         </div>
 
-        {/* Solid Form Container */}
-        <div className="w-full bg-surface-container-lowest rounded-3xl shadow-sm border border-surface-container-high p-6 flex flex-col">
+        {/* Form card */}
+        <div className="flex w-full flex-col rounded-3xl border border-surface-container-high bg-surface-container-lowest p-6 shadow-sm">
           <LoginForm />
 
-          <div className="w-full h-px bg-surface-container-high my-6"></div>
+          <div className="my-6 h-px w-full bg-surface-container-high" />
 
-          <button
-            className="flex items-center justify-center gap-2 text-center text-on-surface-variant hover:text-primary transition-colors active:scale-95"
-            type="button"
-          >
-            <LifeBuoy className="w-4 h-4" />
-            <span className="text-xs font-bold underline underline-offset-4">
-              ¿Problemas para acceder?
+          <p className="flex items-center justify-center gap-2 text-center text-xs font-medium text-on-surface-variant">
+            <LifeBuoy className="h-4 w-4 shrink-0 text-outline" aria-hidden="true" />
+            <span>
+              ¿Problemas para acceder? <br />
+              Contacta a un administrador.
             </span>
-          </button>
+          </p>
         </div>
 
-        {/* Status Indicators */}
-        <div className="mt-8 text-center">
-          <p className="text-xs font-medium text-outline">Naticake Pastelería • {CURRENT_YEAR}</p>
-        </div>
+        {/* Footer */}
+        <footer className="mt-8 text-center">
+          <p className="text-xs font-medium text-outline">Naticake Pastelería · {CURRENT_YEAR}</p>
+        </footer>
       </div>
     </main>
   );

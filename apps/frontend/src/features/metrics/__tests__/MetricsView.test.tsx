@@ -22,11 +22,20 @@ const SALES_MOCK = {
     summary: {
       ordersCount: 15,
       grossSubtotal: '300000',
+      netSales: '300000',
       totalRevenue: '315000',
       deliveryFees: '15000',
       avgTicket: '21000',
     },
-    series: [{ bucket: '2026-11-28', ordersCount: 15, totalRevenue: '315000' }],
+    series: [
+      {
+        bucket: '2026-11-28',
+        ordersCount: 15,
+        netSales: '300000',
+        deliveryFees: '15000',
+        totalRevenue: '315000',
+      },
+    ],
     topProducts: [
       {
         productId: 'prod-1',

@@ -4,6 +4,19 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { LoadingState } from '../../components/ui/states/LoadingState';
 import { useProfile } from './profile.hooks';
+import type { ProfileRole } from './profile.types';
+
+const ROLE_NAME_LABELS: Record<string, string> = {
+  admin: 'Administrador',
+  dev: 'Desarrollador',
+  cashier: 'Cajero',
+  kitchen: 'Cocina',
+};
+
+const SYSTEM_ROLE_LABELS: Record<NonNullable<ProfileRole['systemRole']>, string> = {
+  ADMIN: 'Administrador',
+  DEV: 'Desarrollo',
+};
 
 const dateTimeFormat = new Intl.DateTimeFormat('es-CO', {
   dateStyle: 'long',
@@ -13,6 +26,10 @@ const dateTimeFormat = new Intl.DateTimeFormat('es-CO', {
 function formatDate(date: string | null): string {
   if (!date) return 'Nunca';
   return dateTimeFormat.format(new Date(date));
+}
+
+function formatRoleName(name: string): string {
+  return ROLE_NAME_LABELS[name.trim().toLowerCase()] ?? name;
 }
 
 function getInitials(name: string): string {
@@ -28,7 +45,7 @@ export function ProfileView() {
   const { profile, isLoading, error, retry } = useProfile();
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 pb-24">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6">
       <PageHeader title="Mi perfil" description="Información de tu cuenta en Naticake." />
 
       {isLoading && <LoadingState rows={3} />}
@@ -39,7 +56,7 @@ export function ProfileView() {
 
       {!isLoading && !error && profile && (
         <>
-          {/* Tarjeta principal */}
+          {/* Primary account card */}
           <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-5 shadow-sm">
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-xl font-bold text-primary">
@@ -77,7 +94,7 @@ export function ProfileView() {
             </div>
           </section>
 
-          {/* Información laboral */}
+          {/* Work information */}
           <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -89,16 +106,18 @@ export function ProfileView() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-on-surface-variant">Cargo</p>
-                <p className="mt-1 text-sm font-bold text-on-surface">{profile.role.name}</p>
+                <p className="mt-1 text-sm font-bold text-on-surface">
+                  {formatRoleName(profile.role.name)}
+                </p>
               </div>
 
-              <span className="rounded-full bg-surface-variant/25 px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                {profile.role.systemRole ?? 'Personal'}
+              <span className="rounded-full bg-surface-container-high px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                {profile.role.systemRole ? SYSTEM_ROLE_LABELS[profile.role.systemRole] : 'Personal'}
               </span>
             </div>
           </section>
 
-          {/* Actividad de la cuenta */}
+          {/* Account activity */}
           <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">

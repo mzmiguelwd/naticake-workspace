@@ -27,14 +27,27 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-            <span>Ingresos totales</span>
+            <span>Ventas netas</span>
             <DollarSign className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-on-surface">
-            {formatCop(summary.totalRevenue)}
+          <p className="mt-2 text-2xl font-bold tabular-nums text-on-surface">
+            {formatCop(summary.netSales)}
           </p>
-          <p className="mt-1 text-xs text-on-surface-variant">
+          <p className="mt-1 text-xs tabular-nums text-on-surface-variant">
             Subtotal: {formatCop(summary.grossSubtotal)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-4 shadow-sm">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+            <span>Domicilios</span>
+            <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-on-surface">
+            {formatCop(summary.deliveryFees)}
+          </p>
+          <p className="mt-1 text-xs tabular-nums text-on-surface-variant">
+            Total en caja: {formatCop(summary.totalRevenue)}
           </p>
         </div>
 
@@ -43,7 +56,9 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
             <span>Pedidos</span>
             <ShoppingBag className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-on-surface">{summary.ordersCount}</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-on-surface">
+            {summary.ordersCount}
+          </p>
           <p className="mt-1 text-xs text-on-surface-variant">Excluye cancelados</p>
         </div>
 
@@ -52,28 +67,19 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
             <span>Ticket promedio</span>
             <Receipt className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-on-surface">{formatCop(summary.avgTicket)}</p>
-          <p className="mt-1 text-xs text-on-surface-variant">Promedio por pedido</p>
-        </div>
-
-        <div className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-            <span>Domicilios</span>
-            <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-on-surface">
-            {formatCop(summary.deliveryFees)}
+          <p className="mt-2 text-2xl font-bold tabular-nums text-on-surface">
+            {formatCop(summary.avgTicket)}
           </p>
-          <p className="mt-1 text-xs text-on-surface-variant">Recaudado en envíos</p>
+          <p className="mt-1 text-xs text-on-surface-variant">Venta promedio sin domicilios</p>
         </div>
       </div>
 
-      {/* Gráfica de evolución */}
+      {/* Sales evolution chart */}
       <section className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-on-surface">Evolución de ventas</h2>
-            <p className="text-xs text-on-surface-variant">Ingresos totales en hora de Colombia</p>
+            <p className="text-xs text-on-surface-variant">Ventas netas en hora de Colombia</p>
           </div>
           <FilterPills
             options={GROUP_OPTIONS}
@@ -85,7 +91,7 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
         <SalesSeriesChart series={series} groupBy={groupBy} />
       </section>
 
-      {/* Top productos + Ventas por categoría */}
+      {/* Top products + Sales by category */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-5 shadow-sm">
           <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-on-surface">

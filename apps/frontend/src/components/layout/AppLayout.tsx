@@ -10,6 +10,7 @@ import {
   LineChart,
   LogOut,
   Menu,
+  Sparkles,
   Store,
   Users,
   X,
@@ -29,6 +30,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   dev: FlaskConical,
   users: Users,
   events: CalendarDays,
+  combos: Sparkles,
   orders: ClipboardList,
   customers: Contact,
 };
@@ -82,7 +84,7 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-surface font-body-md text-on-surface">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-surface font-body text-on-surface selection:bg-primary/20 selection:text-primary">
       <OfflineBanner />
 
       {/* Sidebar drawer backdrop */}
@@ -99,19 +101,19 @@ export function AppLayout() {
       <aside
         aria-label="Menú de opciones"
         aria-hidden={!isDrawerOpen}
-        className={`fixed left-0 top-0 z-70 flex h-full w-72 transform flex-col bg-surface shadow-2xl transition-transform duration-300 ease-in-out ${
+        className={`pt-safe pb-safe fixed left-0 top-0 z-70 flex h-dvh w-72 transform flex-col bg-surface shadow-2xl transition-transform duration-300 ease-in-out ${
           isDrawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-surface-variant/30 px-4">
-          <span className="font-headline-sm font-bold tracking-tight text-on-surface">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-surface-variant/30 px-4">
+          <span className="font-display text-lg font-bold tracking-tight text-on-surface">
             Opciones
           </span>
           <button
             type="button"
             onClick={() => setIsDrawerOpen(false)}
             aria-label="Cerrar menú"
-            className="-mr-2 rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-variant/30 hover:text-on-surface"
+            className="-mr-2 rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-container-high/70 hover:text-on-surface"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -131,8 +133,8 @@ export function AppLayout() {
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-on-surface-variant hover:bg-surface-variant/30 hover:text-on-surface'
+                      ? 'bg-primary/10 font-semibold text-primary'
+                      : 'text-on-surface-variant hover:bg-surface-container-high/70 hover:text-on-surface'
                   }`
                 }
               >
@@ -151,7 +153,7 @@ export function AppLayout() {
               className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-70"
             >
               <LogOut className="h-5 w-5" aria-hidden="true" />
-              {isLoggingOut ? 'Cerrando sesión…' : 'Cerrar Sesión'}
+              {isLoggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
             </button>
           </div>
         </nav>
@@ -166,35 +168,27 @@ export function AppLayout() {
               onClick={() => setIsDrawerOpen(true)}
               aria-label="Abrir menú secundario"
               aria-expanded={isDrawerOpen}
-              className="-ml-2 rounded-full p-2 text-on-surface-variant transition-all hover:bg-surface-variant/20 hover:text-on-surface active:scale-95"
+              className="-ml-2 rounded-full p-2 text-on-surface-variant transition-all hover:bg-surface-container-high/70 hover:text-on-surface active:scale-95"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex select-none items-center gap-2">
+          <div className="flex select-none items-center justify-center">
             <Link
               to={homePath}
               aria-label="Ir a la vista principal"
-              className="font-display text-lg font-bold leading-none tracking-tight text-primary transition-opacity hover:opacity-80 active:scale-95"
+              className="font-display text-xl font-bold leading-none tracking-tight text-primary transition-opacity hover:opacity-80 active:scale-95"
             >
               Naticake
             </Link>
-            {isOnline && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-tertiary/10 bg-tertiary/10 px-2.5 pb-0.5 pt-1">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tertiary" />
-                <span className="mt-px font-label-sm text-[9px] font-bold uppercase leading-none tracking-wider text-tertiary">
-                  En línea
-                </span>
-              </span>
-            )}
           </div>
 
           <div className="flex flex-1 justify-end">
             <Link
               to="/profile"
               aria-label="Ir al perfil de usuario"
-              className="rounded-full transition-all hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-95"
+              className="relative rounded-full transition-all hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-95"
             >
               <div
                 aria-hidden="true"
@@ -202,6 +196,12 @@ export function AppLayout() {
               >
                 {initials}
               </div>
+              {isOnline && (
+                <span
+                  aria-label="En línea"
+                  className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-tertiary"
+                />
+              )}
             </Link>
           </div>
         </div>
@@ -209,8 +209,10 @@ export function AppLayout() {
 
       {/* Main content */}
       <main
-        className={`relative flex min-h-screen w-full flex-col bg-surface pt-16 ${
-          showBottomNav ? 'pb-20' : 'pb-4'
+        className={`relative flex min-h-dvh w-full flex-col bg-surface pt-[calc(4rem+env(safe-area-inset-top))] ${
+          showBottomNav
+            ? 'pb-[calc(5rem+env(safe-area-inset-bottom))]'
+            : 'pb-[calc(1rem+env(safe-area-inset-bottom))]'
         }`}
       >
         <Outlet />
@@ -238,7 +240,7 @@ export function AppLayout() {
                   }
                 >
                   <Icon className="h-6 w-6" aria-hidden="true" />
-                  <span className="mt-1 font-label-sm text-[11px] font-medium">{item.label}</span>
+                  <span className="mt-1 text-[11px] font-medium">{item.label}</span>
                 </NavLink>
               );
             })}

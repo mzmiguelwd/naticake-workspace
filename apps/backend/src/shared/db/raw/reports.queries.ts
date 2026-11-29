@@ -5,14 +5,17 @@ type RawQueryExecutor = Pick<Prisma.TransactionClient, '$queryRaw'>;
 export interface SalesSummaryRow {
   ordersCount: number;
   grossSubtotal: string;
-  totalRevenue: string;
+  netSales: string;
   deliveryFees: string;
+  totalRevenue: string;
   avgTicket: string;
 }
 
 export interface SalesSeriesRow {
   bucket: string;
   ordersCount: number;
+  netSales: string;
+  deliveryFees: string;
   totalRevenue: string;
 }
 
@@ -64,9 +67,13 @@ export async function getSalesSummaryRaw(
     SELECT
       COUNT(*)::int AS "ordersCount",
       COALESCE(SUM("subtotal"), 0)::text AS "grossSubtotal",
+      COALESCE(SUM("total" - COALESCE("deliveryFee", 0)), 0)::text AS "netSales",
+      COALESCE(SUM(COALESCE("deliveryFee", 0)), 0)::text AS "deliveryFees",
       COALESCE(SUM("total"), 0)::text AS "totalRevenue",
-      COALESCE(SUM("deliveryFee"), 0)::text AS "deliveryFees",
-      COALESCE(AVG("total") FILTER (WHERE NOT "isBulkEntry"), 0)::numeric(12, 2)::text AS "avgTicket"
+      COALESCE(
+        AVG("total" - COALESCE("deliveryFee", 0)) FILTER (WHERE NOT "isBulkEntry"),
+        0
+      )::numeric(12, 2)::text AS "avgTicket"
     FROM "orders"
     WHERE "isTest" = ${isTest}
       AND "status"::text <> 'CANCELLED'
@@ -77,8 +84,9 @@ export async function getSalesSummaryRaw(
     rows[0] ?? {
       ordersCount: 0,
       grossSubtotal: '0',
-      totalRevenue: '0',
+      netSales: '0',
       deliveryFees: '0',
+      totalRevenue: '0',
       avgTicket: '0',
     }
   );
@@ -98,6 +106,8 @@ export async function getSalesSeriesRaw(
         'YYYY-MM-DD'
       ) AS "bucket",
       COUNT(*)::int AS "ordersCount",
+      COALESCE(SUM("total" - COALESCE("deliveryFee", 0)), 0)::text AS "netSales",
+      COALESCE(SUM(COALESCE("deliveryFee", 0)), 0)::text AS "deliveryFees",
       COALESCE(SUM("total"), 0)::text AS "totalRevenue"
     FROM "orders"
     WHERE "isTest" = ${isTest}

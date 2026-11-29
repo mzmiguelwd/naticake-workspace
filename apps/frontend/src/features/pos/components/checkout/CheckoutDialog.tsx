@@ -2,6 +2,7 @@ import { Minus, Plus, Trash2 } from 'lucide-react';
 
 import { Dialog } from '../../../../components/ui/Dialog';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
+import type { CreatedOrder } from '../../../orders/orders.types';
 import { CURRENCY_SYMBOL, POS_MESSAGES } from '../../pos.constants';
 import type { CartLine } from './LiveCheckoutTab';
 import { OrderCheckoutPanel } from './OrderCheckoutPanel';
@@ -13,7 +14,7 @@ interface CheckoutDialogProps {
   onRemoveProduct: (productId: string) => void;
   onClearCart: () => void;
   onClose: () => void;
-  onOrderCreated: () => void;
+  onOrderCreated: (order: CreatedOrder) => void;
 }
 
 export function CheckoutDialog({
@@ -45,7 +46,7 @@ export function CheckoutDialog({
       size="4xl"
       onClose={onClose}
       headerBadge={
-        <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
+        <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-primary">
           {totalItems} {totalItems === 1 ? 'ítem' : 'ítems'}
         </span>
       }
@@ -72,7 +73,7 @@ export function CheckoutDialog({
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-on-surface">{product.name}</p>
-                  <p className="mt-0.5 text-xs font-semibold text-primary">
+                  <p className="mt-0.5 text-xs font-semibold tabular-nums text-primary">
                     {CURRENCY_SYMBOL}
                     {formatCatalogPrice(product.price)}{' '}
                     <span className="font-medium opacity-60">× {quantity}</span>
@@ -84,7 +85,7 @@ export function CheckoutDialog({
                     type="button"
                     aria-label={`Disminuir cantidad de ${product.name}`}
                     onClick={() => onChangeQuantity(product.id, -1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-variant/30 active:scale-95"
+                    className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-container-high/70 active:scale-95"
                   >
                     <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -95,7 +96,7 @@ export function CheckoutDialog({
                     type="button"
                     aria-label={`Aumentar cantidad de ${product.name}`}
                     onClick={() => onChangeQuantity(product.id, 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-variant/30 active:scale-95"
+                    className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-container-high/70 active:scale-95"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -122,13 +123,12 @@ export function CheckoutDialog({
           </div>
         </div>
 
-        {/* Right column: checkout form (delivery, customer & payment) */}
+        {/* Right column: checkout form */}
         <div className="flex flex-[1.2] flex-col lg:border-l lg:border-surface-variant/20 lg:pl-6">
           <OrderCheckoutPanel
             items={checkoutItems}
             subtotal={subtotal}
             onOrderCreated={onOrderCreated}
-            onStartNewOrder={handleClearCart}
           />
         </div>
       </div>

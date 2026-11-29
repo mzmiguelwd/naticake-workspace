@@ -4,7 +4,7 @@ import { Loader2, type LucideIcon } from 'lucide-react';
 const VARIANT_CLASSES = {
   primary: 'bg-primary text-on-primary shadow-sm hover:opacity-90',
   secondary:
-    'border border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:bg-surface-variant/15',
+    'border border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low',
   soft: 'border border-primary/20 bg-primary/10 text-primary hover:bg-primary/20',
   danger: 'bg-error text-on-error shadow-sm hover:opacity-90',
   dangerGhost: 'border border-transparent text-error hover:border-error/20 hover:bg-error/10',
@@ -49,7 +49,7 @@ export function Button({
         if (isLoading) return;
         onClick?.(event);
       }}
-      className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap font-bold transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap font-bold transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
     >
       {isLoading ? (
         <Loader2 className={`${iconSize} animate-spin`} aria-hidden="true" />

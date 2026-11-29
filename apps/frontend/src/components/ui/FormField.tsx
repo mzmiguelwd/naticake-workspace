@@ -19,7 +19,7 @@ export function FormField({ id, label, error, hint, children }: Readonly<FormFie
 
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-semibold mb-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-on-surface mb-1.5">
         {label}
       </label>
       {children({
@@ -41,4 +41,4 @@ export function FormField({ id, label, error, hint, children }: Readonly<FormFie
 }
 
 export const FORM_CONTROL_CLASS =
-  'w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-base text-on-surface transition-all placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+  'w-full rounded-xl border border-surface-variant/40 bg-surface-container-lowest px-3.5 py-2.5 text-base text-on-surface transition-all placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60 lg:text-sm';

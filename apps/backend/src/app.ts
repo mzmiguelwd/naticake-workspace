@@ -12,6 +12,7 @@ import type { Logger } from 'pino';
 
 import { createAuthModule } from './modules/auth/index.js';
 import { createCatalogModule, isProductMutation } from './modules/catalog/index.js';
+import { createCombosModule } from './modules/combos/index.js';
 import { createCustomersModule } from './modules/customers/index.js';
 import { createEventsModule } from './modules/events/index.js';
 import { createHealthModule, type DatabaseCheck } from './modules/health/index.js';
@@ -40,6 +41,7 @@ const ROUTE_SEGMENTS = {
   events: 'events',
   kds: 'kds',
   reports: 'reports',
+  combos: 'combos',
 } as const;
 
 // Routes whose next path segment is a phone number: it is masked in access logs.
@@ -114,6 +116,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use(`/${ROUTE_SEGMENTS.customers}`, createCustomersModule());
   app.use(`/${ROUTE_SEGMENTS.orders}`, createOrdersModule());
   app.use(`/${ROUTE_SEGMENTS.events}`, createEventsModule());
+  app.use(`/${ROUTE_SEGMENTS.combos}`, createCombosModule());
   app.use(`/${ROUTE_SEGMENTS.kds}`, createKdsModule({ logger: deps.logger }));
   app.use(`/${ROUTE_SEGMENTS.reports}`, createReportsModule());
 

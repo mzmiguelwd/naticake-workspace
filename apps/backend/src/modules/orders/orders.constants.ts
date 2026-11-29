@@ -70,3 +70,4 @@ export const ORDERS_LOG_MESSAGES = {
 
 export const MAX_QUANTITY_PER_PRODUCT = 50;
 export const MIN_DELIVERY_ADDRESS_LENGTH = 10;
+export const MAX_TOTAL_QUANTITY = 99;
