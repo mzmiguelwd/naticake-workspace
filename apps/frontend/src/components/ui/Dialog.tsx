@@ -62,26 +62,26 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      className={`m-auto max-h-[88vh] w-[calc(100%-2rem)] ${SIZE_CLASSES[size]} overflow-y-auto rounded-2xl bg-surface p-0 shadow-2xl backdrop:bg-black/30 backdrop:backdrop-blur-[2px] animate-in fade-in duration-150`}
+      className={`m-auto max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] ${SIZE_CLASSES[size]} flex-col overflow-hidden rounded-2xl bg-surface p-0 shadow-2xl backdrop:bg-black/30 backdrop:backdrop-blur-[2px] open:flex animate-in fade-in duration-150`}
     >
-      <div className="p-5 sm:p-6">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-lg font-bold text-on-surface">{title}</h2>
-            {headerBadge}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-variant/20 active:scale-95"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+      {/* Fixed header so title and close action always remain visible */}
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-surface-variant/20 px-5 py-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h2 className="truncate font-display text-lg font-bold text-on-surface">{title}</h2>
+          {headerBadge}
         </div>
-
-        {children}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="-mr-1.5 shrink-0 rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-variant/20 active:scale-95"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
+
+      {/* Independently scrollable body */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">{children}</div>
     </dialog>
   );
 }

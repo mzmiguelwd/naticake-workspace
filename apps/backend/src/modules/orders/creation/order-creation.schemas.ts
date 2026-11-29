@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { phoneSchema } from '../../../shared/phone/phone-schema.js';
 import {
   MAX_QUANTITY_PER_PRODUCT,
+  MAX_TOTAL_QUANTITY,
   MIN_DELIVERY_ADDRESS_LENGTH,
   POS_PAYMENT_METHODS,
 } from '../orders.constants.js';
@@ -89,6 +90,17 @@ export const createOrderSchema = z
         path: ['discountReason'],
         message: 'Debes indicar el motivo del descuento.',
       });
+    }
+
+    if (!value.isBulkEntry) {
+      const totalQuantity = value.items.reduce((sum, item) => sum + item.quantity, 0);
+      if (totalQuantity > MAX_TOTAL_QUANTITY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['items'],
+          message: `La cantidad total máxima es ${MAX_TOTAL_QUANTITY}.`,
+        });
+      }
     }
   });
 

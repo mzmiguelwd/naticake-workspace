@@ -12,12 +12,19 @@ describe('reports.service', () => {
     const summarySpy = vi.spyOn(reportsRepository, 'getSalesSummary').mockResolvedValue({
       ordersCount: 12,
       grossSubtotal: '240000',
+      netSales: '235000',
+      deliveryFees: '15000',
       totalRevenue: '250000',
-      deliveryFees: '10000',
       avgTicket: '20833.33',
     });
     vi.spyOn(reportsRepository, 'getSalesSeries').mockResolvedValue([
-      { bucket: '2026-11-28', ordersCount: 12, totalRevenue: '250000' },
+      {
+        bucket: '2026-11-28',
+        ordersCount: 12,
+        netSales: '235000',
+        deliveryFees: '15000',
+        totalRevenue: '250000',
+      },
     ]);
     vi.spyOn(reportsRepository, 'getTopProducts').mockResolvedValue([
       {

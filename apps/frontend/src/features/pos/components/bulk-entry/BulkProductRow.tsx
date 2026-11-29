@@ -4,6 +4,8 @@ import type { MenuProduct } from '../../../catalog/catalog.types';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
 
+const MAX_QUANTITY_PER_PRODUCT = 50;
+
 interface BulkProductRowProps {
   product: MenuProduct;
   quantity: number;
@@ -41,21 +43,25 @@ export function BulkProductRow({
           disabled={disabled || quantity <= 0}
           onClick={() => onChangeQuantity(product.id, Math.max(0, quantity - 1))}
           aria-label={`Quitar una unidad de ${product.name}`}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-variant/40 bg-surface text-on-surface transition-colors hover:border-primary/50 disabled:opacity-40"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-variant/40 bg-surface text-on-surface transition-colors hover:border-primary/50 active:scale-95 disabled:opacity-40"
         >
           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
 
         <input
           type="number"
+          inputMode="numeric"
           min={0}
-          max={100}
+          max={MAX_QUANTITY_PER_PRODUCT}
           value={quantity}
           disabled={disabled}
           aria-label={`Cantidad de ${product.name}`}
+          onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => {
             const parsed = Number.parseInt(event.target.value, 10);
-            const next = Number.isNaN(parsed) ? 0 : Math.min(100, Math.max(0, parsed));
+            const next = Number.isNaN(parsed)
+              ? 0
+              : Math.min(MAX_QUANTITY_PER_PRODUCT, Math.max(0, parsed));
             onChangeQuantity(product.id, next);
           }}
           className="h-8 w-12 rounded-lg border border-surface-variant/40 bg-surface text-center text-base font-bold tabular-nums text-on-surface focus:border-primary focus:outline-none"
@@ -63,10 +69,12 @@ export function BulkProductRow({
 
         <button
           type="button"
-          disabled={disabled || quantity >= 100}
-          onClick={() => onChangeQuantity(product.id, Math.min(100, quantity + 1))}
+          disabled={disabled || quantity >= MAX_QUANTITY_PER_PRODUCT}
+          onClick={() =>
+            onChangeQuantity(product.id, Math.min(MAX_QUANTITY_PER_PRODUCT, quantity + 1))
+          }
           aria-label={`Agregar una unidad de ${product.name}`}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary transition-colors hover:bg-primary/20 disabled:opacity-40"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary transition-colors hover:bg-primary/20 active:scale-95 disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

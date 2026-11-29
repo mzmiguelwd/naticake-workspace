@@ -8,6 +8,7 @@ import { ROUTE_PERMISSIONS } from './navigation';
 import { PermissionRoute } from './PermissionRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
+import { RootLayout } from '../components/layout/RootLayout.tsx';
 
 const RouteFallback = (
   <div className="flex min-h-[40vh] items-center justify-center text-sm text-neutral-500">
@@ -40,94 +41,104 @@ function guarded(path: string, permission: string, element: ReactElement): Route
 }
 
 export const router = createBrowserRouter([
-  // Public routes (guests only)
   {
-    element: <PublicRoute />,
+    element: <RootLayout />,
     children: [
+      // Public routes (guests only)
       {
-        element: <PublicLayout />,
+        element: <PublicRoute />,
         children: [
           {
-            path: '/login',
-            element: lazyView(() => import('../features/auth/LoginView'), 'LoginView'),
-          },
-          { path: '/', element: <Navigate to="/login" replace /> },
-        ],
-      },
-    ],
-  },
-
-  // Protected routes (staff / admin)
-  {
-    element: <ProtectedRoute />,
-    children: [
-      {
-        path: '/',
-        element: <AppLayout />,
-        children: [
-          { index: true, element: <Navigate to="pos" replace /> },
-          guarded(
-            'pos',
-            ROUTE_PERMISSIONS.pos,
-            lazyView(() => import('../features/pos/PosView'), 'PosView'),
-          ),
-          guarded(
-            'kitchen',
-            ROUTE_PERMISSIONS.kds,
-            lazyView(() => import('../features/kitchen/KitchenView'), 'KitchenView'),
-          ),
-          guarded(
-            'orders',
-            ROUTE_PERMISSIONS.orders,
-            lazyView(() => import('../features/orders/OrdersView'), 'OrdersView'),
-          ),
-          guarded(
-            'users',
-            ROUTE_PERMISSIONS.users,
-            lazyView(() => import('../features/users/UsersView'), 'UsersView'),
-          ),
-          guarded(
-            'customers',
-            ROUTE_PERMISSIONS.customers,
-            lazyView(() => import('../features/customers/CustomersView'), 'CustomersView'),
-          ),
-          guarded(
-            'metrics',
-            ROUTE_PERMISSIONS.metrics,
-            lazyView(() => import('../features/metrics/MetricsView'), 'MetricsView'),
-          ),
-          guarded(
-            'events',
-            ROUTE_PERMISSIONS.events,
-            lazyView(() => import('../features/events/EventsView'), 'EventsView'),
-          ),
-          guarded(
-            'events/:id',
-            ROUTE_PERMISSIONS.events,
-            lazyView(() => import('../features/events/EventDetailView'), 'EventDetailView'),
-          ),
-          guarded(
-            'catalog',
-            ROUTE_PERMISSIONS.catalog,
-            lazyView(() => import('../features/catalog/CatalogView'), 'CatalogView'),
-          ),
-          guarded(
-            'dev',
-            ROUTE_PERMISSIONS.dev,
-            lazyView(() => import('../features/dev/DevView'), 'DevView'),
-          ),
-          {
-            path: 'profile',
-            element: lazyView(() => import('../features/profile/ProfileView'), 'ProfileView'),
+            element: <PublicLayout />,
+            children: [
+              {
+                path: '/login',
+                element: lazyView(() => import('../features/auth/LoginView'), 'LoginView'),
+              },
+              { path: '/', element: <Navigate to="/login" replace /> },
+            ],
           },
         ],
       },
-    ],
-  },
 
-  // 404 fallback
-  {
-    path: '*',
-    element: lazyView(() => import('../features/error/NotFoundView'), 'NotFoundView'),
+      // Protected routes (staff / admin)
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: '/',
+            element: <AppLayout />,
+            children: [
+              { index: true, element: <Navigate to="pos" replace /> },
+              guarded(
+                'pos',
+                ROUTE_PERMISSIONS.pos,
+                lazyView(() => import('../features/pos/PosView'), 'PosView'),
+              ),
+              guarded(
+                'kitchen',
+                ROUTE_PERMISSIONS.kds,
+                lazyView(() => import('../features/kitchen/KitchenView'), 'KitchenView'),
+              ),
+              guarded(
+                'orders',
+                ROUTE_PERMISSIONS.orders,
+                lazyView(() => import('../features/orders/OrdersView'), 'OrdersView'),
+              ),
+              guarded(
+                'users',
+                ROUTE_PERMISSIONS.users,
+                lazyView(() => import('../features/users/UsersView'), 'UsersView'),
+              ),
+              guarded(
+                'customers',
+                ROUTE_PERMISSIONS.customers,
+                lazyView(() => import('../features/customers/CustomersView'), 'CustomersView'),
+              ),
+              guarded(
+                'metrics',
+                ROUTE_PERMISSIONS.metrics,
+                lazyView(() => import('../features/metrics/MetricsView'), 'MetricsView'),
+              ),
+              guarded(
+                'events',
+                ROUTE_PERMISSIONS.events,
+                lazyView(() => import('../features/events/EventsView'), 'EventsView'),
+              ),
+              guarded(
+                'combos',
+                ROUTE_PERMISSIONS.combos,
+                lazyView(() => import('../features/combos/CombosView'), 'CombosView'),
+              ),
+              guarded(
+                'events/:id',
+                ROUTE_PERMISSIONS.events,
+                lazyView(() => import('../features/events/EventDetailView'), 'EventDetailView'),
+              ),
+              guarded(
+                'catalog',
+                ROUTE_PERMISSIONS.catalog,
+                lazyView(() => import('../features/catalog/CatalogView'), 'CatalogView'),
+              ),
+              guarded(
+                'dev',
+                ROUTE_PERMISSIONS.dev,
+                lazyView(() => import('../features/dev/DevView'), 'DevView'),
+              ),
+              {
+                path: 'profile',
+                element: lazyView(() => import('../features/profile/ProfileView'), 'ProfileView'),
+              },
+            ],
+          },
+        ],
+      },
+
+      // 404 fallback
+      {
+        path: '*',
+        element: lazyView(() => import('../features/error/NotFoundView'), 'NotFoundView'),
+      },
+    ],
   },
 ]);

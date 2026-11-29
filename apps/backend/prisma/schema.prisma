@@ -257,6 +257,19 @@ model Event {
   @@map("events")
 }
 
+model Combo {
+  id             String   @id @default(uuid())
+  name           String   @db.VarChar(80)
+  description    String?  @db.VarChar(200)
+  discountAmount Decimal  @db.Decimal(12, 2)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([isActive])
+  @@map("combos")
+}
+
 model Order {
   id          String @id @default(uuid())
   // Human-readable number for the KDS and the customer (the UI shows a "T-" prefix if isTest)

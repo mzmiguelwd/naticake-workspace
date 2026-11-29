@@ -9,6 +9,8 @@ export const PERMISSIONS = {
   ordersViewFinancials: 'orders:view_financials',
   eventsView: 'events:view',
   eventsManage: 'events:manage',
+  combosView: 'combos:view',
+  combosManage: 'combos:manage',
   paymentsConfirm: 'payments:confirm',
   paymentsVoid: 'payments:void',
   productsManage: 'products:manage',
@@ -39,5 +41,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.reportsView]: 'Ver reportes',
   [PERMISSIONS.usersManage]: 'Gestionar usuarios',
   [PERMISSIONS.rolesManage]: 'Gestionar cargos',
+  [PERMISSIONS.combosView]: 'Ver combos',
+  [PERMISSIONS.combosManage]: 'Gestionar combos',
   [PERMISSIONS.devAccess]: 'Acceder al panel de desarrollo y pruebas',
 };

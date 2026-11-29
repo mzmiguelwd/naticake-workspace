@@ -4,10 +4,9 @@ import { phoneSchema } from '../../../shared/phone/phone-schema.js';
 import {
   DELIVERY_METHODS,
   MAX_QUANTITY_PER_PRODUCT,
+  MAX_TOTAL_QUANTITY,
   POS_PAYMENT_METHODS,
 } from '../orders.constants.js';
-
-const MAX_TOTAL_QUANTITY = 100;
 
 const nullableText = (max: number) =>
   z.preprocess(

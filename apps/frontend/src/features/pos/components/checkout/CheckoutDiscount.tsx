@@ -3,10 +3,12 @@ import { useState, type KeyboardEvent } from 'react';
 
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
+import { FORM_CONTROL_CLASS } from '../../../../components/ui/FormField';
+import { useCombos } from '../../../combos/combos.hooks';
+import type { ComboItem } from '../../../combos/combos.types';
 
 type DiscountMode = 'amount' | 'target';
 
-const COMBO_DISCOUNT = 1000;
 const QUICK_REASONS = ['Combo', 'Cliente frecuente', 'Ajuste especial'];
 
 interface CheckoutDiscountProps {
@@ -39,8 +41,8 @@ export function CheckoutDiscount({
 }: Readonly<CheckoutDiscountProps>) {
   const [mode, setMode] = useState<DiscountMode>('target');
   const [draft, setDraft] = useState<string | null>(null);
+  const { combos: activeCombos } = useCombos(true);
 
-  const isComboActive = discount === COMBO_DISCOUNT && discountReason === 'Combo';
   const targetPrice = Math.max(0, subtotal - discount);
 
   let committedValue = '';
@@ -61,14 +63,15 @@ export function CheckoutDiscount({
     setMode(nextMode);
   };
 
-  const handleToggleCombo = () => {
+  const handleToggleCombo = (combo: ComboItem) => {
     setDraft(null);
-    if (isComboActive) {
+    const isActive = discount === combo.discountAmount && discountReason === combo.name;
+    if (isActive) {
       onChange(0, '');
       return;
     }
-    if (subtotal <= COMBO_DISCOUNT) return;
-    onChange(COMBO_DISCOUNT, 'Combo');
+    if (subtotal <= combo.discountAmount) return;
+    onChange(combo.discountAmount, combo.name);
   };
 
   const handleClear = () => {
@@ -86,33 +89,46 @@ export function CheckoutDiscount({
 
   return (
     <div className="space-y-3">
-      {/* Quick combo shortcut and clear action */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={handleToggleCombo}
-          disabled={subtotal <= COMBO_DISCOUNT}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 disabled:opacity-40 ${
-            isComboActive
-              ? 'border-primary bg-primary text-on-primary shadow-sm'
-              : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
-          }`}
-        >
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Combo (-{CURRENCY_SYMBOL}1.000)</span>
-        </button>
+      {/* Quick combo shortcuts and clear action */}
+      {(activeCombos.length > 0 || discount > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeCombos.map((combo) => {
+              const isSelected = discount === combo.discountAmount && discountReason === combo.name;
+              return (
+                <button
+                  key={combo.id}
+                  type="button"
+                  onClick={() => handleToggleCombo(combo)}
+                  disabled={subtotal <= combo.discountAmount}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 disabled:opacity-40 ${
+                    isSelected
+                      ? 'border-primary bg-primary text-on-primary shadow-sm'
+                      : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {combo.name} (-{CURRENCY_SYMBOL}
+                    {formatCatalogPrice(combo.discountAmount)})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        {discount > 0 && (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-error hover:bg-error/10"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Quitar</span>
-          </button>
-        )}
-      </div>
+          {discount > 0 && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-error hover:bg-error/10"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Quitar</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Mode toggle: target price vs direct discount amount */}
       <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-outline-variant/40 bg-surface-container-high/80 p-1 text-xs font-bold">
@@ -142,13 +158,18 @@ export function CheckoutDiscount({
 
       {/* Numeric input (commits on blur or Enter) */}
       <div>
-        <label className="mb-1 block text-xs font-semibold text-on-surface-variant">
+        <label
+          htmlFor="checkout-discount-amount"
+          className="mb-1 block text-xs font-semibold text-on-surface-variant"
+        >
           {mode === 'target'
             ? `Precio final deseado (subtotal: ${CURRENCY_SYMBOL}${formatCatalogPrice(subtotal)})`
             : 'Valor a descontar'}
         </label>
         <input
+          id="checkout-discount-amount"
           type="number"
+          inputMode="numeric"
           min={0}
           max={subtotal}
           step={500}
@@ -157,14 +178,14 @@ export function CheckoutDiscount({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => commitDraft(e.currentTarget.value)}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-xl border border-surface-variant/40 bg-surface px-3 py-2 text-base font-bold text-on-surface tabular-nums focus:border-primary focus:outline-none"
+          className={`${FORM_CONTROL_CLASS} font-bold tabular-nums`}
         />
         {errors.discount && (
           <p className="mt-1 text-xs font-medium text-error">{errors.discount}</p>
         )}
       </div>
 
-      {/* Motivo (requerido si hay descuento) */}
+      {/* Reason (required when a discount is applied) */}
       {discount > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-1.5">
@@ -176,7 +197,7 @@ export function CheckoutDiscount({
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors ${
                   discountReason === preset
                     ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-surface-variant/40 text-on-surface-variant hover:bg-surface-variant/15'
+                    : 'border-surface-variant/40 text-on-surface-variant hover:bg-surface-container-low'
                 }`}
               >
                 {preset}
@@ -186,12 +207,14 @@ export function CheckoutDiscount({
 
           <div>
             <input
+              id="checkout-discount-reason"
               type="text"
+              aria-label="Motivo del descuento"
               maxLength={200}
               value={discountReason}
               onChange={(e) => onChange(discount, e.target.value)}
               placeholder="Motivo del descuento (obligatorio)"
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface px-3 py-2 text-base text-on-surface focus:border-primary focus:outline-none"
+              className={FORM_CONTROL_CLASS}
             />
             {errors.discountReason && (
               <p className="mt-1 text-xs font-medium text-error">{errors.discountReason}</p>

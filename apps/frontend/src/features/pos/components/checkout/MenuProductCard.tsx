@@ -39,7 +39,7 @@ function ProductDetailDialog({ product, onAdd, onClose }: Readonly<ProductDetail
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-surface-variant/30 px-2.5 py-1 text-xs font-semibold text-on-surface-variant">
+            <span className="rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-semibold text-on-surface-variant">
               {product.category.name}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-on-surface-variant">

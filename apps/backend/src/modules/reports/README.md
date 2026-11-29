@@ -6,7 +6,7 @@ Provides business analytics endpoints for sales, customer retention, and kitchen
 
 All routes require authentication and `reports:view`.
 
-- `GET /reports/sales?from=YYYY-MM-DD&to=YYYY-MM-DD&groupBy=day|week|month`: Returns sales summary (`ordersCount`, `grossSubtotal`, `totalRevenue`, `deliveryFees`, `avgTicket`), time series grouped in `America/Bogota`, top 10 products by units sold, and sales breakdown by category.
+- `GET /reports/sales?from=YYYY-MM-DD&to=YYYY-MM-DD&groupBy=day|week|month`: Returns sales summary (`ordersCount`, `grossSubtotal`, `netSales`, `deliveryFees`, `totalRevenue`, `avgTicket`), time series grouped in `America/Bogota`, top 10 products by units sold, and sales breakdown by category.
 - `GET /reports/retention?from=YYYY-MM-DD&to=YYYY-MM-DD`: Returns active, new, and returning customer counts, `retentionRate`, and top 10 customers in the period.
 - `GET /reports/preparation-times?from=YYYY-MM-DD&to=YYYY-MM-DD`: Returns preparation duration statistics (`sampleSize`, `avgMinutes`, `p50Minutes`, `p90Minutes`, `p95Minutes`, `withinEstimateCount`, `onTimeRate`) measured from `preparationStartedAt` to `readyAt`.
 

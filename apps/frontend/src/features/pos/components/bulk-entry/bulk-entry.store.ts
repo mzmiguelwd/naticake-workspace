@@ -6,12 +6,14 @@ import type { PaymentEntry } from '../../../orders/orders.types';
 interface BulkEntryState {
   selectedEventId: string;
   quantities: Record<string, number>;
+  comboQuantities: Record<string, number>;
   discount: string;
   discountReason: string;
   notes: string;
   payments: PaymentEntry[];
   setSelectedEventId: (eventId: string) => void;
   setQuantity: (productId: string, quantity: number) => void;
+  setComboQuantity: (comboId: string, quantity: number) => void;
   setDiscount: (discount: string) => void;
   setDiscountReason: (reason: string) => void;
   setNotes: (notes: string) => void;
@@ -21,6 +23,7 @@ interface BulkEntryState {
 
 const EMPTY_DRAFT = {
   quantities: {} as Record<string, number>,
+  comboQuantities: {} as Record<string, number>,
   discount: '',
   discountReason: '',
   notes: '',
@@ -43,6 +46,16 @@ export const useBulkEntryStore = create<BulkEntryState>()(
             return { quantities: next };
           }
           return { quantities: { ...state.quantities, [productId]: nextQuantity } };
+        }),
+
+      setComboQuantity: (comboId, nextQuantity) =>
+        set((state) => {
+          if (nextQuantity <= 0) {
+            const next = { ...state.comboQuantities };
+            delete next[comboId];
+            return { comboQuantities: next };
+          }
+          return { comboQuantities: { ...state.comboQuantities, [comboId]: nextQuantity } };
         }),
 
       setDiscount: (discount) => set({ discount }),

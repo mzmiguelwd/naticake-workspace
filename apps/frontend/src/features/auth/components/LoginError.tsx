@@ -1,5 +1,4 @@
-import { AlertCircle } from 'lucide-react';
-
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import type { AuthApiError } from '../auth.api';
 import {
   AUTH_MESSAGES,
@@ -24,23 +23,10 @@ function messageFor(error: AuthApiError): string {
 
 export function LoginError({ error, onRetry }: Readonly<LoginErrorProps>) {
   return (
-    <div
-      role="alert"
-      className="mt-1 flex items-start gap-2.5 rounded-xl border border-error/25 bg-error/10 px-4 py-3 text-error animate-in fade-in slide-in-from-top-1"
-    >
-      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-      <div className="flex flex-col gap-1 text-sm">
-        <strong className="font-bold">{messageFor(error)}</strong>
-        {error.status === NETWORK_ERROR_STATUS && (
-          <button
-            type="button"
-            className="w-fit font-bold underline underline-offset-4 hover:opacity-80"
-            onClick={onRetry}
-          >
-            Reintentar
-          </button>
-        )}
-      </div>
-    </div>
+    <InlineAlert
+      message={messageFor(error)}
+      onRetry={error.status === NETWORK_ERROR_STATUS ? onRetry : undefined}
+      className="mt-1 animate-in fade-in slide-in-from-top-1"
+    />
   );
 }

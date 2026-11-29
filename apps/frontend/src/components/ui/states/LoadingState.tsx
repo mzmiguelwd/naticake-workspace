@@ -8,7 +8,7 @@ export function LoadingState({ rows = 5 }: Readonly<LoadingStateProps>) {
       {Array.from({ length: rows }, (_, index) => (
         <div
           key={index}
-          className="h-14 w-full rounded-2xl border border-surface-variant/20 bg-surface-variant/25"
+          className="h-14 w-full rounded-2xl border border-surface-variant/15 bg-surface-container-high/70"
         />
       ))}
       <span className="sr-only">Cargando…</span>
