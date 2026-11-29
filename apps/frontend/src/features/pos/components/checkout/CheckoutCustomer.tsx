@@ -84,7 +84,18 @@ export function CheckoutCustomer({
 
       <SearchInput
         value={searchHook.search.replace(/^\+57/, '')}
-        onChange={(rawVal) => searchHook.setSearch(rawVal.trimStart())}
+        onChange={(rawVal) => {
+          const trimmed = rawVal.trimStart();
+          const digitsOnly = trimmed.replace(/\s+/g, '');
+
+          // Prepend +57 automatically when searching by local Colombian digits
+          if (/^\d+$/.test(digitsOnly) && !digitsOnly.startsWith('57')) {
+            searchHook.setSearch(`+57${digitsOnly}`);
+            return;
+          }
+
+          searchHook.setSearch(trimmed);
+        }}
         placeholder="Buscar por nombre o teléfono..."
         ariaLabel="Buscar cliente por teléfono o nombre"
       />

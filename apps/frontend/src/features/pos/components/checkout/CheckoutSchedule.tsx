@@ -59,7 +59,7 @@ export function CheckoutSchedule({
                 required={!isImmediate}
                 value={scheduledFor}
                 onChange={(e) => onScheduledForChange(e.target.value)}
-                className={FORM_CONTROL_CLASS}
+                className={`${FORM_CONTROL_CLASS} block min-w-0 max-w-full appearance-none`}
               />
             )}
           </FormField>

@@ -10,14 +10,17 @@ export interface DateRange {
 export interface SalesSummary {
   ordersCount: number;
   grossSubtotal: string;
-  totalRevenue: string;
+  netSales: string;
   deliveryFees: string;
+  totalRevenue: string;
   avgTicket: string;
 }
 
 export interface SalesSeriesPoint {
   bucket: string;
   ordersCount: number;
+  netSales: string;
+  deliveryFees: string;
   totalRevenue: string;
 }
 

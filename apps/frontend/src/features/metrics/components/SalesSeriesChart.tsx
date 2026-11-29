@@ -19,7 +19,8 @@ interface SalesSeriesChartProps {
 interface ChartPoint {
   bucket: string;
   label: string;
-  revenue: number;
+  netSales: number;
+  deliveryFees: number;
   ordersCount: number;
 }
 
@@ -35,7 +36,14 @@ function SalesTooltip({ active, payload }: Readonly<CustomTooltipProps>) {
   return (
     <div className="rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3 py-2 shadow-md">
       <p className="text-xs font-bold text-on-surface">{point.label}</p>
-      <p className="mt-1 text-sm font-bold text-primary">{formatCop(point.revenue)}</p>
+      <p className="mt-1 text-sm font-bold tabular-nums text-primary">
+        {formatCop(point.netSales)}
+      </p>
+      {point.deliveryFees > 0 && (
+        <p className="text-xs tabular-nums text-on-surface-variant">
+          Domicilios: {formatCop(point.deliveryFees)}
+        </p>
+      )}
       <p className="text-xs text-on-surface-variant">
         {point.ordersCount} {point.ordersCount === 1 ? 'pedido' : 'pedidos'}
       </p>
@@ -61,7 +69,8 @@ export function SalesSeriesChart({ series, groupBy }: Readonly<SalesSeriesChartP
   const data: ChartPoint[] = series.map((item) => ({
     bucket: item.bucket,
     label: formatShortBucket(item.bucket, groupBy),
-    revenue: Number(item.totalRevenue) || 0,
+    netSales: Number(item.netSales) || 0,
+    deliveryFees: Number(item.deliveryFees) || 0,
     ordersCount: item.ordersCount,
   }));
 
@@ -96,7 +105,7 @@ export function SalesSeriesChart({ series, groupBy }: Readonly<SalesSeriesChartP
           <Tooltip content={<SalesTooltip />} />
           <Area
             type="monotone"
-            dataKey="revenue"
+            dataKey="netSales"
             stroke="var(--color-primary)"
             strokeWidth={2.5}
             fill="url(#salesRevenueFill)"

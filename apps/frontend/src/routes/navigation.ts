@@ -9,6 +9,7 @@ export const ROUTE_PERMISSIONS = {
   kds: 'orders:advance_kitchen',
   metrics: 'reports:view',
   catalog: 'products:manage',
+  combos: 'combos:manage',
   dev: 'dev:access',
   users: 'users:manage',
   customers: 'reports:view',
@@ -18,7 +19,16 @@ export const ROUTE_PERMISSIONS = {
 
 export type NavPlacement = 'bottom' | 'drawer';
 export type NavIcon =
-  'pos' | 'kds' | 'metrics' | 'catalog' | 'dev' | 'users' | 'orders' | 'customers' | 'events';
+  | 'pos'
+  | 'kds'
+  | 'metrics'
+  | 'catalog'
+  | 'combos'
+  | 'dev'
+  | 'users'
+  | 'orders'
+  | 'customers'
+  | 'events';
 
 export interface NavItem {
   to: string;
@@ -52,21 +62,28 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/catalog',
-    label: 'Catálogo de Productos',
+    label: 'Catálogo de productos',
     permission: ROUTE_PERMISSIONS.catalog,
     placement: 'drawer',
     icon: 'catalog',
   },
   {
+    to: '/combos',
+    label: 'Combos',
+    permission: ROUTE_PERMISSIONS.combos,
+    placement: 'drawer',
+    icon: 'combos',
+  },
+  {
     to: '/events',
-    label: 'Eventos y Ferias',
+    label: 'Eventos y ferias',
     permission: ROUTE_PERMISSIONS.events,
     placement: 'drawer',
     icon: 'events',
   },
   {
     to: '/users',
-    label: 'Equipo de Trabajo',
+    label: 'Equipo de trabajo',
     permission: ROUTE_PERMISSIONS.users,
     placement: 'drawer',
     icon: 'users',

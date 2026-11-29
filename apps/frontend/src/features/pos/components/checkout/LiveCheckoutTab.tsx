@@ -1,20 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PackageSearch, ShoppingBag } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { EmptyState } from '../../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../../components/ui/states/ErrorState';
+import { toast } from '../../../../lib/toast.store';
+import { visibleNavigation } from '../../../../routes/navigation';
+import { useAuthStore } from '../../../auth/auth.store';
 import type { MenuProduct } from '../../../catalog/catalog.types';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
-import { CURRENCY_SYMBOL, MENU_SKELETON_CARDS, POS_MESSAGES } from '../../pos.constants';
+import type { CreatedOrder } from '../../../orders/orders.types';
+import {
+  CURRENCY_SYMBOL,
+  MENU_SKELETON_CARDS,
+  POS_MESSAGES,
+  POS_TAB_PARAM,
+} from '../../pos.constants';
 import { useMenu, useMenuSections } from '../../pos.hooks';
 import { CheckoutDialog } from './CheckoutDialog';
 import { MenuProductCard } from './MenuProductCard';
-import { visibleNavigation } from '../../../../routes/navigation';
-import { useAuthStore } from '../../../auth/auth.store';
 
 const MAX_QUANTITY_PER_PRODUCT = 50;
-const MAX_TOTAL_QUANTITY = 100;
+const MAX_TOTAL_QUANTITY = 99;
 
 export type CartLine = {
   product: MenuProduct;
@@ -42,6 +50,7 @@ function MenuSkeleton() {
 }
 
 export function LiveCheckoutTab() {
+  const navigate = useNavigate();
   const { data, isLoading, error, retry } = useMenu();
   const [search, setSearch] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | number | null>(null);
@@ -101,8 +110,33 @@ export function LiveCheckoutTab() {
 
   const clearCart = () => setCart([]);
 
+  const handleOrderCreated = (order: CreatedOrder) => {
+    setIsCartOpen(false);
+    clearCart();
+    toast.success(`Pedido #${order.orderNumber} registrado`, {
+      action: {
+        label: 'Ver pedidos',
+        onClick: () => {
+          void navigate(`/pos?${POS_TAB_PARAM}=orders`, { replace: true });
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        },
+      },
+    });
+  };
+
   const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   const subtotal = cart.reduce((total, item) => total + item.product.price * item.quantity, 0);
+
+  const showFloatingCart = totalItems > 0 && !isCartOpen;
+
+  // Lift global toasts above the floating cart bar when it is visible.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--toast-offset', showFloatingCart ? '4.5rem' : '0px');
+    return () => {
+      root.style.removeProperty('--toast-offset');
+    };
+  }, [showFloatingCart]);
 
   if (isLoading && !data) return <MenuSkeleton />;
   if (error) {
@@ -114,7 +148,11 @@ export function LiveCheckoutTab() {
   }
 
   return (
-    <div className="relative flex flex-col pb-24 animate-in fade-in slide-in-from-left-2 duration-300">
+    <div
+      className={`relative flex flex-col animate-in fade-in slide-in-from-left-2 duration-300 ${
+        totalItems > 0 ? 'pb-44' : 'pb-20'
+      }`}
+    >
       <div className="space-y-2.5 px-4 py-2">
         <SearchInput
           value={search}
@@ -126,7 +164,7 @@ export function LiveCheckoutTab() {
         {allSections.length > 1 && (
           <fieldset
             aria-label="Filtrar por categoría"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
+            className="-mx-4 flex gap-2 overflow-x-auto border-0 px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
           >
             <button
               type="button"
@@ -192,7 +230,11 @@ export function LiveCheckoutTab() {
 
       {totalItems > 0 && !isCartOpen && (
         <div
-          className={`fixed ${hasBottomNav ? 'bottom-20' : 'bottom-4'} left-0 right-0 z-40 px-4 animate-in slide-in-from-bottom-5`}
+          className={`fixed inset-x-0 z-40 mx-auto max-w-4xl px-4 animate-in slide-in-from-bottom-5 ${
+            hasBottomNav
+              ? 'bottom-[calc(5rem+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
+          }`}
         >
           <button
             type="button"
@@ -202,13 +244,13 @@ export function LiveCheckoutTab() {
             <span className="flex items-center gap-2.5">
               <span className="relative flex items-center justify-center">
                 <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-                <span className="absolute -right-2 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-on-primary text-[10px] leading-none text-primary">
+                <span className="absolute -right-2 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-on-primary text-[10px] leading-none tabular-nums text-primary">
                   {totalItems}
                 </span>
               </span>
               <span>Ver pedido</span>
             </span>
-            <span className="text-base tracking-wide">
+            <span className="text-base tracking-wide tabular-nums">
               {CURRENCY_SYMBOL}
               {formatCatalogPrice(subtotal)}
             </span>
@@ -224,10 +266,7 @@ export function LiveCheckoutTab() {
           onRemoveProduct={removeProduct}
           onClearCart={clearCart}
           onClose={() => setIsCartOpen(false)}
-          onOrderCreated={() => {
-            setIsCartOpen(false);
-            clearCart();
-          }}
+          onOrderCreated={handleOrderCreated}
         />
       )}
     </div>

@@ -26,7 +26,7 @@ export function getPresetRange(
     return { from: formatBogotaDate(new Date(now.getTime() - 29 * DAY_MS)), to };
   }
 
-  // 'month': primer día del mes actual en Bogotá
+  // 'month': first day of the current month in Bogota
   return { from: `${to.slice(0, 8)}01`, to };
 }
 

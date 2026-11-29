@@ -49,13 +49,13 @@ export function MetricsView() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 pb-24">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6">
       <PageHeader
         title="Métricas"
         description="Resumen de ventas, retención de clientes y tiempos de cocina."
       />
 
-      {/* Controles de rango */}
+      {/* Date range controls */}
       <div className="flex flex-col gap-3 rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <FilterPills
@@ -90,7 +90,7 @@ export function MetricsView() {
         </div>
       </div>
 
-      {/* Selector de sección */}
+      {/* Section selector */}
       <FilterPills
         options={TAB_OPTIONS}
         value={activeTab}

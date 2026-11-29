@@ -4,6 +4,7 @@ import { Banknote, Building2, CreditCard, Trash2, type LucideIcon } from 'lucide
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
 import type { PaymentMethod, PaymentEntry } from '../../../orders/orders.types';
+import { InlineAlert } from '../../../../components/ui/InlineAlert';
 
 interface CheckoutPaymentProps {
   total: number;
@@ -102,7 +103,7 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
             <span className="text-xs font-bold text-on-surface-variant">Saldo pendiente:</span>
             <span
               className={`text-sm font-black tabular-nums ${
-                balance === 0 ? 'text-primary' : 'text-error'
+                balance === 0 ? 'text-tertiary' : 'text-error'
               }`}
             >
               {CURRENCY_SYMBOL}
@@ -111,10 +112,10 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
           </div>
 
           {overpayment > 0 && (
-            <p className="rounded-lg bg-error/10 px-3 py-2 text-xs font-semibold text-error">
-              Los pagos registrados superan el total por {CURRENCY_SYMBOL}
-              {formatCatalogPrice(overpayment)}. Elimina y vuelve a agregar el pago.
-            </p>
+            <InlineAlert
+              message={`Los pagos registrados superan el total por ${CURRENCY_SYMBOL}${formatCatalogPrice(overpayment)}. Elimina y vuelve a agregar el pago.`}
+              className="p-3 text-xs"
+            />
           )}
         </div>
       )}
@@ -136,12 +137,13 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
             </span>
             <input
               id="checkout-payment-amount"
+              inputMode="numeric"
               type="number"
               min="1"
               max={balance}
               value={inputValue}
               onChange={(e) => setDraft({ forBalance: balance, value: e.target.value })}
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-base font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-base font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none "
             />
           </div>
 

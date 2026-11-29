@@ -94,6 +94,7 @@ export function CheckoutDelivery({
                   </span>
                   <input
                     id="delivery-fee"
+                    inputMode="numeric"
                     type="number"
                     {...aria}
                     min="0"
@@ -102,7 +103,7 @@ export function CheckoutDelivery({
                     required
                     value={fee}
                     onChange={(e) => onFeeChange(e.target.value)}
-                    className={`${FORM_CONTROL_CLASS} pl-8`}
+                    className={`${FORM_CONTROL_CLASS} tabular-nums pl-8`}
                     placeholder="0"
                   />
                 </div>

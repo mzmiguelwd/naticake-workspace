@@ -27,6 +27,7 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.paymentsVoid,
   PERMISSIONS.customersView,
   PERMISSIONS.eventsView,
+  PERMISSIONS.combosView,
 ];
 
 const KITCHEN_PERMISSIONS: PermissionKey[] = [

@@ -32,9 +32,10 @@ describe('visibleNavigation', () => {
     const state = { user: user('Admin', 'ADMIN'), permissions: [] };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Cocina', 'Métricas']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
-      'Catálogo de Productos',
-      'Eventos y Ferias',
-      'Equipo de Trabajo',
+      'Catálogo de productos',
+      'Combos',
+      'Eventos y ferias',
+      'Equipo de trabajo',
       'Clientes',
       'Pedidos',
       'Desarrollo',

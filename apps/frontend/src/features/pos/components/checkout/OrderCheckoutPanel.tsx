@@ -23,7 +23,6 @@ import { CheckoutEvent } from './CheckoutEvent';
 import { CheckoutPayment } from './CheckoutPayment';
 import { CheckoutSchedule } from './CheckoutSchedule';
 import { CheckoutSection } from './CheckoutSection';
-import { CheckoutSuccess } from './CheckoutSuccess';
 
 const COLOMBIA_DIAL_CODE = '+57';
 const COLOMBIA_LOCAL_DIGITS = 10;
@@ -34,6 +33,7 @@ const MAX_SCHEDULE_DAYS = 30;
 const MS_PER_MINUTE = 60_000;
 const SCHEDULE_GRACE_MS = 2 * MS_PER_MINUTE;
 const MS_PER_DAY = 86_400_000;
+const COMBO_DISCOUNT = 1000;
 
 type SectionKey = 'discount' | 'customer' | 'delivery' | 'schedule' | 'event';
 
@@ -47,8 +47,7 @@ type CheckoutItem = {
 type OrderCheckoutPanelProps = {
   items: CheckoutItem[];
   subtotal: number;
-  onOrderCreated: () => void;
-  onStartNewOrder: () => void;
+  onOrderCreated: (order: CreatedOrder) => void;
 };
 
 type CheckoutFormValues = {
@@ -161,13 +160,40 @@ function validateCheckoutForm(values: CheckoutFormValues): Record<string, string
 function getSectionWithFirstError(errors: Record<string, string>): SectionKey | null {
   if (errors.discount || errors.discountReason) return 'discount';
   if (errors.customerPhone || errors.customerName) return 'customer';
-  if (errors.deliveryAddress || errors.deliveryFee) return 'delivery';
+  if (errors.deliveryAddress || errors.deliveryNotes || errors.deliveryFee) return 'delivery';
   if (errors.scheduledFor) return 'schedule';
   if (errors.eventId) return 'event';
   return null;
 }
 
+const ERROR_FIELD_IDS: Record<string, string> = {
+  discount: 'checkout-discount-amount',
+  discountReason: 'checkout-discount-reason',
+  customerPhone: 'order-phone',
+  customerName: 'order-name',
+  deliveryAddress: 'delivery-address',
+  deliveryNotes: 'delivery-notes',
+  deliveryFee: 'delivery-fee',
+  scheduledFor: 'scheduled-for',
+  eventId: 'checkout-event',
+  initialPayments: 'checkout-payment-amount',
+};
+
+function focusFirstErrorField(errors: Record<string, string>) {
+  const firstKey = Object.keys(ERROR_FIELD_IDS).find((key) => Boolean(errors[key]));
+  if (!firstKey) return;
+
+  // Wait one frame so the accordion section mounts before scrolling
+  requestAnimationFrame(() => {
+    const element = document.getElementById(ERROR_FIELD_IDS[firstKey]);
+    if (!element) return;
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    element.focus({ preventScroll: true });
+  });
+}
+
 function buildSectionSummaries(params: {
+  subtotal: number;
   effectiveDiscount: number;
   discountReason: string;
   customerName: string;
@@ -178,6 +204,7 @@ function buildSectionSummaries(params: {
   scheduledFor: string;
 }) {
   const {
+    subtotal,
     effectiveDiscount,
     discountReason,
     customerName,
@@ -188,7 +215,10 @@ function buildSectionSummaries(params: {
     scheduledFor,
   } = params;
 
-  let discountSummary = 'Combo -$1.000 disponible';
+  let discountSummary =
+    subtotal > COMBO_DISCOUNT
+      ? `Combo -${CURRENCY_SYMBOL}${formatCatalogPrice(COMBO_DISCOUNT)} disponible`
+      : 'Sin descuento';
   if (effectiveDiscount > 0) {
     const reasonSuffix = discountReason ? ` · ${discountReason}` : '';
     discountSummary = `-${CURRENCY_SYMBOL}${formatCatalogPrice(effectiveDiscount)}${reasonSuffix}`;
@@ -271,7 +301,6 @@ export function OrderCheckoutPanel({
   items,
   subtotal,
   onOrderCreated,
-  onStartNewOrder,
 }: Readonly<OrderCheckoutPanelProps>) {
   const customerSearch = useCustomerSearch();
 
@@ -301,7 +330,6 @@ export function OrderCheckoutPanel({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
 
   const maxPrepTime = Math.max(...items.map((item) => item.prepTimeMinutes), 0);
   const effectiveDiscount = Math.min(discount, subtotal);
@@ -395,6 +423,7 @@ export function OrderCheckoutPanel({
       setFieldErrors(errors);
       const sectionToOpen = getSectionWithFirstError(errors);
       if (sectionToOpen) setOpenSection(sectionToOpen);
+      focusFirstErrorField(errors);
       return;
     }
 
@@ -418,8 +447,7 @@ export function OrderCheckoutPanel({
     setIsSubmitting(true);
     try {
       const order = await ordersApi.create(input);
-      setCreatedOrder(order);
-      onOrderCreated();
+      onOrderCreated(order);
     } catch (error) {
       if (error instanceof ApiError) {
         setSubmitError(error.message);
@@ -429,6 +457,7 @@ export function OrderCheckoutPanel({
         setFieldErrors(mapped);
         const sectionToOpen = getSectionWithFirstError(mapped);
         if (sectionToOpen) setOpenSection(sectionToOpen);
+        focusFirstErrorField(mapped);
       } else {
         setSubmitError('Ocurrió un error inesperado.');
       }
@@ -437,34 +466,9 @@ export function OrderCheckoutPanel({
     }
   };
 
-  const handleReset = () => {
-    onStartNewOrder();
-    setCreatedOrder(null);
-    setOpenSection(null);
-    setDiscount(0);
-    setDiscountReason('');
-    setCustomerPhone('');
-    setCustomerName('');
-    setSelectedCustomerPhone(null);
-    setDeliveryMethod('PICKUP');
-    setDeliveryAddress('');
-    setDeliveryNotes('');
-    setDeliveryFee('');
-    setIsImmediate(true);
-    setScheduledFor('');
-    setPayments([]);
-    setSelectedEventId(undefined);
-    setInitialStatus('DELIVERED');
-  };
-
-  if (createdOrder) {
-    return (
-      <CheckoutSuccess order={createdOrder} isImmediate={isImmediate} onNewOrder={handleReset} />
-    );
-  }
-
   const { discountSummary, customerSummary, deliverySummary, scheduleSummary, hasCustomer } =
     buildSectionSummaries({
+      subtotal,
       effectiveDiscount,
       discountReason,
       customerName,
@@ -563,7 +567,7 @@ export function OrderCheckoutPanel({
 
         {activeEvents.length > 0 && (
           <CheckoutSection
-            title="Evento / Feria"
+            title="Evento o feria"
             summary={selectedEventName ?? 'Sin evento asociado'}
             icon={<Sparkles className="h-4 w-4" />}
             isOpen={openSection === 'event'}
@@ -584,9 +588,7 @@ export function OrderCheckoutPanel({
         )}
       </div>
 
-      <div className="border-t border-surface-variant/25 pt-4">
-        <CheckoutPayment total={totalAmount} payments={payments} onChange={setPayments} />
-      </div>
+      <CheckoutPayment total={totalAmount} payments={payments} onChange={setPayments} />
 
       <div className="border-t border-surface-variant/25 pt-4">
         <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wide text-on-surface-variant">
