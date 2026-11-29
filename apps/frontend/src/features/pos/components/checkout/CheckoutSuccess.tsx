@@ -21,7 +21,7 @@ export function CheckoutSuccess({
   return (
     <section className="flex h-full flex-col justify-center rounded-2xl border border-primary/30 bg-surface-container-lowest p-6 shadow-sm">
       <h2 className="text-center font-display text-xl font-bold text-primary">
-        ¡Pedido Registrado!
+        ¡Pedido registrado!
       </h2>
 
       <div className="mb-2 mt-4 text-center">
@@ -34,21 +34,29 @@ export function CheckoutSuccess({
           <span className="text-on-surface-variant">Subtotal</span>
           <span className="text-on-surface">{formatPrice(order.subtotal)}</span>
         </div>
+        {order.discount > 0 && (
+          <div className="flex justify-between gap-2 font-medium text-primary">
+            <span className="truncate">
+              Descuento{order.discountReason ? ` (${order.discountReason})` : ''}
+            </span>
+            <span className="shrink-0">-{formatPrice(order.discount)}</span>
+          </div>
+        )}
         <div className="flex justify-between font-medium">
           <span className="text-on-surface-variant">Domicilio</span>
           <span className="text-on-surface">{formatPrice(order.deliveryFee)}</span>
         </div>
         <div className="flex justify-between border-t border-surface-variant/20 pt-2 text-lg">
-          <span className="font-bold text-on-surface">Total pagado</span>
+          <span className="font-bold text-on-surface">Total</span>
           <strong className="font-black text-primary">{formatPrice(order.total)}</strong>
         </div>
       </div>
 
-      <p className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-surface-variant/20 py-2 text-center text-sm font-semibold text-on-surface-variant">
+      <p className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-surface-container-high/60 py-2 text-center text-sm font-semibold text-on-surface-variant">
         {isImmediate ? (
           <>
             <Zap className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Entrega inmediata (Mostrador)</span>
+            <span>Entrega inmediata (mostrador)</span>
           </>
         ) : (
           <>

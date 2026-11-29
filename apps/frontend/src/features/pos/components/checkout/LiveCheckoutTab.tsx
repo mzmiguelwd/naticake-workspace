@@ -10,6 +10,8 @@ import { CURRENCY_SYMBOL, MENU_SKELETON_CARDS, POS_MESSAGES } from '../../pos.co
 import { useMenu, useMenuSections } from '../../pos.hooks';
 import { CheckoutDialog } from './CheckoutDialog';
 import { MenuProductCard } from './MenuProductCard';
+import { visibleNavigation } from '../../../../routes/navigation';
+import { useAuthStore } from '../../../auth/auth.store';
 
 const MAX_QUANTITY_PER_PRODUCT = 50;
 const MAX_TOTAL_QUANTITY = 100;
@@ -28,10 +30,10 @@ function MenuSkeleton() {
             key={index}
             className="animate-pulse rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-3"
           >
-            <div className="mb-3 aspect-4/3 rounded-xl bg-surface-variant/30" />
-            <div className="mb-2 h-3 w-1/3 rounded bg-surface-variant/30" />
-            <div className="mb-3 h-4 w-3/4 rounded bg-surface-variant/30" />
-            <div className="h-4 w-1/2 rounded bg-surface-variant/30" />
+            <div className="mb-3 aspect-4/3 rounded-xl bg-surface-container-high/60" />
+            <div className="mb-2 h-3 w-1/3 rounded bg-surface-container-high/60" />
+            <div className="mb-3 h-4 w-3/4 rounded bg-surface-container-high/60" />
+            <div className="h-4 w-1/2 rounded bg-surface-container-high/60" />
           </div>
         ))}
       </div>
@@ -42,11 +44,21 @@ function MenuSkeleton() {
 export function LiveCheckoutTab() {
   const { data, isLoading, error, retry } = useMenu();
   const [search, setSearch] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | number | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
+  const auth = useAuthStore();
+  const hasBottomNav = visibleNavigation(auth, 'bottom').length > 1;
+
   const products = data ?? [];
-  const sections = useMenuSections(products, search);
+  // Derive category chips in the same order as the unfiltered menu sections.
+  const allSections = useMenuSections(products, '');
+  const filteredSections = useMenuSections(products, search);
+  const visibleSections =
+    selectedCategoryId === null
+      ? filteredSections
+      : filteredSections.filter((section) => section.id === selectedCategoryId);
 
   const addProduct = (product: MenuProduct) => {
     setCart((current) => {
@@ -103,16 +115,55 @@ export function LiveCheckoutTab() {
 
   return (
     <div className="relative flex flex-col pb-24 animate-in fade-in slide-in-from-left-2 duration-300">
-      <div className="px-4 py-2">
+      <div className="space-y-2.5 px-4 py-2">
         <SearchInput
           value={search}
           onChange={setSearch}
           placeholder={POS_MESSAGES.searchPlaceholder}
           ariaLabel={POS_MESSAGES.searchLabel}
         />
+
+        {allSections.length > 1 && (
+          <fieldset
+            aria-label="Filtrar por categoría"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
+          >
+            <button
+              type="button"
+              aria-pressed={selectedCategoryId === null}
+              onClick={() => setSelectedCategoryId(null)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors active:scale-95 ${
+                selectedCategoryId === null
+                  ? 'bg-primary text-on-primary shadow-sm'
+                  : 'border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+              }`}
+            >
+              Todas
+            </button>
+
+            {allSections.map((section) => {
+              const isSelected = selectedCategoryId === section.id;
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedCategoryId(isSelected ? null : section.id)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors active:scale-95 ${
+                    isSelected
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                  }`}
+                >
+                  {section.name}
+                </button>
+              );
+            })}
+          </fieldset>
+        )}
       </div>
 
-      {sections.length === 0 ? (
+      {visibleSections.length === 0 ? (
         <div className="mt-4 px-4">
           <EmptyState
             icon={PackageSearch}
@@ -121,7 +172,7 @@ export function LiveCheckoutTab() {
         </div>
       ) : (
         <div className="mt-2 space-y-6 px-4 pb-6">
-          {sections.map((section) => (
+          {visibleSections.map((section) => (
             <section key={section.id} aria-labelledby={`menu-category-${section.id}`}>
               <h2
                 id={`menu-category-${section.id}`}
@@ -140,7 +191,9 @@ export function LiveCheckoutTab() {
       )}
 
       {totalItems > 0 && !isCartOpen && (
-        <div className="fixed bottom-22 left-0 right-0 z-40 px-4 animate-in slide-in-from-bottom-5">
+        <div
+          className={`fixed ${hasBottomNav ? 'bottom-20' : 'bottom-4'} left-0 right-0 z-40 px-4 animate-in slide-in-from-bottom-5`}
+        >
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}

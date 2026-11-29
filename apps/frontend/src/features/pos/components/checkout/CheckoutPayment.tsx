@@ -25,8 +25,11 @@ const METHOD_MAP = Object.fromEntries(PAYMENT_METHODS.map((item) => [item.id, it
 export function CheckoutPayment({ total, payments, onChange }: Readonly<CheckoutPaymentProps>) {
   const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
   const balance = Math.max(0, total - totalPaid);
+  const overpayment = Math.max(0, totalPaid - total);
 
-  const [inputValue, setInputValue] = useState<string>(balance > 0 ? balance.toString() : '');
+  const [draft, setDraft] = useState<{ forBalance: number; value: string } | null>(null);
+  const defaultInputValue = balance > 0 ? balance.toString() : '';
+  const inputValue = draft?.forBalance === balance ? draft.value : defaultInputValue;
 
   const handleAddPayment = (method: PaymentMethod) => {
     const amount = Number(inputValue);
@@ -34,23 +37,18 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
 
     const finalAmount = Math.min(amount, balance);
     onChange([...payments, { method, amount: finalAmount }]);
-
-    const nextBalance = balance - finalAmount;
-    setInputValue(nextBalance > 0 ? nextBalance.toString() : '');
+    setDraft(null);
   };
 
   const handleRemovePayment = (index: number) => {
-    const removedPayment = payments[index];
     onChange(payments.filter((_, i) => i !== index));
-
-    const nextBalance = balance + removedPayment.amount;
-    setInputValue(nextBalance.toString());
+    setDraft(null);
   };
 
   return (
     <div className="border-t border-surface-variant/30 pt-5">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-on-surface">Pagos y Abonos</h3>
+        <h3 className="text-sm font-bold text-on-surface">Pagos y abonos</h3>
         <div className="text-right">
           <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
             Total a pagar
@@ -111,6 +109,13 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
               {formatCatalogPrice(balance)}
             </span>
           </div>
+
+          {overpayment > 0 && (
+            <p className="rounded-lg bg-error/10 px-3 py-2 text-xs font-semibold text-error">
+              Los pagos registrados superan el total por {CURRENCY_SYMBOL}
+              {formatCatalogPrice(overpayment)}. Elimina y vuelve a agregar el pago.
+            </p>
+          )}
         </div>
       )}
 
@@ -135,8 +140,8 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
               min="1"
               max={balance}
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-sm font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none"
+              onChange={(e) => setDraft({ forBalance: balance, value: e.target.value })}
+              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-base font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none"
             />
           </div>
 

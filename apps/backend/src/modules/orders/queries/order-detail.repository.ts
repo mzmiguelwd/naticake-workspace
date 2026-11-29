@@ -56,7 +56,7 @@ const detailSelect = {
 
 type OrderDetailRecord = Prisma.OrderGetPayload<{ select: typeof detailSelect }>;
 
-const FINANCIAL_AUDIT_KEYS = new Set(['total', 'deliveryFee']);
+const FINANCIAL_AUDIT_KEYS = new Set(['total', 'deliveryFee', 'discount', 'discountReason']);
 
 function toAuditLogDto(log: OrderDetailRecord['auditLogs'][number], includeFinancials: boolean) {
   const rawChanges = (log.changes ?? {}) as Record<string, { from: unknown; to: unknown }>;
@@ -78,7 +78,18 @@ function toAuditLogDto(log: OrderDetailRecord['auditLogs'][number], includeFinan
 
 /** Amounts and payments are read but only exposed with financial access. */
 function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderDetailDto {
-  const { customer, items, subtotal, total, deliveryFee, payments, auditLogs, ...order } = record;
+  const {
+    customer,
+    items,
+    subtotal,
+    discount,
+    discountReason,
+    total,
+    deliveryFee,
+    payments,
+    auditLogs,
+    ...order
+  } = record;
   const visible = {
     ...order,
     customerName: customer?.name ?? null,
@@ -97,6 +108,8 @@ function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderD
   return {
     ...visible,
     subtotal: Number(subtotal),
+    discount: Number(discount),
+    discountReason,
     total: Number(total),
     deliveryFee: Number(deliveryFee),
     payments: payments.map(({ amount, ...payment }) => ({ ...payment, amount: Number(amount) })),

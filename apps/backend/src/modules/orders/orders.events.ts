@@ -3,6 +3,14 @@ import { EventEmitter } from 'node:events';
 import type { OrderStatus } from '../../generated/prisma/client.js';
 import { ORDER_EVENTS } from './orders.constants.js';
 
+export type OrderCreatedEvent = {
+  orderId: string;
+  orderNumber: number;
+  status: OrderStatus;
+  isTest: boolean;
+  occurredAt: Date;
+};
+
 export type OrderStatusChangedEvent = {
   orderId: string;
   orderNumber: number;
@@ -23,6 +31,7 @@ export type OrderRemovedEvent = {
 };
 
 type OrderEventMap = {
+  [ORDER_EVENTS.created]: [OrderCreatedEvent];
   [ORDER_EVENTS.statusChanged]: [OrderStatusChangedEvent];
   [ORDER_EVENTS.removed]: [OrderRemovedEvent];
 };

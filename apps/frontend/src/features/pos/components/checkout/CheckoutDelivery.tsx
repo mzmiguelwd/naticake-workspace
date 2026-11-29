@@ -26,8 +26,7 @@ export function CheckoutDelivery({
   errors,
 }: Readonly<CheckoutDeliveryProps>) {
   return (
-    <div className="border-t border-surface-variant/30 pt-5">
-      <h3 className="mb-3 text-sm font-bold text-on-surface">Modalidad de entrega</h3>
+    <div>
       <div className="grid grid-cols-2 gap-3">
         {(['PICKUP', 'DELIVERY'] as const).map((opt) => (
           <button
@@ -40,7 +39,7 @@ export function CheckoutDelivery({
                 : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
             }`}
           >
-            {opt === 'PICKUP' ? 'Recogida en tienda' : 'Domicilio'}
+            {opt === 'PICKUP' ? 'En tienda' : 'Domicilio'}
           </button>
         ))}
       </div>
@@ -84,7 +83,7 @@ export function CheckoutDelivery({
               )}
             </FormField>
 
-            <FormField id="delivery-fee" label="Costo del Domicilio *" error={errors.deliveryFee}>
+            <FormField id="delivery-fee" label="Costo del domicilio *" error={errors.deliveryFee}>
               {(aria) => (
                 <div className="relative">
                   <span

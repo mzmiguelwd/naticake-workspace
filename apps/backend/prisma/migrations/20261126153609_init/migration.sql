@@ -136,6 +136,7 @@ CREATE TABLE "events" (
     "name" VARCHAR(120) NOT NULL,
     "location" VARCHAR(200) NOT NULL,
     "notes" VARCHAR(500),
+    "imageUrl" TEXT,
     "startsAt" TIMESTAMP(3) NOT NULL,
     "endsAt" TIMESTAMP(3) NOT NULL,
     "status" "EventStatus" NOT NULL DEFAULT 'ACTIVE',
@@ -154,6 +155,7 @@ CREATE TABLE "orders" (
     "createdById" TEXT,
     "source" "OrderSource" NOT NULL,
     "isTest" BOOLEAN NOT NULL DEFAULT false,
+    "isBulkEntry" BOOLEAN NOT NULL DEFAULT false,
     "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
     "paymentStatus" "OrderPaymentStatus" NOT NULL DEFAULT 'UNPAID',
     "deliveryMethod" "DeliveryMethod" NOT NULL,
@@ -162,6 +164,8 @@ CREATE TABLE "orders" (
     "deliveryFee" DECIMAL(12,2) NOT NULL DEFAULT 0,
     "scheduledFor" TIMESTAMP(3) NOT NULL,
     "subtotal" DECIMAL(12,2) NOT NULL,
+    "discount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+    "discountReason" VARCHAR(200),
     "total" DECIMAL(12,2) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -381,8 +385,16 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_delivery_requires_address"
 ALTER TABLE "orders" ADD CONSTRAINT "orders_total_positive"
   CHECK ("total" > 0);
 
-ALTER TABLE "orders" ADD CONSTRAINT "orders_amounts_valid"
-  CHECK ("subtotal" >= 0 AND "deliveryFee" >= 0 AND "total" = "subtotal" + "deliveryFee");
+ALTER TABLE "orders"
+  ADD CONSTRAINT "orders_amounts_valid"
+  CHECK (
+    "subtotal" >= 0
+    AND "deliveryFee" >= 0
+    AND "discount" >= 0
+    AND "discount" <= "subtotal"
+    AND "total" > 0
+    AND "total" = "subtotal" - "discount" + "deliveryFee"
+  );
 
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_qty_positive"
   CHECK ("quantity" > 0);

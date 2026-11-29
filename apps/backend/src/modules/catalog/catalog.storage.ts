@@ -21,7 +21,7 @@ export type ImageStorageConfig =
 
 export interface ImageStorage {
   /** Stores the image and returns the URL clients will use. */
-  save(image: UploadedImage): Promise<string>;
+  save(image: UploadedImage, folder?: string): Promise<string>;
   /** Removes an image this storage created. URLs it does not own are ignored. */
   remove(url: string): Promise<void>;
 }
@@ -84,8 +84,8 @@ function createSupabaseStorage(config: {
   const timeout = () => AbortSignal.timeout(SUPABASE_REQUEST_TIMEOUT_MS);
 
   return {
-    async save({ mimeType, data }) {
-      const objectPath = `${SUPABASE_PRODUCTS_FOLDER}/${objectNameFor(mimeType)}`;
+    async save({ mimeType, data }, folder = SUPABASE_PRODUCTS_FOLDER) {
+      const objectPath = `${folder}/${objectNameFor(mimeType)}`;
       const response = await fetch(`${objectApi}/${objectPath}`, {
         method: 'POST',
         headers: { ...authorization, 'Content-Type': mimeType },

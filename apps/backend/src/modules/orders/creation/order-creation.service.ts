@@ -1,7 +1,13 @@
 import type { DataScope } from '../../../shared/context/index.js';
 import { httpErrors } from '../../../shared/errors/app-error.js';
+import { logger } from '../../../shared/logger/index.js';
 import { MINUTE_MS } from '../../../shared/time/time.constants.js';
-import { MAX_QUANTITY_PER_PRODUCT } from '../orders.constants.js';
+import { orderEvents } from '../index.js';
+import {
+  MAX_QUANTITY_PER_PRODUCT,
+  ORDER_EVENTS,
+  ORDERS_LOG_MESSAGES,
+} from '../orders.constants.js';
 import { ordersErrors } from '../orders.errors.js';
 import { createOrderSchema } from './order-creation.schemas.js';
 import type {
@@ -121,7 +127,17 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       });
 
       const subtotal = orderItems.reduce((sum, item) => sum + toCents(item.lineTotal), 0);
-      const total = subtotal + deliveryFee;
+      const discount = toCents(input.discount);
+
+      if (discount > subtotal) {
+        throw fieldError('discount', 'El descuento no puede superar el subtotal del pedido.');
+      }
+
+      const total = subtotal - discount + deliveryFee;
+
+      if (total <= 0) {
+        throw fieldError('discount', 'El total del pedido debe ser mayor a cero.');
+      }
 
       const initialPaidCents =
         input.initialPayments?.reduce((sum, payment) => sum + toCents(payment.amount), 0) ?? 0;
@@ -144,13 +160,30 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         deliveryFee: fromCents(deliveryFee),
         scheduledFor: input.scheduledFor,
         subtotal: fromCents(subtotal),
+        discount: fromCents(discount),
+        discountReason: discount > 0 ? (input.discountReason ?? null) : null,
         total: fromCents(total),
         items: orderItems,
         initialPayments: input.initialPayments,
         initialStatus: input.initialStatus,
+        isBulkEntry: input.isBulkEntry,
       };
 
-      return repository.createOrder(newOrder);
+      const created = await repository.createOrder(newOrder);
+
+      try {
+        orderEvents.emit(ORDER_EVENTS.created, {
+          orderId: created.id,
+          orderNumber: created.orderNumber,
+          status: created.status,
+          isTest: scope.isTest,
+          occurredAt: new Date(),
+        });
+      } catch (error) {
+        logger.error({ err: error, orderId: created.id }, ORDERS_LOG_MESSAGES.eventListenerFailed);
+      }
+
+      return created;
     },
   };
 }

@@ -5,6 +5,7 @@ export interface EventItem {
   name: string;
   location: string | null;
   notes: string | null;
+  imageUrl: string | null;
   startsAt: string;
   endsAt: string;
   status: EventStatus;
@@ -22,6 +23,7 @@ export interface CreateEventInput {
   name: string;
   location?: string | null;
   notes?: string | null;
+  imageUrl?: string | null;
   startsAt: string;
   endsAt: string;
   status?: EventStatus;
@@ -31,6 +33,7 @@ export interface UpdateEventInput {
   name?: string;
   location?: string | null;
   notes?: string | null;
+  imageUrl?: string | null;
   startsAt?: string;
   endsAt?: string;
   status?: EventStatus;

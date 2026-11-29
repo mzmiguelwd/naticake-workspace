@@ -41,7 +41,7 @@ export function CheckoutDialog({
 
   return (
     <Dialog
-      title="Resumen del Pedido"
+      title="Resumen del pedido"
       size="4xl"
       onClose={onClose}
       headerBadge={

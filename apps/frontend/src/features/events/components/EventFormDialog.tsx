@@ -1,4 +1,5 @@
-import { useState, type SubmitEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { ImagePlus, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
@@ -7,10 +8,110 @@ import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { ApiError } from '../../../lib/http';
 import type { CreateEventInput, EventItem, EventStatus } from '../events.types';
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
 interface EventFormDialogProps {
   event: EventItem | null;
   onSave: (payload: CreateEventInput) => Promise<void>;
   onClose: () => void;
+}
+
+interface EventImageFieldProps {
+  previewUrl: string | null;
+  disabled: boolean;
+  onSelectDataUrl: (dataUrl: string) => void;
+  onRemove: () => void;
+  onError: (message: string) => void;
+}
+
+function EventImageField({
+  previewUrl,
+  disabled,
+  onSelectDataUrl,
+  onRemove,
+  onError,
+}: Readonly<EventImageFieldProps>) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      onError('Solo se permiten imágenes JPG, PNG o WebP.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      onError('La imagen debe pesar máximo 2 MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') onSelectDataUrl(reader.result);
+    };
+    reader.onerror = () => onError('No se pudo leer la imagen seleccionada.');
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+        Foto del stand / feria (opcional)
+      </span>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={disabled}
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
+      {previewUrl ? (
+        <div className="relative overflow-hidden rounded-xl border border-surface-variant/30 bg-surface-variant/10">
+          <img
+            src={previewUrl}
+            alt="Vista previa del evento"
+            className="h-44 w-full object-cover"
+          />
+          <div className="absolute right-2 top-2 flex gap-1.5">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => inputRef.current?.click()}
+              className="rounded-lg bg-surface/90 px-2.5 py-1.5 text-xs font-bold text-on-surface shadow-sm backdrop-blur-sm hover:bg-surface"
+            >
+              Cambiar
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onRemove}
+              aria-label="Quitar imagen"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface/90 text-error shadow-sm backdrop-blur-sm hover:bg-surface"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-surface-variant/50 bg-surface-container-lowest px-4 py-5 text-xs text-on-surface-variant transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+        >
+          <ImagePlus className="h-5 w-5" aria-hidden="true" />
+          <span className="font-semibold">Subir foto del stand</span>
+          <span className="text-[11px] opacity-75">JPG, PNG o WebP · Máximo 2 MB</span>
+        </button>
+      )}
+    </div>
+  );
 }
 
 function toDateTimeLocal(iso: string): string {
@@ -29,6 +130,20 @@ function defaultRange(): { startsAt: string; endsAt: string } {
   };
 }
 
+function validateEventFields(params: {
+  name: string;
+  location: string;
+  startsAt: string;
+  endsAt: string;
+}): string | null {
+  if (params.name.trim().length < 2) return 'El nombre debe tener al menos 2 caracteres.';
+  if (params.location.trim().length < 2) return 'La ubicación debe tener al menos 2 caracteres.';
+  if (!params.startsAt || !params.endsAt || new Date(params.endsAt) <= new Date(params.startsAt)) {
+    return 'La fecha de finalización debe ser posterior a la fecha de inicio.';
+  }
+  return null;
+}
+
 export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDialogProps>) {
   const defaults = defaultRange();
 
@@ -40,25 +155,19 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
   );
   const [endsAt, setEndsAt] = useState(event ? toDateTimeLocal(event.endsAt) : defaults.endsAt);
   const [status, setStatus] = useState<EventStatus>(event?.status ?? 'ACTIVE');
+  const [imageDraft, setImageDraft] = useState<string | null | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const previewUrl = imageDraft === undefined ? (event?.imageUrl ?? null) : imageDraft;
 
   const handleSubmit = async (submitEvent: SubmitEvent<HTMLFormElement>) => {
     submitEvent.preventDefault();
     setError(null);
 
-    if (name.trim().length < 2) {
-      setError('El nombre debe tener al menos 2 caracteres.');
-      return;
-    }
-
-    if (location.trim().length < 2) {
-      setError('La ubicación debe tener al menos 2 caracteres.');
-      return;
-    }
-
-    if (!startsAt || !endsAt || new Date(endsAt) <= new Date(startsAt)) {
-      setError('La fecha de finalización debe ser posterior a la fecha de inicio.');
+    const validationError = validateEventFields({ name, location, startsAt, endsAt });
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
@@ -71,6 +180,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
         status,
+        ...(imageDraft !== undefined ? { image: imageDraft } : {}),
       });
       onClose();
     } catch (err) {
@@ -88,6 +198,17 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
   return (
     <Dialog title={event ? 'Editar evento' : 'Nuevo evento o feria'} size="lg" onClose={onClose}>
       <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <EventImageField
+          previewUrl={previewUrl}
+          disabled={submitting}
+          onSelectDataUrl={(dataUrl) => {
+            setError(null);
+            setImageDraft(dataUrl);
+          }}
+          onRemove={() => setImageDraft(null)}
+          onError={setError}
+        />
+
         <div>
           <label
             htmlFor="event-name"

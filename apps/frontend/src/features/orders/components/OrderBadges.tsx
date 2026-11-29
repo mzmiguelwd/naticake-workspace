@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  Layers,
   PackageCheck,
   Wallet,
   XCircle,
@@ -64,6 +65,15 @@ export function OrderPaymentBadge({
     >
       <Wallet className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{ORDER_PAYMENT_STATUS_LABELS[paymentStatus]}</span>
+    </span>
+  );
+}
+
+export function OrderBulkBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+      <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span>En bloque</span>
     </span>
   );
 }

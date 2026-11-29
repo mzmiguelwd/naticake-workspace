@@ -16,7 +16,7 @@ export const POS_MESSAGES = {
   cartTitle: 'Carrito',
   clearCart: 'Vaciar carrito',
   emptyCart: 'Agrega productos del menú para comenzar el pedido.',
-  subtotal: 'Subtotal aproximado',
+  subtotal: 'Subtotal',
 } as const;
 
 export type PosTab = 'live' | 'manual' | 'orders';

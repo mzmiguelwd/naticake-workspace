@@ -240,10 +240,11 @@ model Product {
 // ============================================================
 
 model Event {
-  id        String      @id @default(cuid())
+  id        String      @id @default(uuid())
   name      String      @db.VarChar(120)
   location  String      @db.VarChar(200)
   notes     String?     @db.VarChar(500)
+  imageUrl  String?
   startsAt  DateTime
   endsAt    DateTime
   status    EventStatus @default(ACTIVE)
@@ -267,6 +268,7 @@ model Order {
   createdById   String?     // null if created by an automated channel
   source        OrderSource
   isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
+  isBulkEntry   Boolean     @default(false) // True for accumulated shift/counter batch entries
 
   // Workflow state. Operational status and payment status evolve independently.
   status         OrderStatus        @default(PENDING)
@@ -282,8 +284,10 @@ model Order {
   scheduledFor DateTime
 
   // Amounts (snapshot when the order is created)
-  subtotal Decimal @db.Decimal(12, 2)
-  total    Decimal @db.Decimal(12, 2) // subtotal + deliveryFee
+  subtotal       Decimal @db.Decimal(12, 2)
+  discount       Decimal @default(0) @db.Decimal(12, 2)
+  discountReason String? @db.VarChar(200)
+  total          Decimal @db.Decimal(12, 2) // subtotal - discount + deliveryFee
 
   // Timestamps per workflow stage
   createdAt            DateTime  @default(now())

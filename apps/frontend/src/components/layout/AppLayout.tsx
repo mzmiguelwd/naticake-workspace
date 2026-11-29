@@ -17,9 +17,9 @@ import {
 } from 'lucide-react';
 
 import { authStore, useAuthStore } from '../../features/auth/auth.store';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { visibleNavigation, type NavIcon } from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
-import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   pos: Calculator,
@@ -50,6 +50,9 @@ export function AppLayout() {
 
   const bottomItems = visibleNavigation(auth, 'bottom');
   const drawerItems = visibleNavigation(auth, 'drawer');
+  const showBottomNav = bottomItems.length > 1;
+  const homePath = bottomItems[0]?.to ?? drawerItems[0]?.to ?? '/';
+  const menuItems = showBottomNav ? drawerItems : [...bottomItems, ...drawerItems];
 
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -82,7 +85,7 @@ export function AppLayout() {
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-surface font-body-md text-on-surface">
       <OfflineBanner />
 
-      {/* Sidebar Drawer */}
+      {/* Sidebar drawer backdrop */}
       {isDrawerOpen && (
         <button
           type="button"
@@ -92,6 +95,7 @@ export function AppLayout() {
         />
       )}
 
+      {/* Sidebar drawer */}
       <aside
         aria-label="Menú de opciones"
         aria-hidden={!isDrawerOpen}
@@ -117,7 +121,7 @@ export function AppLayout() {
           aria-label="Navegación secundaria"
           className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
         >
-          {drawerItems.map((item) => {
+          {menuItems.map((item) => {
             const Icon = ICONS[item.icon];
             return (
               <NavLink
@@ -153,7 +157,7 @@ export function AppLayout() {
         </nav>
       </aside>
 
-      {/* Global Header */}
+      {/* Global header */}
       <header className="pt-safe fixed top-0 z-50 w-full border-b border-surface-variant/10 bg-surface/90 shadow-[0_1px_6px_rgba(0,0,0,0.015)] backdrop-blur-xl">
         <div className="flex h-16 items-center justify-between px-4">
           <div className="flex flex-1 justify-start">
@@ -169,9 +173,13 @@ export function AppLayout() {
           </div>
 
           <div className="flex select-none items-center gap-2">
-            <span className="font-display text-lg font-bold leading-none tracking-tight text-primary">
+            <Link
+              to={homePath}
+              aria-label="Ir a la vista principal"
+              className="font-display text-lg font-bold leading-none tracking-tight text-primary transition-opacity hover:opacity-80 active:scale-95"
+            >
               Naticake
-            </span>
+            </Link>
             {isOnline && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-tertiary/10 bg-tertiary/10 px-2.5 pb-0.5 pt-1">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tertiary" />
@@ -186,57 +194,57 @@ export function AppLayout() {
             <Link
               to="/profile"
               aria-label="Ir al perfil de usuario"
-              className="relative rounded-full transition-all hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-95"
+              className="rounded-full transition-all hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-95"
             >
-              <div className="relative">
-                <div
-                  aria-hidden="true"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-primary-container text-xs font-bold text-white shadow-sm"
-                >
-                  {initials}
-                </div>
-
-                {isOnline && (
-                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-tertiary" />
-                )}
+              <div
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-primary-container text-xs font-bold text-white shadow-sm"
+              >
+                {initials}
               </div>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="relative flex min-h-screen w-full flex-col bg-surface pb-20 pt-16">
+      {/* Main content */}
+      <main
+        className={`relative flex min-h-screen w-full flex-col bg-surface pt-16 ${
+          showBottomNav ? 'pb-20' : 'pb-4'
+        }`}
+      >
         <Outlet />
       </main>
 
-      {/* Bottom Navigation */}
-      <nav
-        aria-label="Navegación principal"
-        className="pb-safe fixed bottom-0 z-40 w-full border-t border-surface-variant/20 bg-surface-container-lowest/95 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] backdrop-blur-xl"
-      >
-        <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
-          {bottomItems.map((item) => {
-            const Icon = ICONS[item.icon];
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `flex h-12 min-w-16 flex-col items-center justify-center rounded-xl transition-all ${
-                    isActive
-                      ? 'scale-105 text-primary'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`
-                }
-              >
-                <Icon className="h-6 w-6" aria-hidden="true" />
-                <span className="mt-1 font-label-sm text-[11px] font-medium">{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Bottom navigation (hidden when the role has a single primary view) */}
+      {showBottomNav && (
+        <nav
+          aria-label="Navegación principal"
+          className="pb-safe fixed bottom-0 z-40 w-full border-t border-surface-variant/20 bg-surface-container-lowest/95 shadow-[0_-4px_24px_rgba(0,0,0,0.04)] backdrop-blur-xl"
+        >
+          <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
+            {bottomItems.map((item) => {
+              const Icon = ICONS[item.icon];
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `flex h-12 min-w-16 flex-col items-center justify-center rounded-xl transition-all ${
+                      isActive
+                        ? 'scale-105 text-primary'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`
+                  }
+                >
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                  <span className="mt-1 font-label-sm text-[11px] font-medium">{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

@@ -37,7 +37,7 @@ export function FilterSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-label={ariaLabel}
-        className={`w-full cursor-pointer appearance-none rounded-2xl border border-surface-variant/30 bg-surface-container-lowest py-2.5 pr-10 text-sm text-on-surface shadow-sm transition-all focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary ${
+        className={`w-full cursor-pointer appearance-none rounded-2xl border border-surface-variant/30 bg-surface-container-lowest py-2.5 pr-10 text-base text-on-surface shadow-sm transition-all focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary ${
           Icon ? 'pl-9' : 'pl-3.5'
         }`}
       >

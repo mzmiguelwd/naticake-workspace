@@ -4,7 +4,7 @@ import { Clock, Phone, User } from 'lucide-react';
 import { formatCurrency } from '../../../utils/currency';
 import type { OrderListItem } from '../orders.types';
 import { formatOrderNumber, formatScheduled, isOverdueNotification } from '../orders.utils';
-import { OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
+import { OrderBulkBadge, OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
 
 const DELAY_CHECK_INTERVAL_MS = 60_000;
 
@@ -53,7 +53,8 @@ export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>)
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-surface-variant">
               <span className="inline-flex items-center gap-1 font-medium">
                 <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                {order.customerName ?? 'Cliente mostrador'}
+                {order.customerName ??
+                  (order.isBulkEntry ? 'Registro en bloque' : 'Cliente mostrador')}
               </span>
               {order.customerPhone && (
                 <span className="inline-flex items-center gap-1">
@@ -65,6 +66,7 @@ export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>)
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            {order.isBulkEntry && <OrderBulkBadge />}
             <OrderStatusBadge status={order.status} />
             {order.status !== 'CANCELLED' && (
               <OrderPaymentBadge paymentStatus={order.paymentStatus} />

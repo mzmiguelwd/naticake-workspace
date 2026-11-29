@@ -13,10 +13,11 @@ interface RecordPaymentDialogProps {
   customerLabel: string;
   total: number;
   paidAmount: number;
+  canDeliver?: boolean;
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
-  onConfirm: (payments: PaymentEntry[]) => void;
+  onConfirm: (payments: PaymentEntry[], markAsDelivered: boolean) => void;
 }
 
 export function RecordPaymentDialog({
@@ -24,12 +25,14 @@ export function RecordPaymentDialog({
   customerLabel,
   total,
   paidAmount,
+  canDeliver = false,
   isSubmitting,
   error,
   onClose,
   onConfirm,
 }: Readonly<RecordPaymentDialogProps>) {
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
+  const [markAsDelivered, setMarkAsDelivered] = useState(false);
 
   const remainingBalance = Math.max(0, Math.round((total - paidAmount) * 100) / 100);
   const isDisabled = isSubmitting || payments.length === 0;
@@ -41,7 +44,7 @@ export function RecordPaymentDialog({
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!isDisabled) {
-      onConfirm(payments);
+      onConfirm(payments, canDeliver && markAsDelivered);
     }
   };
 
@@ -90,6 +93,19 @@ export function RecordPaymentDialog({
 
         {/* Selector multipago */}
         <CheckoutPayment total={remainingBalance} payments={payments} onChange={setPayments} />
+
+        {canDeliver && (
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface">
+            <input
+              type="checkbox"
+              checked={markAsDelivered}
+              onChange={(event) => setMarkAsDelivered(event.target.checked)}
+              disabled={isSubmitting}
+              className="h-4 w-4 rounded border-surface-variant accent-primary"
+            />
+            <span className="font-medium">Marcar también como entregado</span>
+          </label>
+        )}
 
         {error && <InlineAlert message={error} />}
 

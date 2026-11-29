@@ -94,7 +94,7 @@ function parseImage(raw: string): ProductImageInput | null | ImageIssue {
   return value.startsWith('data:') ? parseDataUrl(value) : 'format';
 }
 
-const imageField = z
+export const imageField = z
   .string(VALIDATION_MESSAGES.imageType)
   .nullable()
   .transform((raw, ctx) => {
