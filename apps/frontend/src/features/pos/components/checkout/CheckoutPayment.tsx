@@ -48,7 +48,7 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
   return (
     <div className="border-t border-surface-variant/30 pt-5">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-on-surface">Pagos y Abonos</h3>
+        <h3 className="text-sm font-bold text-on-surface">Pagos y abonos</h3>
         <div className="text-right">
           <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
             Total a pagar
@@ -141,7 +141,7 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
               max={balance}
               value={inputValue}
               onChange={(e) => setDraft({ forBalance: balance, value: e.target.value })}
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-sm font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-base font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none"
             />
           </div>
 

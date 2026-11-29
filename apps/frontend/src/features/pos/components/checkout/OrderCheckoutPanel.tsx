@@ -188,7 +188,7 @@ function buildSectionSummaries(params: {
     scheduledFor,
   } = params;
 
-  let discountSummary = 'Sin descuento · Combo -$1.000 disponible';
+  let discountSummary = 'Combo -$1.000 disponible';
   if (effectiveDiscount > 0) {
     const reasonSuffix = discountReason ? ` · ${discountReason}` : '';
     discountSummary = `-${CURRENCY_SYMBOL}${formatCatalogPrice(effectiveDiscount)}${reasonSuffix}`;
@@ -196,7 +196,7 @@ function buildSectionSummaries(params: {
 
   const hasCustomer = Boolean(customerName.trim() || hasPhoneValue(customerPhone));
   let customerSummary =
-    deliveryMethod === 'DELIVERY' ? 'Requerido para domicilio' : 'Anónimo (opcional)';
+    deliveryMethod === 'DELIVERY' ? 'Requerido para domicilio' : 'Cliente mostrador (opcional)';
   if (hasCustomer) {
     const phonePart = hasPhoneValue(customerPhone) ? customerPhone.trim() : '';
     customerSummary = [customerName.trim(), phonePart].filter(Boolean).join(' · ');
@@ -630,7 +630,7 @@ export function OrderCheckoutPanel({
         loadingText="Procesando…"
         className="h-12 w-full"
       >
-        Confirmar Pedido · {CURRENCY_SYMBOL}
+        Confirmar pedido · {CURRENCY_SYMBOL}
         {formatCatalogPrice(totalAmount)}
       </Button>
     </form>

@@ -86,7 +86,7 @@ export function CheckoutDiscount({
 
   return (
     <div className="space-y-3">
-      {/* Atajo rápido de combo + limpiar */}
+      {/* Quick combo shortcut and clear action */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
@@ -114,8 +114,8 @@ export function CheckoutDiscount({
         )}
       </div>
 
-      {/* Selector de modo: Dejar en... vs Descuento directo */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-surface-variant/20 p-1 text-xs font-bold">
+      {/* Mode toggle: target price vs direct discount amount */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-outline-variant/40 bg-surface-container-high/80 p-1 text-xs font-bold">
         <button
           type="button"
           onClick={() => handleModeChange('target')}
@@ -140,11 +140,11 @@ export function CheckoutDiscount({
         </button>
       </div>
 
-      {/* Input numérico (confirma al quitar foco o presionar Enter) */}
+      {/* Numeric input (commits on blur or Enter) */}
       <div>
         <label className="mb-1 block text-xs font-semibold text-on-surface-variant">
           {mode === 'target'
-            ? `Precio final deseado (Subtotal: ${CURRENCY_SYMBOL}${formatCatalogPrice(subtotal)})`
+            ? `Precio final deseado (subtotal: ${CURRENCY_SYMBOL}${formatCatalogPrice(subtotal)})`
             : 'Valor a descontar'}
         </label>
         <input
@@ -157,7 +157,7 @@ export function CheckoutDiscount({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => commitDraft(e.currentTarget.value)}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-xl border border-surface-variant/40 bg-surface px-3 py-2 text-sm font-bold text-on-surface tabular-nums focus:border-primary focus:outline-none"
+          className="w-full rounded-xl border border-surface-variant/40 bg-surface px-3 py-2 text-base font-bold text-on-surface tabular-nums focus:border-primary focus:outline-none"
         />
         {errors.discount && (
           <p className="mt-1 text-xs font-medium text-error">{errors.discount}</p>
@@ -191,7 +191,7 @@ export function CheckoutDiscount({
               value={discountReason}
               onChange={(e) => onChange(discount, e.target.value)}
               placeholder="Motivo del descuento (obligatorio)"
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface px-3 py-2 text-xs text-on-surface focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-surface-variant/40 bg-surface px-3 py-2 text-base text-on-surface focus:border-primary focus:outline-none"
             />
             {errors.discountReason && (
               <p className="mt-1 text-xs font-medium text-error">{errors.discountReason}</p>

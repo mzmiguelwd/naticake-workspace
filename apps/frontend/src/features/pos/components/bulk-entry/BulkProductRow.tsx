@@ -58,7 +58,7 @@ export function BulkProductRow({
             const next = Number.isNaN(parsed) ? 0 : Math.min(100, Math.max(0, parsed));
             onChangeQuantity(product.id, next);
           }}
-          className="h-8 w-12 rounded-lg border border-surface-variant/40 bg-surface text-center text-sm font-bold tabular-nums text-on-surface focus:border-primary focus:outline-none"
+          className="h-8 w-12 rounded-lg border border-surface-variant/40 bg-surface text-center text-base font-bold tabular-nums text-on-surface focus:border-primary focus:outline-none"
         />
 
         <button

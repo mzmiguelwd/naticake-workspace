@@ -1,6 +1,8 @@
 import { ClipboardList, History, Store, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
+import { BulkEntryTab } from './components/bulk-entry/BulkEntryTab';
+import { useBulkEntryStore } from './components/bulk-entry/bulk-entry.store';
 import { LiveCheckoutTab } from './components/checkout/LiveCheckoutTab';
 import { TodayOrdersTab } from './components/today-orders/TodayOrdersTab';
 import {
@@ -10,8 +12,6 @@ import {
   POS_TAB_PARAM,
   type PosTab,
 } from './pos.constants';
-import { BulkEntryTab } from './components/bulk-entry/BulkEntryTab';
-import { useBulkEntryStore } from './components/bulk-entry/bulk-entry.store';
 
 const TAB_ICONS: Record<PosTab, LucideIcon> = {
   live: Store,
@@ -48,54 +48,61 @@ export function PosView() {
 
   return (
     <div className="flex min-h-full w-full flex-col bg-surface pb-32">
-      <div className="sticky top-0 z-30 border-b border-surface-variant/20 bg-surface/95 px-4 pb-4 pt-3 shadow-sm backdrop-blur-md">
-        <h1 className="mb-3 px-1 font-display text-xl font-bold text-on-surface">Caja</h1>
+      <div className="mx-auto w-full max-w-4xl px-4 pb-2 pt-4 sm:pb-4 sm:pt-6">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface">Caja</h1>
+        <p className="mt-1 hidden text-sm text-on-surface-variant sm:block">
+          Registra ventas en mostrador, cargas en bloque y gestiona los pedidos del día.
+        </p>
+      </div>
 
-        <div
-          role="tablist"
-          aria-label="Secciones de caja"
-          className="relative flex rounded-xl bg-surface-variant/30 p-1"
-        >
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 p-1">
-            <div
-              className="h-full rounded-lg bg-surface shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out"
-              style={{
-                width: `${TAB_WIDTH_PERCENT}%`,
-                transform: `translateX(${activeIndex * 100}%)`,
-              }}
-            />
+      <div className="sticky top-0 z-30 border-b border-surface-variant/20 bg-surface/95 py-2.5 shadow-sm backdrop-blur-md">
+        <div className="mx-auto w-full max-w-4xl px-4">
+          <div
+            role="tablist"
+            aria-label="Secciones de caja"
+            className="relative flex rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1"
+          >
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 p-1">
+              <div
+                className="h-full rounded-lg bg-surface-container-lowest shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out"
+                style={{
+                  width: `${TAB_WIDTH_PERCENT}%`,
+                  transform: `translateX(${activeIndex * 100}%)`,
+                }}
+              />
+            </div>
+
+            {POS_TAB_IDS.map((tab) => {
+              const Icon = TAB_ICONS[tab];
+              const isActive = tab === activeTab;
+
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectTab(tab)}
+                  className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-bold transition-all active:scale-[0.97] ${
+                    isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 transition-transform ${isActive ? 'scale-110' : ''}`} />
+                  <span className="hidden sm:inline">{POS_TAB_LABELS[tab]}</span>
+                  <span className="sm:hidden">{POS_TAB_LABELS[tab].split(' ')[0]}</span>
+                  {tab === 'manual' && bulkDraftUnits > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold tabular-nums text-on-primary">
+                      {bulkDraftUnits}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-
-          {POS_TAB_IDS.map((tab) => {
-            const Icon = TAB_ICONS[tab];
-            const isActive = tab === activeTab;
-
-            return (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => selectTab(tab)}
-                className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-bold transition-all active:scale-[0.97] ${
-                  isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <Icon className={`h-4 w-4 transition-transform ${isActive ? 'scale-110' : ''}`} />
-                <span className="hidden sm:inline">{POS_TAB_LABELS[tab]}</span>
-                <span className="sm:hidden">{POS_TAB_LABELS[tab].split(' ')[0]}</span>
-                {tab === 'manual' && bulkDraftUnits > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold tabular-nums text-on-primary">
-                    {bulkDraftUnits}
-                  </span>
-                )}
-              </button>
-            );
-          })}
         </div>
       </div>
 
-      <div role="tabpanel" className="mt-2 flex-1">
+      <div role="tabpanel" className="mx-auto mt-2 w-full max-w-4xl flex-1">
         {activeTab === 'live' && <LiveCheckoutTab />}
         {activeTab === 'manual' && <BulkEntryTab />}
         {activeTab === 'orders' && <TodayOrdersTab />}

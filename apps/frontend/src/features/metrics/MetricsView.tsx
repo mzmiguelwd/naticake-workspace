@@ -73,7 +73,7 @@ export function MetricsView() {
                 value={range.from}
                 max={range.to}
                 onChange={(e) => handleDateChange('from', e.target.value)}
-                className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-xs font-semibold text-on-surface"
+                className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-base font-semibold text-on-surface"
               />
             </label>
             <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
@@ -83,7 +83,7 @@ export function MetricsView() {
                 value={range.to}
                 min={range.from}
                 onChange={(e) => handleDateChange('to', e.target.value)}
-                className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-xs font-semibold text-on-surface"
+                className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-base font-semibold text-on-surface"
               />
             </label>
           </div>

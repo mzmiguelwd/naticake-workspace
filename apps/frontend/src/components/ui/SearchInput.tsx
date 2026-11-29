@@ -28,7 +28,7 @@ export function SearchInput({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="w-full rounded-2xl border border-surface-variant/30 bg-surface-container-lowest py-2.5 pl-10 pr-9 text-sm text-on-surface shadow-sm transition-all placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+        className="w-full rounded-2xl border border-surface-variant/30 bg-surface-container-lowest py-2.5 pl-10 pr-9 text-base text-on-surface shadow-sm transition-all placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
       />
       {value && (
         <button

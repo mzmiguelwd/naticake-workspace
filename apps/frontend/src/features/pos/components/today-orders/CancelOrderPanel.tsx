@@ -52,7 +52,7 @@ export function CancelOrderPanel() {
             value={state.searchNumber}
             disabled={state.busy || state.dialog}
             onChange={(event) => flow.changeNumber(event.target.value)}
-            className="w-full bg-surface-container-lowest border border-surface-variant/40 px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:border-error focus:ring-1 focus:ring-error shadow-sm"
+            className="w-full bg-surface-container-lowest border border-surface-variant/40 px-3 py-2.5 rounded-xl text-base focus:outline-none focus:border-error focus:ring-1 focus:ring-error shadow-sm"
           />
         </div>
         <Button

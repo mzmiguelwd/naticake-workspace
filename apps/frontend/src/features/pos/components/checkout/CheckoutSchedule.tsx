@@ -20,9 +20,8 @@ export function CheckoutSchedule({
   errors,
 }: Readonly<CheckoutScheduleProps>) {
   return (
-    <div className="border-t border-surface-variant/30 pb-2 pt-5">
-      <h3 className="mb-3 text-sm font-bold text-on-surface">¿Cuándo se entregará?</h3>
-      <div className="mb-4 grid grid-cols-2 gap-3">
+    <div>
+      <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => onImmediateChange(true)}
@@ -33,7 +32,7 @@ export function CheckoutSchedule({
           }`}
         >
           <Zap className="h-4 w-4" aria-hidden="true" />
-          Entrega inmediata
+          Ahora
         </button>
         <button
           type="button"
@@ -50,8 +49,8 @@ export function CheckoutSchedule({
       </div>
 
       {!isImmediate && (
-        <div className="rounded-xl border border-surface-variant/20 bg-surface-variant/10 p-3 animate-in fade-in slide-in-from-top-1">
-          <FormField id="scheduled-for" label="Fecha y Hora Exacta" error={errors.scheduledFor}>
+        <div className="mt-4 rounded-xl border border-surface-variant/20 bg-surface-container-high/50 p-3 animate-in fade-in slide-in-from-top-1">
+          <FormField id="scheduled-for" label="Fecha y hora exacta" error={errors.scheduledFor}>
             {(aria) => (
               <input
                 id="scheduled-for"
