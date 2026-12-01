@@ -157,11 +157,11 @@ export const authStore = {
     return refreshPromise;
   },
 
-  async login(email: string, password: string): Promise<AuthUser> {
+  async login(username: string, password: string): Promise<AuthUser> {
     update({ isLoading: true, error: null, endedBy: null });
 
     try {
-      const response = await authApi.login(email, password);
+      const response = await authApi.login(username, password);
       update({ accessToken: response.accessToken, user: response.user, error: null });
       await loadPermissions(response.accessToken, sessionEpoch);
       update({ isLoading: false });

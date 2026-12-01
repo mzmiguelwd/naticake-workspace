@@ -16,7 +16,7 @@ const KITCHEN_ROLE = { id: 'role-1', name: 'Kitchen', systemRole: null } as cons
 
 function createRepository(user: LoginUser | null = null): AuthRepository {
   return {
-    findUserByEmail: vi.fn().mockResolvedValue(user),
+    findUserByUsername: vi.fn().mockResolvedValue(user),
     findUserWithPermissions: vi.fn().mockResolvedValue(null),
     updateLastLoginAt: vi.fn().mockResolvedValue(undefined),
     createRefreshToken: vi.fn().mockResolvedValue(undefined),
@@ -34,6 +34,7 @@ async function createUser(
 ): Promise<LoginUser> {
   return {
     id: 'user-1',
+    username: 'staff',
     email: 'staff@naticake.test',
     name: 'Staff Member',
     passwordHash: await hash(password),
@@ -52,6 +53,7 @@ function storedToken(overrides: Partial<StoredRefreshToken> = {}): StoredRefresh
     replacedById: null,
     user: {
       id: 'user-1',
+      username: 'staff',
       email: 'staff@naticake.test',
       name: 'Staff Member',
       isActive: true,
@@ -86,7 +88,7 @@ describe('login', () => {
     const repository = createRepository(user);
 
     const session = await buildService(repository).login({
-      email: user.email,
+      username: user.username,
       password: 'Password123!',
     });
 
@@ -95,6 +97,7 @@ describe('login', () => {
     expect(session.expiresIn).toBe(ACCESS_TOKEN_TTL_SECONDS);
     expect(session.user).toEqual({
       id: user.id,
+      username: user.username,
       email: user.email,
       name: user.name,
       role: user.role,
@@ -111,7 +114,7 @@ describe('login', () => {
     const user = await createUser();
 
     const session = await buildService(createRepository(user)).login({
-      email: user.email,
+      username: user.username,
       password: 'Password123!',
     });
 
@@ -120,7 +123,7 @@ describe('login', () => {
   });
 
   it.each([
-    ['an unknown email', null, 'Password123!'],
+    ['an unknown username', null, 'Password123!'],
     ['an incorrect password', 'user', 'wrong-password'],
     ['an inactive user', 'inactive', 'Password123!'],
   ])('answers invalid credentials for %s', async (_label, kind, password) => {
@@ -129,7 +132,7 @@ describe('login', () => {
     const repository = createRepository(user);
 
     await expect(
-      buildService(repository).login({ email: 'staff@naticake.test', password }),
+      buildService(repository).login({ username: 'staff', password }),
     ).rejects.toMatchObject({
       status: 401,
       code: 'INVALID_CREDENTIALS',

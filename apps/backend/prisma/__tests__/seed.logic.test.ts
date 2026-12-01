@@ -34,6 +34,7 @@ function createSeedHarness(initialAdminCount = 0) {
 }
 
 const seedConfig = {
+  initialAdminUsername: 'admin',
   initialAdminEmail: 'admin@naticake.test',
   initialAdminPassword: 'UnaClaveSegura2026!',
 };

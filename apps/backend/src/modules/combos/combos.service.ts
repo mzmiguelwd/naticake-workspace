@@ -1,4 +1,4 @@
-import { AppError } from '../../shared/errors/app-error.js';
+import { httpErrors } from '../../shared/errors/app-error.js';
 import { combosRepository } from './combos.repository.js';
 import type { CreateComboInput, ListCombosQuery, UpdateComboInput } from './combos.schemas.js';
 
@@ -23,7 +23,7 @@ export const combosService = {
   async getById(id: string) {
     const combo = await combosRepository.findById(id);
     if (!combo) {
-      throw new AppError('Combo no encontrado.', 404, 'COMBO_NOT_FOUND');
+      throw httpErrors.notFound('COMBO_NOT_FOUND', 'Combo no encontrado.');
     }
     return serializeCombo(combo);
   },
@@ -36,7 +36,7 @@ export const combosService = {
   async update(id: string, input: UpdateComboInput) {
     const existing = await combosRepository.findById(id);
     if (!existing) {
-      throw new AppError('Combo no encontrado.', 404, 'COMBO_NOT_FOUND');
+      throw httpErrors.notFound('COMBO_NOT_FOUND', 'Combo no encontrado.');
     }
     const updated = await combosRepository.update(id, input);
     return serializeCombo(updated);
@@ -45,7 +45,7 @@ export const combosService = {
   async remove(id: string) {
     const existing = await combosRepository.findById(id);
     if (!existing) {
-      throw new AppError('Combo no encontrado.', 404, 'COMBO_NOT_FOUND');
+      throw httpErrors.notFound('COMBO_NOT_FOUND', 'Combo no encontrado.');
     }
     await combosRepository.delete(id);
   },

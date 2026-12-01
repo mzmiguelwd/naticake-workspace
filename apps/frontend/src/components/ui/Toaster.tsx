@@ -7,19 +7,19 @@ import { visibleNavigation } from '../../routes/navigation';
 const VARIANT_STYLES: Record<ToastVariant, string> = {
   success: 'border-tertiary/30 bg-surface-container-lowest text-on-surface',
   error: 'border-error/30 bg-error-container text-on-error-container',
-  warning: 'border-amber-300 bg-amber-50 text-amber-950',
+  warning: 'border-warning/30 bg-warning-container text-on-warning-container',
 };
 
 const ICON_STYLES: Record<ToastVariant, string> = {
   success: 'text-tertiary',
   error: 'text-error',
-  warning: 'text-amber-700',
+  warning: 'text-warning',
 };
 
 const ACTION_STYLES: Record<ToastVariant, string> = {
   success: 'text-primary hover:bg-primary/10',
   error: 'text-on-error-container hover:bg-error/10',
-  warning: 'text-amber-950 hover:bg-amber-200/60',
+  warning: 'text-on-warning-container hover:bg-warning/15',
 };
 
 const VARIANT_ICON = {

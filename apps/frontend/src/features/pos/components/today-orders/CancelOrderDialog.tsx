@@ -46,7 +46,7 @@ export function CancelOrderDialog({
   };
 
   return (
-    <Dialog title={`Anular Pedido #${orderNumber}`} size="md" onClose={handleClose}>
+    <Dialog title={`Anular pedido #${orderNumber}`} size="md" onClose={handleClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex items-start gap-3 rounded-xl border border-error/20 bg-error/10 p-3.5">
           <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
@@ -73,7 +73,7 @@ export function CancelOrderDialog({
               onChange={(event) => setReason(event.target.value)}
               placeholder="Ej. El cliente se arrepintió, producto agotado, etc."
               disabled={isCanceling}
-              className={`${FORM_CONTROL_CLASS} resize-none`}
+              className={`${FORM_CONTROL_CLASS} resize-none text-base`}
             />
           )}
         </FormField>
@@ -91,7 +91,7 @@ export function CancelOrderDialog({
             isLoading={isCanceling}
             loadingText="Procesando…"
           >
-            Confirmar Anulación
+            Confirmar anulación
           </Button>
         </div>
       </form>

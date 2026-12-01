@@ -24,7 +24,7 @@ type SignOptions = {
 
 function signToken(user: UserWithPermissions, options: SignOptions = {}): string {
   return jwt.sign(
-    { email: user.email, role: user.role.name, systemRole: user.role.systemRole },
+    { username: user.username, role: user.role.name, systemRole: user.role.systemRole },
     options.secret ?? JWT_SECRET,
     {
       algorithm: 'HS256',
@@ -39,6 +39,7 @@ function signToken(user: UserWithPermissions, options: SignOptions = {}): string
 function buildUser(overrides: Partial<UserWithPermissions> = {}): UserWithPermissions {
   return {
     id: 'user-1',
+    username: 'staff',
     email: 'staff@naticake.test',
     name: 'Staff Member',
     isActive: true,

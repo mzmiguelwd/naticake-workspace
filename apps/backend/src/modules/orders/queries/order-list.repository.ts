@@ -37,6 +37,10 @@ export const listSelect = {
     select: { id: true, productId: true, quantity: true, product: { select: { name: true } } },
     orderBy: { product: { name: 'asc' } },
   },
+  combos: {
+    select: { id: true, comboId: true, comboName: true, quantity: true },
+    orderBy: { comboName: 'asc' },
+  },
   payments: {
     where: { status: 'CONFIRMED' },
     select: { amount: true },

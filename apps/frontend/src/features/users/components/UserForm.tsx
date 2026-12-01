@@ -5,12 +5,14 @@ import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField'
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { useFormSubmit } from '../../../hooks/useFormSubmit';
 import {
+  USER_EMAIL_MAX_LENGTH,
   USER_ERROR_FIELDS,
   USER_NAME_MAX_LENGTH,
   USER_PASSWORD_HINT,
   USER_PASSWORD_MAX_LENGTH,
   USER_PASSWORD_MIN_LENGTH,
-  USER_EMAIL_MAX_LENGTH,
+  USER_USERNAME_MAX_LENGTH,
+  USER_USERNAME_MIN_LENGTH,
   roleLabel,
 } from '../users.constants';
 import { useAssignableRoles } from '../users.hooks';
@@ -23,6 +25,7 @@ interface UserFormProps {
 
 export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [roleId, setRoleId] = useState('');
@@ -35,13 +38,21 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
   const canSubmit =
     !saving &&
     name.trim() !== '' &&
-    email.trim() !== '' &&
+    username.trim().length >= USER_USERNAME_MIN_LENGTH &&
     password.length >= USER_PASSWORD_MIN_LENGTH &&
     roleId !== '';
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => onSubmit({ name, email, password, roleId }));
+    void submit(() =>
+      onSubmit({
+        name,
+        username,
+        email: email.trim() || null,
+        password,
+        roleId,
+      }),
+    );
   }
 
   return (
@@ -55,23 +66,48 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
             onChange={(event) => setName(event.target.value)}
             required
             maxLength={USER_NAME_MAX_LENGTH}
-            className={FORM_CONTROL_CLASS}
+            className={`${FORM_CONTROL_CLASS} text-base`}
             placeholder="Nombre del usuario"
           />
         )}
       </FormField>
 
-      <FormField id="user-email" label="Correo electrónico" error={errors.fields.email}>
+      <FormField
+        id="user-username"
+        label="Nombre de usuario"
+        hint="Se usa para iniciar sesión. Solo letras, números, puntos y guiones."
+        error={errors.fields.username}
+      >
+        {(aria) => (
+          <input
+            {...aria}
+            id="user-username"
+            type="text"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            required
+            minLength={USER_USERNAME_MIN_LENGTH}
+            maxLength={USER_USERNAME_MAX_LENGTH}
+            className={`${FORM_CONTROL_CLASS} text-base`}
+            placeholder="Ej. natalia.caja"
+          />
+        )}
+      </FormField>
+
+      <FormField id="user-email" label="Correo electrónico (opcional)" error={errors.fields.email}>
         {(aria) => (
           <input
             {...aria}
             id="user-email"
             type="email"
+            inputMode="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            required
             maxLength={USER_EMAIL_MAX_LENGTH}
-            className={FORM_CONTROL_CLASS}
+            className={`${FORM_CONTROL_CLASS} text-base`}
             placeholder="usuario@ejemplo.com"
           />
         )}
@@ -94,7 +130,7 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
             minLength={USER_PASSWORD_MIN_LENGTH}
             maxLength={USER_PASSWORD_MAX_LENGTH}
             autoComplete="new-password"
-            className={FORM_CONTROL_CLASS}
+            className={`${FORM_CONTROL_CLASS} text-base`}
           />
         )}
       </FormField>

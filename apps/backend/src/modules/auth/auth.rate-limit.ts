@@ -11,18 +11,20 @@ import { LOGIN_RATE_LIMIT, RATE_LIMIT_ERROR_CODES, REFRESH_RATE_LIMIT } from './
 /** Message shown to the end user (Spanish). */
 const TOO_MANY_LOGIN_ATTEMPTS_MESSAGE = 'Demasiados intentos';
 
-/** Key part used when the body has no usable email, so those requests share one counter. */
-const MISSING_EMAIL_KEY = 'invalid-email';
+/** Key part used when the body has no usable username, so those requests share one counter. */
+const MISSING_USERNAME_KEY = 'invalid-username';
 
-/** The email is read before validation on purpose: this limiter runs ahead of the schema. */
+/** The username is read before validation on purpose: this limiter runs ahead of the schema. */
 function loginKey(req: Request): string {
-  const email =
-    typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : MISSING_EMAIL_KEY;
+  const username =
+    typeof req.body?.username === 'string'
+      ? req.body.username.trim().toLowerCase()
+      : MISSING_USERNAME_KEY;
 
-  return `${clientIp(req)}:${email}`;
+  return `${clientIp(req)}:${username}`;
 }
 
-/** Counts only failed attempts, per IP and email. */
+/** Counts only failed attempts, per IP and username. */
 export function createLoginRateLimiter(): RateLimitRequestHandler {
   return createRouteRateLimiter({
     ...LOGIN_RATE_LIMIT,

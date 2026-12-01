@@ -1,4 +1,4 @@
-import { request } from '../../lib/http';
+import { jsonRequest, request } from '../../lib/http';
 import type { ComboItem, CreateComboPayload, UpdateComboPayload } from './combos.types';
 
 const COMBOS_PATH = '/combos';
@@ -11,18 +11,15 @@ export const combosApi = {
   },
 
   async create(payload: CreateComboPayload): Promise<ComboItem> {
-    const res = await request<{ data: ComboItem }>(COMBOS_PATH, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    const res = await request<{ data: ComboItem }>(COMBOS_PATH, jsonRequest('POST', payload));
     return res.data;
   },
 
   async update(id: string, payload: UpdateComboPayload): Promise<ComboItem> {
-    const res = await request<{ data: ComboItem }>(`${COMBOS_PATH}/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    });
+    const res = await request<{ data: ComboItem }>(
+      `${COMBOS_PATH}/${id}`,
+      jsonRequest('PATCH', payload),
+    );
     return res.data;
   },
 

@@ -3,7 +3,7 @@ import { CheckCircle2, ClipboardList, Wallet } from 'lucide-react';
 
 import { Button } from '../../../../components/ui/Button';
 import { FilterPills, type FilterPillOption } from '../../../../components/ui/FilterPills';
-import { InlineAlert } from '../../../../components/ui/InlineAlert';
+import { toast } from '../../../../lib/toast.store';
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { EmptyState } from '../../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../../components/ui/states/ErrorState';
@@ -94,7 +94,6 @@ export function TodayOrdersTab() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const [deliveringOrderId, setDeliveringOrderId] = useState<string | null>(null);
-  const [deliveryError, setDeliveryError] = useState<string | null>(null);
 
   const initialFilters = useMemo(() => ({ ...getTodayDateRange(), page: FIRST_PAGE }), []);
 
@@ -115,13 +114,13 @@ export function TodayOrdersTab() {
 
   const handleDeliverOrder = async (order: OrderListItem) => {
     setDeliveringOrderId(order.id);
-    setDeliveryError(null);
 
     try {
       await ordersApi.deliver(order.id);
       await refresh();
+      toast.success(`Pedido #${order.orderNumber} marcado como entregado.`);
     } catch (err: unknown) {
-      setDeliveryError(toApiError(err, 'No se pudo marcar el pedido como entregado.').message);
+      toast.error(toApiError(err, 'No se pudo marcar el pedido como entregado.').message);
     } finally {
       setDeliveringOrderId(null);
     }
@@ -130,6 +129,7 @@ export function TodayOrdersTab() {
   const handleCancelOrder = async (reason: string) => {
     if (!orderToCancel) return;
 
+    const cancelledOrderNumber = orderToCancel.orderNumber;
     setIsCanceling(true);
     setCancelError(null);
 
@@ -141,6 +141,7 @@ export function TodayOrdersTab() {
       });
       await refresh();
       setOrderToCancel(null);
+      toast.success(`Pedido #${cancelledOrderNumber} anulado.`);
     } catch (err: unknown) {
       setCancelError(toApiError(err, 'No se pudo cancelar el pedido.').message);
     } finally {
@@ -151,18 +152,40 @@ export function TodayOrdersTab() {
   const handleRecordPayments = async (payments: PaymentEntry[], markAsDelivered: boolean) => {
     if (!orderToPay) return;
 
+    const paidOrder = orderToPay;
     setIsRecordingPayment(true);
     setPaymentError(null);
 
     try {
-      await ordersApi.recordPayments(orderToPay.id, { payments });
-      if (markAsDelivered) {
-        await ordersApi.deliver(orderToPay.id);
-      }
-      await refresh();
-      setOrderToPay(null);
+      await ordersApi.recordPayments(paidOrder.id, { payments });
     } catch (err: unknown) {
       setPaymentError(toApiError(err, 'No se pudo registrar el pago.').message);
+      setIsRecordingPayment(false);
+      return;
+    }
+
+    let deliveryFailed = false;
+    if (markAsDelivered) {
+      try {
+        await ordersApi.deliver(paidOrder.id);
+      } catch {
+        deliveryFailed = true;
+      }
+    }
+
+    try {
+      await refresh();
+      setOrderToPay(null);
+
+      if (deliveryFailed) {
+        toast.warning(
+          `Pago registrado en el pedido #${paidOrder.orderNumber}, pero no se pudo marcar como entregado.`,
+        );
+      } else if (markAsDelivered) {
+        toast.success(`Pago registrado y pedido #${paidOrder.orderNumber} entregado.`);
+      } else {
+        toast.success(`Pago registrado en el pedido #${paidOrder.orderNumber}.`);
+      }
     } finally {
       setIsRecordingPayment(false);
     }
@@ -181,7 +204,13 @@ export function TodayOrdersTab() {
     return (
       <>
         {canPay && (
-          <Button size="sm" variant="soft" icon={Wallet} onClick={() => handleOpenPay(order)}>
+          <Button
+            size="sm"
+            variant="soft"
+            icon={Wallet}
+            disabled={isDelivering}
+            onClick={() => handleOpenPay(order)}
+          >
             {paidAmount > 0 ? 'Abonar saldo' : 'Cobrar'}
           </Button>
         )}
@@ -220,13 +249,15 @@ export function TodayOrdersTab() {
     }
 
     if (visibleOrders.length === 0) {
+      const hasNoOrdersToday = orders.length === 0;
+
       return (
         <div className="mt-4 px-4">
           <EmptyState
             icon={ClipboardList}
-            title={activeFilter === 'ALL' ? 'No hay pedidos hoy' : 'Sin pedidos en este filtro'}
+            title={hasNoOrdersToday ? 'No hay pedidos hoy' : 'Sin resultados'}
             description={
-              activeFilter === 'ALL'
+              hasNoOrdersToday
                 ? 'Los pedidos registrados en el turno actual aparecerán aquí.'
                 : 'Prueba cambiando el filtro o limpiando la búsqueda.'
             }
@@ -268,12 +299,6 @@ export function TodayOrdersTab() {
         className="px-4 pt-1"
       />
 
-      {deliveryError && (
-        <div className="mt-3 px-4">
-          <InlineAlert message={deliveryError} />
-        </div>
-      )}
-
       {renderOrdersContent()}
 
       {selectedOrderId && (
@@ -301,14 +326,16 @@ export function TodayOrdersTab() {
         />
       )}
 
-      <CancelOrderDialog
-        isOpen={orderToCancel !== null}
-        orderNumber={orderToCancel?.orderNumber ?? 0}
-        isCanceling={isCanceling}
-        error={cancelError}
-        onClose={() => setOrderToCancel(null)}
-        onConfirm={(reason) => void handleCancelOrder(reason)}
-      />
+      {orderToCancel && (
+        <CancelOrderDialog
+          isOpen
+          orderNumber={orderToCancel.orderNumber}
+          isCanceling={isCanceling}
+          error={cancelError}
+          onClose={() => setOrderToCancel(null)}
+          onConfirm={(reason) => void handleCancelOrder(reason)}
+        />
+      )}
 
       {orderToPay && (
         <RecordPaymentDialog

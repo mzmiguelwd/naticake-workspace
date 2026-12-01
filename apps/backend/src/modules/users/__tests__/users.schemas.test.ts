@@ -13,6 +13,7 @@ import {
 const ROLE_ID = '3f2b8c1e-5d4a-4b7e-9c1a-2d6e8f0a1b3c';
 
 const validCreateBody = {
+  username: 'cajero',
   name: 'Cajero',
   email: 'cajero@naticake.test',
   password: 'Password123!',
@@ -93,7 +94,7 @@ describe('createUserSchema', () => {
 
   it('reports every failing field at once', () => {
     expect(failedFields(createUserSchema, {})).toEqual(
-      expect.arrayContaining(['name', 'email', 'password', 'roleId']),
+      expect.arrayContaining(['name', 'username', 'password', 'roleId']),
     );
   });
 

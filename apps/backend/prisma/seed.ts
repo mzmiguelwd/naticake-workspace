@@ -14,24 +14,21 @@ import { seedDatabase } from './seed.logic.js';
 // Run with: npm run db:seed --workspace=@naticake/backend
 
 const databaseUrlValue = process.env.DATABASE_URL;
-const initialAdminEmailValue = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
+const initialAdminUsernameValue =
+  process.env.INITIAL_ADMIN_USERNAME?.trim().toLowerCase() || 'admin';
+const initialAdminEmailValue = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase() || null;
 const initialAdminPasswordValue = process.env.INITIAL_ADMIN_PASSWORD;
 
 if (!databaseUrlValue) {
   throw new Error('DATABASE_URL is not set. Run: npm run db:seed --workspace=@naticake/backend');
 }
 
-if (
-  !initialAdminEmailValue ||
-  !initialAdminPasswordValue ||
-  initialAdminPasswordValue.length < 12
-) {
-  throw new Error(
-    'INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD (at least 12 characters) are required.',
-  );
+if (!initialAdminPasswordValue || initialAdminPasswordValue.length < 12) {
+  throw new Error('INITIAL_ADMIN_PASSWORD (at least 12 characters) is required.');
 }
 
 const databaseUrl = databaseUrlValue;
+const initialAdminUsername = initialAdminUsernameValue;
 const initialAdminEmail = initialAdminEmailValue;
 const initialAdminPassword = initialAdminPasswordValue;
 
@@ -43,6 +40,7 @@ export async function runSeed(): Promise<void> {
   console.log(`Seeding database at ${new URL(databaseUrl).host}`);
 
   const result = await seedDatabase(prisma, {
+    initialAdminUsername,
     initialAdminEmail,
     initialAdminPassword,
   });

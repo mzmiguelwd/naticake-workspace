@@ -6,8 +6,8 @@ import type { LoginUser, StoredRefreshToken, UserWithPermissions } from './auth.
  * the service and the middleware receive it as a parameter so tests can replace it.
  */
 export interface AuthRepository {
-  /** `email` must already be normalized (trimmed, lowercase) by the schema. */
-  findUserByEmail(email: string): Promise<LoginUser | null>;
+  /** `username` must already be normalized (trimmed, lowercase) by the schema. */
+  findUserByUsername(username: string): Promise<LoginUser | null>;
   findUserWithPermissions(userId: string): Promise<UserWithPermissions | null>;
   updateLastLoginAt(userId: string): Promise<void>;
   createRefreshToken(input: { userId: string; tokenHash: string; expiresAt: Date }): Promise<void>;
@@ -32,6 +32,7 @@ const ROLE_SELECT = { id: true, name: true, systemRole: true } as const;
 
 const SESSION_USER_SELECT = {
   id: true,
+  username: true,
   email: true,
   name: true,
   isActive: true,
@@ -42,9 +43,9 @@ const SESSION_USER_SELECT = {
 const activeTokenFilter = (now: Date) => ({ revokedAt: null, expiresAt: { gt: now } });
 
 export const authRepository: AuthRepository = {
-  findUserByEmail(email) {
+  findUserByUsername(username) {
     return prisma.user.findUnique({
-      where: { email },
+      where: { username },
       select: { ...SESSION_USER_SELECT, passwordHash: true },
     });
   },

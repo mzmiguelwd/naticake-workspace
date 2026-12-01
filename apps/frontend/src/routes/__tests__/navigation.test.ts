@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { visibleNavigation } from '../navigation';
 
-const base = { id: 'u', email: 'u@naticake.test', name: 'U' };
+const base = { id: 'u', username: 'staff', email: 'u@naticake.test', name: 'U' };
 const user = (name: string, systemRole: 'ADMIN' | 'DEV' | null = null) => ({
   ...base,
   role: { id: 'r', name, systemRole },
