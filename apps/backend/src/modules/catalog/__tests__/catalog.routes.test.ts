@@ -27,6 +27,7 @@ const product = {
 const users: Record<string, UserWithPermissions> = {
   admin: {
     id: 'admin',
+    username: 'admin',
     email: 'admin@example.test',
     name: 'Admin',
     isActive: true,
@@ -35,6 +36,7 @@ const users: Record<string, UserWithPermissions> = {
   },
   cashier: {
     id: 'cashier',
+    username: 'cashier',
     email: 'cashier@example.test',
     name: 'Cashier',
     isActive: true,
@@ -43,6 +45,7 @@ const users: Record<string, UserWithPermissions> = {
   },
   dev: {
     id: 'dev',
+    username: 'dev',
     email: 'dev@example.test',
     name: 'Dev',
     isActive: true,
@@ -134,7 +137,7 @@ function bearer(userId: string): string {
   const user = users[userId];
   return jwt.sign(
     {
-      email: `${userId}@example.test`,
+      username: user?.username ?? userId,
       role: user?.role.name ?? 'Cashier',
       systemRole: user?.role.systemRole ?? null,
     },

@@ -19,7 +19,7 @@ const findUserWithPermissions = vi.fn();
 function tokenFor(userId: string): string {
   return jwt.sign(
     {
-      email: 'x@naticake.test',
+      username: 'staff',
       role: 'Cashier',
       systemRole: null,
     },
@@ -60,6 +60,7 @@ function buildApp() {
 function buildUser(overrides: Partial<UserWithPermissions> = {}): UserWithPermissions {
   return {
     id: 'user-1',
+    username: 'staff',
     email: 'staff@naticake.test',
     name: 'Staff',
     isActive: true,
@@ -83,7 +84,7 @@ describe('GET /auth/me', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      user: { id: 'user-1', email: 'staff@naticake.test', name: 'Staff' },
+      user: { id: 'user-1', username: 'staff', email: 'staff@naticake.test', name: 'Staff' },
       role: { id: 'role-1', name: 'Cashier', systemRole: null },
       permissions: ['orders:view', 'payments:confirm'],
     });

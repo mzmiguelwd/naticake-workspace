@@ -10,11 +10,19 @@ import {
   USERS_FIRST_PAGE,
 } from './users.constants.js';
 
+const USERNAME_PATTERN = /^[a-z0-9._-]+$/;
+const USERNAME_MIN_LENGTH = 3;
+const USERNAME_MAX_LENGTH = 50;
+
 /** Messages shown to the end user (Spanish). */
 const VALIDATION_MESSAGES = {
   nameType: 'El nombre debe ser texto.',
   nameRequired: 'El nombre es obligatorio.',
   nameTooLong: `El nombre no puede superar los ${USER_NAME_MAX_LENGTH} caracteres.`,
+  usernameType: 'El usuario debe ser texto.',
+  usernameTooShort: `El usuario debe tener al menos ${USERNAME_MIN_LENGTH} caracteres.`,
+  usernameTooLong: `El usuario no puede superar los ${USERNAME_MAX_LENGTH} caracteres.`,
+  usernameInvalid: 'El usuario solo puede contener letras, números, puntos, guiones y guion bajo.',
   emailType: 'El correo debe ser texto.',
   emailInvalid: 'El correo no es válido.',
   emailTooLong: `El correo no puede superar los ${USER_EMAIL_MAX_LENGTH} caracteres.`,
@@ -38,16 +46,30 @@ const nameSchema = z
   .min(1, VALIDATION_MESSAGES.nameRequired)
   .max(USER_NAME_MAX_LENGTH, VALIDATION_MESSAGES.nameTooLong);
 
-/** Emails are stored lowercase, so the schema is the single place that normalizes them. */
-const emailSchema = z
-  .string(VALIDATION_MESSAGES.emailType)
+/** Usernames are stored lowercase, so the schema is the single place that normalizes them. */
+const usernameSchema = z
+  .string(VALIDATION_MESSAGES.usernameType)
   .trim()
   .toLowerCase()
-  .pipe(
-    z
-      .email(VALIDATION_MESSAGES.emailInvalid)
-      .max(USER_EMAIL_MAX_LENGTH, VALIDATION_MESSAGES.emailTooLong),
-  );
+  .min(USERNAME_MIN_LENGTH, VALIDATION_MESSAGES.usernameTooShort)
+  .max(USERNAME_MAX_LENGTH, VALIDATION_MESSAGES.usernameTooLong)
+  .regex(USERNAME_PATTERN, VALIDATION_MESSAGES.usernameInvalid);
+
+/** Optional email normalized to lowercase; blank strings become null. */
+const optionalEmailSchema = z.preprocess(
+  (value) => (typeof value === 'string' && !value.trim() ? null : value),
+  z
+    .string(VALIDATION_MESSAGES.emailType)
+    .trim()
+    .toLowerCase()
+    .pipe(
+      z
+        .email(VALIDATION_MESSAGES.emailInvalid)
+        .max(USER_EMAIL_MAX_LENGTH, VALIDATION_MESSAGES.emailTooLong),
+    )
+    .nullable()
+    .optional(),
+);
 
 /** Passwords are never trimmed or otherwise altered: they must be stored exactly as typed. */
 const passwordSchema = z
@@ -70,7 +92,8 @@ export const listUsersQuerySchema = z.object({
 
 export const createUserSchema = z.strictObject({
   name: nameSchema,
-  email: emailSchema,
+  username: usernameSchema,
+  email: optionalEmailSchema,
   password: passwordSchema,
   roleId: roleIdSchema,
 });

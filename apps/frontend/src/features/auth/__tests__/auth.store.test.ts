@@ -58,6 +58,7 @@ describe('getLandingRoute', () => {
 
     const route = getLandingRoute({
       id: `${roleName}-id`,
+      username: roleName.toLowerCase(),
       email: `${roleName.toLowerCase()}@naticake.test`,
       name: roleName,
       role: {
@@ -316,7 +317,7 @@ describe('authStore session renewal and logout', () => {
 
   it('can() lets Admin do everything and others only their permissions', async () => {
     const { can } = await import('../auth.store');
-    const base = { id: 'u', email: 'u@naticake.test', name: 'U' };
+    const base = { id: 'u', username: 'u', email: 'u@naticake.test', name: 'U' };
     const admin = { ...base, role: { id: 'r', name: 'Admin', systemRole: 'ADMIN' as const } };
     const cashier = { ...base, role: { id: 'r', name: 'Cashier', systemRole: null } };
 

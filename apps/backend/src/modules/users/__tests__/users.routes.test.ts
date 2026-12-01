@@ -45,6 +45,7 @@ function createApp({
 
 const responseUser = {
   id: USER_ID,
+  username: 'cajero',
   name: 'Cajero',
   email: 'cajero@naticake.test',
   isActive: true,
@@ -54,6 +55,7 @@ const responseUser = {
 };
 
 const validCreateBody = {
+  username: 'cajero',
   name: 'Cajero',
   email: 'cajero@naticake.test',
   password: 'Password123!',

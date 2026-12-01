@@ -30,8 +30,9 @@ export type AssignableRoleDto = {
 /** Dates are `Date` here and ISO strings on the wire (JSON has no date type). */
 export type UserDto = {
   id: string;
+  username: string;
   name: string;
-  email: string;
+  email: string | null;
   role: UserRoleDto;
   isActive: boolean;
   lastLoginAt: Date | null;

@@ -67,8 +67,8 @@ function post<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export const authApi = {
-  login: (email: string, password: string) =>
-    post<LoginResponse>('/login', { email: email.trim().toLowerCase(), password }),
+  login: (username: string, password: string) =>
+    post<LoginResponse>('/login', { username: username.trim().toLowerCase(), password }),
 
   refresh: () => post<LoginResponse>('/refresh'),
 

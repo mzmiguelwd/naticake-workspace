@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { AppError } from '../../shared/errors/app-error.js';
+import { httpErrors } from '../../shared/errors/app-error.js';
 import {
   comboIdParamSchema,
   createComboSchema,
@@ -10,7 +10,7 @@ import {
 import { combosService } from './combos.service.js';
 
 function throwValidation(message?: string): never {
-  throw new AppError(message ?? 'Datos inválidos.', 422, 'VALIDATION_ERROR');
+  throw httpErrors.unprocessable('VALIDATION_ERROR', message ?? 'Datos inválidos.');
 }
 
 export function createCombosController() {

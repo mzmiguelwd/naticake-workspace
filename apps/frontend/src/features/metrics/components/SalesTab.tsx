@@ -18,8 +18,9 @@ const GROUP_OPTIONS = [
 ];
 
 export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabProps>) {
-  const { summary, series, topProducts, byCategory } = data;
+  const { summary, series, topProducts, byCategory, range } = data;
   const maxUnits = topProducts[0]?.unitsSold ?? 1;
+  const isSingleDay = range.from === range.to;
 
   return (
     <div className="flex flex-col gap-6">
@@ -74,22 +75,24 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
         </div>
       </div>
 
-      {/* Sales evolution chart */}
-      <section className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-on-surface">Evolución de ventas</h2>
-            <p className="text-xs text-on-surface-variant">Ventas netas en hora de Colombia</p>
+      {/* Sales evolution chart (hidden on single-day view so breakdown sits right under KPIs) */}
+      {!isSingleDay && (
+        <section className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-5 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-on-surface">Evolución de ventas</h2>
+              <p className="text-xs text-on-surface-variant">Ventas netas en hora de Colombia</p>
+            </div>
+            <FilterPills
+              options={GROUP_OPTIONS}
+              value={groupBy}
+              onChange={onGroupByChange}
+              ariaLabel="Agrupar ventas por periodo"
+            />
           </div>
-          <FilterPills
-            options={GROUP_OPTIONS}
-            value={groupBy}
-            onChange={onGroupByChange}
-            ariaLabel="Agrupar ventas por periodo"
-          />
-        </div>
-        <SalesSeriesChart series={series} groupBy={groupBy} />
-      </section>
+          <SalesSeriesChart series={series} groupBy={groupBy} />
+        </section>
+      )}
 
       {/* Top products + Sales by category */}
       <div className="grid gap-6 lg:grid-cols-2">

@@ -15,6 +15,7 @@ const JWT_SECRET = 'test-secret-at-least-32-characters';
 
 const user: AuthenticatedUser = {
   id: 'user-1',
+  username: 'staff',
   email: 'staff@naticake.test',
   name: 'Staff Member',
   role: { id: 'role-1', name: 'Admin', systemRole: 'ADMIN' },
@@ -30,7 +31,7 @@ describe('access token', () => {
     // verifyAccessToken asserts validity and returns the typed domain payload
     const payload = verifyAccessToken(accessToken, JWT_SECRET);
     expect(payload.sub).toBe(user.id);
-    expect(payload.email).toBe(user.email);
+    expect(payload.username).toBe(user.username);
     expect(payload.role).toBe('Admin');
     expect(payload.systemRole).toBe('ADMIN');
 

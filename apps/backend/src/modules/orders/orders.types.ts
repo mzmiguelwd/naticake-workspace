@@ -82,6 +82,7 @@ export type OrderListItemDto = {
   deliveredAt: Date | null;
   readyNotifiedAt: Date | null;
   items: { id: string; productId: string; name: string; quantity: number }[];
+  combos: { id: string; comboId: string | null; comboName: string; quantity: number }[];
   subtotal?: number;
   total?: number;
   deliveryFee?: number;
@@ -121,9 +122,20 @@ export type OrderDetailItemDto = {
   lineTotal?: number;
 };
 
+/** `unitDiscount` and `totalDiscount` are present only with `orders:view_financials`. */
+export type OrderDetailComboDto = {
+  id: string;
+  comboId: string | null;
+  comboName: string;
+  quantity: number;
+  unitDiscount?: number;
+  totalDiscount?: number;
+};
+
 /** Amounts and `payments` are present only with `orders:view_financials`. */
-export type OrderDetailDto = Omit<OrderListItemDto, 'items'> & {
+export type OrderDetailDto = Omit<OrderListItemDto, 'items' | 'combos'> & {
   items: OrderDetailItemDto[];
+  combos: OrderDetailComboDto[];
   statusHistory: OrderStatusChangeDto[];
   payments?: OrderPaymentDto[];
   discount?: number;

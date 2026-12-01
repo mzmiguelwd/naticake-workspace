@@ -67,7 +67,14 @@ export function ProfileView() {
                 <h2 className="truncate text-lg font-bold tracking-tight text-on-surface">
                   {profile.name}
                 </h2>
-                <p className="mt-0.5 truncate text-sm text-on-surface-variant">{profile.email}</p>
+                <p className="mt-0.5 truncate text-sm font-medium text-on-surface-variant">
+                  @{profile.username}
+                </p>
+                {profile.email && (
+                  <p className="mt-0.5 truncate text-xs text-on-surface-variant/80">
+                    {profile.email}
+                  </p>
+                )}
               </div>
             </div>
 

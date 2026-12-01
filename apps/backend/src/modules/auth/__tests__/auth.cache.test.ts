@@ -9,6 +9,7 @@ const TTL_SECONDS = 60;
 function createMockUser(id = 'user-1', roleId = 'role-kitchen'): UserWithPermissions {
   return {
     id,
+    username: id,
     email: `${id}@naticake.test`,
     name: 'Test Staff',
     isActive: true,

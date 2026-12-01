@@ -13,6 +13,7 @@ import { OrderBulkBadge, OrderPaymentBadge, OrderStatusBadge } from './OrderBadg
 import { OrderDetailTimeline } from './OrderDetailTimeline';
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  UNSPECIFIED: 'No especificado',
   CASH: 'Efectivo',
   BANK_TRANSFER: 'Transferencia',
   CARD: 'Tarjeta',

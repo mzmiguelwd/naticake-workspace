@@ -16,6 +16,9 @@
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
   --color-on-error-container: #410002;
+  --color-warning: #b45309;
+  --color-warning-container: #fef3c7;
+  --color-on-warning-container: #451a03;
 
   /* Surfaces and borders */
   --color-surface: #fff8f6;

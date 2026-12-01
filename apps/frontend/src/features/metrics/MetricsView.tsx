@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
 import { FilterPills } from '../../components/ui/FilterPills';
@@ -9,13 +10,15 @@ import { RetentionTab } from './components/RetentionTab';
 import { SalesTab } from './components/SalesTab';
 import { useMetricsReports } from './metrics.hooks';
 import type { DateRange, MetricsPreset, MetricsTab, SalesGroupBy } from './metrics.types';
-import { getPresetRange } from './metrics.utils';
+import { formatBogotaDate, getPresetRange, shiftBogotaDate } from './metrics.utils';
 
 const PRESET_OPTIONS = [
-  { value: '7d' as const, label: 'Últimos 7 días' },
-  { value: '30d' as const, label: 'Últimos 30 días' },
+  { value: 'today' as const, label: 'Hoy' },
+  { value: 'yesterday' as const, label: 'Ayer' },
+  { value: '7d' as const, label: '7 días' },
+  { value: '30d' as const, label: '30 días' },
   { value: 'month' as const, label: 'Este mes' },
-  { value: 'custom' as const, label: 'Personalizado' },
+  { value: 'custom' as const, label: 'Rango' },
 ];
 
 const TAB_OPTIONS = [
@@ -25,8 +28,8 @@ const TAB_OPTIONS = [
 ];
 
 export function MetricsView() {
-  const [preset, setPreset] = useState<MetricsPreset>('30d');
-  const [range, setRange] = useState<DateRange>(() => getPresetRange('30d'));
+  const [preset, setPreset] = useState<MetricsPreset>('today');
+  const [range, setRange] = useState<DateRange>(() => getPresetRange('today'));
   const [groupBy, setGroupBy] = useState<SalesGroupBy>('day');
   const [activeTab, setActiveTab] = useState<MetricsTab>('sales');
 
@@ -34,6 +37,10 @@ export function MetricsView() {
     range,
     groupBy,
   );
+
+  const today = formatBogotaDate(new Date());
+  const isSingleDay = range.from === range.to;
+  const canGoNextDay = isSingleDay && range.to < today;
 
   function handlePresetChange(next: MetricsPreset) {
     setPreset(next);
@@ -46,6 +53,21 @@ export function MetricsView() {
     if (!value) return;
     setPreset('custom');
     setRange((prev) => ({ ...prev, [field]: value }));
+  }
+
+  function handleSingleDayChange(value: string) {
+    if (!value) return;
+    const yesterday = shiftBogotaDate(today, -1);
+    if (value === today) setPreset('today');
+    else if (value === yesterday) setPreset('yesterday');
+    else setPreset('custom');
+    setRange({ from: value, to: value });
+  }
+
+  function handleStepDay(delta: -1 | 1) {
+    const nextDay = shiftBogotaDate(range.from, delta);
+    if (nextDay > today) return;
+    handleSingleDayChange(nextDay);
   }
 
   return (
@@ -65,28 +87,61 @@ export function MetricsView() {
             ariaLabel="Seleccionar periodo de métricas"
           />
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
-              <span>Desde</span>
+          {isSingleDay && preset !== 'custom' ? (
+            <div className="flex items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => handleStepDay(-1)}
+                aria-label="Día anterior"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-surface-variant/40 bg-surface text-on-surface transition-colors hover:border-primary/50 active:scale-95"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+
               <input
                 type="date"
+                aria-label="Fecha seleccionada"
                 value={range.from}
-                max={range.to}
-                onChange={(e) => handleDateChange('from', e.target.value)}
+                max={today}
+                onChange={(e) => handleSingleDayChange(e.target.value)}
                 className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-base font-semibold text-on-surface"
               />
-            </label>
-            <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
-              <span>Hasta</span>
-              <input
-                type="date"
-                value={range.to}
-                min={range.from}
-                onChange={(e) => handleDateChange('to', e.target.value)}
-                className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-base font-semibold text-on-surface"
-              />
-            </label>
-          </div>
+
+              <button
+                type="button"
+                disabled={!canGoNextDay}
+                onClick={() => handleStepDay(1)}
+                aria-label="Día siguiente"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-surface-variant/40 bg-surface text-on-surface transition-colors hover:border-primary/50 active:scale-95 disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
+                <span>Desde</span>
+                <input
+                  type="date"
+                  value={range.from}
+                  max={range.to}
+                  onChange={(e) => handleDateChange('from', e.target.value)}
+                  className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-base font-semibold text-on-surface"
+                />
+              </label>
+              <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
+                <span>Hasta</span>
+                <input
+                  type="date"
+                  value={range.to}
+                  min={range.from}
+                  max={today}
+                  onChange={(e) => handleDateChange('to', e.target.value)}
+                  className="rounded-lg border border-surface-variant/40 bg-surface px-2.5 py-1.5 text-base font-semibold text-on-surface"
+                />
+              </label>
+            </div>
+          )}
         </div>
       </div>
 

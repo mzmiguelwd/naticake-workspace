@@ -22,6 +22,7 @@ export const ORDER_PAYMENT_STATUSES = [
 export const DELIVERY_METHODS = ['PICKUP', 'DELIVERY'] as const satisfies readonly DeliveryMethod[];
 
 export const POS_PAYMENT_METHODS = [
+  'UNSPECIFIED',
   'BANK_TRANSFER',
   'CARD',
   'CASH',

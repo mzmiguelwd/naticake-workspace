@@ -22,11 +22,26 @@ export type OrderableProduct = {
   isActive: boolean;
 };
 
+export type OrderableCombo = {
+  id: string;
+  name: string;
+  discountAmount: number;
+  isActive: boolean;
+};
+
 export type NewOrderItem = {
   productId: string;
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+};
+
+export type NewOrderCombo = {
+  comboId: string;
+  comboName: string;
+  quantity: number;
+  unitDiscount: number;
+  totalDiscount: number;
 };
 
 export type NewOrder = {
@@ -47,6 +62,7 @@ export type NewOrder = {
   total: number;
   isBulkEntry?: boolean;
   items: NewOrderItem[];
+  combos: NewOrderCombo[];
   initialPayments?: { method: PaymentMethod; amount: number }[];
   initialStatus: 'PENDING' | 'DELIVERED';
 };
@@ -58,6 +74,15 @@ export type CreatedOrderItem = {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+};
+
+export type CreatedOrderCombo = {
+  id: string;
+  comboId: string | null;
+  comboName: string;
+  quantity: number;
+  unitDiscount: number;
+  totalDiscount: number;
 };
 
 export type CreatedOrder = {
@@ -80,10 +105,12 @@ export type CreatedOrder = {
   total: number;
   createdAt: Date;
   items: CreatedOrderItem[];
+  combos: CreatedOrderCombo[];
 };
 
 export interface OrderCreationRepository {
   findProductsByIds(ids: string[]): Promise<OrderableProduct[]>;
+  findCombosByIds(ids: string[]): Promise<OrderableCombo[]>;
   findEventById(id: string): Promise<{ id: string; status: 'ACTIVE' | 'CLOSED' } | null>;
   createOrder(order: NewOrder): Promise<CreatedOrder>;
 }

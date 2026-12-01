@@ -56,6 +56,7 @@ function buildSession(overrides: Partial<AuthSession> = {}): AuthSession {
     refreshExpiresAt: new Date('2030-01-01T00:00:00.000Z'),
     user: {
       id: 'user-1',
+      username: 'staff',
       email: 'staff@naticake.test',
       name: 'Staff Member',
       role: { id: 'role-1', name: 'Kitchen', systemRole: null },
@@ -64,7 +65,7 @@ function buildSession(overrides: Partial<AuthSession> = {}): AuthSession {
   };
 }
 
-const loginInput = { email: 'staff@naticake.test', password: 'Password123!' };
+const loginInput = { username: 'staff', password: 'Password123!' };
 const REFRESH_COOKIE = `${REFRESH_COOKIE_NAME}=old-refresh-token`;
 const ALLOWED_ORIGIN = 'https://naticake.example';
 
@@ -116,12 +117,12 @@ describe('POST /auth/login', () => {
     expect(JSON.stringify(response.body)).not.toContain(session.refreshToken);
   });
 
-  it('normalizes the email before calling the service', async () => {
+  it('normalizes the username before calling the service', async () => {
     const service = buildService({ login: vi.fn().mockResolvedValue(buildSession()) });
 
     await request(createApp(service))
       .post('/auth/login')
-      .send({ email: '  STAFF@NATICAKE.TEST  ', password: 'Password123!' });
+      .send({ username: '  STAFF  ', password: 'Password123!' });
 
     expect(service.login).toHaveBeenCalledWith(loginInput);
   });
@@ -131,13 +132,13 @@ describe('POST /auth/login', () => {
 
     const response = await request(createApp(service))
       .post('/auth/login')
-      .send({ email: 'not-an-email', password: '' });
+      .send({ username: '', password: '' });
 
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
 
     const fields = response.body.error.details.map((detail: { field: string }) => detail.field);
-    expect(fields).toEqual(expect.arrayContaining(['email', 'password']));
+    expect(fields).toEqual(expect.arrayContaining(['username', 'password']));
     expect(service.login).not.toHaveBeenCalled();
   });
 
@@ -203,16 +204,16 @@ describe('login rate limit', () => {
     expect(otherClient.status).toBe(401);
   });
 
-  it('keeps IP and email as separate limiter keys', async () => {
+  it('keeps IP and username as separate limiter keys', async () => {
     const app = createApp(buildService({ login: failingLogin() }));
 
     await failLogins(app, limit);
-    const otherEmail = await request(app)
+    const otherUser = await request(app)
       .post('/auth/login')
-      .send({ ...loginInput, email: 'another@naticake.test' });
+      .send({ ...loginInput, username: 'another' });
 
-    expect(otherEmail.status).toBe(401);
-    expect(otherEmail.headers['retry-after']).toBeUndefined();
+    expect(otherUser.status).toBe(401);
+    expect(otherUser.headers['retry-after']).toBeUndefined();
   });
 
   it('does not count successful requests against the failed attempts', async () => {

@@ -9,7 +9,8 @@ export type AuthRole = {
 /** A user as the session flow needs it: never includes the password hash. */
 export type SessionUser = {
   id: string;
-  email: string;
+  username: string;
+  email: string | null;
   name: string;
   isActive: boolean;
   role: AuthRole;

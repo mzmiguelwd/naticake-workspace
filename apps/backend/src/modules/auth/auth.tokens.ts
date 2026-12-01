@@ -44,7 +44,7 @@ export function createTokenIssuer(
   return {
     createSession(user) {
       const payload = {
-        email: user.email,
+        username: user.username,
         role: user.role.name,
         systemRole: user.role.systemRole,
       };

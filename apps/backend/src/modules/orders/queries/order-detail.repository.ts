@@ -17,6 +17,17 @@ const detailSelect = {
     },
     orderBy: { product: { name: 'asc' } },
   },
+  combos: {
+    select: {
+      id: true,
+      comboId: true,
+      comboName: true,
+      quantity: true,
+      unitDiscount: true,
+      totalDiscount: true,
+    },
+    orderBy: { comboName: 'asc' },
+  },
   statusHistory: {
     select: {
       id: true,
@@ -81,6 +92,7 @@ function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderD
   const {
     customer,
     items,
+    combos,
     subtotal,
     discount,
     discountReason,
@@ -97,6 +109,12 @@ function toDetail(record: OrderDetailRecord, includeFinancials: boolean): OrderD
       ...item,
       name: product.name,
       ...(includeFinancials ? { unitPrice: Number(unitPrice), lineTotal: Number(lineTotal) } : {}),
+    })),
+    combos: combos.map(({ unitDiscount, totalDiscount, ...combo }) => ({
+      ...combo,
+      ...(includeFinancials
+        ? { unitDiscount: Number(unitDiscount), totalDiscount: Number(totalDiscount) }
+        : {}),
     })),
     auditLogs: auditLogs
       .filter((log) => includeFinancials || log.action !== 'PAYMENT_VOIDED')
