@@ -53,6 +53,7 @@ export function BulkEntryTab() {
   } = useBulkEntryStore();
 
   const [search, setSearch] = useState('');
+  const [isUnpaid, setIsUnpaid] = useState(false);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -98,7 +99,6 @@ export function BulkEntryTab() {
 
   const safeDiscount = Math.round((combosDiscount + safeManualDiscount) * 100) / 100;
   const total = Math.max(0, Math.round((subtotal - safeDiscount) * 100) / 100);
-  const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
 
   const combosReasonPart = selectedCombos
     .map(({ combo, quantity }) => `${quantity}× ${combo.name}`)
@@ -121,13 +121,23 @@ export function BulkEntryTab() {
     event.preventDefault();
     setSubmitError(null);
 
+    const paidEntries =
+      payments.length > 0
+        ? payments.map(({ method, amount }) => ({ method, amount }))
+        : [{ method: 'UNSPECIFIED' as const, amount: total }];
+    const effectivePayments = isUnpaid ? [] : paidEntries;
+
+    const effectiveTotalPaid = isUnpaid
+      ? total
+      : effectivePayments.reduce((sum, payment) => sum + payment.amount, 0);
+
     const validationError = validateBulkSubmission({
       itemCount: selectedItems.length,
       safeDiscount,
       subtotal,
-      discountReason: effectiveDiscountReason,
+      discountReason: safeManualDiscount > 0 ? manualReasonPart : effectiveDiscountReason,
       total,
-      totalPaid,
+      totalPaid: effectiveTotalPaid,
     });
 
     if (validationError) {
@@ -142,18 +152,28 @@ export function BulkEntryTab() {
           productId: product.id,
           quantity,
         })),
+        ...(selectedCombos.length > 0
+          ? {
+              combos: selectedCombos.map(({ combo, quantity }) => ({
+                comboId: combo.id,
+                quantity,
+              })),
+            }
+          : {}),
         eventId: selectedEventId || undefined,
         deliveryMethod: 'PICKUP',
         deliveryNotes: notes.trim() || undefined,
-        discount: safeDiscount,
-        discountReason: safeDiscount > 0 ? effectiveDiscountReason : undefined,
+        ...(safeManualDiscount > 0
+          ? { discount: safeManualDiscount, discountReason: manualReasonPart }
+          : {}),
         scheduledFor: new Date().toISOString(),
         initialStatus: 'DELIVERED',
         isBulkEntry: true,
-        initialPayments: payments.map(({ method, amount }) => ({ method, amount })),
+        ...(effectivePayments.length > 0 ? { initialPayments: effectivePayments } : {}),
       });
 
       resetDraft();
+      setIsUnpaid(false);
       window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
       toast.success(`Lote #${created.orderNumber} registrado`, {
         action: {
@@ -407,7 +427,13 @@ export function BulkEntryTab() {
                 3. Reparto de pagos
               </h2>
 
-              <CheckoutPayment total={total} payments={payments} onChange={setPayments} />
+              <CheckoutPayment
+                total={total}
+                payments={payments}
+                isUnpaid={isUnpaid}
+                onChange={setPayments}
+                onUnpaidChange={setIsUnpaid}
+              />
             </section>
 
             {submitError && (
@@ -440,6 +466,7 @@ export function BulkEntryTab() {
           variant="danger"
           onConfirm={() => {
             resetDraft();
+            setIsUnpaid(false);
             setSubmitError(null);
             setIsClearConfirmOpen(false);
           }}

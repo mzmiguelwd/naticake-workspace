@@ -50,7 +50,7 @@ export function RecordPaymentDialog({
 
   return (
     <Dialog
-      title={`Cobrar Pedido #${orderNumber}`}
+      title={`Cobrar pedido #${orderNumber}`}
       size="md"
       onClose={handleClose}
       headerBadge={
@@ -60,7 +60,7 @@ export function RecordPaymentDialog({
       }
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {/* Resumen financiero */}
+        {/* Financial summary */}
         <div className="grid grid-cols-3 gap-2 rounded-xl border border-surface-variant/30 bg-surface-container-lowest p-3 text-center shadow-sm">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
@@ -91,7 +91,7 @@ export function RecordPaymentDialog({
           </div>
         </div>
 
-        {/* Selector multipago */}
+        {/* Multi-payment selector */}
         <CheckoutPayment total={remainingBalance} payments={payments} onChange={setPayments} />
 
         {canDeliver && (
@@ -119,7 +119,7 @@ export function RecordPaymentDialog({
             isLoading={isSubmitting}
             loadingText="Registrando…"
           >
-            Registrar Pago
+            Registrar pago
           </Button>
         </div>
       </form>

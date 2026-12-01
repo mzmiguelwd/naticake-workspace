@@ -65,8 +65,12 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
     }
   };
 
+  const handleClose = () => {
+    if (!isSubmitting) onClose();
+  };
+
   return (
-    <Dialog title={isEditing ? 'Editar combo' : 'Nuevo combo'} onClose={onClose}>
+    <Dialog title={isEditing ? 'Editar combo' : 'Nuevo combo'} onClose={handleClose}>
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <FormField id="combo-name" label="Nombre del combo *">
           {(aria) => (
@@ -79,7 +83,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Combo galleta + granizado"
-              className={FORM_CONTROL_CLASS}
+              className={`${FORM_CONTROL_CLASS} text-base`}
             />
           )}
         </FormField>
@@ -105,7 +109,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
                 value={discountAmount}
                 onChange={(e) => setDiscountAmount(e.target.value)}
                 placeholder="1000"
-                className={`${FORM_CONTROL_CLASS} pl-8 font-bold tabular-nums`}
+                className={`${FORM_CONTROL_CLASS} pl-8 text-base font-bold tabular-nums`}
               />
             </div>
           )}
@@ -121,7 +125,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ej. Aplica para cualquier sabor de galleta y bebida"
-              className={FORM_CONTROL_CLASS}
+              className={`${FORM_CONTROL_CLASS} text-base`}
             />
           )}
         </FormField>
@@ -144,7 +148,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
         {error && <InlineAlert message={error} />}
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button type="submit" isLoading={isSubmitting} loadingText="Guardando…">

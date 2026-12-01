@@ -30,6 +30,7 @@ function setup(role: 'ADMIN' | 'DEV' | null = 'DEV', permissions = ['dev:access'
   };
   const user = {
     id: 'user',
+    username: 'dev',
     email: 'dev@example.com',
     name: 'Dev',
     isActive: true,

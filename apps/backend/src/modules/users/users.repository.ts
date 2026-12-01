@@ -14,6 +14,7 @@ import type {
 
 const userSelect = {
   id: true,
+  username: true,
   name: true,
   email: true,
   isActive: true,
@@ -44,10 +45,13 @@ export type UserRecord = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 export type UserMutationResult =
   { status: 'updated'; user: UserRecord } | { status: 'not_found' } | { status: 'last_admin' };
 
-export type CreateUserResult = { status: 'created'; user: UserRecord } | { status: 'email_taken' };
+export type CreateUserResult =
+  | { status: 'created'; user: UserRecord }
+  | { status: 'username_taken' }
+  | { status: 'email_taken' };
 
 /** Data needed to persist a user. The plain password never reaches this layer. */
-export type CreateUserData = Pick<CreateUserInput, 'name' | 'email' | 'roleId'>;
+export type CreateUserData = Pick<CreateUserInput, 'name' | 'username' | 'email' | 'roleId'>;
 
 type MutationTarget = Prisma.UserGetPayload<{ select: typeof mutationTargetSelect }>;
 
@@ -97,6 +101,11 @@ export function findUserById(id: string): Promise<UserRecord | null> {
   });
 }
 
+/** `username` must already be normalized (trimmed, lowercase) by the schema. */
+export function findUserByUsername(username: string) {
+  return prisma.user.findUnique({ where: { username }, select: { id: true } });
+}
+
 /** `email` must already be normalized (trimmed, lowercase) by the schema. */
 export function findUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email }, select: { id: true } });
@@ -127,13 +136,23 @@ export async function createUser(
 ): Promise<CreateUserResult> {
   try {
     const user = await prisma.user.create({
-      data: { name: data.name, email: data.email, roleId: data.roleId, passwordHash },
+      data: {
+        username: data.username,
+        name: data.name,
+        email: data.email ?? null,
+        roleId: data.roleId,
+        passwordHash,
+      },
       select: userSelect,
     });
 
     return { status: 'created', user };
   } catch (error) {
-    if (isUniqueViolation(error)) return { status: 'email_taken' };
+    if (isUniqueViolation(error)) {
+      const target = (error as { meta?: { target?: string[] } }).meta?.target;
+      if (target?.includes('email')) return { status: 'email_taken' };
+      return { status: 'username_taken' };
+    }
 
     throw error;
   }

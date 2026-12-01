@@ -31,8 +31,8 @@ export interface AuthService {
   logout(refreshToken: string): Promise<void>;
 }
 
-function toAuthenticatedUser({ id, email, name, role }: SessionUser): AuthenticatedUser {
-  return { id, email, name, role };
+function toAuthenticatedUser({ id, username, email, name, role }: SessionUser): AuthenticatedUser {
+  return { id, username, email, name, role };
 }
 
 export function createAuthService(
@@ -94,8 +94,8 @@ export function createAuthService(
   }
 
   return {
-    async login({ email, password }) {
-      const user = await repository.findUserByEmail(email);
+    async login({ username, password }) {
+      const user = await repository.findUserByUsername(username);
       // Always verify, even without a user, so unknown and inactive accounts take similar time.
       const passwordMatches = await verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, password);
 

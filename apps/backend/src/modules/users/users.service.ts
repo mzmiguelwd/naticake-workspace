@@ -28,7 +28,11 @@ export function listAssignableRoles() {
 }
 
 export async function createUser({ password, ...data }: CreateUserInput) {
-  if (await usersRepository.findUserByEmail(data.email)) {
+  if (await usersRepository.findUserByUsername(data.username)) {
+    throw usersErrors.usernameAlreadyExists();
+  }
+
+  if (data.email && (await usersRepository.findUserByEmail(data.email))) {
     throw usersErrors.emailAlreadyExists();
   }
 
@@ -37,6 +41,7 @@ export async function createUser({ password, ...data }: CreateUserInput) {
   const passwordHash = await argon2.hash(password);
   const result = await usersRepository.createUser(data, passwordHash);
 
+  if (result.status === 'username_taken') throw usersErrors.usernameAlreadyExists();
   if (result.status === 'email_taken') throw usersErrors.emailAlreadyExists();
 
   return result.user;

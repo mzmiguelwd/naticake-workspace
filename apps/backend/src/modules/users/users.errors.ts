@@ -2,6 +2,7 @@ import { httpErrors } from '../../shared/errors/app-error.js';
 
 /** Stable identifiers the frontend can rely on. */
 export const USERS_ERROR_CODES = {
+  usernameAlreadyExists: 'USERNAME_ALREADY_EXISTS',
   emailAlreadyExists: 'EMAIL_ALREADY_EXISTS',
   invalidRole: 'INVALID_ROLE',
   userNotFound: 'USER_NOT_FOUND',
@@ -10,6 +11,7 @@ export const USERS_ERROR_CODES = {
 
 /** Messages shown to the end user (Spanish). */
 const ERROR_MESSAGES = {
+  usernameAlreadyExists: 'Ya existe un usuario con ese nombre de usuario.',
   emailAlreadyExists: 'Ya existe un usuario con ese correo.',
   invalidRole: 'El cargo seleccionado no existe o no está permitido.',
   userNotFound: 'El usuario no existe.',
@@ -19,6 +21,12 @@ const ERROR_MESSAGES = {
 
 /** Factories, not instances: each thrown error must capture its own stack trace. */
 export const usersErrors = {
+  usernameAlreadyExists: () =>
+    httpErrors.conflict(
+      USERS_ERROR_CODES.usernameAlreadyExists,
+      ERROR_MESSAGES.usernameAlreadyExists,
+    ),
+
   emailAlreadyExists: () =>
     httpErrors.conflict(USERS_ERROR_CODES.emailAlreadyExists, ERROR_MESSAGES.emailAlreadyExists),
 

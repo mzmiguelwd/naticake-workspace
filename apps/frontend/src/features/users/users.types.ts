@@ -16,8 +16,9 @@ export type UserRole = {
 /** Dates arrive as ISO strings: JSON has no Date type. */
 export type User = {
   id: string;
+  username: string;
   name: string;
-  email: string;
+  email: string | null;
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
@@ -49,8 +50,9 @@ export type AssignableRole = {
 };
 
 export type CreateUserInput = {
+  username: string;
   name: string;
-  email: string;
+  email?: string | null;
   password: string;
   roleId: string;
 };

@@ -12,6 +12,7 @@ vi.mock('../users.repository.js', () => ({
   findUsers: vi.fn(),
   findUserById: vi.fn(),
   findUserByEmail: vi.fn(),
+  findUserByUsername: vi.fn(),
   findAssignableRole: vi.fn(),
   findAssignableRoles: vi.fn(),
   createUser: vi.fn(),
@@ -35,6 +36,7 @@ import {
 const role = { id: 'role-cashier', name: 'Cashier', systemRole: null };
 const user = {
   id: 'user-1',
+  username: 'cajero',
   name: 'Cajero',
   email: 'cajero@naticake.test',
   isActive: true,
@@ -44,6 +46,7 @@ const user = {
 };
 
 const createInput = {
+  username: 'cajero',
   name: 'Cajero',
   email: 'cajero@naticake.test',
   password: 'Password123!',
@@ -84,7 +87,7 @@ describe('createUser', () => {
 
     expect(argon2.hash).toHaveBeenCalledWith('Password123!');
     expect(usersRepository.createUser).toHaveBeenCalledWith(
-      { name: 'Cajero', email: 'cajero@naticake.test', roleId: role.id },
+      { username: 'cajero', name: 'Cajero', email: 'cajero@naticake.test', roleId: role.id },
       'hashed-password',
     );
   });

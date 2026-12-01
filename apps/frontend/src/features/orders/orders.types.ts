@@ -5,7 +5,7 @@ export type OrderStatus = 'PENDING' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' |
 export type OrderPaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
-export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH';
+export type PaymentMethod = 'UNSPECIFIED' | 'BANK_TRANSFER' | 'CARD' | 'CASH';
 export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'REFUNDED';
 export type InitialOrderStatus = 'PENDING' | 'DELIVERED';
 
@@ -82,6 +82,7 @@ export type CreateOrderInput = {
   customerPhone?: string;
   customerName?: string;
   items: CreateOrderItemInput[];
+  combos?: { comboId: string; quantity: number }[];
   deliveryMethod: DeliveryMethod;
   deliveryAddress?: string;
   deliveryNotes?: string;

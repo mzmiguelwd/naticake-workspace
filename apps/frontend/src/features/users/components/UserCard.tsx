@@ -49,7 +49,12 @@ export function UserCard({ user, canManage, onEdit, onToggleStatus }: Readonly<U
               {user.isActive ? 'Activo' : 'Inactivo'}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-sm text-on-surface-variant">{user.email}</p>
+          <p className="mt-0.5 truncate text-sm font-medium text-on-surface-variant">
+            @{user.username}
+          </p>
+          {user.email && (
+            <p className="mt-0.5 truncate text-xs text-on-surface-variant/80">{user.email}</p>
+          )}
 
           <div className="mt-2 flex items-center gap-1.5 text-on-surface-variant">
             <RoleIcon className="h-4 w-4 text-primary/70" aria-hidden="true" />

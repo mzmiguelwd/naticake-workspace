@@ -18,7 +18,7 @@ import type {
 import { CURRENCY_SYMBOL } from '../../pos.constants';
 import { CheckoutCustomer } from './CheckoutCustomer';
 import { CheckoutDelivery } from './CheckoutDelivery';
-import { CheckoutDiscount } from './CheckoutDiscount';
+import { CheckoutDiscount, type SelectedCombo } from './CheckoutDiscount';
 import { CheckoutEvent } from './CheckoutEvent';
 import { CheckoutPayment } from './CheckoutPayment';
 import { CheckoutSchedule } from './CheckoutSchedule';
@@ -33,7 +33,6 @@ const MAX_SCHEDULE_DAYS = 30;
 const MS_PER_MINUTE = 60_000;
 const SCHEDULE_GRACE_MS = 2 * MS_PER_MINUTE;
 const MS_PER_DAY = 86_400_000;
-const COMBO_DISCOUNT = 1000;
 
 type SectionKey = 'discount' | 'customer' | 'delivery' | 'schedule' | 'event';
 
@@ -55,6 +54,7 @@ type CheckoutFormValues = {
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string;
   deliveryFee: string;
+  combosDiscount: number;
   discount: number;
   discountReason: string;
   subtotal: number;
@@ -111,7 +111,9 @@ function validateDelivery(values: CheckoutFormValues, errors: Record<string, str
 }
 
 function validateDiscount(values: CheckoutFormValues, errors: Record<string, string>) {
-  if (values.discount > values.subtotal) {
+  const totalDiscount = values.combosDiscount + values.discount;
+
+  if (totalDiscount > values.subtotal) {
     errors.discount = 'El descuento no puede superar el subtotal.';
     return;
   }
@@ -121,7 +123,7 @@ function validateDiscount(values: CheckoutFormValues, errors: Record<string, str
   }
 
   const feeNumber = values.deliveryMethod === 'DELIVERY' ? Number(values.deliveryFee || 0) : 0;
-  if (values.subtotal - values.discount + feeNumber <= 0) {
+  if (values.subtotal - totalDiscount + feeNumber <= 0) {
     errors.discount = 'El total del pedido debe ser mayor a cero.';
   }
 }
@@ -158,7 +160,7 @@ function validateCheckoutForm(values: CheckoutFormValues): Record<string, string
 }
 
 function getSectionWithFirstError(errors: Record<string, string>): SectionKey | null {
-  if (errors.discount || errors.discountReason) return 'discount';
+  if (errors.combos || errors.discount || errors.discountReason) return 'discount';
   if (errors.customerPhone || errors.customerName) return 'customer';
   if (errors.deliveryAddress || errors.deliveryNotes || errors.deliveryFee) return 'delivery';
   if (errors.scheduledFor) return 'schedule';
@@ -193,8 +195,8 @@ function focusFirstErrorField(errors: Record<string, string>) {
 }
 
 function buildSectionSummaries(params: {
-  subtotal: number;
-  effectiveDiscount: number;
+  selectedCombos: SelectedCombo[];
+  totalDiscount: number;
   discountReason: string;
   customerName: string;
   customerPhone: string;
@@ -204,8 +206,8 @@ function buildSectionSummaries(params: {
   scheduledFor: string;
 }) {
   const {
-    subtotal,
-    effectiveDiscount,
+    selectedCombos,
+    totalDiscount,
     discountReason,
     customerName,
     customerPhone,
@@ -215,13 +217,12 @@ function buildSectionSummaries(params: {
     scheduledFor,
   } = params;
 
-  let discountSummary =
-    subtotal > COMBO_DISCOUNT
-      ? `Combo -${CURRENCY_SYMBOL}${formatCatalogPrice(COMBO_DISCOUNT)} disponible`
-      : 'Sin descuento';
-  if (effectiveDiscount > 0) {
-    const reasonSuffix = discountReason ? ` · ${discountReason}` : '';
-    discountSummary = `-${CURRENCY_SYMBOL}${formatCatalogPrice(effectiveDiscount)}${reasonSuffix}`;
+  let discountSummary = 'Sin descuento';
+  if (totalDiscount > 0) {
+    const combosLabel = selectedCombos.map((c) => `${c.quantity}× ${c.name}`).join(', ');
+    const details = [combosLabel, discountReason.trim()].filter(Boolean).join(' + ');
+    const reasonSuffix = details ? ` · ${details}` : '';
+    discountSummary = `-${CURRENCY_SYMBOL}${formatCatalogPrice(totalDiscount)}${reasonSuffix}`;
   }
 
   const hasCustomer = Boolean(customerName.trim() || hasPhoneValue(customerPhone));
@@ -259,6 +260,7 @@ function buildCreateOrderInput(params: {
   customerName: string;
   effectiveEventId: string;
   items: CheckoutItem[];
+  selectedCombos: SelectedCombo[];
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string;
   deliveryNotes: string;
@@ -269,6 +271,8 @@ function buildCreateOrderInput(params: {
   scheduledFor: string;
   initialStatus: InitialOrderStatus;
   payments: PaymentEntry[];
+  isUnpaid: boolean;
+  totalAmount: number;
 }): CreateOrderInput {
   const trimmedPhone = params.customerPhone.trim();
   const phoneProvided = hasPhoneValue(trimmedPhone);
@@ -278,6 +282,11 @@ function buildCreateOrderInput(params: {
     ...(params.customerName.trim() ? { customerName: params.customerName.trim() } : {}),
     ...(params.effectiveEventId ? { eventId: params.effectiveEventId } : {}),
     items: params.items.map(({ productId, quantity }) => ({ productId, quantity })),
+    ...(params.selectedCombos.length > 0
+      ? {
+          combos: params.selectedCombos.map(({ comboId, quantity }) => ({ comboId, quantity })),
+        }
+      : {}),
     deliveryMethod: params.deliveryMethod,
     ...(params.deliveryMethod === 'DELIVERY'
       ? {
@@ -293,7 +302,14 @@ function buildCreateOrderInput(params: {
       ? new Date().toISOString()
       : new Date(params.scheduledFor).toISOString(),
     initialStatus: params.initialStatus,
-    ...(params.payments.length > 0 ? { initialPayments: params.payments } : {}),
+    ...(!params.isUnpaid
+      ? {
+          initialPayments:
+            params.payments.length > 0
+              ? params.payments
+              : [{ method: 'UNSPECIFIED', amount: params.totalAmount }],
+        }
+      : {}),
   };
 }
 
@@ -310,6 +326,7 @@ export function OrderCheckoutPanel({
 
   const [openSection, setOpenSection] = useState<SectionKey | null>(null);
 
+  const [selectedCombos, setSelectedCombos] = useState<SelectedCombo[]>([]);
   const [discount, setDiscount] = useState(0);
   const [discountReason, setDiscountReason] = useState('');
 
@@ -323,6 +340,7 @@ export function OrderCheckoutPanel({
   const [deliveryFee, setDeliveryFee] = useState('');
 
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
+  const [isUnpaid, setIsUnpaid] = useState(false);
   const [isImmediate, setIsImmediate] = useState(true);
   const [scheduledFor, setScheduledFor] = useState('');
   const [initialStatus, setInitialStatus] = useState<InitialOrderStatus>('DELIVERED');
@@ -332,12 +350,49 @@ export function OrderCheckoutPanel({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const maxPrepTime = Math.max(...items.map((item) => item.prepTimeMinutes), 0);
-  const effectiveDiscount = Math.min(discount, subtotal);
+  const combosDiscount = selectedCombos.reduce(
+    (sum, combo) => sum + combo.unitDiscount * combo.quantity,
+    0,
+  );
+  const remainingSubtotal = Math.max(0, subtotal - combosDiscount);
+  const effectiveDiscount = Math.min(discount, remainingSubtotal);
+  const totalDiscount = Math.min(combosDiscount + effectiveDiscount, subtotal);
   const deliveryFeeAmount = deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0;
-  const totalAmount = Math.max(0, subtotal - effectiveDiscount + deliveryFeeAmount);
+  const totalAmount = Math.max(0, subtotal - totalDiscount + deliveryFeeAmount);
 
   const toggleSection = (key: SectionKey) => {
     setOpenSection((curr) => (curr === key ? null : key));
+  };
+
+  const adjustSinglePaymentToTotal = (nextTotal: number) => {
+    setPayments((curr) => {
+      if (curr.length === 1 && curr[0].amount > nextTotal) {
+        return nextTotal > 0 ? [{ ...curr[0], amount: nextTotal }] : [];
+      }
+      return curr;
+    });
+  };
+
+  const handleCombosChange = (nextCombos: SelectedCombo[]) => {
+    setSelectedCombos(nextCombos);
+    setFieldErrors((curr) => ({ ...curr, combos: '', discount: '' }));
+
+    const nextCombosDiscount = nextCombos.reduce(
+      (sum, combo) => sum + combo.unitDiscount * combo.quantity,
+      0,
+    );
+    const nextRemaining = Math.max(0, subtotal - nextCombosDiscount);
+    const nextManual = Math.min(discount, nextRemaining);
+    if (nextManual !== discount) {
+      setDiscount(nextManual);
+      if (nextManual === 0) setDiscountReason('');
+    }
+    adjustSinglePaymentToTotal(
+      Math.max(
+        0,
+        subtotal - Math.min(nextCombosDiscount + nextManual, subtotal) + deliveryFeeAmount,
+      ),
+    );
   };
 
   const handleDiscountChange = (nextDiscount: number, nextReason: string) => {
@@ -345,13 +400,11 @@ export function OrderCheckoutPanel({
     setDiscountReason(nextReason);
     setFieldErrors((curr) => ({ ...curr, discount: '', discountReason: '' }));
 
-    const nextTotal = Math.max(0, subtotal - Math.min(nextDiscount, subtotal) + deliveryFeeAmount);
-    setPayments((curr) => {
-      if (curr.length === 1 && curr[0].amount > nextTotal) {
-        return nextTotal > 0 ? [{ ...curr[0], amount: nextTotal }] : [];
-      }
-      return curr;
-    });
+    const nextTotal = Math.max(
+      0,
+      subtotal - Math.min(combosDiscount + nextDiscount, subtotal) + deliveryFeeAmount,
+    );
+    adjustSinglePaymentToTotal(nextTotal);
   };
 
   const handleSelectCustomer = (phone: string) => {
@@ -411,6 +464,7 @@ export function OrderCheckoutPanel({
       deliveryMethod,
       deliveryAddress,
       deliveryFee,
+      combosDiscount,
       discount: effectiveDiscount,
       discountReason,
       subtotal,
@@ -432,6 +486,7 @@ export function OrderCheckoutPanel({
       customerName,
       effectiveEventId,
       items,
+      selectedCombos,
       deliveryMethod,
       deliveryAddress,
       deliveryNotes,
@@ -442,6 +497,8 @@ export function OrderCheckoutPanel({
       scheduledFor,
       initialStatus,
       payments,
+      isUnpaid,
+      totalAmount,
     });
 
     setIsSubmitting(true);
@@ -468,8 +525,8 @@ export function OrderCheckoutPanel({
 
   const { discountSummary, customerSummary, deliverySummary, scheduleSummary, hasCustomer } =
     buildSectionSummaries({
-      subtotal,
-      effectiveDiscount,
+      selectedCombos,
+      totalDiscount,
       discountReason,
       customerName,
       customerPhone,
@@ -490,11 +547,15 @@ export function OrderCheckoutPanel({
           icon={<Tag className="h-4 w-4" />}
           isOpen={openSection === 'discount'}
           onToggle={() => toggleSection('discount')}
-          hasError={Boolean(fieldErrors.discount || fieldErrors.discountReason)}
-          isHighlighted={effectiveDiscount > 0}
+          hasError={Boolean(
+            fieldErrors.combos || fieldErrors.discount || fieldErrors.discountReason,
+          )}
+          isHighlighted={totalDiscount > 0}
         >
           <CheckoutDiscount
             subtotal={subtotal}
+            selectedCombos={selectedCombos}
+            onCombosChange={handleCombosChange}
             discount={effectiveDiscount}
             discountReason={discountReason}
             onChange={handleDiscountChange}
@@ -588,7 +649,13 @@ export function OrderCheckoutPanel({
         )}
       </div>
 
-      <CheckoutPayment total={totalAmount} payments={payments} onChange={setPayments} />
+      <CheckoutPayment
+        total={totalAmount}
+        payments={payments}
+        isUnpaid={isUnpaid}
+        onChange={setPayments}
+        onUnpaidChange={setIsUnpaid}
+      />
 
       <div className="border-t border-surface-variant/25 pt-4">
         <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wide text-on-surface-variant">

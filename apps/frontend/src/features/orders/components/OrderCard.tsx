@@ -57,7 +57,7 @@ export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>)
                   (order.isBulkEntry ? 'Registro en bloque' : 'Cliente mostrador')}
               </span>
               {order.customerPhone && (
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 tabular-nums">
                   <Phone className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                   {order.customerPhone}
                 </span>
@@ -93,7 +93,7 @@ export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>)
           </span>
 
           {hasFinancials && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
               <span>
                 Total:{' '}
                 <strong className="font-bold text-on-surface">{formatCurrency(total)}</strong>
@@ -101,15 +101,13 @@ export function OrderCard({ order, onClick, actions }: Readonly<OrderCardProps>)
               {order.paidAmount !== undefined && (
                 <span>
                   Abonado:{' '}
-                  <strong className="font-bold text-emerald-700">
-                    {formatCurrency(paidAmount)}
-                  </strong>
+                  <strong className="font-bold text-tertiary">{formatCurrency(paidAmount)}</strong>
                 </span>
               )}
               {order.status !== 'CANCELLED' && balance > 0 && (
                 <span>
                   Saldo:{' '}
-                  <strong className="font-bold text-amber-700">{formatCurrency(balance)}</strong>
+                  <strong className="font-bold text-warning">{formatCurrency(balance)}</strong>
                 </span>
               )}
             </div>

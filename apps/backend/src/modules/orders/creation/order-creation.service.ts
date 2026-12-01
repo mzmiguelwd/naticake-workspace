@@ -55,6 +55,60 @@ function mergeItems(items: { productId: string; quantity: number }[]) {
   return merged;
 }
 
+function mergeCombos(combos: { comboId: string; quantity: number }[]) {
+  const quantities = new Map<string, number>();
+
+  for (const combo of combos) {
+    const quantity = (quantities.get(combo.comboId) ?? 0) + combo.quantity;
+
+    if (quantity > MAX_QUANTITY_PER_PRODUCT) {
+      throw fieldError('combos', `La cantidad máxima por combo es ${MAX_QUANTITY_PER_PRODUCT}.`);
+    }
+
+    quantities.set(combo.comboId, quantity);
+  }
+
+  return [...quantities].map(([comboId, quantity]) => ({ comboId, quantity }));
+}
+
+async function resolveOrderCombos(
+  repository: OrderCreationRepository,
+  rawCombos: { comboId: string; quantity: number }[] | undefined,
+) {
+  if (!rawCombos?.length) return [];
+
+  const mergedCombos = mergeCombos(rawCombos);
+  const combos = await repository.findCombosByIds(mergedCombos.map((combo) => combo.comboId));
+  const combosById = new Map(combos.map((combo) => [combo.id, combo]));
+
+  return mergedCombos.map(({ comboId, quantity }) => {
+    const combo = combosById.get(comboId);
+    if (!combo?.isActive) {
+      throw fieldError('combos', 'Uno o más combos no existen o no están disponibles.');
+    }
+
+    const unitDiscount = toCents(combo.discountAmount);
+    return {
+      comboId: combo.id,
+      comboName: combo.name,
+      quantity,
+      unitDiscount: fromCents(unitDiscount),
+      totalDiscount: fromCents(unitDiscount * quantity),
+    };
+  });
+}
+
+function formatCombosDiscountReason(
+  orderCombos: { comboName: string; quantity: number }[],
+): string | null {
+  if (orderCombos.length === 0) return null;
+
+  return orderCombos
+    .map((combo) => `${combo.quantity}× ${combo.comboName}`)
+    .join(', ')
+    .slice(0, 200);
+}
+
 export function createOrderCreationService(repository: OrderCreationRepository) {
   return {
     async create(
@@ -126,8 +180,15 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         };
       });
 
+      const orderCombos = await resolveOrderCombos(repository, input.combos);
+
       const subtotal = orderItems.reduce((sum, item) => sum + toCents(item.lineTotal), 0);
-      const discount = toCents(input.discount);
+      const combosDiscount = orderCombos.reduce(
+        (sum, combo) => sum + toCents(combo.totalDiscount),
+        0,
+      );
+      const manualDiscount = toCents(input.discount);
+      const discount = combosDiscount + manualDiscount;
 
       if (discount > subtotal) {
         throw fieldError('discount', 'El descuento no puede superar el subtotal del pedido.');
@@ -146,6 +207,8 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         throw ordersErrors.paymentExceedsBalance();
       }
 
+      const autoCombosReason = formatCombosDiscountReason(orderCombos);
+
       const newOrder: NewOrder = {
         customerPhone: input.customerPhone ?? null,
         customerName: input.customerName ?? null,
@@ -161,9 +224,10 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         scheduledFor: input.scheduledFor,
         subtotal: fromCents(subtotal),
         discount: fromCents(discount),
-        discountReason: discount > 0 ? (input.discountReason ?? null) : null,
+        discountReason: discount > 0 ? (input.discountReason ?? autoCombosReason) : null,
         total: fromCents(total),
         items: orderItems,
+        combos: orderCombos,
         initialPayments: input.initialPayments,
         initialStatus: input.initialStatus,
         isBulkEntry: input.isBulkEntry,

@@ -10,7 +10,8 @@ export type AuthRole = {
 
 export type AuthUser = {
   id: string;
-  email: string;
+  username: string;
+  email: string | null;
   name: string;
   role: AuthRole;
 };
@@ -23,7 +24,7 @@ export type LoginResponse = {
 };
 
 export type MeResponse = {
-  user: Pick<AuthUser, 'id' | 'email' | 'name'>;
+  user: Pick<AuthUser, 'id' | 'username' | 'email' | 'name'>;
   role: AuthRole;
   permissions: string[];
 };

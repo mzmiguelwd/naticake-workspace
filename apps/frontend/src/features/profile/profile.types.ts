@@ -6,8 +6,9 @@ export type ProfileRole = {
 
 export type UserProfile = {
   id: string;
+  username: string;
   name: string;
-  email: string;
+  email: string | null;
   role: ProfileRole;
   isActive: boolean;
   lastLoginAt: string | null;

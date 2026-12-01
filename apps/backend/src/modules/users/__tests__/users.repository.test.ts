@@ -130,13 +130,14 @@ describe('createUser', () => {
     db.prisma.user.create.mockResolvedValue({ id: USER_ID });
 
     await createUser(
-      { name: 'Cajero', email: 'cajero@naticake.test', roleId: 'role-1' },
+      { username: 'cajero', name: 'Cajero', email: 'cajero@naticake.test', roleId: 'role-1' },
       'hashed-password',
     );
 
     expect(db.prisma.user.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: {
+          username: 'cajero',
           name: 'Cajero',
           email: 'cajero@naticake.test',
           roleId: 'role-1',
@@ -147,10 +148,13 @@ describe('createUser', () => {
   });
 
   it('returns email_taken when the database reports a unique violation', async () => {
-    db.prisma.user.create.mockRejectedValue(new Error('simulated unique violation'));
+    db.prisma.user.create.mockRejectedValue(
+      Object.assign(new Error('simulated unique violation'), { meta: { target: ['email'] } }),
+    );
 
     const result = await createUser(
       {
+        username: 'cajero',
         name: 'Cajero',
         email: 'cajero@naticake.test',
         roleId: 'role-1',

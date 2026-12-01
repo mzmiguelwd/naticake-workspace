@@ -6,6 +6,7 @@ import { ordersErrors } from '../orders.errors.js';
 import type {
   CreatedOrder,
   NewOrder,
+  OrderableCombo,
   OrderableProduct,
   OrderCreationRepository,
 } from './order-creation.types.js';
@@ -21,6 +22,7 @@ type OrderWithItems = Prisma.OrderGetPayload<{
         };
       };
     };
+    combos: true;
   };
 }>;
 
@@ -77,6 +79,13 @@ async function executeCreateOrder(
           items: {
             create: order.items,
           },
+          ...(order.combos.length > 0
+            ? {
+                combos: {
+                  create: order.combos,
+                },
+              }
+            : {}),
           statusHistory: {
             create: {
               fromStatus: null,
@@ -109,6 +118,7 @@ async function executeCreateOrder(
               },
             },
           },
+          combos: true,
         },
       })) as OrderWithItems;
 
@@ -140,6 +150,14 @@ async function executeCreateOrder(
           quantity: item.quantity,
           unitPrice: Number(item.unitPrice),
           lineTotal: Number(item.lineTotal),
+        })),
+        combos: created.combos.map((combo) => ({
+          id: combo.id,
+          comboId: combo.comboId,
+          comboName: combo.comboName,
+          quantity: combo.quantity,
+          unitDiscount: Number(combo.unitDiscount),
+          totalDiscount: Number(combo.totalDiscount),
         })),
       };
     },
@@ -179,6 +197,23 @@ export const orderCreationRepository: OrderCreationRepository = {
     return products.map((product) => ({
       ...product,
       price: Number(product.price),
+    }));
+  },
+
+  async findCombosByIds(ids: string[]): Promise<OrderableCombo[]> {
+    const combos = await prisma.combo.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        name: true,
+        discountAmount: true,
+        isActive: true,
+      },
+    });
+
+    return combos.map((combo) => ({
+      ...combo,
+      discountAmount: Number(combo.discountAmount),
     }));
   },
 

@@ -1,5 +1,5 @@
 export type SalesGroupBy = 'day' | 'week' | 'month';
-export type MetricsPreset = '7d' | '30d' | 'month' | 'custom';
+export type MetricsPreset = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'custom';
 export type MetricsTab = 'sales' | 'retention' | 'prep';
 
 export interface DateRange {

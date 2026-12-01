@@ -12,11 +12,26 @@ export function formatBogotaDate(date: Date): string {
   }).format(date);
 }
 
+export function shiftBogotaDate(dateStr: string, deltaDays: number): string {
+  const date = new Date(`${dateStr}T12:00:00-05:00`);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return formatBogotaDate(new Date(date.getTime() + deltaDays * DAY_MS));
+}
+
 export function getPresetRange(
   preset: Exclude<MetricsPreset, 'custom'>,
   now = new Date(),
 ): DateRange {
   const to = formatBogotaDate(now);
+
+  if (preset === 'today') {
+    return { from: to, to };
+  }
+
+  if (preset === 'yesterday') {
+    const yesterday = formatBogotaDate(new Date(now.getTime() - DAY_MS));
+    return { from: yesterday, to: yesterday };
+  }
 
   if (preset === '7d') {
     return { from: formatBogotaDate(new Date(now.getTime() - 6 * DAY_MS)), to };

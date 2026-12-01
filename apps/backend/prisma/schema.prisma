@@ -53,9 +53,10 @@ enum DeliveryMethod {
 }
 
 enum PaymentMethod {
+  UNSPECIFIED   // Paid without specifying a method
   BANK_TRANSFER
-  CARD // Card terminal / payment link
-  CASH // Cash paid in advance in store
+  CARD          // Card terminal / payment link
+  CASH          // Cash paid in advance in store
 }
 
 enum PaymentStatus {
@@ -125,7 +126,8 @@ model RolePermission {
 
 model User {
   id           String    @id @default(uuid())
-  email        String    @unique
+  username     String    @unique @db.VarChar(50)
+  email        String?   @unique
   name         String
   passwordHash String
   roleId       String
@@ -266,6 +268,8 @@ model Combo {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  orderCombos OrderCombo[]
+
   @@index([isActive])
   @@map("combos")
 }
@@ -316,6 +320,7 @@ model Order {
   event         Event?               @relation(fields: [eventId], references: [id], onDelete: SetNull)
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
   items         OrderItem[]
+  combos        OrderCombo[]
   payments      Payment[]
   statusHistory OrderStatusHistory[]
   auditLogs     OrderAuditLog[]
@@ -342,6 +347,24 @@ model OrderItem {
   @@unique([orderId, productId]) // One product = one line; quantity is summed
   @@index([productId])
   @@map("order_items")
+}
+
+// Explicit join table Order <-> Combo (N:M) with a discount snapshot
+model OrderCombo {
+  id            String  @id @default(uuid())
+  orderId       String
+  comboId       String?
+  comboName     String  @db.VarChar(80) // Snapshot at purchase time
+  quantity      Int
+  unitDiscount  Decimal @db.Decimal(12, 2) // Discount per combo at purchase time
+  totalDiscount Decimal @db.Decimal(12, 2) // quantity * unitDiscount
+
+  order Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  combo Combo? @relation(fields: [comboId], references: [id], onDelete: SetNull)
+
+  @@unique([orderId, comboId]) // One combo = one line; quantity is summed
+  @@index([comboId])
+  @@map("order_combos")
 }
 
 // An order can have several payment attempts

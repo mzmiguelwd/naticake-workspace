@@ -25,6 +25,7 @@ function withUser(overrides: Partial<RequestUser> = {}): RequestHandler {
   return (req, _res, next) => {
     req.user = {
       id: 'user-1',
+      username: 'staff',
       email: 'staff@naticake.test',
       name: 'Staff',
       isActive: true,

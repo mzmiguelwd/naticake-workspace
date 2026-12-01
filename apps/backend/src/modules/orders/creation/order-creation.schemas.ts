@@ -31,12 +31,18 @@ const orderItemSchema = z.strictObject({
   quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
 });
 
+const orderComboSchema = z.strictObject({
+  comboId: z.uuid('El identificador del combo no es válido.'),
+  quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
+});
+
 export const createOrderSchema = z
   .strictObject({
     customerPhone: optionalPhone,
     customerName: optionalText(100),
     eventId: optionalUuid,
     items: z.array(orderItemSchema).min(1).max(50),
+    combos: z.array(orderComboSchema).max(20).optional(),
     deliveryMethod: z.enum(['PICKUP', 'DELIVERY']),
     deliveryAddress: optionalText(500),
     deliveryNotes: optionalText(500),

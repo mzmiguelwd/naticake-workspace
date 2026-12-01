@@ -1,6 +1,7 @@
 import type {
   OrderAuditAction,
   OrderPaymentStatus,
+  PaymentMethod,
   Prisma,
 } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
@@ -369,7 +370,7 @@ async function applyPartialRefundInTx(
     orderId: string;
     confirmedPayments: EditableOrder['payments'];
     refundAmount: number;
-    refundMethod: 'CASH' | 'BANK_TRANSFER' | 'CARD';
+    refundMethod: PaymentMethod;
     editedById: string;
   },
 ): Promise<void> {

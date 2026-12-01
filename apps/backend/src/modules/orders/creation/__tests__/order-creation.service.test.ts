@@ -36,6 +36,7 @@ const sampleCreatedOrder: CreatedOrder = {
   eventId: null,
   customerPhone: null,
   customerName: null,
+  combos: [],
   status: 'PENDING',
   paymentStatus: 'UNPAID',
   isTest: false,
@@ -54,6 +55,7 @@ const sampleCreatedOrder: CreatedOrder = {
 
 function createRepository(): OrderCreationRepository {
   return {
+    findCombosByIds: vi.fn().mockResolvedValue([]),
     findProductsByIds: vi.fn().mockResolvedValue([productA, productB]),
     findEventById: vi.fn().mockResolvedValue({ id: EVENT_ID, status: 'ACTIVE' }),
     createOrder: vi.fn().mockResolvedValue(sampleCreatedOrder),

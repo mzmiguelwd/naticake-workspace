@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -17,13 +17,13 @@ export function LoginForm() {
   const location = useLocation();
   const { isLoading, error } = useAuthStore();
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   async function login() {
     try {
-      const user = await authStore.login(email.trim(), password);
+      const user = await authStore.login(username.trim(), password);
       void navigate(resolveDestination(location.state, getLandingRoute(user)), { replace: true });
     } catch (loginError) {
       // The store already exposes the error; only a wrong password clears the field.
@@ -40,25 +40,25 @@ export function LoginForm() {
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-      <FormField id="email" label="Correo electrónico">
+      <FormField id="username" label="Nombre de usuario">
         {(aria) => (
           <div className="relative flex items-center">
-            <Mail className={FIELD_ICON_CLASS} aria-hidden="true" />
+            <User className={FIELD_ICON_CLASS} aria-hidden="true" />
             <input
-              id="email"
-              type="email"
-              inputMode="email"
+              id="username"
+              type="text"
               autoCapitalize="none"
               autoCorrect="off"
+              spellCheck={false}
               {...aria}
-              className={`${FORM_CONTROL_CLASS} h-12 pl-11 pr-4`}
-              placeholder="correo@naticake.com"
-              value={email}
+              className={`${FORM_CONTROL_CLASS} h-12 pl-11 pr-4 text-base`}
+              placeholder="Ej. admin"
+              value={username}
               required
               autoComplete="username"
               disabled={isLoading}
               onChange={(event) => {
-                setEmail(event.target.value);
+                setUsername(event.target.value);
                 authStore.clearError();
               }}
             />
@@ -74,7 +74,7 @@ export function LoginForm() {
               id="password"
               type={showPassword ? 'text' : 'password'}
               {...aria}
-              className={`${FORM_CONTROL_CLASS} h-12 pl-11 pr-12`}
+              className={`${FORM_CONTROL_CLASS} h-12 pl-11 pr-12 text-base`}
               placeholder="Ingresa tu contraseña"
               value={password}
               required

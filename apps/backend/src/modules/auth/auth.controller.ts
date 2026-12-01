@@ -78,7 +78,12 @@ export function createAuthController(
 
       res.setHeader('Cache-Control', 'no-store');
       res.status(HTTP_STATUS.ok).json({
-        user: { id: current.id, email: current.email, name: current.name },
+        user: {
+          id: current.id,
+          username: current.username,
+          email: current.email,
+          name: current.name,
+        },
         role: current.role,
         // ADMIN has no permission rows: the server applies a bypass instead.
         permissions: current.permissions,

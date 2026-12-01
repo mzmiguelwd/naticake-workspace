@@ -1,57 +1,99 @@
 import { useState } from 'react';
-import { Banknote, Building2, CreditCard, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  Banknote,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  CreditCard,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 
-import { formatCatalogPrice } from '../../../catalog/catalog.utils';
-import { CURRENCY_SYMBOL } from '../../pos.constants';
-import type { PaymentMethod, PaymentEntry } from '../../../orders/orders.types';
 import { InlineAlert } from '../../../../components/ui/InlineAlert';
+import { formatCatalogPrice } from '../../../catalog/catalog.utils';
+import type { PaymentEntry, PaymentMethod } from '../../../orders/orders.types';
+import { CURRENCY_SYMBOL } from '../../pos.constants';
 
 interface CheckoutPaymentProps {
   total: number;
   payments: PaymentEntry[];
+  isUnpaid?: boolean;
   onChange: (payments: PaymentEntry[]) => void;
+  onUnpaidChange?: (isUnpaid: boolean) => void;
 }
 
-const PAYMENT_METHODS: { id: PaymentMethod; icon: LucideIcon; label: string }[] = [
+const PAYMENT_METHODS: {
+  id: Exclude<PaymentMethod, 'UNSPECIFIED'>;
+  icon: LucideIcon;
+  label: string;
+}[] = [
   { id: 'CASH', icon: Banknote, label: 'Efectivo' },
   { id: 'BANK_TRANSFER', icon: Building2, label: 'Transf.' },
   { id: 'CARD', icon: CreditCard, label: 'Tarjeta' },
 ];
 
 const METHOD_MAP = Object.fromEntries(PAYMENT_METHODS.map((item) => [item.id, item])) as Record<
-  PaymentMethod,
+  Exclude<PaymentMethod, 'UNSPECIFIED'>,
   (typeof PAYMENT_METHODS)[number]
 >;
 
-export function CheckoutPayment({ total, payments, onChange }: Readonly<CheckoutPaymentProps>) {
+export function CheckoutPayment({
+  total,
+  payments,
+  isUnpaid = false,
+  onChange,
+  onUnpaidChange,
+}: Readonly<CheckoutPaymentProps>) {
   const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
   const balance = Math.max(0, total - totalPaid);
   const overpayment = Math.max(0, totalPaid - total);
 
   const [draft, setDraft] = useState<{ forBalance: number; value: string } | null>(null);
+  const [showMethodPicker, setShowMethodPicker] = useState(false);
+
   const defaultInputValue = balance > 0 ? balance.toString() : '';
   const inputValue = draft?.forBalance === balance ? draft.value : defaultInputValue;
 
-  const handleAddPayment = (method: PaymentMethod) => {
+  const hasQuickMode = Boolean(onUnpaidChange);
+  const isDefaultUnspecified = hasQuickMode && !isUnpaid && payments.length === 0;
+  const shouldShowMethodForm =
+    !isUnpaid && balance > 0 && (!hasQuickMode || showMethodPicker || payments.length > 0);
+
+  const handleAddPayment = (method: Exclude<PaymentMethod, 'UNSPECIFIED'>) => {
     const amount = Number(inputValue);
     if (amount <= 0) return;
 
     const finalAmount = Math.min(amount, balance);
+    onUnpaidChange?.(false);
     onChange([...payments, { method, amount: finalAmount }]);
     setDraft(null);
   };
 
   const handleRemovePayment = (index: number) => {
-    onChange(payments.filter((_, i) => i !== index));
+    const nextPayments = payments.filter((_, i) => i !== index);
+    onChange(nextPayments);
+    setDraft(null);
+  };
+
+  const handleSelectPaid = () => {
+    onUnpaidChange?.(false);
+    setDraft(null);
+  };
+
+  const handleSelectUnpaid = () => {
+    onUnpaidChange?.(true);
+    onChange([]);
+    setShowMethodPicker(false);
     setDraft(null);
   };
 
   return (
     <div className="border-t border-surface-variant/30 pt-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-on-surface">Pagos y abonos</h3>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h3 className="text-sm font-bold text-on-surface">Pago</h3>
         <div className="text-right">
-          <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
             Total a pagar
           </p>
           <p className="text-lg font-black leading-none tabular-nums text-primary">
@@ -61,10 +103,66 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
         </div>
       </div>
 
+      {/* Compact segmented control for quick POS checkout */}
+      {hasQuickMode && (
+        <div className="mb-3">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-high/70 p-1">
+            <button
+              type="button"
+              onClick={handleSelectPaid}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-all active:scale-[0.98] ${
+                !isUnpaid
+                  ? 'bg-surface-container-lowest text-tertiary shadow-sm ring-1 ring-tertiary/25'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Pagado</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSelectUnpaid}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-all active:scale-[0.98] ${
+                isUnpaid
+                  ? 'bg-surface-container-lowest text-error shadow-sm ring-1 ring-error/25'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Pendiente</span>
+            </button>
+          </div>
+
+          {isDefaultUnspecified && !showMethodPicker && (
+            <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
+              <p className="text-xs text-on-surface-variant">Método no especificado</p>
+              <button
+                type="button"
+                onClick={() => setShowMethodPicker(true)}
+                className="inline-flex items-center gap-1 text-xs font-bold text-primary transition-opacity hover:opacity-80 active:scale-95"
+              >
+                <span>Especificar método</span>
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {isUnpaid && (
+            <p className="mt-2.5 px-1 text-xs text-on-surface-variant">
+              El pedido quedará pendiente por cobrar.
+            </p>
+          )}
+        </div>
+      )}
+
       {payments.length > 0 && (
-        <div className="mb-4 space-y-2">
+        <div className="mb-3 space-y-2">
           {payments.map((payment, index) => {
-            const config = METHOD_MAP[payment.method];
+            const config =
+              payment.method === 'UNSPECIFIED'
+                ? { icon: CheckCircle2, label: 'No especificado' }
+                : METHOD_MAP[payment.method];
             const Icon = config.icon;
 
             return (
@@ -99,7 +197,7 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
             );
           })}
 
-          <div className="flex items-center justify-between px-1 pt-2">
+          <div className="flex items-center justify-between px-1 pt-1">
             <span className="text-xs font-bold text-on-surface-variant">Saldo pendiente:</span>
             <span
               className={`text-sm font-black tabular-nums ${
@@ -120,14 +218,26 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
         </div>
       )}
 
-      {balance > 0 && (
+      {shouldShowMethodForm && (
         <div className="rounded-xl border border-surface-variant/30 bg-surface-container-lowest p-3.5 shadow-sm animate-in fade-in">
-          <label
-            htmlFor="checkout-payment-amount"
-            className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant"
-          >
-            Monto a abonar
-          </label>
+          <div className="mb-2 flex items-center justify-between">
+            <label
+              htmlFor="checkout-payment-amount"
+              className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant"
+            >
+              Monto a abonar
+            </label>
+            {isDefaultUnspecified && (
+              <button
+                type="button"
+                onClick={() => setShowMethodPicker(false)}
+                className="text-[11px] font-semibold text-on-surface-variant hover:text-on-surface"
+              >
+                Ocultar
+              </button>
+            )}
+          </div>
+
           <div className="relative mb-3">
             <span
               aria-hidden="true"
@@ -143,13 +253,10 @@ export function CheckoutPayment({ total, payments, onChange }: Readonly<Checkout
               max={balance}
               value={inputValue}
               onChange={(e) => setDraft({ forBalance: balance, value: e.target.value })}
-              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-base font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none "
+              className="w-full rounded-xl border border-surface-variant/40 bg-surface py-2.5 pl-8 pr-3 text-base font-bold tabular-nums text-on-surface shadow-sm focus:border-primary focus:outline-none"
             />
           </div>
 
-          <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-            Seleccionar método de pago
-          </p>
           <div className="grid grid-cols-3 gap-2">
             {PAYMENT_METHODS.map(({ id, icon: Icon, label }) => (
               <button
