@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus, Users } from 'lucide-react';
 
 import { Button } from '../../components/ui/Button';
@@ -28,6 +28,7 @@ export function UsersView() {
   const [isToggling, setIsToggling] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
 
+  const [searchQuery, setSearchQuery] = useState('');
   const [formDialog, setFormDialog] = useState<{ isOpen: boolean; user: User | null }>({
     isOpen: false,
     user: null,
@@ -79,15 +80,34 @@ export function UsersView() {
 
   const hasResults = !isLoading && !error && users !== null;
   const total = users?.pagination.total ?? 0;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const hasActiveFilters =
+    normalizedQuery.length > 0 || filters.status !== undefined || filters.roleId !== undefined;
+
+  const visibleUsers = useMemo(() => {
+    const items = users?.data ?? [];
+    if (!normalizedQuery) return items;
+
+    return items.filter((user) => {
+      const haystack = [user.name, user.username, user.email ?? ''].join(' ').toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [users, normalizedQuery]);
+
+  function handleClearFilters() {
+    setSearchQuery('');
+    setStatus(undefined);
+    setRole(undefined);
+  }
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
-        title="Gestión de personal"
-        description={`${total} usuario${total === 1 ? '' : 's'} registrado${total === 1 ? '' : 's'}.`}
+        title="Equipo de trabajo"
+        description={`Administra los accesos y cargos del equipo (${total} usuario${total === 1 ? '' : 's'}).`}
         actions={
           <Button icon={Plus} onClick={openCreate} className="w-full sm:w-auto">
-            Nuevo
+            Nuevo usuario
           </Button>
         }
       />
@@ -98,23 +118,44 @@ export function UsersView() {
         </output>
       )}
 
-      <UsersFilters filters={filters} onStatusChange={setStatus} onRoleChange={setRole} />
+      <UsersFilters
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        filters={filters}
+        onStatusChange={setStatus}
+        onRoleChange={setRole}
+      />
 
       <div className="flex flex-col gap-3">
         {isLoading && <LoadingState rows={6} />}
 
         {!isLoading && error && <ErrorState message={error} onRetry={reload} />}
 
-        {hasResults && users.data.length === 0 && (
+        {hasResults && visibleUsers.length === 0 && (
           <EmptyState
             icon={Users}
-            title="No hay usuarios"
-            description="No encontramos usuarios para estos filtros."
+            title={
+              hasActiveFilters
+                ? 'No se encontraron usuarios con los filtros aplicados.'
+                : 'Aún no hay usuarios registrados'
+            }
+            description={
+              hasActiveFilters
+                ? 'Prueba ajustando la búsqueda, el cargo o el estado.'
+                : 'Crea el primer usuario para asignar accesos al sistema.'
+            }
+            action={
+              hasActiveFilters && (
+                <Button size="sm" variant="secondary" onClick={handleClearFilters}>
+                  Limpiar filtros
+                </Button>
+              )
+            }
           />
         )}
 
         {hasResults &&
-          users.data.map((user) => (
+          visibleUsers.map((user) => (
             <UserCard
               key={user.id}
               user={user}
@@ -149,9 +190,19 @@ export function UsersView() {
         <ConfirmDialog
           title={userToToggle.isActive ? 'Desactivar usuario' : 'Activar usuario'}
           description={
-            userToToggle.isActive
-              ? `¿Desactivar a ${userToToggle.name}? Perderá el acceso al sistema.`
-              : `¿Activar a ${userToToggle.name}? Podrá volver a ingresar al sistema.`
+            userToToggle.isActive ? (
+              <>
+                ¿Desactivar a{' '}
+                <strong className="font-bold text-on-surface">{userToToggle.name}</strong>? Perderá
+                el acceso al sistema.
+              </>
+            ) : (
+              <>
+                ¿Activar a{' '}
+                <strong className="font-bold text-on-surface">{userToToggle.name}</strong>? Podrá
+                volver a ingresar al sistema.
+              </>
+            )
           }
           confirmLabel={userToToggle.isActive ? 'Desactivar' : 'Activar'}
           variant={userToToggle.isActive ? 'danger' : 'primary'}

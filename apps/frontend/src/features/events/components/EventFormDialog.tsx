@@ -145,15 +145,15 @@ function validateEventFields(params: {
 }
 
 export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDialogProps>) {
-  const defaults = defaultRange();
-
   const [name, setName] = useState(event?.name ?? '');
   const [location, setLocation] = useState(event?.location ?? '');
   const [notes, setNotes] = useState(event?.notes ?? '');
-  const [startsAt, setStartsAt] = useState(
-    event ? toDateTimeLocal(event.startsAt) : defaults.startsAt,
+  const [startsAt, setStartsAt] = useState(() =>
+    event ? toDateTimeLocal(event.startsAt) : defaultRange().startsAt,
   );
-  const [endsAt, setEndsAt] = useState(event ? toDateTimeLocal(event.endsAt) : defaults.endsAt);
+  const [endsAt, setEndsAt] = useState(() =>
+    event ? toDateTimeLocal(event.endsAt) : defaultRange().endsAt,
+  );
   const [status, setStatus] = useState<EventStatus>(event?.status ?? 'ACTIVE');
   const [imageDraft, setImageDraft] = useState<string | null | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
@@ -196,7 +196,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
   };
 
   return (
-    <Dialog title={event ? 'Editar evento' : 'Nuevo evento o feria'} size="lg" onClose={onClose}>
+    <Dialog title={event ? 'Editar evento' : 'Nuevo evento'} size="lg" onClose={onClose}>
       <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <EventImageField
           previewUrl={previewUrl}
@@ -301,7 +301,7 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
           <div>
             <p className="text-sm font-medium text-on-surface">Evento activo</p>
             <p className="text-xs text-on-surface-variant">
-              Disponible para seleccionar al registrar ventas en Caja
+              Disponible para seleccionar al registrar ventas en caja
             </p>
           </div>
           <button

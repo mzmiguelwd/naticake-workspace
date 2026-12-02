@@ -71,7 +71,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
 
   return (
     <Dialog title={isEditing ? 'Editar combo' : 'Nuevo combo'} onClose={handleClose}>
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <FormField id="combo-name" label="Nombre del combo *">
           {(aria) => (
             <input
@@ -130,24 +130,34 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
           )}
         </FormField>
 
-        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-surface-variant/30 bg-surface-container-low/50 px-3.5 py-3">
+        <div className="flex items-center justify-between rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
           <div>
-            <p className="text-sm font-bold text-on-surface">Combo activo</p>
+            <p className="text-sm font-medium text-on-surface">Combo activo</p>
             <p className="text-xs text-on-surface-variant">
-              Solo los combos activos aparecen en Caja.
+              Solo los combos activos aparecen en caja.
             </p>
           </div>
-          <input
-            type="checkbox"
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-            className="h-5 w-5 accent-primary"
-          />
-        </label>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isActive}
+            aria-label="Combo activo"
+            onClick={() => setIsActive((current) => !current)}
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${
+              isActive ? 'bg-primary' : 'bg-on-surface-variant/35'
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                isActive ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
 
         {error && <InlineAlert message={error} />}
 
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>
             Cancelar
           </Button>

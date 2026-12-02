@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Users } from 'lucide-react';
 
+import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -19,6 +21,7 @@ export function CustomersView() {
   const total = data?.pagination.total ?? 0;
   const totalPages = data?.pagination.totalPages ?? 1;
   const hasSelection = selectedPhone !== null;
+  const hasSearch = search.trim().length > 0;
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
@@ -27,25 +30,27 @@ export function CustomersView() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-24">
-      <PageHeader
-        title={CUSTOMERS_MESSAGES.title}
-        description={CUSTOMERS_MESSAGES.subtitle}
-        actions={
-          data && (
-            <span className="inline-flex items-center rounded-xl bg-surface-variant/20 px-3 py-1.5 text-xs font-semibold text-on-surface-variant">
-              {total} cliente{total === 1 ? '' : 's'}
-            </span>
-          )
-        }
-      />
-
-      <div className="mb-5">
-        <SearchInput
-          value={search}
-          onChange={handleSearchChange}
-          placeholder={CUSTOMERS_MESSAGES.searchPlaceholder}
-          ariaLabel="Buscar clientes"
+      <div className={hasSelection ? 'hidden lg:block' : 'block'}>
+        <PageHeader
+          title={CUSTOMERS_MESSAGES.title}
+          description={CUSTOMERS_MESSAGES.subtitle}
+          actions={
+            data && (
+              <span className="inline-flex items-center rounded-xl bg-surface-variant/20 px-3 py-1.5 text-xs font-semibold tabular-nums text-on-surface-variant">
+                {total} cliente{total === 1 ? '' : 's'}
+              </span>
+            )
+          }
         />
+
+        <div className="mb-4">
+          <SearchInput
+            value={search}
+            onChange={handleSearchChange}
+            placeholder={CUSTOMERS_MESSAGES.searchPlaceholder}
+            ariaLabel="Buscar clientes"
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -58,8 +63,22 @@ export function CustomersView() {
 
           {!isLoading && !error && data && customers.length === 0 && (
             <EmptyState
-              title={CUSTOMERS_MESSAGES.emptyTitle}
-              description={CUSTOMERS_MESSAGES.emptyDescription}
+              icon={Users}
+              title={
+                hasSearch ? CUSTOMERS_MESSAGES.emptySearchTitle : CUSTOMERS_MESSAGES.emptyTitle
+              }
+              description={
+                hasSearch
+                  ? CUSTOMERS_MESSAGES.emptySearchDescription
+                  : CUSTOMERS_MESSAGES.emptyDescription
+              }
+              action={
+                hasSearch && (
+                  <Button size="sm" variant="secondary" onClick={() => handleSearchChange('')}>
+                    Limpiar búsqueda
+                  </Button>
+                )
+              }
             />
           )}
 
@@ -79,7 +98,7 @@ export function CustomersView() {
         </div>
 
         <div
-          className={`sticky top-24 lg:col-span-6 xl:col-span-7 ${hasSelection ? 'flex' : 'hidden lg:flex'}`}
+          className={`lg:sticky lg:top-24 lg:col-span-6 xl:col-span-7 ${hasSelection ? 'flex' : 'hidden lg:flex'}`}
         >
           <CustomerDetailPanel phone={selectedPhone} onClose={() => setSelectedPhone(null)} />
         </div>

@@ -42,8 +42,10 @@ export function UserCard({ user, canManage, onEdit, onToggleStatus }: Readonly<U
           <div className="flex items-center justify-between gap-2">
             <p className="truncate text-base font-bold text-on-surface">{user.name}</p>
             <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                user.isActive ? 'bg-tertiary/15 text-tertiary' : 'bg-error/15 text-error'
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                user.isActive
+                  ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
+                  : 'border border-error/20 bg-error/10 text-error'
               }`}
             >
               {user.isActive ? 'Activo' : 'Inactivo'}

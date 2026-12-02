@@ -20,12 +20,14 @@ export const CUSTOMERS_ERROR_CODES = {
 
 /** Messages shown to the end user (Spanish). */
 export const CUSTOMERS_MESSAGES = {
-  title: 'Búsqueda de Clientes',
-  subtitle: 'Consulta historial y fidelidad',
-  searchPlaceholder: 'Buscar por teléfono (ej. 57300...) o nombre...',
+  title: 'Clientes',
+  subtitle: 'Consulta el historial de pedidos y fidelidad de tus clientes.',
+  searchPlaceholder: 'Buscar por nombre o teléfono…',
   loadFailed: 'No se pudo cargar la información de clientes.',
-  emptyTitle: 'No encontramos clientes con ese dato',
-  emptyDescription: 'Verifica el número de teléfono o el nombre e intenta nuevamente.',
+  emptyTitle: 'Aún no hay clientes registrados',
+  emptyDescription: 'Los clientes aparecerán aquí automáticamente al registrar pedidos.',
+  emptySearchTitle: 'No se encontraron clientes con esa búsqueda.',
+  emptySearchDescription: 'Verifica el nombre o el número de teléfono e intenta nuevamente.',
   noName: 'Sin nombre registrado',
   noNameDetail: 'Cliente sin nombre',
   noOrders: 'Sin pedidos',

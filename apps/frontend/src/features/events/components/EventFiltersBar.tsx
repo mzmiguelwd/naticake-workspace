@@ -56,7 +56,7 @@ export function EventFiltersBar({
         value={statusFilter}
         onChange={onStatusChange}
         options={FILTER_OPTIONS}
-        ariaLabel="Filtrar eventos"
+        ariaLabel="Filtrar eventos por estado"
       />
     </div>
   );
