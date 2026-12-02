@@ -6,13 +6,13 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { InlineAlert } from '../../components/ui/InlineAlert';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/states/EmptyState';
+import { ErrorState } from '../../components/ui/states/ErrorState';
 import { LoadingState } from '../../components/ui/states/LoadingState';
 import { toApiError } from '../../hooks/useRequest';
 import { useAuthStore } from '../auth/auth.store';
-import { CATALOG_MESSAGES } from './catalog.constants';
 import { useCatalog } from './catalog.hooks';
 import type { Category, Product } from './catalog.types';
-import { CatalogFilters } from './components/CatalogFilters';
+import { CatalogFilters, type ProductStatusFilter } from './components/CatalogFilters';
 import { CategoryFormDialog } from './components/CategoryFormDialog';
 import { CategorySection } from './components/CategorySection';
 import { ProductFormDialog } from './components/ProductFormDialog';
@@ -20,33 +20,53 @@ import { ProductFormDialog } from './components/ProductFormDialog';
 /** `null` means the dialog is closed; `category`/`product` `null` means "create". */
 type CategoryDialogState = { category: Category | null } | null;
 type ProductDialogState = { product: Product | null; categoryId?: number } | null;
-type DeleteTarget = { type: 'category'; id: number } | { type: 'product'; id: string } | null;
+type DeleteTarget =
+  | { type: 'category'; id: number; name: string }
+  | { type: 'product'; id: string; name: string }
+  | null;
 
 export function CatalogView() {
   const isAdmin = useAuthStore((state) => state.user?.role.systemRole === 'ADMIN');
   const catalog = useCatalog();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('ALL');
   const [categoryDialog, setCategoryDialog] = useState<CategoryDialogState>(null);
   const [productDialog, setProductDialog] = useState<ProductDialogState>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+  const hasProductFilters = normalizedQuery.length > 0 || statusFilter !== 'ALL';
+  const hasActiveFilters = hasProductFilters || selectedCategoryId !== 'all';
+
   const filteredProducts = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
     return catalog.products.filter((product) => {
-      const matchesSearch = !query || product.name.toLowerCase().includes(query);
-      const matchesCategory =
-        selectedCategoryId === 'all' || product.categoryId === selectedCategoryId;
-      return matchesSearch && matchesCategory;
+      if (selectedCategoryId !== 'all' && product.categoryId !== selectedCategoryId) return false;
+      if (statusFilter === 'ACTIVE' && !product.isActive) return false;
+      if (statusFilter === 'INACTIVE' && product.isActive) return false;
+
+      if (normalizedQuery) {
+        const haystack = [product.name, product.description ?? ''].join(' ').toLowerCase();
+        if (!haystack.includes(normalizedQuery)) return false;
+      }
+
+      return true;
     });
-  }, [catalog.products, searchTerm, selectedCategoryId]);
+  }, [catalog.products, selectedCategoryId, statusFilter, normalizedQuery]);
 
   const displayedCategories = useMemo(() => {
-    if (selectedCategoryId === 'all') return catalog.categories;
-    return catalog.categories.filter((c) => c.id === selectedCategoryId);
-  }, [catalog.categories, selectedCategoryId]);
+    const base =
+      selectedCategoryId === 'all'
+        ? catalog.categories
+        : catalog.categories.filter((c) => c.id === selectedCategoryId);
+
+    if (!hasProductFilters) return base;
+
+    const categoryIdsWithMatches = new Set(filteredProducts.map((product) => product.categoryId));
+    return base.filter((category) => categoryIdsWithMatches.has(category.id));
+  }, [catalog.categories, selectedCategoryId, hasProductFilters, filteredProducts]);
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
@@ -67,15 +87,21 @@ export function CatalogView() {
     }
   };
 
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setSelectedCategoryId('all');
+    setStatusFilter('ALL');
+  };
+
   const isEmpty = catalog.categories.length === 0 && catalog.products.length === 0;
-  const hasActiveFilters = searchTerm.trim().length > 0 || selectedCategoryId !== 'all';
-  const plural = catalog.products.length === 1 ? '' : 's';
+  const productPlural = catalog.products.length === 1 ? '' : 's';
+  const categoryPlural = catalog.categories.length === 1 ? '' : 's';
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
-        title={'Catálogo de Productos'}
-        description={`${catalog.products.length} producto${plural} registrado${plural} en ${catalog.categories.length} categorías.`}
+        title="Catálogo de productos"
+        description={`${catalog.products.length} producto${productPlural} en ${catalog.categories.length} categoría${categoryPlural}.`}
         actions={
           isAdmin && (
             <Button
@@ -91,18 +117,18 @@ export function CatalogView() {
 
       {catalog.loading && <LoadingState rows={4} />}
 
-      {!catalog.loading && catalog.error && (
-        <InlineAlert message={catalog.error} className="mb-4" />
+      {!catalog.loading && catalog.error && isEmpty && (
+        <ErrorState message={catalog.error} onRetry={catalog.reload} />
       )}
 
-      {!catalog.loading && isEmpty && (
+      {!catalog.loading && !catalog.error && isEmpty && (
         <EmptyState
           icon={PackageSearch}
-          title="No hay productos"
+          title="Aún no hay productos registrados"
           description={
             isAdmin
-              ? 'Agrega tu primera categoría y producto al catálogo.'
-              : 'El catálogo aún no tiene productos.'
+              ? 'Crea tu primera categoría y producto para armar el menú.'
+              : 'El catálogo aún no tiene productos disponibles.'
           }
           action={
             isAdmin && (
@@ -125,11 +151,15 @@ export function CatalogView() {
 
       {!catalog.loading && !isEmpty && (
         <>
+          {catalog.error && <InlineAlert message={catalog.error} className="mb-4" />}
+
           <CatalogFilters
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
             selectedCategoryId={selectedCategoryId}
             onCategoryChange={setSelectedCategoryId}
+            statusFilter={statusFilter}
+            onStatusChange={setStatusFilter}
             categories={catalog.categories}
           />
 
@@ -137,14 +167,7 @@ export function CatalogView() {
             <EmptyState
               title="No se encontraron productos con los filtros aplicados."
               action={
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setSelectedCategoryId('all');
-                  }}
-                >
+                <Button size="sm" variant="secondary" onClick={handleClearFilters}>
                   Limpiar filtros
                 </Button>
               }
@@ -161,14 +184,14 @@ export function CatalogView() {
                   canManage={isAdmin}
                   onCreateProduct={(categoryId) => setProductDialog({ product: null, categoryId })}
                   onEditCategory={(target) => setCategoryDialog({ category: target })}
-                  onDeleteCategory={(categoryId) => {
+                  onDeleteCategory={(target) => {
                     setDeleteError(null);
-                    setDeleteTarget({ type: 'category', id: categoryId });
+                    setDeleteTarget({ type: 'category', id: target.id, name: target.name });
                   }}
                   onEditProduct={(product) => setProductDialog({ product })}
-                  onDeleteProduct={(productId) => {
+                  onDeleteProduct={(product) => {
                     setDeleteError(null);
-                    setDeleteTarget({ type: 'product', id: productId });
+                    setDeleteTarget({ type: 'product', id: product.id, name: product.name });
                   }}
                   onToggleProduct={(product) => void catalog.toggleProduct(product)}
                 />
@@ -200,9 +223,11 @@ export function CatalogView() {
         <ConfirmDialog
           title={deleteTarget.type === 'category' ? 'Eliminar categoría' : 'Eliminar producto'}
           description={
-            deleteTarget.type === 'category'
-              ? CATALOG_MESSAGES.confirmDeleteCategory
-              : CATALOG_MESSAGES.confirmDeleteProduct
+            <>
+              ¿Seguro que deseas eliminar{' '}
+              <strong className="font-bold text-on-surface">{deleteTarget.name}</strong>? Esta
+              acción no se puede deshacer.
+            </>
           }
           confirmLabel="Eliminar"
           variant="danger"

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PackageSearch } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
@@ -6,8 +6,9 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { EmptyState } from '../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
 import { LoadingState } from '../../../components/ui/states/LoadingState';
+import { useDebounce } from '../../../hooks/useDebounce';
 import { useOrders } from '../orders.hooks';
-import type { OrderFilters as IOrderFilters } from '../orders.types';
+import type { DeliveryMethod, OrderFilters as IOrderFilters, OrderStatus } from '../orders.types';
 import { OrderCard } from './OrderCard';
 import { OrderFilters, type OrderQuickView } from './OrderFilters';
 
@@ -67,14 +68,38 @@ function buildQuickViewFilters(view: OrderQuickView): Partial<IOrderFilters> {
 export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
   const { data, isLoading, error, isOffline, filters, updateFilters, refresh } = useOrders();
   const [quickView, setQuickView] = useState<OrderQuickView>('all');
+  const [searchValue, setSearchValue] = useState(filters.search ?? '');
+  const debouncedSearch = useDebounce(searchValue.trim(), 300);
+
+  useEffect(() => {
+    if (debouncedSearch !== (filters.search ?? '')) {
+      updateFilters({ search: debouncedSearch || undefined, page: 1 });
+    }
+  }, [debouncedSearch, filters.search, updateFilters]);
 
   const handleQuickViewChange = (next: OrderQuickView) => {
     setQuickView(next);
     updateFilters(buildQuickViewFilters(next));
   };
 
+  const handleStatusSelect = (status: OrderStatus | undefined) => {
+    if (quickView !== 'all') setQuickView('all');
+    updateFilters({
+      status: status ? [status] : undefined,
+      scheduledFrom: undefined,
+      scheduledTo: undefined,
+      paymentStatus: undefined,
+      page: 1,
+    });
+  };
+
+  const handleDeliveryChange = (deliveryMethod: DeliveryMethod | undefined) => {
+    updateFilters({ deliveryMethod, page: 1 });
+  };
+
   const handleClearFilters = () => {
     setQuickView('all');
+    setSearchValue('');
     updateFilters({
       status: undefined,
       paymentStatus: undefined,
@@ -87,7 +112,11 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
   };
 
   const hasActiveFilters = Boolean(
-    quickView !== 'all' || filters.status?.length || filters.search || filters.deliveryMethod,
+    quickView !== 'all' ||
+    filters.status?.length ||
+    filters.paymentStatus?.length ||
+    searchValue.trim() ||
+    filters.deliveryMethod,
   );
 
   return (
@@ -99,10 +128,13 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
       )}
 
       <OrderFilters
+        searchValue={searchValue}
+        onSearchChange={setSearchValue}
         filters={filters}
         quickView={quickView}
         onQuickViewChange={handleQuickViewChange}
-        onChange={updateFilters}
+        onStatusSelect={handleStatusSelect}
+        onDeliveryChange={handleDeliveryChange}
         isLoading={isLoading && !isOffline}
       />
 
@@ -116,8 +148,16 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
         {!error && !isLoading && data?.data.length === 0 && (
           <EmptyState
             icon={PackageSearch}
-            title="No hay pedidos"
-            description="No encontramos pedidos con los filtros actuales."
+            title={
+              hasActiveFilters
+                ? 'No se encontraron pedidos con los filtros aplicados.'
+                : 'Aún no hay pedidos registrados'
+            }
+            description={
+              hasActiveFilters
+                ? 'Prueba ajustando la búsqueda, el estado o el tipo de entrega.'
+                : 'Los pedidos registrados en caja aparecerán aquí.'
+            }
             action={
               hasActiveFilters && (
                 <Button size="sm" variant="secondary" onClick={handleClearFilters}>

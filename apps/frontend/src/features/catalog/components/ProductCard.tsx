@@ -1,4 +1,4 @@
-import { CheckCircle2, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Power, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import type { Product } from '../catalog.types';
@@ -8,7 +8,7 @@ type ProductCardProps = {
   product: Product;
   canManage: boolean;
   onEdit: (product: Product) => void;
-  onDelete: (productId: string) => void;
+  onDelete: (product: Product) => void;
   onToggle: (product: Product) => void;
 };
 
@@ -27,6 +27,7 @@ export function ProductCard({
             <img
               src={product.imageUrl}
               alt={product.name}
+              loading="lazy"
               className={`h-full w-full object-cover ${product.isActive ? '' : 'opacity-60 grayscale'}`}
             />
           ) : (
@@ -37,27 +38,29 @@ export function ProductCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3
-            className={`truncate text-sm font-bold ${product.isActive ? 'text-on-surface' : 'text-on-surface-variant'}`}
-          >
-            {product.name}
-          </h3>
-          <p className="mt-1 line-clamp-2 text-[11px] text-on-surface-variant">
+          <div className="flex items-start justify-between gap-2">
+            <h3
+              className={`truncate text-sm font-bold ${product.isActive ? 'text-on-surface' : 'text-on-surface-variant'}`}
+            >
+              {product.name}
+            </h3>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                product.isActive
+                  ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
+                  : 'border border-surface-variant/40 bg-surface-variant/20 text-on-surface-variant'
+              }`}
+            >
+              {product.isActive ? 'Activo' : 'Inactivo'}
+            </span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs text-on-surface-variant">
             {product.description || 'Sin descripción'}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-sm font-bold text-primary">
+          <div className="mt-2">
+            <span className="text-sm font-bold tabular-nums text-primary">
               ${formatCatalogPrice(Number(product.price))}
             </span>
-            {product.isActive ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-tertiary">
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Activo
-              </span>
-            ) : (
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
-                Inactivo
-              </span>
-            )}
           </div>
         </div>
       </div>
@@ -67,6 +70,7 @@ export function ProductCard({
           <Button
             size="sm"
             variant="secondary"
+            icon={Power}
             onClick={() => onToggle(product)}
             className="flex-1"
           >
@@ -83,7 +87,7 @@ export function ProductCard({
           </Button>
           <button
             type="button"
-            onClick={() => onDelete(product.id)}
+            onClick={() => onDelete(product)}
             aria-label={`Eliminar ${product.name}`}
             className="shrink-0 rounded-lg p-2 text-error transition-colors hover:bg-error/10 active:scale-95"
           >

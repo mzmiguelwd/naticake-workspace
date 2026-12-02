@@ -3,6 +3,7 @@ import { CalendarDays, Plus } from 'lucide-react';
 
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { InlineAlert } from '../../components/ui/InlineAlert';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
@@ -35,6 +36,7 @@ export function EventsView() {
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const monthOptions = useMemo(() => {
@@ -70,9 +72,12 @@ export function EventsView() {
   };
 
   const handleToggle = async (event: EventItem) => {
+    setActionError(null);
     setBusyId(event.id);
     try {
       await toggleStatus(event);
+    } catch (err) {
+      setActionError(toApiError(err, 'No se pudo actualizar el estado del evento.').message);
     } finally {
       setBusyId(null);
     }
@@ -100,8 +105,8 @@ export function EventsView() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <PageHeader
-        title="Eventos y Ferias"
-        description="Administra eventos activos para asociarlos a las ventas en caja."
+        title="Eventos y ferias"
+        description="Administra eventos y ferias para asociarlos a las ventas en caja."
         actions={
           canManage && (
             <Button icon={Plus} onClick={() => setDialogEvent(null)} className="w-full sm:w-auto">
@@ -119,12 +124,18 @@ export function EventsView() {
         <EmptyState
           icon={CalendarDays}
           title="Aún no hay eventos registrados"
-          description="Crea tu primer evento o punto temporal para empezar a asociar pedidos."
+          description="Crea tu primer evento o feria para empezar a asociar pedidos."
         />
       )}
 
       {!loading && !error && events.length > 0 && (
         <>
+          {actionError && (
+            <div className="mb-4">
+              <InlineAlert message={actionError} />
+            </div>
+          )}
+
           <EventFiltersBar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}

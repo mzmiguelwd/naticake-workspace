@@ -19,7 +19,7 @@ import {
 
 import { authStore, useAuthStore } from '../../features/auth/auth.store';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import { visibleNavigation, type NavIcon } from '../../routes/navigation';
+import { groupDrawerNavigation, visibleNavigation, type NavIcon } from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
 
 const ICONS: Record<NavIcon, LucideIcon> = {
@@ -55,6 +55,7 @@ export function AppLayout() {
   const showBottomNav = bottomItems.length > 1;
   const homePath = bottomItems[0]?.to ?? drawerItems[0]?.to ?? '/';
   const menuItems = showBottomNav ? drawerItems : [...bottomItems, ...drawerItems];
+  const menuGroups = groupDrawerNavigation(menuItems);
 
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -121,28 +122,42 @@ export function AppLayout() {
 
         <nav
           aria-label="Navegación secundaria"
-          className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4"
+          className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4"
         >
-          {menuItems.map((item) => {
-            const Icon = ICONS[item.icon];
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setIsDrawerOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-primary/10 font-semibold text-primary'
-                      : 'text-on-surface-variant hover:bg-surface-container-high/70 hover:text-on-surface'
-                  }`
-                }
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                {item.label}
-              </NavLink>
-            );
-          })}
+          {menuGroups.map((group, groupIndex) => (
+            <div
+              key={group.id}
+              className={groupIndex > 0 ? 'border-t border-surface-variant/20 pt-3' : undefined}
+            >
+              {group.label && (
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/70">
+                  {group.label}
+                </p>
+              )}
+              <div className="flex flex-col gap-1">
+                {group.items.map((item) => {
+                  const Icon = ICONS[item.icon];
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setIsDrawerOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                          isActive
+                            ? 'bg-primary/10 font-semibold text-primary'
+                            : 'text-on-surface-variant hover:bg-surface-container-high/70 hover:text-on-surface'
+                        }`
+                      }
+                    >
+                      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      {item.label}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
           <div className="mt-auto border-t border-surface-variant/30 pt-4">
             <button

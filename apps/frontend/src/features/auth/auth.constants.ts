@@ -14,7 +14,7 @@ export const ROOT_ROUTE = '/';
 
 /** Landing page of each role after signing in. */
 export const LANDING_ROUTES = {
-  admin: '/metrics',
+  admin: '/pos',
   dev: '/dev',
   kitchen: '/kitchen',
   cashier: '/pos',

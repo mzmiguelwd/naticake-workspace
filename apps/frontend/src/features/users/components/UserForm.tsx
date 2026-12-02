@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 
 import { Button } from '../../../components/ui/Button';
@@ -28,6 +29,7 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [roleId, setRoleId] = useState('');
   const { roles, error: rolesError, isLoading: rolesLoading } = useAssignableRoles();
   const { saving, errors, submit } = useFormSubmit({
@@ -46,8 +48,8 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
     event.preventDefault();
     void submit(() =>
       onSubmit({
-        name,
-        username,
+        name: name.trim(),
+        username: username.trim(),
         email: email.trim() || null,
         password,
         roleId,
@@ -65,6 +67,7 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
             value={name}
             onChange={(event) => setName(event.target.value)}
             required
+            disabled={saving}
             maxLength={USER_NAME_MAX_LENGTH}
             className={`${FORM_CONTROL_CLASS} text-base`}
             placeholder="Nombre del usuario"
@@ -89,6 +92,7 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             required
+            disabled={saving}
             minLength={USER_USERNAME_MIN_LENGTH}
             maxLength={USER_USERNAME_MAX_LENGTH}
             className={`${FORM_CONTROL_CLASS} text-base`}
@@ -106,6 +110,7 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
             inputMode="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            disabled={saving}
             maxLength={USER_EMAIL_MAX_LENGTH}
             className={`${FORM_CONTROL_CLASS} text-base`}
             placeholder="usuario@ejemplo.com"
@@ -120,18 +125,36 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
         error={errors.fields.password}
       >
         {(aria) => (
-          <input
-            {...aria}
-            id="user-password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            minLength={USER_PASSWORD_MIN_LENGTH}
-            maxLength={USER_PASSWORD_MAX_LENGTH}
-            autoComplete="new-password"
-            className={`${FORM_CONTROL_CLASS} text-base`}
-          />
+          <div className="relative flex items-center">
+            <input
+              {...aria}
+              id="user-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              disabled={saving}
+              minLength={USER_PASSWORD_MIN_LENGTH}
+              maxLength={USER_PASSWORD_MAX_LENGTH}
+              autoComplete="new-password"
+              placeholder="Ingresa una contraseña"
+              className={`${FORM_CONTROL_CLASS} pr-12 text-base`}
+            />
+            <button
+              type="button"
+              disabled={saving}
+              aria-pressed={showPassword}
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+              onClick={() => setShowPassword((visible) => !visible)}
+              className="absolute right-1 flex h-10 w-10 items-center justify-center rounded-lg text-outline transition-all hover:text-on-surface active:scale-95 disabled:opacity-50"
+            >
+              {showPassword ? (
+                <EyeOff className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Eye className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         )}
       </FormField>
 
@@ -147,10 +170,10 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
             value={roleId}
             onChange={(event) => setRoleId(event.target.value)}
             required
-            disabled={rolesLoading}
-            className={FORM_CONTROL_CLASS}
+            disabled={rolesLoading || saving}
+            className={`${FORM_CONTROL_CLASS} text-base`}
           >
-            <option value="">Selecciona un cargo</option>
+            <option value="">{rolesLoading ? 'Cargando cargos…' : 'Selecciona un cargo'}</option>
             {roles.map((role) => (
               <option key={role.id} value={role.id}>
                 {roleLabel(role.name)}

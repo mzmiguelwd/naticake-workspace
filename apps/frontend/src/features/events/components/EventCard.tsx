@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, MapPin, Pencil, Power, Trash2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, MapPin, Pencil, Power, ReceiptText, Trash2 } from 'lucide-react';
 
 import type { EventItem } from '../events.types';
 import { formatEventDate } from '../events.utils';
@@ -73,6 +73,15 @@ export function EventCard({
                 <span className="wrap-break-word">{event.location}</span>
               </span>
             )}
+
+            <span className="flex items-center gap-1.5 tabular-nums">
+              <ReceiptText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {event._count.orders === 1
+                  ? '1 pedido asociado'
+                  : `${event._count.orders} pedidos asociados`}
+              </span>
+            </span>
           </div>
 
           {event.notes && (
@@ -86,7 +95,7 @@ export function EventCard({
               <button
                 type="button"
                 onClick={() => onEdit(event)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-variant/20"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-on-surface transition-all hover:bg-surface-variant/20 active:scale-95"
               >
                 <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Editar</span>
@@ -96,7 +105,7 @@ export function EventCard({
                 type="button"
                 disabled={isBusy}
                 onClick={() => onToggleStatus(event)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-variant/20 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-on-surface transition-all hover:bg-surface-variant/20 active:scale-95 disabled:opacity-50"
               >
                 <Power className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{isActive ? 'Cerrar' : 'Reabrir'}</span>
@@ -111,7 +120,7 @@ export function EventCard({
                     : 'Eliminar evento'
                 }
                 onClick={() => onDelete(event)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-error transition-colors hover:border-error/30 hover:bg-error/10 disabled:cursor-not-allowed disabled:text-on-surface-variant/40 disabled:hover:border-surface-variant/30 disabled:hover:bg-surface/50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-error transition-all hover:border-error/30 hover:bg-error/10 active:scale-95 disabled:cursor-not-allowed disabled:text-on-surface-variant/40 disabled:active:scale-100 disabled:hover:border-surface-variant/30 disabled:hover:bg-surface/50"
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Eliminar</span>
