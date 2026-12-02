@@ -94,6 +94,11 @@ export function UsersView() {
     });
   }, [users, normalizedQuery]);
 
+  let countLabel = `${total} usuario${total === 1 ? '' : 's'}`;
+  if (normalizedQuery) {
+    countLabel = `${visibleUsers.length} resultado${visibleUsers.length === 1 ? '' : 's'} en esta página`;
+  }
+
   function handleClearFilters() {
     setSearchQuery('');
     setStatus(undefined);
@@ -104,7 +109,7 @@ export function UsersView() {
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
         title="Equipo de trabajo"
-        description={`Administra los accesos y cargos del equipo (${total} usuario${total === 1 ? '' : 's'}).`}
+        description="Administra los accesos y cargos del equipo."
         actions={
           <Button icon={Plus} onClick={openCreate} className="w-full sm:w-auto">
             Nuevo usuario
@@ -125,6 +130,12 @@ export function UsersView() {
         onStatusChange={setStatus}
         onRoleChange={setRole}
       />
+
+      {hasResults && (
+        <p className="mb-3 text-xs font-semibold tabular-nums text-on-surface-variant">
+          {countLabel}
+        </p>
+      )}
 
       <div className="flex flex-col gap-3">
         {isLoading && <LoadingState rows={6} />}

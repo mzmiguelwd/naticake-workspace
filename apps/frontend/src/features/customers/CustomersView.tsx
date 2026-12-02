@@ -36,7 +36,7 @@ export function CustomersView() {
           description={CUSTOMERS_MESSAGES.subtitle}
           actions={
             data && (
-              <span className="inline-flex items-center rounded-xl bg-surface-variant/20 px-3 py-1.5 text-xs font-semibold tabular-nums text-on-surface-variant">
+              <span className="inline-flex self-start items-center rounded-xl bg-surface-variant/20 px-3 py-1.5 text-xs font-semibold tabular-nums text-on-surface-variant sm:self-auto">
                 {total} cliente{total === 1 ? '' : 's'}
               </span>
             )
