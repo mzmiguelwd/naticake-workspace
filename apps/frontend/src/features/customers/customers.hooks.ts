@@ -8,9 +8,9 @@ import type { CustomerDetail, PaginatedCustomers } from './customers.types';
 
 /** Search box state: the request fires SEARCH_DEBOUNCE_MS after the user stops typing. */
 export function useCustomerSearch() {
-  const [search, setSearchValue] = useState('');
+  const [searchValue, setSearchValue] = useState('');
   const [page, setPage] = useState(FIRST_PAGE);
-  const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
+  const debouncedSearch = useDebounce(searchValue.trim(), SEARCH_DEBOUNCE_MS);
 
   const result = useRequest<PaginatedCustomers>(
     () => customersApi.search({ search: debouncedSearch, page }),
@@ -23,11 +23,11 @@ export function useCustomerSearch() {
     setPage(FIRST_PAGE);
   }, []);
 
-  const isDebouncing = search.trim() !== debouncedSearch;
+  const isDebouncing = searchValue.trim() !== debouncedSearch;
 
   return {
     ...result,
-    search,
+    search: searchValue,
     setSearch,
     page,
     setPage,

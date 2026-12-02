@@ -21,6 +21,7 @@ const SYSTEM_ROLE_LABELS: Record<NonNullable<ProfileRole['systemRole']>, string>
 const dateTimeFormat = new Intl.DateTimeFormat('es-CO', {
   dateStyle: 'long',
   timeStyle: 'short',
+  timeZone: 'America/Bogota',
 });
 
 function formatDate(date: string | null): string {
@@ -33,19 +34,22 @@ function formatRoleName(name: string): string {
 }
 
 function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'U'
+  );
 }
 
 export function ProfileView() {
   const { profile, isLoading, error, retry } = useProfile();
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6">
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader title="Mi perfil" description="Información de tu cuenta en Naticake." />
 
       {isLoading && <LoadingState rows={3} />}
@@ -55,7 +59,7 @@ export function ProfileView() {
       )}
 
       {!isLoading && !error && profile && (
-        <>
+        <div className="space-y-4">
           {/* Primary account card */}
           <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-5 shadow-sm">
             <div className="flex items-center gap-4">
@@ -78,20 +82,20 @@ export function ProfileView() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-surface-variant/20 pt-4">
+            <div className="mt-5 flex items-center justify-between gap-3 border-t border-surface-variant/20 pt-4">
               <div>
                 <p className="text-sm font-semibold text-on-surface">Estado de la cuenta</p>
-                <p className="mt-0.5 text-xs text-on-surface-variant">
-                  {profile.isActive ? 'Tu cuenta está habilitada' : 'Tu cuenta está deshabilitada'}
-                </p>
               </div>
 
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                  profile.isActive ? 'bg-tertiary/15 text-tertiary' : 'bg-error/15 text-error'
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                  profile.isActive
+                    ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
+                    : 'border border-error/20 bg-error/10 text-error'
                 }`}
               >
                 <span
+                  aria-hidden="true"
                   className={`h-1.5 w-1.5 rounded-full ${
                     profile.isActive ? 'bg-tertiary' : 'bg-error'
                   }`}
@@ -118,7 +122,7 @@ export function ProfileView() {
                 </p>
               </div>
 
-              <span className="rounded-full bg-surface-container-high px-3 py-1 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="shrink-0 rounded-full border border-surface-variant/40 bg-surface-variant/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                 {profile.role.systemRole ? SYSTEM_ROLE_LABELS[profile.role.systemRole] : 'Personal'}
               </span>
             </div>
@@ -143,7 +147,7 @@ export function ProfileView() {
                   <dt className="text-xs font-medium text-on-surface-variant">
                     Último inicio de sesión
                   </dt>
-                  <dd className="mt-1 text-sm font-semibold text-on-surface">
+                  <dd className="mt-1 text-sm font-semibold tabular-nums text-on-surface">
                     {formatDate(profile.lastLoginAt)}
                   </dd>
                 </div>
@@ -156,14 +160,14 @@ export function ProfileView() {
                 />
                 <div className="min-w-0">
                   <dt className="text-xs font-medium text-on-surface-variant">Fecha de creación</dt>
-                  <dd className="mt-1 text-sm font-semibold text-on-surface">
+                  <dd className="mt-1 text-sm font-semibold tabular-nums text-on-surface">
                     {formatDate(profile.createdAt)}
                   </dd>
                 </div>
               </div>
             </dl>
           </section>
-        </>
+        </div>
       )}
     </div>
   );

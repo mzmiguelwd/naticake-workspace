@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { catalogApi } from './catalog.api';
 import { CATALOG_MESSAGES } from './catalog.constants';
@@ -16,6 +16,13 @@ export function useCatalog() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -36,7 +43,7 @@ export function useCatalog() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const saveCategory = async (editing: Category | null, payload: CategoryPayload) => {
     if (editing) {
@@ -89,6 +96,7 @@ export function useCatalog() {
     products,
     loading,
     error,
+    reload,
     saveCategory,
     saveProduct,
     removeCategory,

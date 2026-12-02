@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import type { Category, Product } from '../catalog.types';
@@ -10,9 +10,9 @@ type CategorySectionProps = {
   canManage: boolean;
   onCreateProduct: (categoryId: number) => void;
   onEditCategory: (category: Category) => void;
-  onDeleteCategory: (categoryId: number) => void;
+  onDeleteCategory: (category: Category) => void;
   onEditProduct: (product: Product) => void;
-  onDeleteProduct: (productId: string) => void;
+  onDeleteProduct: (product: Product) => void;
   onToggleProduct: (product: Product) => void;
 };
 
@@ -30,8 +30,11 @@ export function CategorySection({
   return (
     <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-3">
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <h2 className="truncate text-lg font-bold text-on-surface">{category.name}</h2>
+          <span className="shrink-0 rounded-full bg-surface-variant/25 px-2 py-0.5 text-xs font-semibold tabular-nums text-on-surface-variant">
+            {products.length}
+          </span>
         </div>
 
         {canManage && (
@@ -44,10 +47,20 @@ export function CategorySection({
             >
               Producto
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => onEditCategory(category)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={Pencil}
+              onClick={() => onEditCategory(category)}
+            >
               Editar
             </Button>
-            <Button size="sm" variant="dangerGhost" onClick={() => onDeleteCategory(category.id)}>
+            <Button
+              size="sm"
+              variant="dangerGhost"
+              icon={Trash2}
+              onClick={() => onDeleteCategory(category)}
+            >
               Eliminar
             </Button>
           </div>

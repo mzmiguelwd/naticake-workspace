@@ -48,9 +48,8 @@ export const listSelect = {
 } satisfies Prisma.OrderSelect;
 
 const LIST_ORDER = [
-  { scheduledFor: 'asc' },
-  { createdAt: 'asc' },
-  { orderNumber: 'asc' },
+  { createdAt: 'desc' },
+  { orderNumber: 'desc' },
 ] satisfies Prisma.OrderOrderByWithRelationInput[];
 
 type OrderRecord = Prisma.OrderGetPayload<{ select: typeof listSelect }>;

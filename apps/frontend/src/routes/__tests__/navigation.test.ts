@@ -30,14 +30,15 @@ describe('visibleNavigation', () => {
 
   it('shows Admin everything without any permission rows', () => {
     const state = { user: user('Admin', 'ADMIN'), permissions: [] };
-    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Cocina', 'Métricas']);
+    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Cocina']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
+      'Métricas',
+      'Pedidos',
+      'Clientes',
       'Catálogo de productos',
       'Combos',
       'Eventos y ferias',
       'Equipo de trabajo',
-      'Clientes',
-      'Pedidos',
       'Desarrollo',
     ]);
   });

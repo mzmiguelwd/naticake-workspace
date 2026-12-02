@@ -51,7 +51,7 @@ describe('getLandingRoute', () => {
   it.each([
     ['Kitchen', null, '/kitchen'],
     ['Cashier', null, '/pos'],
-    ['Admin', 'ADMIN', '/metrics'],
+    ['Admin', 'ADMIN', '/pos'],
     ['Dev', 'DEV', '/dev'],
   ] as const)('maps %s to %s', async (roleName, systemRole, expectedRoute) => {
     const { getLandingRoute } = await import('../auth.store');

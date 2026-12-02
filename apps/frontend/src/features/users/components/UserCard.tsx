@@ -25,25 +25,40 @@ const ROLE_ICONS: Record<string, LucideIcon> = {
   Cashier: CreditCard,
 };
 
+function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'U'
+  );
+}
+
 export function UserCard({ user, canManage, onEdit, onToggleStatus }: Readonly<UserCardProps>) {
   const RoleIcon = ROLE_ICONS[user.role.name] ?? UserRound;
-  const opacityClass = user.isActive ? 'opacity-100' : 'opacity-70 grayscale-[0.2]';
+  const inactiveClass = user.isActive ? '' : 'opacity-70 grayscale-[0.2]';
 
   return (
-    <article
-      className={`rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 shadow-sm transition-opacity duration-200 ${opacityClass}`}
-    >
-      <div className="flex items-start gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-primary/10 bg-primary/10">
-          <UserRound className="h-5 w-5 text-primary" aria-hidden="true" />
+    <article className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 shadow-sm">
+      <div className={`flex items-start gap-4 transition-opacity duration-200 ${inactiveClass}`}>
+        <div
+          aria-hidden="true"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-primary/15 bg-primary/10 text-sm font-bold text-primary"
+        >
+          {getInitials(user.name)}
         </div>
 
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-center justify-between gap-2">
             <p className="truncate text-base font-bold text-on-surface">{user.name}</p>
             <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                user.isActive ? 'bg-tertiary/15 text-tertiary' : 'bg-error/15 text-error'
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                user.isActive
+                  ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
+                  : 'border border-error/20 bg-error/10 text-error'
               }`}
             >
               {user.isActive ? 'Activo' : 'Inactivo'}
@@ -57,7 +72,7 @@ export function UserCard({ user, canManage, onEdit, onToggleStatus }: Readonly<U
           )}
 
           <div className="mt-2 flex items-center gap-1.5 text-on-surface-variant">
-            <RoleIcon className="h-4 w-4 text-primary/70" aria-hidden="true" />
+            <RoleIcon className="h-4 w-4 shrink-0 text-primary/70" aria-hidden="true" />
             <span className="text-xs font-semibold">{roleLabel(user.role.name)}</span>
           </div>
         </div>

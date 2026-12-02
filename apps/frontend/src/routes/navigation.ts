@@ -18,6 +18,7 @@ export const ROUTE_PERMISSIONS = {
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
+export type NavSection = 'operation' | 'commercial' | 'admin';
 export type NavIcon =
   | 'pos'
   | 'kds'
@@ -36,7 +37,20 @@ export interface NavItem {
   permission: string;
   placement: NavPlacement;
   icon: NavIcon;
+  section?: NavSection;
 }
+
+export interface NavGroup {
+  id: NavSection | 'primary';
+  label: string | null;
+  items: NavItem[];
+}
+
+const NAV_SECTION_ORDER: { id: NavSection; label: string }[] = [
+  { id: 'operation', label: 'Operación y análisis' },
+  { id: 'commercial', label: 'Catálogo y ventas' },
+  { id: 'admin', label: 'Administración' },
+];
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -57,14 +71,32 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/metrics',
     label: 'Métricas',
     permission: ROUTE_PERMISSIONS.metrics,
-    placement: 'bottom',
+    placement: 'drawer',
+    section: 'operation',
     icon: 'metrics',
+  },
+  {
+    to: '/orders',
+    label: 'Pedidos',
+    permission: ROUTE_PERMISSIONS.orders,
+    placement: 'drawer',
+    section: 'operation',
+    icon: 'orders',
+  },
+  {
+    to: '/customers',
+    label: 'Clientes',
+    permission: ROUTE_PERMISSIONS.customers,
+    placement: 'drawer',
+    section: 'operation',
+    icon: 'customers',
   },
   {
     to: '/catalog',
     label: 'Catálogo de productos',
     permission: ROUTE_PERMISSIONS.catalog,
     placement: 'drawer',
+    section: 'commercial',
     icon: 'catalog',
   },
   {
@@ -72,6 +104,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Combos',
     permission: ROUTE_PERMISSIONS.combos,
     placement: 'drawer',
+    section: 'commercial',
     icon: 'combos',
   },
   {
@@ -79,6 +112,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Eventos y ferias',
     permission: ROUTE_PERMISSIONS.events,
     placement: 'drawer',
+    section: 'commercial',
     icon: 'events',
   },
   {
@@ -86,27 +120,15 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Equipo de trabajo',
     permission: ROUTE_PERMISSIONS.users,
     placement: 'drawer',
+    section: 'admin',
     icon: 'users',
-  },
-  {
-    to: '/customers',
-    label: 'Clientes',
-    permission: ROUTE_PERMISSIONS.customers,
-    placement: 'drawer',
-    icon: 'customers',
-  },
-  {
-    to: '/orders',
-    label: 'Pedidos',
-    permission: ROUTE_PERMISSIONS.orders,
-    placement: 'drawer',
-    icon: 'orders',
   },
   {
     to: '/dev',
     label: 'Desarrollo',
     permission: ROUTE_PERMISSIONS.dev,
     placement: 'drawer',
+    section: 'admin',
     icon: 'dev',
   },
 ];
@@ -117,4 +139,23 @@ export function visibleNavigation(
   placement: NavPlacement,
 ): NavItem[] {
   return NAV_ITEMS.filter((item) => item.placement === placement && can(state, item.permission));
+}
+
+/** Groups drawer entries by section, omitting empty groups. */
+export function groupDrawerNavigation(items: NavItem[]): NavGroup[] {
+  const groups: NavGroup[] = [];
+
+  const ungrouped = items.filter((item) => !item.section);
+  if (ungrouped.length > 0) {
+    groups.push({ id: 'primary', label: null, items: ungrouped });
+  }
+
+  for (const section of NAV_SECTION_ORDER) {
+    const sectionItems = items.filter((item) => item.section === section.id);
+    if (sectionItems.length > 0) {
+      groups.push({ id: section.id, label: section.label, items: sectionItems });
+    }
+  }
+
+  return groups;
 }

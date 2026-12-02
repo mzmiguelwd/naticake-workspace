@@ -92,10 +92,10 @@ export function CombosView() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6">
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
         title="Combos"
-        description="Administra los descuentos rápidos disponibles en Mostrador y Registro en bloque."
+        description="Administra los descuentos rápidos disponibles en mostrador y registro en bloque."
         actions={
           canManage && (
             <Button icon={Plus} onClick={() => setDialogCombo(null)} className="w-full sm:w-auto">
@@ -113,22 +113,19 @@ export function CombosView() {
         <EmptyState
           icon={Sparkles}
           title="Aún no hay combos registrados"
-          description="Crea tu primer combo para aplicarlo con un toque desde Caja."
+          description="Crea tu primer combo para aplicarlo con un toque desde caja."
         />
       )}
 
       {!isLoading && !error && combos.length > 0 && (
         <>
-          {/* Search and status filters */}
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="w-full sm:max-w-xs">
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Buscar combo..."
-                ariaLabel="Buscar combo por nombre o descripción"
-              />
-            </div>
+          <div className="mb-4 space-y-3">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Buscar por nombre o descripción…"
+              ariaLabel="Buscar combos"
+            />
 
             <FilterPills
               options={STATUS_OPTIONS}
@@ -175,8 +172,8 @@ export function CombosView() {
                           <span
                             className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                               combo.isActive
-                                ? 'bg-tertiary/15 text-tertiary'
-                                : 'bg-surface-variant/30 text-on-surface-variant'
+                                ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
+                                : 'border border-surface-variant/40 bg-surface-variant/20 text-on-surface-variant'
                             }`}
                           >
                             {combo.isActive ? 'Activo' : 'Pausado'}
@@ -195,25 +192,25 @@ export function CombosView() {
                     </div>
 
                     {canManage && (
-                      <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-surface-variant/20 pt-3">
-                        <button
-                          type="button"
+                      <div className="mt-3 flex items-center justify-end gap-2 border-t border-surface-variant/20 pt-3">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={Power}
                           disabled={isBusy}
                           onClick={() => void handleToggleActive(combo)}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface disabled:opacity-50"
                         >
-                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{combo.isActive ? 'Pausar' : 'Activar'}</span>
-                        </button>
-                        <button
-                          type="button"
+                          {combo.isActive ? 'Pausar' : 'Activar'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          icon={Pencil}
                           disabled={isBusy}
                           onClick={() => setDialogCombo(combo)}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface disabled:opacity-50"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Editar</span>
-                        </button>
+                          Editar
+                        </Button>
                         <button
                           type="button"
                           disabled={isBusy}
@@ -222,9 +219,9 @@ export function CombosView() {
                             setComboToDelete(combo);
                           }}
                           aria-label={`Eliminar ${combo.name}`}
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                          className="shrink-0 rounded-lg p-2 text-error transition-colors hover:bg-error/10 active:scale-95 disabled:opacity-50"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     )}
