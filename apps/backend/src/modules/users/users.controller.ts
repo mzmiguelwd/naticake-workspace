@@ -57,5 +57,14 @@ export function createUsersController() {
 
       return res.status(HTTP_STATUS.ok).json({ user });
     },
+
+    async remove(req: Request, res: Response) {
+      if (!req.user) throw httpErrors.unauthorized();
+
+      const { id } = userIdParamsSchema.parse(req.params);
+      await usersService.deleteUser(id, req.user.id);
+
+      return res.status(HTTP_STATUS.noContent).send();
+    },
   };
 }

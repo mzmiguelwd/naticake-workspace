@@ -47,14 +47,21 @@ export async function createUser({ password, ...data }: CreateUserInput) {
   return result.user;
 }
 
-/** Changes a user's name and/or role. */
-export async function updateUser(id: string, input: UpdateUserInput) {
-  if (input.roleId !== undefined) await assertAssignableRole(input.roleId);
+/** Changes a user's name, email, role, and/or password. */
+export async function updateUser(id: string, { password, ...data }: UpdateUserInput) {
+  if (data.roleId !== undefined) await assertAssignableRole(data.roleId);
 
-  const result = await usersRepository.updateUser(id, input);
+  if (data.email) {
+    const existing = await usersRepository.findUserByEmail(data.email);
+    if (existing && existing.id !== id) throw usersErrors.emailAlreadyExists();
+  }
+
+  const passwordHash = password ? await argon2.hash(password) : undefined;
+  const result = await usersRepository.updateUser(id, { ...data, passwordHash });
 
   if (result.status === 'not_found') throw usersErrors.userNotFound();
   if (result.status === 'last_admin') throw usersErrors.lastAdminRoleChange();
+  if (result.status === 'email_taken') throw usersErrors.emailAlreadyExists();
 
   // Invalidate only after the transaction has been confirmed (name and role are cached in auth).
   invalidateUserCache(id);
@@ -72,4 +79,18 @@ export async function updateUserStatus(id: string, isActive: boolean) {
   invalidateUserCache(id);
 
   return result.user;
+}
+
+/** Permanently deletes a user who has no associated business records. */
+export async function deleteUser(id: string, requesterId: string): Promise<void> {
+  if (id === requesterId) throw usersErrors.cannotDeleteSelf();
+
+  const result = await usersRepository.deleteUser(id);
+
+  if (result.status === 'not_found') throw usersErrors.userNotFound();
+  if (result.status === 'dev_protected') throw usersErrors.cannotDeleteDev();
+  if (result.status === 'last_admin') throw usersErrors.lastAdminDeletion();
+  if (result.status === 'has_activity') throw usersErrors.userHasActivity();
+
+  invalidateUserCache(id);
 }

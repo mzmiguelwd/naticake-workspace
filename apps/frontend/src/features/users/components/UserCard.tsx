@@ -4,6 +4,7 @@ import {
   Pencil,
   Power,
   ShieldCheck,
+  Trash2,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -14,9 +15,13 @@ import type { User } from '../users.types';
 
 interface UserCardProps {
   user: User;
-  canManage: boolean;
+  isCurrentUser?: boolean;
+  canEdit: boolean;
+  canToggleStatus: boolean;
+  canDelete: boolean;
   onEdit: () => void;
   onToggleStatus: () => void;
+  onDelete: () => void;
 }
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
@@ -37,12 +42,25 @@ function getInitials(name: string): string {
   );
 }
 
-export function UserCard({ user, canManage, onEdit, onToggleStatus }: Readonly<UserCardProps>) {
+export function UserCard({
+  user,
+  isCurrentUser,
+  canEdit,
+  canToggleStatus,
+  canDelete,
+  onEdit,
+  onToggleStatus,
+  onDelete,
+}: Readonly<UserCardProps>) {
   const RoleIcon = ROLE_ICONS[user.role.name] ?? UserRound;
   const inactiveClass = user.isActive ? '' : 'opacity-70 grayscale-[0.2]';
 
+  const cardStyle = user.isActive
+    ? 'border-surface-variant/25 bg-surface-container-lowest shadow-sm'
+    : 'border-dashed border-surface-variant/40 bg-surface-container-low/60';
+
   return (
-    <article className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 shadow-sm">
+    <article className={`rounded-2xl border p-4 transition-colors duration-200 ${cardStyle}`}>
       <div className={`flex items-start gap-4 transition-opacity duration-200 ${inactiveClass}`}>
         <div
           aria-hidden="true"
@@ -53,7 +71,14 @@ export function UserCard({ user, canManage, onEdit, onToggleStatus }: Readonly<U
 
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="truncate text-base font-bold text-on-surface">{user.name}</p>
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="truncate text-base font-bold text-on-surface">{user.name}</p>
+              {isCurrentUser && (
+                <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                  Tú
+                </span>
+              )}
+            </div>
             <span
               className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                 user.isActive
@@ -78,19 +103,28 @@ export function UserCard({ user, canManage, onEdit, onToggleStatus }: Readonly<U
         </div>
       </div>
 
-      {canManage && (
-        <div className="mt-4 flex justify-end gap-2 border-t border-surface-variant/20 pt-3">
-          <Button size="sm" variant="secondary" icon={Pencil} onClick={onEdit}>
-            Editar
-          </Button>
-          <Button
-            size="sm"
-            variant={user.isActive ? 'dangerGhost' : 'soft'}
-            icon={Power}
-            onClick={onToggleStatus}
-          >
-            {user.isActive ? 'Desactivar' : 'Activar'}
-          </Button>
+      {(canEdit || canToggleStatus || canDelete) && (
+        <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-surface-variant/20 pt-3">
+          {canEdit && (
+            <Button size="sm" variant="secondary" icon={Pencil} onClick={onEdit}>
+              Editar
+            </Button>
+          )}
+          {canToggleStatus && (
+            <Button
+              size="sm"
+              variant={user.isActive ? 'dangerGhost' : 'soft'}
+              icon={Power}
+              onClick={onToggleStatus}
+            >
+              {user.isActive ? 'Desactivar' : 'Activar'}
+            </Button>
+          )}
+          {canDelete && (
+            <Button size="sm" variant="dangerGhost" icon={Trash2} onClick={onDelete}>
+              Eliminar
+            </Button>
+          )}
         </div>
       )}
     </article>
