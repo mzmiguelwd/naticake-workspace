@@ -133,6 +133,7 @@ export type OrderFilters = {
   status?: OrderStatus[];
   paymentStatus?: OrderPaymentStatus[];
   eventId?: string;
+  customerPhone?: string;
   deliveryMethod?: DeliveryMethod;
   scheduledFrom?: string;
   scheduledTo?: string;

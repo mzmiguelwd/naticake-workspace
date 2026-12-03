@@ -29,6 +29,10 @@ export const formatDate = (iso: string | null, fallback: string = CUSTOMERS_MESS
 export const formatDateTime = (iso: string | null) =>
   format(dateTimeFormat, iso, CUSTOMERS_MESSAGES.noDate);
 
+export function formatPhone(phone: string): string {
+  return phone.startsWith('+') ? phone : `+${phone}`;
+}
+
 /** "T-105" for test orders, "#105" for real ones. */
 export function formatOrderNumber({ orderNumber, isTest }: CustomerOrder): string {
   return isTest ? `${TEST_ORDER_PREFIX}${orderNumber}` : `#${orderNumber}`;

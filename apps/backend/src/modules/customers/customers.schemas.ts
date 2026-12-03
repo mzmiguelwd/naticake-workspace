@@ -42,3 +42,29 @@ export const searchCustomersQuerySchema = z.object({
     .max(MAX_PAGE, VALIDATION_MESSAGES.pageInvalid)
     .default(DEFAULT_PAGE),
 });
+
+const REASON_MAX_LENGTH = 300;
+
+export const updateCustomerSchema = z
+  .strictObject({
+    name: z
+      .string(VALIDATION_MESSAGES.nameType)
+      .trim()
+      .max(CUSTOMER_NAME_MAX_LENGTH, VALIDATION_MESSAGES.nameTooLong)
+      .nullable()
+      .optional()
+      .transform((value) => (value === '' ? null : value)),
+    phone: phoneSchema.optional(),
+    reason: z
+      .string('El motivo debe ser texto.')
+      .trim()
+      .max(REASON_MAX_LENGTH, `El motivo admite hasta ${REASON_MAX_LENGTH} caracteres.`)
+      .nullable()
+      .optional()
+      .transform((value) => value || null),
+  })
+  .refine((data) => data.name !== undefined || data.phone !== undefined, {
+    message: 'Debes enviar al menos el nombre o el teléfono para actualizar.',
+  });
+
+export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;

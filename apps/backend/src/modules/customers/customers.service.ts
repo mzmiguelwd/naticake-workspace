@@ -3,7 +3,7 @@ import type { DataScope } from '../../shared/context/index.js';
 import { getDataScope, tryGetRequestContext } from '../../shared/context/index.js';
 import { customersErrors } from './customers.errors.js';
 import * as customersRepository from './customers.repository.js';
-import { findOrCreateCustomerSchema } from './customers.schemas.js';
+import { findOrCreateCustomerSchema, type UpdateCustomerInput } from './customers.schemas.js';
 import type {
   CustomerDetailDto,
   CustomerDto,
@@ -90,4 +90,19 @@ export async function getCustomerDetail(
   if (!customer) throw customersErrors.customerNotFound();
 
   return customer;
+}
+
+export async function updateCustomer(
+  currentPhone: string,
+  input: UpdateCustomerInput,
+  changedById: string | null,
+): Promise<CustomerDto> {
+  return customersRepository.updateCustomerProfile({
+    currentPhone,
+    nextPhone: input.phone,
+    nextName: input.name,
+    reason: input.reason,
+    scope: getDataScope(),
+    changedById,
+  });
 }

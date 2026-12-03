@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-import type { OrderStatus } from '../../generated/prisma/client.js';
+import type { OrderPaymentStatus, OrderStatus } from '../../generated/prisma/client.js';
 import type { PaginationMetaDto } from '../../shared/http/pagination.js';
 import type {
   findOrCreateCustomerSchema,
@@ -29,6 +29,7 @@ export type CustomerListItemDto = {
   firstOrderAt: Date | null;
   lastOrderAt: Date | null;
   totalOrders: number;
+  deliveredOrders: number;
   createdAt: Date;
 };
 
@@ -37,12 +38,18 @@ export type CustomerOrderDto = {
   id: string;
   orderNumber: number;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   createdAt: Date;
   total?: number;
 };
 
-export type CustomerDetailDto = CustomerListItemDto & { orders: CustomerOrderDto[] };
+/** `totalSpent` and `pendingBalance` are present only when the caller has `orders:view_financials`. */
+export type CustomerDetailDto = CustomerListItemDto & {
+  totalSpent?: number;
+  pendingBalance?: number;
+  orders: CustomerOrderDto[];
+};
 
 export type PaginatedCustomersDto = {
   data: CustomerListItemDto[];

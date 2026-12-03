@@ -12,6 +12,8 @@ interface OrderCardProps {
   order: OrderListItem;
   onClick?: (id: string) => void;
   showFinancials?: boolean;
+  /** Hides customer name and phone when already shown in the parent context (e.g., customer detail). */
+  hideCustomer?: boolean;
   /** Optional override for the footer timestamp (defaults to scheduled time + delivery method). */
   timestampLabel?: string;
   /** Optional contextual actions rendered in the card footer (e.g., record payment, deliver). */
@@ -22,6 +24,7 @@ export function OrderCard({
   order,
   onClick,
   showFinancials = true,
+  hideCustomer = false,
   timestampLabel,
   actions,
 }: Readonly<OrderCardProps>) {
@@ -89,19 +92,22 @@ export function OrderCard({
       </div>
 
       {/* Fila 3: Cliente, productos y fecha */}
+      {/* Fila 3: Cliente, productos y fecha */}
       <div className="space-y-1.5">
-        <div className="flex flex-col gap-1 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-on-surface">
-            <User className="h-3.5 w-3.5 shrink-0 text-on-surface-variant" aria-hidden="true" />
-            <span className="truncate">{customerLabel}</span>
-          </span>
-          {order.customerPhone && (
-            <span className="inline-flex items-center gap-1.5 tabular-nums text-on-surface-variant">
-              <Phone className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
-              <span>{order.customerPhone}</span>
+        {!hideCustomer && (
+          <div className="flex flex-col gap-1 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-on-surface">
+              <User className="h-3.5 w-3.5 shrink-0 text-on-surface-variant" aria-hidden="true" />
+              <span className="truncate">{customerLabel}</span>
             </span>
-          )}
-        </div>
+            {order.customerPhone && (
+              <span className="inline-flex items-center gap-1.5 tabular-nums text-on-surface-variant">
+                <Phone className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                <span>{order.customerPhone}</span>
+              </span>
+            )}
+          </div>
+        )}
 
         {order.items.length > 0 && (
           <p className="line-clamp-2 text-xs text-on-surface-variant">

@@ -100,7 +100,14 @@ export function CustomersView() {
         <div
           className={`lg:sticky lg:top-24 lg:col-span-6 xl:col-span-7 ${hasSelection ? 'flex' : 'hidden lg:flex'}`}
         >
-          <CustomerDetailPanel phone={selectedPhone} onClose={() => setSelectedPhone(null)} />
+          <CustomerDetailPanel
+            phone={selectedPhone}
+            onClose={() => setSelectedPhone(null)}
+            onCustomerUpdated={(nextPhone) => {
+              setSelectedPhone(nextPhone);
+              retry();
+            }}
+          />
         </div>
       </div>
     </div>

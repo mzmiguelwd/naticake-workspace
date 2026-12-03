@@ -99,6 +99,7 @@ function buildWhere(
     statuses,
     paymentStatus,
     eventId,
+    customerPhone,
     deliveryMethod,
     scheduledFrom,
     scheduledTo,
@@ -111,6 +112,7 @@ function buildWhere(
     ...(statuses ? { status: { in: statuses } } : {}),
     ...(paymentStatus ? { paymentStatus: { in: paymentStatus } } : {}),
     ...(eventId ? { eventId } : {}),
+    ...(customerPhone ? { customerPhone } : {}),
     ...(deliveryMethod ? { deliveryMethod } : {}),
     ...(scheduledFrom || scheduledTo
       ? {

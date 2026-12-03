@@ -4,7 +4,11 @@ import { httpErrors } from '../../shared/errors/app-error.js';
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import { PERMISSIONS } from '../../shared/permissions/permissions.js';
 import { hasPermission } from '../auth/index.js';
-import { phoneParamSchema, searchCustomersQuerySchema } from './customers.schemas.js';
+import {
+  phoneParamSchema,
+  searchCustomersQuerySchema,
+  updateCustomerSchema,
+} from './customers.schemas.js';
 import * as customersService from './customers.service.js';
 
 export function createCustomersController() {
@@ -27,6 +31,17 @@ export function createCustomersController() {
       res
         .status(HTTP_STATUS.ok)
         .json(await customersService.getCustomerDetail(phone, includeTotals));
+    },
+
+    async update(req: Request, res: Response): Promise<void> {
+      const { phone } = phoneParamSchema.parse(req.params);
+      const input = updateCustomerSchema.parse(req.body);
+      const user = req.user;
+      if (!user) throw httpErrors.unauthorized();
+
+      const updated = await customersService.updateCustomer(phone, input, user.id);
+
+      res.status(HTTP_STATUS.ok).json(updated);
     },
   };
 }

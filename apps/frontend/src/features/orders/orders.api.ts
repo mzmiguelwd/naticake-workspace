@@ -42,6 +42,7 @@ export const ordersApi = {
     if (filters.search) params.append('search', filters.search);
     if (filters.deliveryMethod) params.append('deliveryMethod', filters.deliveryMethod);
     if (filters.eventId) params.append('eventId', filters.eventId);
+    if (filters.customerPhone) params.append('customerPhone', filters.customerPhone);
     if (filters.scheduledFrom) params.append('scheduledFrom', filters.scheduledFrom);
     if (filters.scheduledTo) params.append('scheduledTo', filters.scheduledTo);
     if (filters.status) {

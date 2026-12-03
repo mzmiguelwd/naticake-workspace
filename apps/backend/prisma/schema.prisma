@@ -77,6 +77,11 @@ enum OrderAuditAction {
   PAYMENT_VOIDED
 }
 
+enum CustomerAuditAction {
+  PROFILE_UPDATED
+  PHONE_CHANGED
+}
+
 // ============================================================
 // ACCESS AND PERMISSIONS (RBAC)
 //
@@ -143,6 +148,7 @@ model User {
   voidedPayments   Payment[]            @relation("PaymentVoidedBy")
   orderAuditLogs   OrderAuditLog[]      @relation("OrderAuditChangedBy")
   refreshTokens    RefreshToken[]
+  customerAuditLogs CustomerAuditLog[]  @relation("CustomerAuditChangedBy")
 
   @@index([roleId])
   @@map("users")
@@ -195,7 +201,8 @@ model Customer {
   lastOrderAt  DateTime?
   totalOrders  Int       @default(0)
 
-  orders Order[]
+  orders    Order[]
+  auditLogs CustomerAuditLog[]
 
   @@index([isTest])
   @@map("customers")
@@ -316,7 +323,7 @@ model Order {
   cancelledAt          DateTime?
   readyNotifiedAt      DateTime? // When the "Ready" notification was sent
 
-  customer      Customer?            @relation(fields: [customerPhone], references: [phone])
+  customer Customer? @relation(fields: [customerPhone], references: [phone], onUpdate: Cascade, onDelete: SetNull)
   event         Event?               @relation(fields: [eventId], references: [id], onDelete: SetNull)
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
   items         OrderItem[]
@@ -428,4 +435,21 @@ model OrderAuditLog {
   @@index([orderId, createdAt])
   @@index([changedById])
   @@map("order_audit_logs")
+}
+
+model CustomerAuditLog {
+  id            String              @id @default(uuid())
+  customerPhone String
+  action        CustomerAuditAction
+  reason        String?             @db.VarChar(300)
+  changes       Json
+  changedById   String?
+  createdAt     DateTime            @default(now())
+
+  customer  Customer @relation(fields: [customerPhone], references: [phone], onUpdate: Cascade, onDelete: Cascade)
+  changedBy User?    @relation("CustomerAuditChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([customerPhone, createdAt])
+  @@index([changedById])
+  @@map("customer_audit_logs")
 }
