@@ -3,13 +3,14 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
-import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { ApiError } from '../../../lib/http';
 import type { CreateEventInput, EventItem, EventStatus } from '../events.types';
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const DEFAULT_DURATION_MS = 8 * 60 * 60_000;
 
 interface EventFormDialogProps {
   event: EventItem | null;
@@ -59,7 +60,7 @@ function EventImageField({
   return (
     <div>
       <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-        Foto del stand / feria (opcional)
+        Foto del stand o feria (opcional)
       </span>
 
       <input
@@ -103,7 +104,7 @@ function EventImageField({
           type="button"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-surface-variant/50 bg-surface-container-lowest px-4 py-5 text-xs text-on-surface-variant transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-surface-variant/50 bg-surface-container-lowest px-4 py-4 text-xs text-on-surface-variant transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
         >
           <ImagePlus className="h-5 w-5" aria-hidden="true" />
           <span className="font-semibold">Subir foto del stand</span>
@@ -123,7 +124,7 @@ function toDateTimeLocal(iso: string): string {
 function defaultRange(): { startsAt: string; endsAt: string } {
   const start = new Date();
   start.setMinutes(0, 0, 0);
-  const end = new Date(start.getTime() + 8 * 60 * 60_000);
+  const end = new Date(start.getTime() + DEFAULT_DURATION_MS);
   return {
     startsAt: toDateTimeLocal(start.toISOString()),
     endsAt: toDateTimeLocal(end.toISOString()),
@@ -145,6 +146,7 @@ function validateEventFields(params: {
 }
 
 export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDialogProps>) {
+  const isEditing = event !== null;
   const [name, setName] = useState(event?.name ?? '');
   const [location, setLocation] = useState(event?.location ?? '');
   const [notes, setNotes] = useState(event?.notes ?? '');
@@ -160,6 +162,17 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
   const [error, setError] = useState<string | null>(null);
 
   const previewUrl = imageDraft === undefined ? (event?.imageUrl ?? null) : imageDraft;
+
+  const handleStartChange = (nextStart: string) => {
+    setStartsAt(nextStart);
+    if (!nextStart) return;
+
+    const startDate = new Date(nextStart);
+    const endDate = endsAt ? new Date(endsAt) : null;
+    if (!endDate || endDate <= startDate) {
+      setEndsAt(toDateTimeLocal(new Date(startDate.getTime() + DEFAULT_DURATION_MS).toISOString()));
+    }
+  };
 
   const handleSubmit = async (submitEvent: SubmitEvent<HTMLFormElement>) => {
     submitEvent.preventDefault();
@@ -195,9 +208,92 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
     }
   };
 
+  const handleClose = () => {
+    if (!submitting) onClose();
+  };
+
   return (
-    <Dialog title={event ? 'Editar evento' : 'Nuevo evento'} size="lg" onClose={onClose}>
+    <Dialog title={isEditing ? 'Editar evento' : 'Nuevo evento'} size="lg" onClose={handleClose}>
       <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <FormField id="event-name" label="Nombre del evento">
+          {(aria) => (
+            <input
+              id="event-name"
+              type="text"
+              maxLength={120}
+              disabled={submitting}
+              {...aria}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ej. Feria Emprendedores Jardín Plaza"
+              className={`${FORM_CONTROL_CLASS} text-base`}
+            />
+          )}
+        </FormField>
+
+        <FormField id="event-location" label="Ubicación">
+          {(aria) => (
+            <input
+              id="event-location"
+              type="text"
+              maxLength={200}
+              disabled={submitting}
+              {...aria}
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Ej. Plazoleta principal, Stand 14"
+              className={`${FORM_CONTROL_CLASS} text-base`}
+            />
+          )}
+        </FormField>
+
+        <div className="min-w-0 space-y-3">
+          <FormField id="event-starts-at" label="Fecha y hora de inicio">
+            {(aria) => (
+              <input
+                id="event-starts-at"
+                type="datetime-local"
+                disabled={submitting}
+                {...aria}
+                value={startsAt}
+                onChange={(e) => handleStartChange(e.target.value)}
+                className={`${FORM_CONTROL_CLASS} block w-full min-w-0 max-w-full appearance-none text-base`}
+              />
+            )}
+          </FormField>
+
+          <FormField id="event-ends-at" label="Fecha y hora de finalización">
+            {(aria) => (
+              <input
+                id="event-ends-at"
+                type="datetime-local"
+                min={startsAt || undefined}
+                disabled={submitting}
+                {...aria}
+                value={endsAt}
+                onChange={(e) => setEndsAt(e.target.value)}
+                className={`${FORM_CONTROL_CLASS} block w-full min-w-0 max-w-full appearance-none text-base`}
+              />
+            )}
+          </FormField>
+        </div>
+
+        <FormField id="event-notes" label="Notas (opcional)">
+          {(aria) => (
+            <textarea
+              id="event-notes"
+              rows={2}
+              maxLength={500}
+              disabled={submitting}
+              {...aria}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Ej. Horario de montaje, punto de energía o contacto del organizador"
+              className={`${FORM_CONTROL_CLASS} resize-none text-base`}
+            />
+          )}
+        </FormField>
+
         <EventImageField
           previewUrl={previewUrl}
           disabled={submitting}
@@ -209,99 +305,11 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
           onError={setError}
         />
 
-        <div>
-          <label
-            htmlFor="event-name"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-          >
-            Nombre <span className="text-error">*</span>
-          </label>
-          <input
-            id="event-name"
-            type="text"
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Feria Emprendedores Jardín Plaza"
-            className={FORM_CONTROL_CLASS}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="event-location"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-          >
-            Ubicación <span className="text-error">*</span>
-          </label>
-          <input
-            id="event-location"
-            type="text"
-            maxLength={200}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Ej. Plazoleta principal, Stand 14"
-            className={FORM_CONTROL_CLASS}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="event-starts-at"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-            >
-              Inicio <span className="text-error">*</span>
-            </label>
-            <input
-              id="event-starts-at"
-              type="datetime-local"
-              value={startsAt}
-              onChange={(e) => setStartsAt(e.target.value)}
-              className={FORM_CONTROL_CLASS}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="event-ends-at"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-            >
-              Fin <span className="text-error">*</span>
-            </label>
-            <input
-              id="event-ends-at"
-              type="datetime-local"
-              value={endsAt}
-              onChange={(e) => setEndsAt(e.target.value)}
-              className={FORM_CONTROL_CLASS}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="event-notes"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-          >
-            Notas
-          </label>
-          <textarea
-            id="event-notes"
-            rows={2}
-            maxLength={500}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Observaciones logísticas, horario de montaje, etc."
-            className={`${FORM_CONTROL_CLASS} resize-none`}
-          />
-        </div>
-
-        <div className="flex items-center justify-between rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
           <div>
             <p className="text-sm font-medium text-on-surface">Evento activo</p>
             <p className="text-xs text-on-surface-variant">
-              Disponible para seleccionar al registrar ventas en caja
+              Visible en caja para asociar ventas a este evento.
             </p>
           </div>
           <button
@@ -309,8 +317,9 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
             role="switch"
             aria-checked={status === 'ACTIVE'}
             aria-label="Evento activo"
+            disabled={submitting}
             onClick={() => setStatus((current) => (current === 'ACTIVE' ? 'CLOSED' : 'ACTIVE'))}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
               status === 'ACTIVE' ? 'bg-primary' : 'bg-on-surface-variant/35'
             }`}
           >
@@ -325,11 +334,11 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
         {error && <InlineAlert message={error} />}
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
-          <Button variant="secondary" onClick={onClose} disabled={submitting}>
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={submitting}>
             Cancelar
           </Button>
           <Button type="submit" isLoading={submitting} loadingText="Guardando…">
-            {event ? 'Guardar cambios' : 'Crear evento'}
+            {isEditing ? 'Guardar cambios' : 'Crear evento'}
           </Button>
         </div>
       </form>

@@ -189,13 +189,13 @@ export function OrderDetailDialog({
             {order.items.map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2">
                 <span className="flex items-start gap-2.5">
-                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold tabular-nums text-primary">
                     {item.quantity}x
                   </span>
                   <span className="mt-0.5 font-medium text-on-surface">{item.name}</span>
                 </span>
                 {item.lineTotal !== undefined && (
-                  <span className="mt-0.5 shrink-0 font-bold text-on-surface">
+                  <span className="mt-0.5 shrink-0 font-bold tabular-nums text-on-surface">
                     {formatCurrency(item.lineTotal)}
                   </span>
                 )}
@@ -203,7 +203,7 @@ export function OrderDetailDialog({
             ))}
 
             {order.total !== undefined && (
-              <li className="mt-2 space-y-1.5 border-t border-surface-variant/20 pt-3">
+              <li className="mt-2 space-y-1.5 border-t border-surface-variant/20 pt-3 tabular-nums">
                 {order.subtotal !== undefined &&
                   order.discount !== undefined &&
                   order.discount > 0 && (
@@ -238,7 +238,7 @@ export function OrderDetailDialog({
                   <>
                     <div className="flex items-center justify-between text-xs text-on-surface-variant">
                       <span>Abonado</span>
-                      <span className="font-bold text-emerald-700">
+                      <span className="font-bold text-tertiary">
                         {formatCurrency(confirmedPaid)}
                       </span>
                     </div>
@@ -247,7 +247,7 @@ export function OrderDetailDialog({
                         <span>Saldo pendiente</span>
                         <span
                           className={`font-bold ${
-                            balance > 0 ? 'text-amber-700' : 'text-on-surface-variant'
+                            balance > 0 ? 'text-warning' : 'text-on-surface-variant'
                           }`}
                         >
                           {formatCurrency(balance)}
@@ -265,7 +265,7 @@ export function OrderDetailDialog({
         {order.payments && (
           <section>
             <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-on-surface">
-              <CreditCard className="h-5 w-5 text-primary" aria-hidden="true" /> Pagos Registrados
+              <CreditCard className="h-5 w-5 text-primary" aria-hidden="true" /> Pagos registrados
             </h3>
             {order.payments.length === 0 ? (
               <p className="rounded-xl border border-surface-variant/20 bg-surface-container-lowest px-4 py-3 text-xs text-on-surface-variant">
@@ -295,7 +295,7 @@ export function OrderDetailDialog({
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 font-bold text-on-surface">
+                    <span className="shrink-0 font-bold tabular-nums text-on-surface">
                       {formatCurrency(payment.amount)}
                     </span>
                   </li>

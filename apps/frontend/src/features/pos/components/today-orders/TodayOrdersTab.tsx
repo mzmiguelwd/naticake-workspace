@@ -17,7 +17,7 @@ import { FIRST_PAGE } from '../../../orders/orders.constants';
 import { useOrders } from '../../../orders/orders.hooks';
 import type { OrderDetail, OrderListItem, PaymentEntry } from '../../../orders/orders.types';
 import { CancelOrderDialog } from './CancelOrderDialog';
-import { RecordPaymentDialog } from './RecordPaymentDialog';
+import { RecordPaymentDialog } from '../../../orders/components/RecordPaymentDialog';
 import {
   calculateOrderBalance,
   filterAndSortTodayOrders,

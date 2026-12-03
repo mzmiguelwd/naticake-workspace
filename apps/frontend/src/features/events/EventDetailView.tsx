@@ -1,40 +1,65 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, MapPin, ShoppingBag } from 'lucide-react';
+import {
+  ArrowLeft,
+  Banknote,
+  CalendarDays,
+  MapPin,
+  Maximize2,
+  PackageCheck,
+  ShoppingBag,
+} from 'lucide-react';
 
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { FilterPills } from '../../components/ui/FilterPills';
+import { ImagePreviewDialog } from '../../components/ui/ImagePreviewDialog';
 import { InlineAlert } from '../../components/ui/InlineAlert';
 import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/states/EmptyState';
+import { ErrorState } from '../../components/ui/states/ErrorState';
 import { LoadingState } from '../../components/ui/states/LoadingState';
 import { toApiError } from '../../hooks/useRequest';
+import { toast } from '../../lib/toast.store';
 import { formatCurrency } from '../../utils/currency';
 import { can, useAuthStore } from '../auth/auth.store';
+import { OrderCard } from '../orders/components/OrderCard';
+import { OrderDetailDialog } from '../orders/components/OrderDetailDialog';
 import { ordersApi } from '../orders/orders.api';
 import { useOrders } from '../orders/orders.hooks';
-import type { OrderListItem, OrderPaymentStatus, PaymentEntry } from '../orders/orders.types';
-import { RecordPaymentDialog } from '../pos/components/today-orders/RecordPaymentDialog';
-import { EventOrderCard } from './components/EventOrderCard';
+import type {
+  OrderListItem,
+  OrderPaymentStatus,
+  OrderStatus,
+  PaymentEntry,
+} from '../orders/orders.types';
+import { formatOrderNumber } from '../orders/orders.utils';
+import { RecordPaymentDialog } from '../orders/components/RecordPaymentDialog';
 import { eventsApi } from './events.api';
 import type { EventItem } from './events.types';
 import { formatEventDate } from './events.utils';
 
-type PaymentFilter = 'ALL' | 'PENDING' | 'PAID';
+type EventOrderFilter = 'ALL' | 'TO_COLLECT' | 'TO_DELIVER' | 'PAID' | 'DELIVERED';
 
-const PAYMENT_FILTER_OPTIONS: {
-  value: PaymentFilter;
+const ORDER_FILTER_OPTIONS: {
+  value: EventOrderFilter;
   label: string;
-  statuses?: OrderPaymentStatus[];
+  statuses?: OrderStatus[];
+  paymentStatuses?: OrderPaymentStatus[];
 }[] = [
   { value: 'ALL', label: 'Todos' },
-  { value: 'PENDING', label: 'Por cobrar', statuses: ['UNPAID', 'PARTIALLY_PAID'] },
-  { value: 'PAID', label: 'Pagados', statuses: ['PAID'] },
+  { value: 'TO_COLLECT', label: 'Por cobrar', paymentStatuses: ['UNPAID', 'PARTIALLY_PAID'] },
+  { value: 'TO_DELIVER', label: 'Por entregar', statuses: ['PENDING', 'IN_PREPARATION', 'READY'] },
+  { value: 'PAID', label: 'Pagados', paymentStatuses: ['PAID'] },
+  { value: 'DELIVERED', label: 'Entregados', statuses: ['DELIVERED'] },
 ];
 
-const EMPTY_ORDERS_MESSAGES: Record<PaymentFilter, string> = {
+const EMPTY_ORDERS_MESSAGES: Record<EventOrderFilter, string> = {
   ALL: 'Aún no hay pedidos asociados a este evento.',
-  PENDING: 'No hay pedidos pendientes por cobrar en este evento.',
+  TO_COLLECT: 'No hay pedidos pendientes por cobrar en este evento.',
+  TO_DELIVER: 'No hay pedidos pendientes por entregar en este evento.',
   PAID: 'Aún no hay pedidos pagados al 100% en este evento.',
+  DELIVERED: 'Aún no hay pedidos entregados en este evento.',
 };
 
 export function EventDetailView() {
@@ -42,15 +67,23 @@ export function EventDetailView() {
   const auth = useAuthStore();
   const canViewFinancials = can(auth, 'orders:view_financials');
   const canConfirmPayments = can(auth, 'payments:confirm');
+  const canDeliverOrders = can(auth, 'orders:deliver');
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [eventLoading, setEventLoading] = useState(true);
   const [eventError, setEventError] = useState<string | null>(null);
+  const [isImageOpen, setIsImageOpen] = useState(false);
 
-  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('ALL');
+  const [orderFilter, setOrderFilter] = useState<EventOrderFilter>('ALL');
   const [orderToPay, setOrderToPay] = useState<OrderListItem | null>(null);
   const [isPaying, setIsPaying] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  const [orderToDeliver, setOrderToDeliver] = useState<OrderListItem | null>(null);
+  const [isDelivering, setIsDelivering] = useState(false);
+  const [deliverError, setDeliverError] = useState<string | null>(null);
+
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   const {
     data: ordersData,
@@ -98,10 +131,14 @@ export function EventDetailView() {
     };
   }, [id]);
 
-  const handlePaymentFilterChange = (next: PaymentFilter) => {
-    setPaymentFilter(next);
-    const option = PAYMENT_FILTER_OPTIONS.find((item) => item.value === next);
-    updateFilters({ paymentStatus: option?.statuses, page: 1 });
+  const handleOrderFilterChange = (next: EventOrderFilter) => {
+    setOrderFilter(next);
+    const option = ORDER_FILTER_OPTIONS.find((item) => item.value === next);
+    updateFilters({
+      status: option?.statuses,
+      paymentStatus: option?.paymentStatuses,
+      page: 1,
+    });
   };
 
   const handleConfirmPayment = async (payments: PaymentEntry[]) => {
@@ -111,6 +148,7 @@ export function EventDetailView() {
 
     try {
       await ordersApi.recordPayments(orderToPay.id, { payments });
+      toast.success('Pago registrado correctamente.');
       setOrderToPay(null);
       await Promise.all([loadEvent(), refreshOrders()]);
     } catch (err) {
@@ -120,48 +158,83 @@ export function EventDetailView() {
     }
   };
 
+  const handleConfirmDeliver = async () => {
+    if (!orderToDeliver) return;
+    setIsDelivering(true);
+    setDeliverError(null);
+
+    try {
+      await ordersApi.deliver(orderToDeliver.id);
+      toast.success(`Pedido ${formatOrderNumber(orderToDeliver)} marcado como entregado.`);
+      setOrderToDeliver(null);
+      await Promise.all([loadEvent(), refreshOrders()]);
+    } catch (err) {
+      setDeliverError(toApiError(err, 'No se pudo marcar el pedido como entregado.').message);
+    } finally {
+      setIsDelivering(false);
+    }
+  };
+
   const orders = ordersData?.data ?? [];
   const pagination = ordersData?.pagination;
+  const totalOrdersCount = pagination?.total ?? orders.length;
+
+  let ordersCountLabel = `${totalOrdersCount} pedido${totalOrdersCount === 1 ? '' : 's'}`;
+  if (orderFilter !== 'ALL') {
+    ordersCountLabel = `${totalOrdersCount} resultado${totalOrdersCount === 1 ? '' : 's'}`;
+  }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6">
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <div className="mb-4">
         <Link
           to="/events"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant transition-colors hover:text-on-surface"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant transition-colors hover:text-on-surface"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Volver a Eventos y Ferias
+          Volver a eventos y ferias
         </Link>
       </div>
 
       {eventLoading && !event && <LoadingState rows={3} />}
 
-      {!eventLoading && eventError && (
-        <InlineAlert message={eventError} onRetry={() => void loadEvent()} />
+      {!eventLoading && eventError && !event && (
+        <ErrorState message={eventError} onRetry={() => void loadEvent()} />
       )}
 
       {event && (
         <div className="space-y-6">
           {/* Event Header */}
-          <div className="overflow-hidden rounded-2xl border border-surface-variant/30 bg-surface-container-lowest shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-surface-variant/25 bg-surface-container-lowest shadow-sm">
             {event.imageUrl && (
-              <div className="aspect-21/9 max-h-64 w-full overflow-hidden border-b border-surface-variant/20 bg-surface-variant/20">
+              <button
+                type="button"
+                onClick={() => setIsImageOpen(true)}
+                aria-label={`Ver foto completa de ${event.name}`}
+                className="group relative block aspect-21/9 max-h-64 w-full cursor-zoom-in overflow-hidden border-b border-surface-variant/20 bg-surface-variant/20 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
                 <img
                   src={event.imageUrl}
                   alt={`Stand de ${event.name}`}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
-              </div>
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-surface/85 px-2.5 py-1 text-[11px] font-semibold text-on-surface shadow-sm backdrop-blur-sm transition-colors group-hover:bg-surface"
+                >
+                  <Maximize2 className="h-3 w-3" />
+                  <span>Ver foto</span>
+                </span>
+              </button>
             )}
 
             <div className="min-w-0 space-y-2.5 p-5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="wrap-break-word text-xl font-bold text-on-surface">{event.name}</h1>
                 <span
                   className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                     event.status === 'ACTIVE'
-                      ? 'border border-primary/20 bg-primary/10 text-primary'
+                      ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
                       : 'border border-surface-variant/40 bg-surface-variant/20 text-on-surface-variant'
                   }`}
                 >
@@ -204,9 +277,9 @@ export function EventDetailView() {
               canViewFinancials ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2'
             }`}
           >
-            <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-4 shadow-sm">
+            <div className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 shadow-sm">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <ShoppingBag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 Pedidos
               </p>
               <p className="mt-1 text-xl font-black tabular-nums text-on-surface">
@@ -216,7 +289,7 @@ export function EventDetailView() {
 
             {canViewFinancials && (
               <>
-                <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-4 shadow-sm">
+                <div className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 shadow-sm">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Total vendido
                   </p>
@@ -225,22 +298,22 @@ export function EventDetailView() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-4 shadow-sm">
+                <div className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 shadow-sm">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Recaudado
                   </p>
-                  <p className="mt-1 text-xl font-black tabular-nums text-emerald-700">
+                  <p className="mt-1 text-xl font-black tabular-nums text-on-surface">
                     {formatCurrency(event.totalPaid)}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-4 shadow-sm">
+                <div className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4 shadow-sm">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Por cobrar
                   </p>
                   <p
                     className={`mt-1 text-xl font-black tabular-nums ${
-                      event.pendingBalance > 0 ? 'text-amber-700' : 'text-on-surface-variant'
+                      event.pendingBalance > 0 ? 'text-primary' : 'text-on-surface-variant'
                     }`}
                   >
                     {formatCurrency(event.pendingBalance)}
@@ -256,12 +329,18 @@ export function EventDetailView() {
               <h2 className="text-base font-bold text-on-surface">Pedidos del evento</h2>
 
               <FilterPills
-                options={PAYMENT_FILTER_OPTIONS}
-                value={paymentFilter}
-                onChange={handlePaymentFilterChange}
-                ariaLabel="Filtrar pedidos por estado de pago"
+                options={ORDER_FILTER_OPTIONS}
+                value={orderFilter}
+                onChange={handleOrderFilterChange}
+                ariaLabel="Filtrar pedidos del evento"
               />
             </div>
+
+            {!ordersLoading && !ordersError && (
+              <p className="text-xs font-semibold tabular-nums text-on-surface-variant">
+                {ordersCountLabel}
+              </p>
+            )}
 
             {ordersLoading && <LoadingState rows={3} />}
 
@@ -270,23 +349,88 @@ export function EventDetailView() {
             )}
 
             {!ordersLoading && !ordersError && orders.length === 0 && (
-              <EmptyState title={EMPTY_ORDERS_MESSAGES[paymentFilter]} />
+              <EmptyState
+                icon={ShoppingBag}
+                title={EMPTY_ORDERS_MESSAGES[orderFilter]}
+                description={
+                  orderFilter === 'ALL'
+                    ? 'Cuando registres ventas en caja asociadas a este evento, aparecerán aquí.'
+                    : 'Prueba cambiando el filtro para ver el resto de pedidos del evento.'
+                }
+                action={
+                  orderFilter !== 'ALL' && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleOrderFilterChange('ALL')}
+                    >
+                      Ver todos
+                    </Button>
+                  )
+                }
+              />
             )}
 
             {!ordersLoading && !ordersError && orders.length > 0 && (
               <div className="space-y-3">
-                {orders.map((order) => (
-                  <EventOrderCard
-                    key={order.id}
-                    order={order}
-                    canViewFinancials={canViewFinancials}
-                    canConfirmPayments={canConfirmPayments}
-                    onRecordPayment={(item) => {
-                      setPaymentError(null);
-                      setOrderToPay(item);
-                    }}
-                  />
-                ))}
+                {orders.map((order) => {
+                  const balance = Math.max(
+                    0,
+                    Math.round(((order.total ?? 0) - (order.paidAmount ?? 0)) * 100) / 100,
+                  );
+                  const canPay =
+                    canConfirmPayments &&
+                    canViewFinancials &&
+                    order.status !== 'CANCELLED' &&
+                    order.paymentStatus !== 'PAID' &&
+                    balance > 0;
+                  const canDeliver =
+                    canDeliverOrders &&
+                    order.status !== 'DELIVERED' &&
+                    order.status !== 'CANCELLED';
+
+                  return (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      onClick={setSelectedOrderId}
+                      showFinancials={canViewFinancials}
+                      timestampLabel={formatEventDate(order.createdAt)}
+                      actions={
+                        canPay || canDeliver ? (
+                          <>
+                            {canDeliver && (
+                              <Button
+                                size="sm"
+                                variant="soft"
+                                icon={PackageCheck}
+                                onClick={() => {
+                                  setDeliverError(null);
+                                  setOrderToDeliver(order);
+                                }}
+                              >
+                                Entregar
+                              </Button>
+                            )}
+                            {canPay && (
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                icon={Banknote}
+                                onClick={() => {
+                                  setPaymentError(null);
+                                  setOrderToPay(order);
+                                }}
+                              >
+                                Registrar abono
+                              </Button>
+                            )}
+                          </>
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
               </div>
             )}
 
@@ -301,6 +445,15 @@ export function EventDetailView() {
         </div>
       )}
 
+      {isImageOpen && event?.imageUrl && (
+        <ImagePreviewDialog
+          src={event.imageUrl}
+          alt={`Stand de ${event.name}`}
+          title={event.name}
+          onClose={() => setIsImageOpen(false)}
+        />
+      )}
+
       {orderToPay && (
         <RecordPaymentDialog
           orderNumber={orderToPay.orderNumber}
@@ -310,11 +463,48 @@ export function EventDetailView() {
           isSubmitting={isPaying}
           error={paymentError}
           onClose={() => {
-            setOrderToPay(null);
-            setPaymentError(null);
+            if (!isPaying) {
+              setOrderToPay(null);
+              setPaymentError(null);
+            }
           }}
           onConfirm={(payments) => void handleConfirmPayment(payments)}
         />
+      )}
+
+      {orderToDeliver && (
+        <ConfirmDialog
+          title="Confirmar entrega"
+          description={
+            <>
+              ¿Confirmas que el pedido{' '}
+              <strong className="font-bold text-on-surface">
+                {formatOrderNumber(orderToDeliver)}
+              </strong>{' '}
+              de{' '}
+              <strong className="font-bold text-on-surface">
+                {orderToDeliver.customerName ??
+                  (orderToDeliver.isBulkEntry ? 'Registro en bloque' : 'Cliente mostrador')}
+              </strong>{' '}
+              ya fue entregado?
+            </>
+          }
+          confirmLabel="Marcar como entregado"
+          variant="primary"
+          isConfirming={isDelivering}
+          error={deliverError}
+          onConfirm={() => void handleConfirmDeliver()}
+          onClose={() => {
+            if (!isDelivering) {
+              setOrderToDeliver(null);
+              setDeliverError(null);
+            }
+          }}
+        />
+      )}
+
+      {selectedOrderId && (
+        <OrderDetailDialog orderId={selectedOrderId} onClose={() => setSelectedOrderId(null)} />
       )}
     </div>
   );
