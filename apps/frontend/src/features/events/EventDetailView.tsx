@@ -374,9 +374,10 @@ export function EventDetailView() {
             {!ordersLoading && !ordersError && orders.length > 0 && (
               <div className="space-y-3">
                 {orders.map((order) => {
+                  const paidAmount = order.paidAmount ?? 0;
                   const balance = Math.max(
                     0,
-                    Math.round(((order.total ?? 0) - (order.paidAmount ?? 0)) * 100) / 100,
+                    Math.round(((order.total ?? 0) - paidAmount) * 100) / 100,
                   );
                   const canPay =
                     canConfirmPayments &&
@@ -422,7 +423,7 @@ export function EventDetailView() {
                                   setOrderToPay(order);
                                 }}
                               >
-                                Registrar abono
+                                Cobrar
                               </Button>
                             )}
                           </>
@@ -457,7 +458,11 @@ export function EventDetailView() {
       {orderToPay && (
         <RecordPaymentDialog
           orderNumber={orderToPay.orderNumber}
-          customerLabel={orderToPay.customerName ?? orderToPay.customerPhone ?? 'Cliente mostrador'}
+          customerLabel={
+            orderToPay.customerName ??
+            (orderToPay.isBulkEntry ? 'Registro en bloque' : 'Cliente mostrador')
+          }
+          customerPhone={orderToPay.customerPhone}
           total={orderToPay.total ?? 0}
           paidAmount={orderToPay.paidAmount ?? 0}
           isSubmitting={isPaying}
@@ -504,7 +509,12 @@ export function EventDetailView() {
       )}
 
       {selectedOrderId && (
-        <OrderDetailDialog orderId={selectedOrderId} onClose={() => setSelectedOrderId(null)} />
+        <OrderDetailDialog
+          orderId={selectedOrderId}
+          allowEditDelivered
+          onClose={() => setSelectedOrderId(null)}
+          onOrderUpdated={() => Promise.all([loadEvent(), refreshOrders()]).then(() => undefined)}
+        />
       )}
     </div>
   );

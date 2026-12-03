@@ -90,15 +90,15 @@ export function OrderCard({
 
       {/* Fila 3: Cliente, productos y fecha */}
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <div className="flex flex-col gap-1 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-on-surface">
             <User className="h-3.5 w-3.5 shrink-0 text-on-surface-variant" aria-hidden="true" />
-            {customerLabel}
+            <span className="truncate">{customerLabel}</span>
           </span>
           {order.customerPhone && (
-            <span className="inline-flex items-center gap-1 tabular-nums text-on-surface-variant">
+            <span className="inline-flex items-center gap-1.5 tabular-nums text-on-surface-variant">
               <Phone className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
-              {order.customerPhone}
+              <span>{order.customerPhone}</span>
             </span>
           )}
         </div>

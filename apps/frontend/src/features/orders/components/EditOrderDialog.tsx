@@ -1,10 +1,12 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
+import { AlertTriangle, MapPin, ReceiptText, Tag, User } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
+import { toast } from '../../../lib/toast.store';
 import { formatCurrency } from '../../../utils/currency';
 import { catalogApi } from '../../catalog/catalog.api';
 import { ordersApi } from '../orders.api';
@@ -52,15 +54,19 @@ function EditOrderRefundSection({
   onConfirmedChange,
 }: Readonly<EditOrderRefundSectionProps>) {
   return (
-    <section className="space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 text-sm">
-      <div>
-        <p className="font-bold text-amber-950">
-          Devolución requerida: {formatCurrency(refundAmount)}
-        </p>
-        <p className="mt-0.5 text-xs text-amber-900/80">
-          El nuevo total es menor al monto ya abonado. Indica cómo devolviste la diferencia al
-          cliente.
-        </p>
+    <section className="space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 text-sm text-amber-950">
+      <div className="flex items-start gap-2.5">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+        <div>
+          <p className="font-bold">
+            Devolución requerida:{' '}
+            <span className="tabular-nums">{formatCurrency(refundAmount)}</span>
+          </p>
+          <p className="mt-0.5 text-xs text-amber-900/80">
+            El nuevo total es menor al monto ya abonado. Indica cómo devolviste la diferencia al
+            cliente.
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
@@ -84,7 +90,7 @@ function EditOrderRefundSection({
         })}
       </div>
 
-      <label className="flex cursor-pointer items-start gap-2.5 text-xs font-medium text-amber-950">
+      <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold">
         <input
           type="checkbox"
           checked={refundConfirmed}
@@ -235,21 +241,24 @@ export function EditOrderDialog({
     0;
 
   const numericFee = deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0;
+  const safeFee = Number.isFinite(numericFee) && numericFee > 0 ? numericFee : 0;
   const numericDiscount = hasFinancials ? Number(discount || 0) : 0;
   const safeDiscount =
     Number.isFinite(numericDiscount) && numericDiscount > 0 ? numericDiscount : 0;
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const nextTotal = Math.max(
-    0,
-    subtotal - safeDiscount + (Number.isFinite(numericFee) ? numericFee : 0),
-  );
+  const nextTotal = Math.max(0, subtotal - safeDiscount + safeFee);
   const isBelowPaid = hasFinancials && nextTotal < confirmedPaid;
   const refundAmount = isBelowPaid ? Math.round((confirmedPaid - nextTotal) * 100) / 100 : 0;
+  const nextBalance = Math.max(0, Math.round((nextTotal - confirmedPaid) * 100) / 100);
   const isSaveDisabled = isSubmitting || (isBelowPaid && !refundConfirmed);
 
   const addableProducts = catalogProducts.filter(
     (product) => !items.some((item) => item.productId === product.id),
   );
+
+  const handleClose = () => {
+    if (!isSubmitting) onClose();
+  };
 
   const handleQuantityChange = (productId: string, delta: number) => {
     setItems((curr) =>
@@ -310,7 +319,7 @@ export function EditOrderDialog({
       deliveryMethod,
       deliveryAddress: deliveryMethod === 'DELIVERY' ? deliveryAddress.trim() : null,
       deliveryNotes: deliveryMethod === 'DELIVERY' ? deliveryNotes.trim() || null : null,
-      deliveryFee: numericFee,
+      deliveryFee: safeFee,
       ...(hasFinancials
         ? {
             discount: safeDiscount,
@@ -327,6 +336,7 @@ export function EditOrderDialog({
     try {
       await ordersApi.update(order.id, input);
       await onUpdated();
+      toast.success(`Pedido ${formatOrderNumber(order)} actualizado.`);
       onClose();
     } catch (err: unknown) {
       setError(toApiError(err, 'No se pudo actualizar el pedido.').message);
@@ -336,75 +346,88 @@ export function EditOrderDialog({
   };
 
   return (
-    <Dialog title={`Editar pedido ${formatOrderNumber(order)}`} size="lg" onClose={onClose}>
-      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
-        {/* Cliente y fecha */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField id="edit-customer-name" label="Nombre del cliente">
-            {(aria) => (
-              <input
-                id="edit-customer-name"
-                type="text"
-                {...aria}
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Cliente mostrador"
-                className={FORM_CONTROL_CLASS}
-              />
-            )}
-          </FormField>
+    <Dialog title={`Editar pedido ${formatOrderNumber(order)}`} size="lg" onClose={handleClose}>
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-5">
+        {/* Cliente y programación */}
+        <section className="space-y-3">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
+            <User className="h-4 w-4 text-primary" aria-hidden="true" />
+            Cliente y fecha
+          </h3>
 
-          <FormField
-            id="edit-customer-phone"
-            label={deliveryMethod === 'DELIVERY' ? 'Teléfono *' : 'Teléfono'}
-          >
-            {(aria) => (
-              <input
-                id="edit-customer-phone"
-                type="tel"
-                {...aria}
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="+573001234567"
-                className={FORM_CONTROL_CLASS}
-              />
-            )}
-          </FormField>
-
-          <div className="sm:col-span-2">
-            <FormField id="edit-scheduled-for" label="Fecha y hora programada">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <FormField id="edit-customer-name" label="Nombre del cliente">
               {(aria) => (
                 <input
-                  id="edit-scheduled-for"
-                  type="datetime-local"
+                  id="edit-customer-name"
+                  type="text"
                   {...aria}
-                  value={scheduledFor}
-                  onChange={(e) => setScheduledFor(e.target.value)}
-                  required
+                  disabled={isSubmitting}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Cliente mostrador"
                   className={FORM_CONTROL_CLASS}
                 />
               )}
             </FormField>
+
+            <FormField
+              id="edit-customer-phone"
+              label={deliveryMethod === 'DELIVERY' ? 'Teléfono *' : 'Teléfono'}
+            >
+              {(aria) => (
+                <input
+                  id="edit-customer-phone"
+                  type="tel"
+                  {...aria}
+                  disabled={isSubmitting}
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="+573001234567"
+                  className={FORM_CONTROL_CLASS}
+                />
+              )}
+            </FormField>
+
+            <div className="sm:col-span-2">
+              <FormField id="edit-scheduled-for" label="Fecha y hora programada">
+                {(aria) => (
+                  <input
+                    id="edit-scheduled-for"
+                    type="datetime-local"
+                    {...aria}
+                    disabled={isSubmitting}
+                    value={scheduledFor}
+                    onChange={(e) => setScheduledFor(e.target.value)}
+                    required
+                    className={FORM_CONTROL_CLASS}
+                  />
+                )}
+              </FormField>
+            </div>
           </div>
         </section>
 
         {/* Modalidad de entrega */}
         <section className="space-y-3 border-t border-surface-variant/20 pt-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
+            <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
             Modalidad de entrega
-          </p>
-          <div className="grid grid-cols-2 gap-3">
+          </h3>
+
+          <div className="grid grid-cols-2 gap-2.5">
             {(['PICKUP', 'DELIVERY'] as const).map((method) => {
               const isSelected = deliveryMethod === method;
               return (
                 <button
                   key={method}
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setDeliveryMethod(method)}
-                  className={`rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 ${
+                  className={`rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 ${
                     isSelected
                       ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary'
-                      : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
+                      : 'border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:bg-surface-variant/10'
                   }`}
                 >
                   {method === 'PICKUP' ? 'Recoge en tienda' : 'Envío a domicilio'}
@@ -422,8 +445,10 @@ export function EditOrderDialog({
                       id="edit-delivery-address"
                       type="text"
                       {...aria}
+                      disabled={isSubmitting}
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="Calle, número, barrio…"
                       className={FORM_CONTROL_CLASS}
                     />
                   )}
@@ -438,6 +463,7 @@ export function EditOrderDialog({
                     min={0}
                     step={500}
                     {...aria}
+                    disabled={isSubmitting}
                     value={deliveryFee}
                     onChange={(e) => setDeliveryFee(e.target.value)}
                     className={FORM_CONTROL_CLASS}
@@ -452,9 +478,10 @@ export function EditOrderDialog({
                       id="edit-delivery-notes"
                       type="text"
                       {...aria}
+                      disabled={isSubmitting}
                       value={deliveryNotes}
                       onChange={(e) => setDeliveryNotes(e.target.value)}
-                      placeholder="Apto, portería, indicaciones..."
+                      placeholder="Apto, portería, indicaciones…"
                       className={FORM_CONTROL_CLASS}
                     />
                   )}
@@ -464,18 +491,125 @@ export function EditOrderDialog({
           )}
         </section>
 
-        {/* Productos y totales */}
+        {/* Productos */}
         <EditOrderItemsSection
           items={items}
           addableProducts={addableProducts}
-          showTotals={hasFinancials}
-          nextTotal={nextTotal}
-          confirmedPaid={confirmedPaid}
-          isBelowPaid={isBelowPaid}
+          showPrices={hasFinancials}
+          disabled={isSubmitting}
           onQuantityChange={handleQuantityChange}
           onRemoveItem={handleRemoveItem}
           onAddProduct={handleAddProduct}
         />
+
+        {/* Descuento */}
+        {hasFinancials && (
+          <section className="space-y-3 border-t border-surface-variant/20 pt-5">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
+              <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
+              Descuento
+            </h3>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <FormField id="edit-order-discount" label="Monto">
+                {(aria) => (
+                  <input
+                    id="edit-order-discount"
+                    type="number"
+                    min={0}
+                    max={subtotal}
+                    step={500}
+                    {...aria}
+                    disabled={isSubmitting}
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    className={FORM_CONTROL_CLASS}
+                  />
+                )}
+              </FormField>
+
+              <div className="sm:col-span-2">
+                <FormField
+                  id="edit-order-discount-reason"
+                  label={safeDiscount > 0 ? 'Motivo del descuento *' : 'Motivo del descuento'}
+                >
+                  {(aria) => (
+                    <input
+                      id="edit-order-discount-reason"
+                      type="text"
+                      maxLength={200}
+                      {...aria}
+                      value={discountReason}
+                      onChange={(e) => setDiscountReason(e.target.value)}
+                      placeholder="Ej. Combo galleta + granizado"
+                      disabled={isSubmitting || safeDiscount <= 0}
+                      className={FORM_CONTROL_CLASS}
+                    />
+                  )}
+                </FormField>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Resumen financiero */}
+        {hasFinancials && (
+          <section className="space-y-2 rounded-xl border border-surface-variant/25 bg-surface-container-low/60 p-4 text-sm tabular-nums">
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              <ReceiptText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Resumen del pedido
+            </h3>
+
+            {(safeDiscount > 0 || safeFee > 0) && (
+              <div className="flex items-center justify-between text-xs text-on-surface-variant">
+                <span>Subtotal</span>
+                <span className="font-semibold text-on-surface">{formatCurrency(subtotal)}</span>
+              </div>
+            )}
+
+            {safeDiscount > 0 && (
+              <div className="flex items-center justify-between gap-2 text-xs text-primary">
+                <span className="truncate font-semibold">Descuento</span>
+                <span className="shrink-0 font-bold">-{formatCurrency(safeDiscount)}</span>
+              </div>
+            )}
+
+            {safeFee > 0 && (
+              <div className="flex items-center justify-between text-xs text-on-surface-variant">
+                <span>Domicilio</span>
+                <span className="font-semibold text-on-surface">{formatCurrency(safeFee)}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between border-t border-surface-variant/20 pt-2 text-base font-black text-on-surface">
+              <span>Nuevo total</span>
+              <span>{formatCurrency(nextTotal)}</span>
+            </div>
+
+            {confirmedPaid > 0 && (
+              <>
+                <div className="flex items-center justify-between text-xs text-on-surface-variant">
+                  <span>Abonado</span>
+                  <span className="font-semibold text-on-surface">
+                    {formatCurrency(confirmedPaid)}
+                  </span>
+                </div>
+                {!isBelowPaid && (
+                  <div className="flex items-center justify-between text-xs text-on-surface-variant">
+                    <span>Saldo pendiente</span>
+                    <span
+                      className={`font-bold ${
+                        nextBalance > 0 ? 'text-primary' : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {formatCurrency(nextBalance)}
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
 
         {/* Devolución parcial si el nuevo total queda por debajo de lo abonado */}
         {isBelowPaid && (
@@ -489,48 +623,6 @@ export function EditOrderDialog({
           />
         )}
 
-        {/* Descuento / Combo */}
-        {hasFinancials && (
-          <section className="grid grid-cols-1 gap-3 border-t border-surface-variant/20 pt-5 sm:grid-cols-3">
-            <FormField id="edit-order-discount" label="Descuento">
-              {(aria) => (
-                <input
-                  id="edit-order-discount"
-                  type="number"
-                  min={0}
-                  max={subtotal}
-                  step={500}
-                  {...aria}
-                  value={discount}
-                  onChange={(e) => setDiscount(e.target.value)}
-                  className={FORM_CONTROL_CLASS}
-                />
-              )}
-            </FormField>
-
-            <div className="sm:col-span-2">
-              <FormField
-                id="edit-order-discount-reason"
-                label={safeDiscount > 0 ? 'Motivo del descuento *' : 'Motivo del descuento'}
-              >
-                {(aria) => (
-                  <input
-                    id="edit-order-discount-reason"
-                    type="text"
-                    maxLength={200}
-                    {...aria}
-                    value={discountReason}
-                    onChange={(e) => setDiscountReason(e.target.value)}
-                    placeholder="Ej: Combo galleta + granizado"
-                    disabled={safeDiscount <= 0}
-                    className={FORM_CONTROL_CLASS}
-                  />
-                )}
-              </FormField>
-            </div>
-          </section>
-        )}
-
         {/* Motivo de auditoría */}
         <section className="border-t border-surface-variant/20 pt-5">
           <FormField id="edit-order-reason" label="Motivo del cambio (opcional)">
@@ -539,9 +631,10 @@ export function EditOrderDialog({
                 id="edit-order-reason"
                 type="text"
                 {...aria}
+                disabled={isSubmitting}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Ej: El cliente devolvió una galleta"
+                placeholder="Ej. El cliente agregó un producto o cambió la dirección"
                 className={FORM_CONTROL_CLASS}
               />
             )}
@@ -551,7 +644,7 @@ export function EditOrderDialog({
         {error && <InlineAlert message={error} />}
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button

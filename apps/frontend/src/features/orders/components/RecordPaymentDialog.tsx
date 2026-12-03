@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { User } from 'lucide-react';
+import { Phone, User } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
@@ -11,32 +11,32 @@ import { CheckoutPayment } from '../../pos/components/checkout/CheckoutPayment';
 interface RecordPaymentDialogProps {
   orderNumber: number;
   customerLabel: string;
+  customerPhone?: string | null;
   total: number;
   paidAmount: number;
-  canDeliver?: boolean;
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
-  onConfirm: (payments: PaymentEntry[], markAsDelivered: boolean) => void;
+  onConfirm: (payments: PaymentEntry[]) => void;
 }
 
 export function RecordPaymentDialog({
   orderNumber,
   customerLabel,
+  customerPhone,
   total,
   paidAmount,
-  canDeliver = false,
   isSubmitting,
   error,
   onClose,
   onConfirm,
 }: Readonly<RecordPaymentDialogProps>) {
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
-  const [markAsDelivered, setMarkAsDelivered] = useState(false);
 
   const remainingBalance = Math.max(0, Math.round((total - paidAmount) * 100) / 100);
   const payingNow = Math.round(payments.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
   const isDisabled = isSubmitting || payments.length === 0 || payingNow <= 0;
+  const showPhone = Boolean(customerPhone && customerPhone !== customerLabel);
 
   const handleClose = () => {
     if (!isSubmitting) onClose();
@@ -45,7 +45,7 @@ export function RecordPaymentDialog({
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!isDisabled) {
-      onConfirm(payments, canDeliver && markAsDelivered);
+      onConfirm(payments);
     }
   };
 
@@ -54,10 +54,18 @@ export function RecordPaymentDialog({
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* Cliente + resumen financiero */}
         <div className="rounded-xl border border-surface-variant/20 bg-surface-container-low/60 p-3">
-          <p className="mb-2.5 flex items-center gap-1.5 border-b border-surface-variant/20 pb-2 text-xs font-semibold text-on-surface-variant">
-            <User className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
-            <span className="truncate">{customerLabel}</span>
-          </p>
+          <div className="mb-2.5 flex flex-col gap-1 border-b border-surface-variant/20 pb-2 text-xs">
+            <p className="flex items-center gap-1.5 font-semibold text-on-surface">
+              <User className="h-3.5 w-3.5 shrink-0 text-on-surface-variant" aria-hidden="true" />
+              <span className="truncate">{customerLabel}</span>
+            </p>
+            {showPhone && (
+              <p className="flex items-center gap-1.5 tabular-nums text-on-surface-variant">
+                <Phone className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                <span>{customerPhone}</span>
+              </p>
+            )}
+          </div>
 
           <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
             <div>
@@ -92,34 +100,6 @@ export function RecordPaymentDialog({
           showHeader={false}
           onChange={setPayments}
         />
-
-        {canDeliver && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/25 bg-surface-container-lowest px-3.5 py-2.5">
-            <div>
-              <p className="text-sm font-medium text-on-surface">Marcar como entregado</p>
-              <p className="text-xs text-on-surface-variant">
-                Actualiza el estado del pedido al confirmar este pago.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={markAsDelivered}
-              aria-label="Marcar como entregado"
-              disabled={isSubmitting}
-              onClick={() => setMarkAsDelivered((current) => !current)}
-              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                markAsDelivered ? 'bg-primary' : 'bg-on-surface-variant/35'
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                  markAsDelivered ? 'translate-x-6' : 'translate-x-1'
-                }`}
-              />
-            </button>
-          </div>
-        )}
 
         {error && <InlineAlert message={error} />}
 
