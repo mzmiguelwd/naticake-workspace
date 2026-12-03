@@ -28,7 +28,7 @@ export function CategorySection({
   onToggleProduct,
 }: Readonly<CategorySectionProps>) {
   return (
-    <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-3">
+    <section className="rounded-2xl border border-surface-variant/25 bg-surface-container-lowest p-4">
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="truncate text-lg font-bold text-on-surface">{category.name}</h2>

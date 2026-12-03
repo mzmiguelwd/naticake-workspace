@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
-import { PackageSearch, Plus } from 'lucide-react';
+import { ArrowUpDown, PackageSearch, Plus } from 'lucide-react';
 
+import { ReorderCategoriesDialog } from './components/ReorderCategoriesDialog';
 import { Button } from '../../components/ui/Button';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { InlineAlert } from '../../components/ui/InlineAlert';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { LoadingState } from '../../components/ui/states/LoadingState';
-import { toApiError } from '../../hooks/useRequest';
 import { useAuthStore } from '../auth/auth.store';
 import { useCatalog } from './catalog.hooks';
 import type { Category, Product } from './catalog.types';
@@ -16,14 +15,14 @@ import { CatalogFilters, type ProductStatusFilter } from './components/CatalogFi
 import { CategoryFormDialog } from './components/CategoryFormDialog';
 import { CategorySection } from './components/CategorySection';
 import { ProductFormDialog } from './components/ProductFormDialog';
+import {
+  DeleteCatalogItemDialog,
+  type CatalogDeleteTarget,
+} from './components/DeleteCatalogItemDialog';
 
 /** `null` means the dialog is closed; `category`/`product` `null` means "create". */
 type CategoryDialogState = { category: Category | null } | null;
 type ProductDialogState = { product: Product | null; categoryId?: number } | null;
-type DeleteTarget =
-  | { type: 'category'; id: number; name: string }
-  | { type: 'product'; id: string; name: string }
-  | null;
 
 export function CatalogView() {
   const isAdmin = useAuthStore((state) => state.user?.role.systemRole === 'ADMIN');
@@ -33,9 +32,8 @@ export function CatalogView() {
   const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('ALL');
   const [categoryDialog, setCategoryDialog] = useState<CategoryDialogState>(null);
   const [productDialog, setProductDialog] = useState<ProductDialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CatalogDeleteTarget | null>(null);
+  const [isReorderingCategories, setIsReorderingCategories] = useState(false);
 
   const normalizedQuery = searchTerm.trim().toLowerCase();
   const hasProductFilters = normalizedQuery.length > 0 || statusFilter !== 'ALL';
@@ -68,25 +66,6 @@ export function CatalogView() {
     return base.filter((category) => categoryIdsWithMatches.has(category.id));
   }, [catalog.categories, selectedCategoryId, hasProductFilters, filteredProducts]);
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleteError(null);
-    setIsDeleting(true);
-    try {
-      if (deleteTarget.type === 'category') {
-        await catalog.removeCategory(deleteTarget.id);
-        if (selectedCategoryId === deleteTarget.id) setSelectedCategoryId('all');
-      } else {
-        await catalog.removeProduct(deleteTarget.id);
-      }
-      setDeleteTarget(null);
-    } catch (err) {
-      setDeleteError(toApiError(err, 'No se pudo completar la eliminación.').message);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   const handleClearFilters = () => {
     setSearchTerm('');
     setSelectedCategoryId('all');
@@ -94,23 +73,39 @@ export function CatalogView() {
   };
 
   const isEmpty = catalog.categories.length === 0 && catalog.products.length === 0;
-  const productPlural = catalog.products.length === 1 ? '' : 's';
-  const categoryPlural = catalog.categories.length === 1 ? '' : 's';
+  const hasCategories = catalog.categories.length > 0;
+
+  let countLabel = `${catalog.products.length} producto${catalog.products.length === 1 ? '' : 's'} en ${catalog.categories.length} categoría${catalog.categories.length === 1 ? '' : 's'}`;
+  if (hasActiveFilters) {
+    countLabel = `${filteredProducts.length} resultado${filteredProducts.length === 1 ? '' : 's'}`;
+  }
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
         title="Catálogo de productos"
-        description={`${catalog.products.length} producto${productPlural} en ${catalog.categories.length} categoría${categoryPlural}.`}
+        description="Administra las categorías y productos del menú."
         actions={
           isAdmin && (
-            <Button
-              icon={Plus}
-              onClick={() => setCategoryDialog({ category: null })}
-              className="w-full sm:w-auto"
-            >
-              Nueva categoría
-            </Button>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <Button
+                variant={hasCategories ? 'secondary' : 'primary'}
+                icon={Plus}
+                onClick={() => setCategoryDialog({ category: null })}
+                className="w-full sm:w-auto"
+              >
+                Nueva categoría
+              </Button>
+              {hasCategories && (
+                <Button
+                  icon={Plus}
+                  onClick={() => setProductDialog({ product: null })}
+                  className="w-full sm:w-auto"
+                >
+                  Nuevo producto
+                </Button>
+              )}
+            </div>
           )
         }
       />
@@ -127,23 +122,14 @@ export function CatalogView() {
           title="Aún no hay productos registrados"
           description={
             isAdmin
-              ? 'Crea tu primera categoría y producto para armar el menú.'
+              ? 'Crea tu primera categoría para empezar a armar el menú.'
               : 'El catálogo aún no tiene productos disponibles.'
           }
           action={
             isAdmin && (
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setCategoryDialog({ category: null })}
-                >
-                  Nueva categoría
-                </Button>
-                <Button size="sm" onClick={() => setProductDialog({ product: null })}>
-                  Nuevo producto
-                </Button>
-              </div>
+              <Button size="sm" icon={Plus} onClick={() => setCategoryDialog({ category: null })}>
+                Nueva categoría
+              </Button>
             )
           }
         />
@@ -163,9 +149,27 @@ export function CatalogView() {
             categories={catalog.categories}
           />
 
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold tabular-nums text-on-surface-variant">
+              {countLabel}
+            </p>
+            {isAdmin && catalog.categories.length > 1 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={ArrowUpDown}
+                onClick={() => setIsReorderingCategories(true)}
+              >
+                Ordenar categorías
+              </Button>
+            )}
+          </div>
+
           {filteredProducts.length === 0 && hasActiveFilters ? (
             <EmptyState
+              icon={PackageSearch}
               title="No se encontraron productos con los filtros aplicados."
+              description="Prueba ajustando la búsqueda, la categoría o el estado."
               action={
                 <Button size="sm" variant="secondary" onClick={handleClearFilters}>
                   Limpiar filtros
@@ -184,15 +188,11 @@ export function CatalogView() {
                   canManage={isAdmin}
                   onCreateProduct={(categoryId) => setProductDialog({ product: null, categoryId })}
                   onEditCategory={(target) => setCategoryDialog({ category: target })}
-                  onDeleteCategory={(target) => {
-                    setDeleteError(null);
-                    setDeleteTarget({ type: 'category', id: target.id, name: target.name });
-                  }}
+                  onDeleteCategory={(target) =>
+                    setDeleteTarget({ type: 'category', category: target })
+                  }
                   onEditProduct={(product) => setProductDialog({ product })}
-                  onDeleteProduct={(product) => {
-                    setDeleteError(null);
-                    setDeleteTarget({ type: 'product', id: product.id, name: product.name });
-                  }}
+                  onDeleteProduct={(product) => setDeleteTarget({ type: 'product', product })}
                   onToggleProduct={(product) => void catalog.toggleProduct(product)}
                 />
               ))}
@@ -220,26 +220,23 @@ export function CatalogView() {
       )}
 
       {deleteTarget && (
-        <ConfirmDialog
-          title={deleteTarget.type === 'category' ? 'Eliminar categoría' : 'Eliminar producto'}
-          description={
-            <>
-              ¿Seguro que deseas eliminar{' '}
-              <strong className="font-bold text-on-surface">{deleteTarget.name}</strong>? Esta
-              acción no se puede deshacer.
-            </>
-          }
-          confirmLabel="Eliminar"
-          variant="danger"
-          isConfirming={isDeleting}
-          error={deleteError}
-          onConfirm={() => void handleConfirmDelete()}
-          onClose={() => {
-            if (!isDeleting) {
-              setDeleteTarget(null);
-              setDeleteError(null);
-            }
+        <DeleteCatalogItemDialog
+          target={deleteTarget}
+          onDeleteCategory={async (categoryId) => {
+            await catalog.removeCategory(categoryId);
+            if (selectedCategoryId === categoryId) setSelectedCategoryId('all');
           }}
+          onDeleteProduct={catalog.removeProduct}
+          onDeactivateProduct={catalog.toggleProduct}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
+
+      {isAdmin && isReorderingCategories && (
+        <ReorderCategoriesDialog
+          categories={catalog.categories}
+          onSave={catalog.reorderCategories}
+          onClose={() => setIsReorderingCategories(false)}
         />
       )}
     </div>
