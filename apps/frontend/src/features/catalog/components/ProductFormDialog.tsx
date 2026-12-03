@@ -96,20 +96,28 @@ export function ProductFormDialog({
         <div className="grid grid-cols-2 gap-3">
           <FormField id="product-price" label="Precio (COP)">
             {(aria) => (
-              <input
-                id="product-price"
-                type="number"
-                inputMode="numeric"
-                min={PRODUCT_MIN_PRICE}
-                step="1"
-                {...aria}
-                value={form.price}
-                onChange={(event) => setField('price', event.target.value)}
-                onBlur={() => setField('price', formatPriceInput(form.price))}
-                disabled={submitting}
-                className={`${FORM_CONTROL_CLASS} text-base`}
-                placeholder="Ej. 8500"
-              />
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-medium text-on-surface-variant"
+                >
+                  $
+                </span>
+                <input
+                  id="product-price"
+                  type="number"
+                  inputMode="numeric"
+                  min={PRODUCT_MIN_PRICE}
+                  step="1"
+                  {...aria}
+                  value={form.price}
+                  onChange={(event) => setField('price', event.target.value)}
+                  onBlur={() => setField('price', formatPriceInput(form.price))}
+                  disabled={submitting}
+                  className={`${FORM_CONTROL_CLASS} pl-8 text-base font-bold tabular-nums`}
+                  placeholder="8500"
+                />
+              </div>
             )}
           </FormField>
 
