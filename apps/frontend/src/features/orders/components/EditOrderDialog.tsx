@@ -165,6 +165,7 @@ function validateEditFinancials(params: {
 }
 
 function validateEditOrder(params: {
+  scheduledFor: string;
   deliveryMethod: DeliveryMethod;
   customerPhone: string;
   deliveryAddress: string;
@@ -177,6 +178,9 @@ function validateEditOrder(params: {
   isBelowPaid: boolean;
   refundConfirmed: boolean;
 }): string | null {
+  if (!params.scheduledFor || Number.isNaN(new Date(params.scheduledFor).getTime())) {
+    return 'Debes indicar una fecha y hora programada válida.';
+  }
   return validateEditDelivery(params) ?? validateEditFinancials(params);
 }
 
@@ -306,6 +310,7 @@ export function EditOrderDialog({
       nextTotal,
       isBelowPaid,
       refundConfirmed,
+      scheduledFor,
     });
 
     if (validationError) {

@@ -5,13 +5,14 @@ import { FilterSelect } from '../../../components/ui/FilterSelect';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import type { DeliveryMethod, OrderFilters as IOrderFilters, OrderStatus } from '../orders.types';
 
-export type OrderQuickView = 'all' | 'today' | 'undelivered' | 'unpaid';
+export type OrderQuickView = 'all' | 'to_collect' | 'to_deliver' | 'paid' | 'delivered';
 
 const QUICK_VIEW_OPTIONS: { value: OrderQuickView; label: string }[] = [
   { value: 'all', label: 'Todos' },
-  { value: 'today', label: 'Para hoy' },
-  { value: 'undelivered', label: 'Sin entregar' },
-  { value: 'unpaid', label: 'Por cobrar' },
+  { value: 'to_collect', label: 'Por cobrar' },
+  { value: 'to_deliver', label: 'Por entregar' },
+  { value: 'paid', label: 'Pagados' },
+  { value: 'delivered', label: 'Entregados' },
 ];
 
 const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [

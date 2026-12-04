@@ -330,6 +330,8 @@ function buildOrderAuditDiff(
       })),
       to: itemsToCreate.map((i) => ({ productId: i.productId, quantity: i.quantity })),
     };
+  }
+  if (toCents(nextTotal) !== toCents(Number(current.total))) {
     changes.total = { from: Number(current.total), to: nextTotal };
   }
 

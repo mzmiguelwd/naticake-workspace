@@ -177,9 +177,9 @@ export function OrderDetailDialog({
   const hasAnyAction = hasOperationalActions || hasAdminActions;
 
   const renderBody = () => {
-    if (isLoading) return <LoadingState rows={3} />;
+    if (isLoading && !order) return <LoadingState rows={3} />;
 
-    if (error) {
+    if (error && !order) {
       return <ErrorState message={error.message} onRetry={() => void refresh()} />;
     }
 

@@ -28,8 +28,6 @@ export const listSelect = {
   deliveredAt: true,
   readyNotifiedAt: true,
   subtotal: true,
-  discount: true,
-  discountReason: true,
   total: true,
   deliveryFee: true,
   customer: { select: { name: true } },

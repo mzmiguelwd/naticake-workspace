@@ -92,7 +92,6 @@ export function OrderCard({
       </div>
 
       {/* Fila 3: Cliente, productos y fecha */}
-      {/* Fila 3: Cliente, productos y fecha */}
       <div className="space-y-1.5">
         {!hideCustomer && (
           <div className="flex flex-col gap-1 text-xs">
