@@ -13,12 +13,16 @@ export const reportsService = {
   async getSalesReport(isTest: boolean, query: SalesReportQuery) {
     const { fromDate, toDate } = toBogotaBounds(query.from, query.to);
 
-    const [summary, series, topProducts, byCategory] = await Promise.all([
-      reportsRepository.getSalesSummary(isTest, fromDate, toDate),
-      reportsRepository.getSalesSeries(isTest, fromDate, toDate, query.groupBy),
-      reportsRepository.getTopProducts(isTest, fromDate, toDate),
-      reportsRepository.getSalesByCategory(isTest, fromDate, toDate),
-    ]);
+    const [summary, series, topProducts, byCategory, byPaymentMethod, byCombo, byEvent] =
+      await Promise.all([
+        reportsRepository.getSalesSummary(isTest, fromDate, toDate),
+        reportsRepository.getSalesSeries(isTest, fromDate, toDate, query.groupBy),
+        reportsRepository.getTopProducts(isTest, fromDate, toDate),
+        reportsRepository.getSalesByCategory(isTest, fromDate, toDate),
+        reportsRepository.getSalesByPaymentMethod(isTest, fromDate, toDate),
+        reportsRepository.getSalesByCombo(isTest, fromDate, toDate),
+        reportsRepository.getSalesByEvent(isTest, fromDate, toDate),
+      ]);
 
     return {
       range: { from: query.from, to: query.to, groupBy: query.groupBy },
@@ -26,6 +30,9 @@ export const reportsService = {
       series,
       topProducts,
       byCategory,
+      byPaymentMethod,
+      byCombo,
+      byEvent,
     };
   },
 
