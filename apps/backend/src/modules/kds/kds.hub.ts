@@ -77,8 +77,14 @@ export class KdsStreamHub {
     res.write(': connected\n\n');
 
     const heartbeatTimer = setInterval(() => {
-      if (!res.writableEnded) {
+      if (res.writableEnded) {
+        this.unsubscribe(id);
+        return;
+      }
+      try {
         res.write(': heartbeat\n\n');
+      } catch {
+        this.unsubscribe(id);
       }
     }, this.heartbeatIntervalMs);
     heartbeatTimer.unref();
@@ -111,7 +117,11 @@ export class KdsStreamHub {
         this.unsubscribe(sub.id);
         continue;
       }
-      sub.res.write(frame);
+      try {
+        sub.res.write(frame);
+      } catch {
+        this.unsubscribe(sub.id);
+      }
     }
   }
 

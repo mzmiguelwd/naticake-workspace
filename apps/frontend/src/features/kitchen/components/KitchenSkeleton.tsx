@@ -3,9 +3,9 @@ export function KitchenSkeleton() {
     <div
       aria-busy="true"
       aria-label="Cargando cola de cocina"
-      className="grid gap-6 md:grid-cols-2"
+      className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
     >
-      {[0, 1].map((col) => (
+      {[0, 1, 2].map((col) => (
         <div key={col} className="flex flex-col gap-3">
           <div className="h-6 w-40 animate-pulse rounded-lg bg-surface-variant/30" />
           {[0, 1].map((card) => (
