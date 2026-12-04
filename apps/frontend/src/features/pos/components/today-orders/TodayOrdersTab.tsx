@@ -25,6 +25,7 @@ import {
   getTodayDateRange,
   isOrderFinalStatus,
 } from './today-orders.utils';
+import { useCan } from '../../../auth/auth.store';
 
 type TodayFilterKey = 'ALL' | 'PENDING' | 'UNPAID' | 'UNDELIVERED' | 'COMPLETED';
 
@@ -94,6 +95,10 @@ export function TodayOrdersTab() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const [deliveringOrderId, setDeliveringOrderId] = useState<string | null>(null);
+
+  const canViewFinancials = useCan('orders:view_financials');
+  const canConfirmPayments = useCan('payments:confirm');
+  const canDeliverOrders = useCan('orders:deliver');
 
   const initialFilters = useMemo(() => ({ ...getTodayDateRange(), page: FIRST_PAGE }), []);
 
@@ -169,8 +174,9 @@ export function TodayOrdersTab() {
 
   const renderOrderActions = (order: OrderListItem) => {
     const balance = calculateOrderBalance(order);
-    const canPay = order.status !== 'CANCELLED' && balance > 0;
-    const canDeliver = !isOrderFinalStatus(order.status);
+    const canPay =
+      canConfirmPayments && canViewFinancials && order.status !== 'CANCELLED' && balance > 0;
+    const canDeliver = canDeliverOrders && !isOrderFinalStatus(order.status);
 
     if (!canPay && !canDeliver) return undefined;
 
@@ -280,6 +286,7 @@ export function TodayOrdersTab() {
         <OrderDetailDialog
           orderId={selectedOrderId}
           allowEditDelivered
+          onOrderUpdated={refresh}
           onClose={() => setSelectedOrderId(null)}
           onEdit={(order) => {
             setSelectedOrderId(null);

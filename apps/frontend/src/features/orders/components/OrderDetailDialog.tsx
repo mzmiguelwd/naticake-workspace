@@ -10,6 +10,8 @@ import {
   Pencil,
   Phone,
   User,
+  Calendar,
+  History,
 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
@@ -187,6 +189,12 @@ export function OrderDetailDialog({
       return <EmptyState title="No se encontró el pedido" />;
     }
 
+    const initialHistoryEntry = order.statusHistory.find((entry) => entry.fromStatus === null);
+    const recordedInSystemAt = initialHistoryEntry?.createdAt ?? null;
+    const isBackdated =
+      recordedInSystemAt !== null &&
+      Math.abs(Date.parse(recordedInSystemAt) - Date.parse(order.createdAt)) > 5 * 60_000;
+
     return (
       <div className="flex flex-col gap-5">
         {/* Badges de estado */}
@@ -316,6 +324,34 @@ export function OrderDetailDialog({
                 {formatDateTime(order.scheduledFor)}
               </p>
             </div>
+          </div>
+
+          <div
+            className={`grid grid-cols-1 gap-3 border-t border-surface-variant/20 pt-3 ${
+              isBackdated ? 'sm:grid-cols-2' : ''
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                <Calendar className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                <span>{isBackdated ? 'Fecha de venta' : 'Registrado'}</span>
+              </p>
+              <p className="mt-0.5 text-xs font-semibold tabular-nums text-on-surface">
+                {formatDateTime(order.createdAt)}
+              </p>
+            </div>
+
+            {isBackdated && recordedInSystemAt && (
+              <div className="min-w-0 sm:text-right">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant sm:justify-end">
+                  <History className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                  <span>Ingresado en sistema</span>
+                </p>
+                <p className="mt-0.5 text-xs font-semibold tabular-nums text-on-surface-variant">
+                  {formatDateTime(recordedInSystemAt)}
+                </p>
+              </div>
+            )}
           </div>
 
           {(order.deliveryAddress || order.deliveryNotes) && (

@@ -26,44 +26,45 @@ import { OrderDetailDialog } from './OrderDetailDialog';
 import { OrderFilters, type OrderQuickView } from './OrderFilters';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
 
+function buildDayDateRange(dateStr: string): { scheduledFrom: string; scheduledTo: string } {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const start = new Date(year, month - 1, day, 0, 0, 0, 0);
+  const end = new Date(year, month - 1, day, 23, 59, 59, 999);
+
+  return {
+    scheduledFrom: start.toISOString(),
+    scheduledTo: end.toISOString(),
+  };
+}
+
 function buildQuickViewFilters(view: OrderQuickView): Partial<IOrderFilters> {
   switch (view) {
     case 'to_collect':
       return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
         status: ['PENDING', 'IN_PREPARATION', 'READY', 'DELIVERED'],
         paymentStatus: ['UNPAID', 'PARTIALLY_PAID'],
         page: 1,
       };
     case 'to_deliver':
       return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
         status: ['PENDING', 'IN_PREPARATION', 'READY'],
         paymentStatus: undefined,
         page: 1,
       };
     case 'paid':
       return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
         status: ['PENDING', 'IN_PREPARATION', 'READY', 'DELIVERED'],
         paymentStatus: ['PAID'],
         page: 1,
       };
     case 'delivered':
       return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
         status: ['DELIVERED'],
         paymentStatus: undefined,
         page: 1,
       };
     case 'all':
       return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
         status: undefined,
         paymentStatus: undefined,
         page: 1,
@@ -90,6 +91,7 @@ export function OrdersListTab() {
 
   const { data, isLoading, error, isOffline, filters, updateFilters, refresh } = useOrders();
   const [quickView, setQuickView] = useState<OrderQuickView>('all');
+  const [selectedDate, setSelectedDate] = useState('');
   const [searchValue, setSearchValue] = useState(filters.search ?? '');
   const debouncedSearch = useDebounce(searchValue.trim(), 300);
 
@@ -114,12 +116,19 @@ export function OrdersListTab() {
     updateFilters(buildQuickViewFilters(next));
   };
 
+  const handleDateChange = (date: string) => {
+    setSelectedDate(date);
+    updateFilters(
+      date
+        ? { ...buildDayDateRange(date), page: 1 }
+        : { scheduledFrom: undefined, scheduledTo: undefined, page: 1 },
+    );
+  };
+
   const handleStatusSelect = (status: OrderStatus | undefined) => {
     if (quickView !== 'all') setQuickView('all');
     updateFilters({
       status: status ? [status] : undefined,
-      scheduledFrom: undefined,
-      scheduledTo: undefined,
       paymentStatus: undefined,
       page: 1,
     });
@@ -132,6 +141,7 @@ export function OrdersListTab() {
   const handleClearFilters = () => {
     setQuickView('all');
     setSearchValue('');
+    setSelectedDate('');
     updateFilters({
       status: undefined,
       paymentStatus: undefined,
@@ -224,6 +234,7 @@ export function OrdersListTab() {
 
   const hasActiveFilters = Boolean(
     quickView !== 'all' ||
+    selectedDate ||
     filters.status?.length ||
     filters.paymentStatus?.length ||
     searchValue.trim() ||
@@ -246,6 +257,8 @@ export function OrdersListTab() {
       <OrderFilters
         searchValue={searchValue}
         onSearchChange={setSearchValue}
+        selectedDate={selectedDate}
+        onDateChange={handleDateChange}
         filters={filters}
         quickView={quickView}
         onQuickViewChange={handleQuickViewChange}

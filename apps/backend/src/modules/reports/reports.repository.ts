@@ -4,6 +4,7 @@ import {
   getRetentionSummaryRaw,
   getSalesByCategoryRaw,
   getSalesByComboRaw,
+  getSalesByDiscountReasonRaw,
   getSalesByEventRaw,
   getSalesByPaymentMethodRaw,
   getSalesSeriesRaw,
@@ -42,4 +43,7 @@ export const reportsRepository = {
 
   getPreparationTimes: (isTest: boolean, from: Date, to: Date) =>
     getPreparationTimesRaw(prisma, isTest, from, to),
+
+  getSalesByDiscountReason: (isTest: boolean, from: Date, to: Date) =>
+    getSalesByDiscountReasonRaw(prisma, isTest, from, to),
 };

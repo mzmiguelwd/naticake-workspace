@@ -9,6 +9,7 @@ import {
   Package,
   ShoppingBag,
   Store,
+  Tag,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -47,8 +48,17 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabProps>) {
   const [productSort, setProductSort] = useState<ProductSortMode>('units');
 
-  const { summary, series, topProducts, byCategory, byPaymentMethod, byCombo, byEvent, range } =
-    data;
+  const {
+    summary,
+    series,
+    topProducts,
+    byCategory,
+    byPaymentMethod,
+    byCombo,
+    byEvent,
+    byDiscountReason = [],
+    range,
+  } = data;
   const isSingleDay = range.from === range.to;
 
   const totalRevenueNum = Number(summary.totalRevenue) || 0;
@@ -381,6 +391,35 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
           </div>
         )}
       </section>
+
+      {/* Descuentos por motivo */}
+      {byDiscountReason.length > 0 && (
+        <section className="rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-5 shadow-sm">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-on-surface">
+            <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
+            Descuentos por motivo
+          </h2>
+
+          <ul className="divide-y divide-surface-variant/15">
+            {byDiscountReason.map((row) => (
+              <li
+                key={row.reason}
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-on-surface">{row.reason}</p>
+                  <p className="text-xs tabular-nums text-on-surface-variant">
+                    {row.ordersCount} {row.ordersCount === 1 ? 'pedido' : 'pedidos'}
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-bold tabular-nums text-primary">
+                  -{formatCop(row.totalDiscount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -78,6 +78,11 @@ export type CreateOrderItemInput = {
   quantity: number;
 };
 
+export interface OrderDiscountEntry {
+  reason: string;
+  amount: number;
+}
+
 export type CreateOrderInput = {
   customerPhone?: string;
   customerName?: string;
@@ -89,7 +94,9 @@ export type CreateOrderInput = {
   deliveryFee?: number;
   discount?: number;
   discountReason?: string;
+  discounts?: OrderDiscountEntry[];
   scheduledFor: string;
+  recordedAt?: string;
   eventId?: string;
   initialStatus?: InitialOrderStatus;
   isBulkEntry?: boolean;

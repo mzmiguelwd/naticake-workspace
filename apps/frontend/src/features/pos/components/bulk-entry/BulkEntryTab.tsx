@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type SubmitEvent } from 'react';
-import { Calendar, Minus, Package, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Calendar, History, Minus, Package, Plus, Sparkles, Trash2, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '../../../../components/ui/Button';
@@ -20,12 +20,33 @@ import { useEvents } from '../../../events/events.hooks';
 import { ordersApi } from '../../../orders/orders.api';
 import { CURRENCY_SYMBOL, POS_TAB_PARAM } from '../../pos.constants';
 import { useMenu, useMenuSections } from '../../pos.hooks';
+import { formatLocalDateTimeInput } from '../../pos.utils';
 import { CheckoutPayment } from '../checkout/CheckoutPayment';
+import { ManualDiscountsEditor } from '../checkout/ManualDiscountsEditor';
 import { useBulkEntryStore } from './bulk-entry.store';
 import { buildEventOptions, validateBulkSubmission } from './bulk-entry.utils';
 import { BulkProductRow } from './BulkProductRow';
 
 const EMPTY_PRODUCTS: MenuProduct[] = [];
+const MAX_BACKDATE_DAYS = 365;
+const MS_PER_MINUTE = 60_000;
+const MS_PER_DAY = 86_400_000;
+
+function validatePastRecordedAt(recordedAt: string): string | null {
+  const parsedTime = new Date(recordedAt).getTime();
+  const now = Date.now();
+
+  if (!Number.isFinite(parsedTime)) {
+    return 'Selecciona una fecha y hora válida para el registro pasado.';
+  }
+  if (parsedTime > now + 2 * MS_PER_MINUTE) {
+    return 'La fecha del registro pasado no puede estar en el futuro.';
+  }
+  if (parsedTime < now - MAX_BACKDATE_DAYS * MS_PER_DAY) {
+    return `No se pueden registrar ventas con más de ${MAX_BACKDATE_DAYS} días.`;
+  }
+  return null;
+}
 
 export function BulkEntryTab() {
   const navigate = useNavigate();
@@ -36,17 +57,17 @@ export function BulkEntryTab() {
 
   const {
     selectedEventId,
+    recordedAt,
     quantities,
     comboQuantities,
-    discount,
-    discountReason,
+    discounts,
     notes,
     payments,
     setSelectedEventId,
+    setRecordedAt,
     setQuantity,
     setComboQuantity,
-    setDiscount,
-    setDiscountReason,
+    setDiscounts,
     setNotes,
     setPayments,
     resetDraft,
@@ -57,6 +78,8 @@ export function BulkEntryTab() {
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const isPastDate = Boolean(recordedAt);
 
   useEffect(() => {
     if (activeEvents.length === 0) return;
@@ -93,17 +116,16 @@ export function BulkEntryTab() {
     (sum, { combo, quantity }) => sum + combo.discountAmount * quantity,
     0,
   );
-  const numericManualDiscount = Number(discount || 0);
-  const safeManualDiscount =
-    Number.isFinite(numericManualDiscount) && numericManualDiscount > 0 ? numericManualDiscount : 0;
+  const remainingSubtotal = Math.max(0, subtotal - combosDiscount);
+  const manualDiscountTotal = discounts.reduce((sum, item) => sum + item.amount, 0);
 
-  const safeDiscount = Math.round((combosDiscount + safeManualDiscount) * 100) / 100;
+  const safeDiscount = Math.round((combosDiscount + manualDiscountTotal) * 100) / 100;
   const total = Math.max(0, Math.round((subtotal - safeDiscount) * 100) / 100);
 
   const combosReasonPart = selectedCombos
     .map(({ combo, quantity }) => `${quantity}× ${combo.name}`)
     .join(', ');
-  const manualReasonPart = discountReason.trim();
+  const manualReasonPart = discounts.map((d) => d.reason).join(' · ');
   const effectiveDiscountReason = [combosReasonPart, manualReasonPart]
     .filter(Boolean)
     .join(' · ')
@@ -112,14 +134,31 @@ export function BulkEntryTab() {
   const hasDraft =
     totalUnits > 0 ||
     selectedCombos.length > 0 ||
-    discount !== '' ||
-    discountReason !== '' ||
+    recordedAt !== '' ||
+    discounts.length > 0 ||
     notes !== '' ||
     payments.length > 0;
+
+  const handleToggleDateMode = (past: boolean) => {
+    setSubmitError(null);
+    if (past) {
+      setRecordedAt(recordedAt || formatLocalDateTimeInput(new Date()));
+    } else {
+      setRecordedAt('');
+    }
+  };
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError(null);
+
+    if (isPastDate) {
+      const dateError = validatePastRecordedAt(recordedAt);
+      if (dateError) {
+        setSubmitError(dateError);
+        return;
+      }
+    }
 
     const paidEntries =
       payments.length > 0
@@ -135,7 +174,7 @@ export function BulkEntryTab() {
       itemCount: selectedItems.length,
       safeDiscount,
       subtotal,
-      discountReason: safeManualDiscount > 0 ? manualReasonPart : effectiveDiscountReason,
+      discountReason: effectiveDiscountReason,
       total,
       totalPaid: effectiveTotalPaid,
     });
@@ -144,6 +183,8 @@ export function BulkEntryTab() {
       setSubmitError(validationError);
       return;
     }
+
+    const effectiveIso = isPastDate ? new Date(recordedAt).toISOString() : new Date().toISOString();
 
     setIsSubmitting(true);
     try {
@@ -163,10 +204,9 @@ export function BulkEntryTab() {
         eventId: selectedEventId || undefined,
         deliveryMethod: 'PICKUP',
         deliveryNotes: notes.trim() || undefined,
-        ...(safeManualDiscount > 0
-          ? { discount: safeManualDiscount, discountReason: manualReasonPart }
-          : {}),
-        scheduledFor: new Date().toISOString(),
+        ...(discounts.length > 0 ? { discounts } : {}),
+        scheduledFor: effectiveIso,
+        ...(isPastDate ? { recordedAt: effectiveIso } : {}),
         initialStatus: 'DELIVERED',
         isBulkEntry: true,
         ...(effectivePayments.length > 0 ? { initialPayments: effectivePayments } : {}),
@@ -215,7 +255,7 @@ export function BulkEntryTab() {
       >
         <div className="mx-4 mt-2 flex items-start justify-between gap-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-4 py-3">
           <div>
-            <p className="text-sm font-bold text-on-surface">Registro en bloque (turno actual)</p>
+            <p className="text-sm font-bold text-on-surface">Registro en bloque</p>
             <p className="mt-0.5 text-xs text-on-surface-variant">
               Tu conteo se guarda automáticamente aunque cambies de pestaña.
             </p>
@@ -231,6 +271,69 @@ export function BulkEntryTab() {
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Limpiar</span>
             </button>
+          )}
+        </div>
+
+        {/* Fecha de la venta: turno actual o fecha pasada */}
+        <div className="space-y-3 px-4">
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleToggleDateMode(false)}
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all active:scale-[0.98] sm:text-sm ${
+                !isPastDate
+                  ? 'bg-surface-container-lowest text-primary shadow-sm ring-1 ring-black/5'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Turno actual</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleToggleDateMode(true)}
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all active:scale-[0.98] sm:text-sm ${
+                isPastDate
+                  ? 'bg-surface-container-lowest text-primary shadow-sm ring-1 ring-black/5'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Fecha pasada</span>
+            </button>
+          </div>
+
+          {isPastDate && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1">
+              <FormField id="bulk-recorded-at" label="Fecha y hora de la venta">
+                {(aria) => (
+                  <div className="relative">
+                    <Calendar
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="bulk-recorded-at"
+                      type="datetime-local"
+                      {...aria}
+                      required
+                      disabled={isSubmitting}
+                      max={formatLocalDateTimeInput(new Date())}
+                      value={recordedAt}
+                      onChange={(e) => setRecordedAt(e.target.value)}
+                      className={`${FORM_CONTROL_CLASS} flex h-11 w-full min-w-0 max-w-full appearance-none items-center pl-9 text-base font-semibold tabular-nums`}
+                    />
+                  </div>
+                )}
+              </FormField>
+              <p className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+                <History className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span>Se contabilizará en las métricas de esa fecha.</span>
+              </p>
+            </div>
           )}
         </div>
 
@@ -300,7 +403,7 @@ export function BulkEntryTab() {
         {/* Sections 2 & 3: Combos, discounts, notes, and payments */}
         {selectedItems.length > 0 && (
           <>
-            <section className="space-y-3 border-t border-surface-variant/20 px-4 pt-4">
+            <section className="space-y-4 border-t border-surface-variant/20 px-4 pt-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                 2. Descuentos, combos y nota
               </h2>
@@ -363,47 +466,12 @@ export function BulkEntryTab() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <FormField id="bulk-discount" label="Descuento adicional">
-                  {(aria) => (
-                    <input
-                      id="bulk-discount"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={subtotal}
-                      step={500}
-                      {...aria}
-                      value={discount}
-                      disabled={isSubmitting}
-                      onChange={(event) => setDiscount(event.target.value)}
-                      placeholder="0"
-                      className={`${FORM_CONTROL_CLASS} tabular-nums`}
-                    />
-                  )}
-                </FormField>
-
-                <div className="sm:col-span-2">
-                  <FormField
-                    id="bulk-discount-reason"
-                    label={safeManualDiscount > 0 ? 'Motivo adicional *' : 'Motivo adicional'}
-                  >
-                    {(aria) => (
-                      <input
-                        id="bulk-discount-reason"
-                        type="text"
-                        maxLength={200}
-                        {...aria}
-                        value={discountReason}
-                        disabled={isSubmitting || safeManualDiscount <= 0}
-                        onChange={(event) => setDiscountReason(event.target.value)}
-                        placeholder="Ej. Ajuste por cliente frecuente"
-                        className={FORM_CONTROL_CLASS}
-                      />
-                    )}
-                  </FormField>
-                </div>
-              </div>
+              <ManualDiscountsEditor
+                discounts={discounts}
+                maxTotalDiscount={remainingSubtotal}
+                onChange={setDiscounts}
+                disabled={isSubmitting}
+              />
 
               <FormField id="bulk-notes" label="Nota del bloque (opcional)">
                 {(aria) => (
@@ -416,7 +484,7 @@ export function BulkEntryTab() {
                     disabled={isSubmitting}
                     onChange={(event) => setNotes(event.target.value)}
                     placeholder="Ej. Hora pico 2 p. m. - 4 p. m. en mostrador"
-                    className={FORM_CONTROL_CLASS}
+                    className={`${FORM_CONTROL_CLASS} text-base`}
                   />
                 )}
               </FormField>

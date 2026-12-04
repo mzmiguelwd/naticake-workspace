@@ -408,3 +408,54 @@ export async function getSalesByEventRaw(
     ORDER BY SUM(po."total") DESC
   `;
 }
+
+export interface DiscountReasonSalesRow {
+  reason: string;
+  ordersCount: number;
+  totalDiscount: string;
+}
+
+export async function getSalesByDiscountReasonRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<DiscountReasonSalesRow[]> {
+  return executor.$queryRaw<DiscountReasonSalesRow[]>`
+    WITH combined AS (
+      SELECT
+        COALESCE(NULLIF(TRIM(od."reason"), ''), 'Sin motivo') AS "reason",
+        od."orderId" AS "orderId",
+        od."amount" AS "amount"
+      FROM "order_discounts" od
+      INNER JOIN "orders" o ON o."id" = od."orderId"
+      WHERE o."isTest" = ${isTest}
+        AND o."status"::text <> 'CANCELLED'
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+
+      UNION ALL
+
+      SELECT
+        COALESCE(NULLIF(TRIM(o."discountReason"), ''), 'Sin motivo') AS "reason",
+        o."id" AS "orderId",
+        o."discount" AS "amount"
+      FROM "orders" o
+      WHERE o."isTest" = ${isTest}
+        AND o."status"::text <> 'CANCELLED'
+        AND COALESCE(o."discount", 0) > 0
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+        AND NOT EXISTS (
+          SELECT 1 FROM "order_discounts" od WHERE od."orderId" = o."id"
+        )
+    )
+    SELECT
+      "reason",
+      COUNT(DISTINCT "orderId")::int AS "ordersCount",
+      COALESCE(SUM("amount"), 0)::text AS "totalDiscount"
+    FROM combined
+    GROUP BY "reason"
+    ORDER BY SUM("amount") DESC
+  `;
+}

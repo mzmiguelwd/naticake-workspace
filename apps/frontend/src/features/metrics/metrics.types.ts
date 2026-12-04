@@ -74,6 +74,7 @@ export interface SalesReportData {
   byPaymentMethod: PaymentMethodSalesMetric[];
   byCombo: ComboSalesMetric[];
   byEvent: EventSalesMetric[];
+  byDiscountReason?: DiscountReasonSalesRow[];
 }
 
 export interface RetentionSummary {
@@ -110,4 +111,10 @@ export interface PreparationTimesReportData {
 
 export interface ReportResponse<T> {
   data: T;
+}
+
+export interface DiscountReasonSalesRow {
+  reason: string;
+  ordersCount: number;
+  totalDiscount: string;
 }
