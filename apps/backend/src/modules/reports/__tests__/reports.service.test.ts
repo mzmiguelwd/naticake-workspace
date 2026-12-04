@@ -11,10 +11,14 @@ describe('reports.service', () => {
   it('assembles sales report with Bogota timezone bounds and DataScope', async () => {
     const summarySpy = vi.spyOn(reportsRepository, 'getSalesSummary').mockResolvedValue({
       ordersCount: 12,
+      cancelledCount: 0,
       grossSubtotal: '240000',
+      totalDiscount: '5000',
       netSales: '235000',
       deliveryFees: '15000',
       totalRevenue: '250000',
+      totalPaid: '250000',
+      pendingBalance: '0',
       avgTicket: '20833.33',
     });
     vi.spyOn(reportsRepository, 'getSalesSeries').mockResolvedValue([
@@ -38,6 +42,10 @@ describe('reports.service', () => {
     vi.spyOn(reportsRepository, 'getSalesByCategory').mockResolvedValue([
       { categoryId: 1, categoryName: 'Galletas', unitsSold: 20, grossAmount: '220000' },
     ]);
+    vi.spyOn(reportsRepository, 'getSalesByPaymentMethod').mockResolvedValue([]);
+    vi.spyOn(reportsRepository, 'getSalesByCombo').mockResolvedValue([]);
+    vi.spyOn(reportsRepository, 'getSalesByEvent').mockResolvedValue([]);
+    vi.spyOn(reportsRepository, 'getSalesByDiscountReason').mockResolvedValue([]);
 
     const result = await reportsService.getSalesReport(false, {
       from: '2026-11-01',
@@ -54,6 +62,8 @@ describe('reports.service', () => {
     expect(result.summary.ordersCount).toBe(12);
     expect(result.topProducts).toHaveLength(1);
     expect(result.byCategory).toHaveLength(1);
+    expect(result.byPaymentMethod).toEqual([]);
+    expect(result.byDiscountReason).toEqual([]);
   });
 
   it('masks customer phones when caller lacks customers:view permission', async () => {

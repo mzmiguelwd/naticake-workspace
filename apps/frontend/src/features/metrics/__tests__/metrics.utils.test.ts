@@ -9,16 +9,16 @@ describe('metrics.utils', () => {
     expect(formatBogotaDate(utcLateNight)).toBe('2026-11-28');
   });
 
-  it('computes 7d, 30d, and current month preset ranges', () => {
+  it('computes day, week, and current month preset ranges', () => {
     const now = new Date('2026-11-28T16:00:00.000Z');
 
-    expect(getPresetRange('7d', now)).toEqual({
-      from: '2026-11-22',
+    expect(getPresetRange('day', now)).toEqual({
+      from: '2026-11-28',
       to: '2026-11-28',
     });
 
-    expect(getPresetRange('30d', now)).toEqual({
-      from: '2026-10-30',
+    expect(getPresetRange('week', now)).toEqual({
+      from: '2026-11-23',
       to: '2026-11-28',
     });
 

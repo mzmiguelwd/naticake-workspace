@@ -2,7 +2,6 @@ import { Calendar, ChevronDown, Filter, Truck, X } from 'lucide-react';
 
 import { FilterPills } from '../../../components/ui/FilterPills';
 import { FilterSelect } from '../../../components/ui/FilterSelect';
-import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import type { DeliveryMethod, OrderFilters as IOrderFilters, OrderStatus } from '../orders.types';
 
