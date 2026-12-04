@@ -1,6 +1,7 @@
 import { Clock, History } from 'lucide-react';
 
 import { formatCurrency } from '../../../utils/currency';
+import { formatDateTime } from '../../../utils/date';
 import { ORDER_STATUS_LABELS } from '../orders.constants';
 import type { OrderAuditAction, OrderAuditLog, OrderStatusChange } from '../orders.types';
 
@@ -74,10 +75,10 @@ export function OrderDetailTimeline({
 
   return (
     <section>
-      <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-on-surface">
-        <History className="h-5 w-5 text-primary" aria-hidden="true" /> Historial de Cambios
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-on-surface">
+        <History className="h-4 w-4 text-primary" aria-hidden="true" /> Historial de cambios
       </h3>
-      <div className="relative ml-2.5 flex flex-col gap-4 border-l-2 border-surface-variant/30 pb-2 pl-4 text-sm">
+      <div className="relative ml-2.5 flex flex-col gap-4 border-l-2 border-surface-variant/30 pb-1 pl-4 text-sm">
         {timeline.map((entry, index) => {
           const isLatest = index === timeline.length - 1;
           const entryTitle =
@@ -98,9 +99,9 @@ export function OrderDetailTimeline({
 
               <p className="font-bold text-on-surface">{entryTitle}</p>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-on-surface-variant">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {new Date(entry.createdAt).toLocaleString('es-CO')}
-                {changedBy && ` • ${changedBy.name}`}
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{formatDateTime(entry.createdAt)}</span>
+                {changedBy && <span>• {changedBy.name}</span>}
               </div>
 
               {auditDetails.length > 0 && (

@@ -59,6 +59,8 @@ export type CreateUserInput = {
 
 export type UpdateUserInput = {
   name?: string;
+  email?: string | null;
+  password?: string;
   roleId?: string;
 };
 

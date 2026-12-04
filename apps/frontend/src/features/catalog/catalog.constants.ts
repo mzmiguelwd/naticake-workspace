@@ -32,3 +32,9 @@ export const CATALOG_MESSAGES = {
   confirmDeleteCategory: '¿Seguro que quieres eliminar esta categoría?',
   confirmDeleteProduct: '¿Seguro que quieres eliminar este producto?',
 } as const;
+
+/** Stable error codes sent by the backend (apps/backend/src/modules/catalog/catalog.errors.ts). */
+export const CATALOG_ERROR_CODES = {
+  categoryHasProducts: 'CATEGORY_HAS_PRODUCTS',
+  productHasOrderItems: 'PRODUCT_HAS_ORDER_ITEMS',
+} as const;

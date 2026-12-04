@@ -1,15 +1,17 @@
 /** Mirrors the backend contract (apps/backend/src/modules/customers/customers.types.ts). */
 
-export type OrderStatus =
-  'PENDING_PAYMENT' | 'PAID' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+import type { OrderPaymentStatus, OrderStatus } from '../orders/orders.types';
+
+export type { OrderPaymentStatus, OrderStatus };
 
 export type CustomerListItem = {
   phone: string;
   name: string | null;
-  /** Counters only include paid orders. */
+  /** Dates include all non-cancelled orders; `totalOrders` counts paid orders. */
   firstOrderAt: string | null;
   lastOrderAt: string | null;
   totalOrders: number;
+  deliveredOrders: number;
   createdAt: string;
 };
 
@@ -18,12 +20,18 @@ export type CustomerOrder = {
   id: string;
   orderNumber: number;
   status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   createdAt: string;
   total?: number;
 };
 
-export type CustomerDetail = CustomerListItem & { orders: CustomerOrder[] };
+/** `totalSpent` and `pendingBalance` are absent when the user lacks `orders:view_financials`. */
+export type CustomerDetail = CustomerListItem & {
+  totalSpent?: number;
+  pendingBalance?: number;
+  orders: CustomerOrder[];
+};
 
 export type PaginationMeta = {
   page: number;
@@ -38,3 +46,9 @@ export type PaginatedCustomers = {
 };
 
 export type CustomerSearchParams = { search: string; page: number };
+
+export type UpdateCustomerInput = {
+  name?: string | null;
+  phone?: string;
+  reason?: string | null;
+};

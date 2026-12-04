@@ -1,6 +1,18 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, MapPin, Pencil, Power, ReceiptText, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  MapPin,
+  Maximize2,
+  Pencil,
+  Power,
+  ReceiptText,
+  Trash2,
+} from 'lucide-react';
 
+import { Button } from '../../../components/ui/Button';
+import { ImagePreviewDialog } from '../../../components/ui/ImagePreviewDialog';
 import type { EventItem } from '../events.types';
 import { formatEventDate } from '../events.utils';
 
@@ -21,30 +33,52 @@ export function EventCard({
   onToggleStatus,
   onDelete,
 }: Readonly<EventCardProps>) {
+  const [isImageOpen, setIsImageOpen] = useState(false);
+
   const isActive = event.status === 'ACTIVE';
-  const hasOrders = event._count.orders > 0;
+  const cardStyle = isActive
+    ? 'border-surface-variant/25 bg-surface-container-lowest shadow-sm'
+    : 'border-dashed border-surface-variant/40 bg-surface-container-low/60';
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-surface-variant/30 bg-surface-container-lowest shadow-sm">
+    <article
+      className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${cardStyle}`}
+    >
       {event.imageUrl && (
-        <div className="h-40 w-full overflow-hidden border-b border-surface-variant/20 bg-surface-variant/20">
+        <button
+          type="button"
+          onClick={() => setIsImageOpen(true)}
+          aria-label={`Ver foto completa de ${event.name}`}
+          className="group relative block h-40 w-full cursor-zoom-in overflow-hidden border-b border-surface-variant/20 bg-surface-variant/20 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        >
           <img
             src={event.imageUrl}
             alt={`Stand de ${event.name}`}
-            className="h-full w-full object-cover"
+            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
+              isActive ? '' : 'opacity-75 grayscale'
+            }`}
             loading="lazy"
           />
-        </div>
+          <span
+            aria-hidden="true"
+            className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-surface/85 px-2 py-1 text-[11px] font-semibold text-on-surface shadow-sm backdrop-blur-sm transition-colors group-hover:bg-surface"
+          >
+            <Maximize2 className="h-3 w-3" />
+            <span>Ver foto</span>
+          </span>
+        </button>
       )}
 
       <div className="flex flex-col gap-4 p-4">
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div
+          className={`min-w-0 space-y-2 transition-opacity duration-200 ${isActive ? '' : 'opacity-75'}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="wrap-break-word text-base font-bold text-on-surface">{event.name}</h2>
             <span
               className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                 isActive
-                  ? 'border border-primary/20 bg-primary/10 text-primary'
+                  ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
                   : 'border border-surface-variant/40 bg-surface-variant/20 text-on-surface-variant'
               }`}
             >
@@ -91,40 +125,34 @@ export function EventCard({
 
         <div className="flex flex-col gap-2 border-t border-surface-variant/20 pt-3 sm:flex-row sm:items-center sm:justify-between">
           {canManage && (
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={Pencil}
+                disabled={isBusy}
                 onClick={() => onEdit(event)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-on-surface transition-all hover:bg-surface-variant/20 active:scale-95"
               >
-                <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Editar</span>
-              </button>
-
-              <button
-                type="button"
+                Editar
+              </Button>
+              <Button
+                size="sm"
+                variant={isActive ? 'dangerGhost' : 'soft'}
+                icon={Power}
                 disabled={isBusy}
                 onClick={() => onToggleStatus(event)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-on-surface transition-all hover:bg-surface-variant/20 active:scale-95 disabled:opacity-50"
               >
-                <Power className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{isActive ? 'Cerrar' : 'Reabrir'}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={hasOrders}
-                title={
-                  hasOrders
-                    ? 'No se puede eliminar porque tiene pedidos asociados'
-                    : 'Eliminar evento'
-                }
+                {isActive ? 'Cerrar' : 'Reabrir'}
+              </Button>
+              <Button
+                size="sm"
+                variant="dangerGhost"
+                icon={Trash2}
+                disabled={isBusy}
                 onClick={() => onDelete(event)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-variant/30 bg-surface/50 px-3 py-2 text-xs font-semibold text-error transition-all hover:border-error/30 hover:bg-error/10 active:scale-95 disabled:cursor-not-allowed disabled:text-on-surface-variant/40 disabled:active:scale-100 disabled:hover:border-surface-variant/30 disabled:hover:bg-surface/50"
               >
-                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Eliminar</span>
-              </button>
+                Eliminar
+              </Button>
             </div>
           )}
 
@@ -137,6 +165,15 @@ export function EventCard({
           </Link>
         </div>
       </div>
+
+      {isImageOpen && event.imageUrl && (
+        <ImagePreviewDialog
+          src={event.imageUrl}
+          alt={`Stand de ${event.name}`}
+          title={event.name}
+          onClose={() => setIsImageOpen(false)}
+        />
+      )}
     </article>
   );
 }

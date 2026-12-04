@@ -101,11 +101,20 @@ export const createUserSchema = z.strictObject({
 export const updateUserSchema = z
   .strictObject({
     name: nameSchema.optional(),
+    email: optionalEmailSchema,
+    password: passwordSchema.optional(),
     roleId: roleIdSchema.optional(),
   })
-  .refine((input) => input.name !== undefined || input.roleId !== undefined, {
-    message: VALIDATION_MESSAGES.emptyUpdate,
-  });
+  .refine(
+    (input) =>
+      input.name !== undefined ||
+      input.email !== undefined ||
+      input.password !== undefined ||
+      input.roleId !== undefined,
+    {
+      message: VALIDATION_MESSAGES.emptyUpdate,
+    },
+  );
 
 export const updateUserStatusSchema = z.strictObject({
   isActive: z.boolean(VALIDATION_MESSAGES.isActiveInvalid),

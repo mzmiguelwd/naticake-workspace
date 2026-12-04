@@ -34,10 +34,10 @@ export function FilterPills<T extends string>({
             role="tab"
             aria-selected={isSelected}
             onClick={() => onChange(option.value)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors active:scale-95 ${
+            className={`whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors active:scale-95 ${
               isSelected
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                ? 'border-primary bg-primary text-on-primary shadow-sm'
+                : 'border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
             }`}
           >
             {option.label}

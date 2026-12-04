@@ -4,12 +4,12 @@ import { FilterPills } from '../../../components/ui/FilterPills';
 import { FilterSelect } from '../../../components/ui/FilterSelect';
 import { SearchInput } from '../../../components/ui/SearchInput';
 
-export type StatusFilter = 'ACTIVE' | 'CLOSED' | 'ALL';
+export type StatusFilter = 'ALL' | 'ACTIVE' | 'CLOSED';
 
 const FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: 'ALL', label: 'Todos' },
   { value: 'ACTIVE', label: 'Activos' },
   { value: 'CLOSED', label: 'Cerrados' },
-  { value: 'ALL', label: 'Todos' },
 ];
 
 interface EventFiltersBarProps {

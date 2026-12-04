@@ -13,6 +13,7 @@ import type {
   CreatedOrder,
   DeliveryMethod,
   InitialOrderStatus,
+  OrderDiscountEntry,
   PaymentEntry,
 } from '../../../orders/orders.types';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
@@ -21,7 +22,8 @@ import { CheckoutDelivery } from './CheckoutDelivery';
 import { CheckoutDiscount, type SelectedCombo } from './CheckoutDiscount';
 import { CheckoutEvent } from './CheckoutEvent';
 import { CheckoutPayment } from './CheckoutPayment';
-import { CheckoutSchedule } from './CheckoutSchedule';
+import { CheckoutSchedule, type ScheduleMode } from './CheckoutSchedule';
+import { formatLocalDateTimeInput } from '../../pos.utils';
 import { CheckoutSection } from './CheckoutSection';
 
 const COLOMBIA_DIAL_CODE = '+57';
@@ -30,6 +32,7 @@ const MIN_E164_DIGITS = 8;
 const MAX_E164_DIGITS = 15;
 const MIN_DELIVERY_ADDRESS_LENGTH = 10;
 const MAX_SCHEDULE_DAYS = 30;
+const MAX_BACKDATE_DAYS = 365;
 const MS_PER_MINUTE = 60_000;
 const SCHEDULE_GRACE_MS = 2 * MS_PER_MINUTE;
 const MS_PER_DAY = 86_400_000;
@@ -56,9 +59,8 @@ type CheckoutFormValues = {
   deliveryFee: string;
   combosDiscount: number;
   discount: number;
-  discountReason: string;
   subtotal: number;
-  isImmediate: boolean;
+  scheduleMode: ScheduleMode;
   scheduledFor: string;
   maxPrepTime: number;
 };
@@ -118,10 +120,6 @@ function validateDiscount(values: CheckoutFormValues, errors: Record<string, str
     return;
   }
 
-  if (values.discount > 0 && !values.discountReason.trim()) {
-    errors.discountReason = 'Indica el motivo del descuento.';
-  }
-
   const feeNumber = values.deliveryMethod === 'DELIVERY' ? Number(values.deliveryFee || 0) : 0;
   if (values.subtotal - totalDiscount + feeNumber <= 0) {
     errors.discount = 'El total del pedido debe ser mayor a cero.';
@@ -129,7 +127,7 @@ function validateDiscount(values: CheckoutFormValues, errors: Record<string, str
 }
 
 function validateSchedule(values: CheckoutFormValues, errors: Record<string, string>) {
-  if (values.isImmediate) return;
+  if (values.scheduleMode === 'now') return;
 
   if (!values.scheduledFor) {
     errors.scheduledFor = 'Selecciona la fecha y hora.';
@@ -139,8 +137,17 @@ function validateSchedule(values: CheckoutFormValues, errors: Record<string, str
   const selectedTime = new Date(values.scheduledFor).getTime();
   const now = Date.now();
 
-  if (selectedTime < now + values.maxPrepTime * MS_PER_MINUTE - SCHEDULE_GRACE_MS) {
-    errors.scheduledFor = 'Tiempo de preparación insuficiente.';
+  if (values.scheduleMode === 'past') {
+    if (selectedTime > now + SCHEDULE_GRACE_MS) {
+      errors.scheduledFor = 'La fecha pasada no puede estar en el futuro.';
+    } else if (selectedTime < now - MAX_BACKDATE_DAYS * MS_PER_DAY) {
+      errors.scheduledFor = `Máximo ${MAX_BACKDATE_DAYS} días de antigüedad.`;
+    }
+    return;
+  }
+
+  if (selectedTime < now - SCHEDULE_GRACE_MS) {
+    errors.scheduledFor = 'La fecha programada debe ser posterior a ahora.';
   } else if (selectedTime > now + MAX_SCHEDULE_DAYS * MS_PER_DAY) {
     errors.scheduledFor = `Máximo ${MAX_SCHEDULE_DAYS} días.`;
   }
@@ -202,7 +209,7 @@ function buildSectionSummaries(params: {
   customerPhone: string;
   deliveryMethod: DeliveryMethod;
   deliveryFeeAmount: number;
-  isImmediate: boolean;
+  scheduleMode: ScheduleMode;
   scheduledFor: string;
 }) {
   const {
@@ -213,7 +220,7 @@ function buildSectionSummaries(params: {
     customerPhone,
     deliveryMethod,
     deliveryFeeAmount,
-    isImmediate,
+    scheduleMode,
     scheduledFor,
   } = params;
 
@@ -241,8 +248,8 @@ function buildSectionSummaries(params: {
   }
 
   let scheduleSummary = 'Ahora (inmediato)';
-  if (!isImmediate) {
-    scheduleSummary = scheduledFor
+  if (scheduleMode !== 'now') {
+    const formatted = scheduledFor
       ? new Date(scheduledFor).toLocaleString('es-CO', {
           day: 'numeric',
           month: 'short',
@@ -250,6 +257,7 @@ function buildSectionSummaries(params: {
           minute: '2-digit',
         })
       : 'Seleccionar fecha y hora';
+    scheduleSummary = scheduleMode === 'past' ? `Pasado · ${formatted}` : formatted;
   }
 
   return { discountSummary, customerSummary, deliverySummary, scheduleSummary, hasCustomer };
@@ -265,9 +273,8 @@ function buildCreateOrderInput(params: {
   deliveryAddress: string;
   deliveryNotes: string;
   deliveryFee: string;
-  effectiveDiscount: number;
-  discountReason: string;
-  isImmediate: boolean;
+  discounts: OrderDiscountEntry[];
+  scheduleMode: ScheduleMode;
   scheduledFor: string;
   initialStatus: InitialOrderStatus;
   payments: PaymentEntry[];
@@ -295,12 +302,14 @@ function buildCreateOrderInput(params: {
           deliveryFee: Number(params.deliveryFee),
         }
       : {}),
-    ...(params.effectiveDiscount > 0
-      ? { discount: params.effectiveDiscount, discountReason: params.discountReason.trim() }
+    ...(params.discounts.length > 0 ? { discounts: params.discounts } : {}),
+    scheduledFor:
+      params.scheduleMode === 'now'
+        ? new Date().toISOString()
+        : new Date(params.scheduledFor).toISOString(),
+    ...(params.scheduleMode === 'past'
+      ? { recordedAt: new Date(params.scheduledFor).toISOString() }
       : {}),
-    scheduledFor: params.isImmediate
-      ? new Date().toISOString()
-      : new Date(params.scheduledFor).toISOString(),
     initialStatus: params.initialStatus,
     ...(!params.isUnpaid
       ? {
@@ -327,8 +336,7 @@ export function OrderCheckoutPanel({
   const [openSection, setOpenSection] = useState<SectionKey | null>(null);
 
   const [selectedCombos, setSelectedCombos] = useState<SelectedCombo[]>([]);
-  const [discount, setDiscount] = useState(0);
-  const [discountReason, setDiscountReason] = useState('');
+  const [discounts, setDiscounts] = useState<OrderDiscountEntry[]>([]);
 
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerName, setCustomerName] = useState('');
@@ -341,7 +349,7 @@ export function OrderCheckoutPanel({
 
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [isUnpaid, setIsUnpaid] = useState(false);
-  const [isImmediate, setIsImmediate] = useState(true);
+  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('now');
   const [scheduledFor, setScheduledFor] = useState('');
   const [initialStatus, setInitialStatus] = useState<InitialOrderStatus>('DELIVERED');
 
@@ -354,9 +362,8 @@ export function OrderCheckoutPanel({
     (sum, combo) => sum + combo.unitDiscount * combo.quantity,
     0,
   );
-  const remainingSubtotal = Math.max(0, subtotal - combosDiscount);
-  const effectiveDiscount = Math.min(discount, remainingSubtotal);
-  const totalDiscount = Math.min(combosDiscount + effectiveDiscount, subtotal);
+  const manualDiscountTotal = discounts.reduce((sum, item) => sum + item.amount, 0);
+  const totalDiscount = Math.min(combosDiscount + manualDiscountTotal, subtotal);
   const deliveryFeeAmount = deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0;
   const totalAmount = Math.max(0, subtotal - totalDiscount + deliveryFeeAmount);
 
@@ -381,28 +388,22 @@ export function OrderCheckoutPanel({
       (sum, combo) => sum + combo.unitDiscount * combo.quantity,
       0,
     );
-    const nextRemaining = Math.max(0, subtotal - nextCombosDiscount);
-    const nextManual = Math.min(discount, nextRemaining);
-    if (nextManual !== discount) {
-      setDiscount(nextManual);
-      if (nextManual === 0) setDiscountReason('');
-    }
     adjustSinglePaymentToTotal(
       Math.max(
         0,
-        subtotal - Math.min(nextCombosDiscount + nextManual, subtotal) + deliveryFeeAmount,
+        subtotal - Math.min(nextCombosDiscount + manualDiscountTotal, subtotal) + deliveryFeeAmount,
       ),
     );
   };
 
-  const handleDiscountChange = (nextDiscount: number, nextReason: string) => {
-    setDiscount(nextDiscount);
-    setDiscountReason(nextReason);
+  const handleDiscountsChange = (nextDiscounts: OrderDiscountEntry[]) => {
+    setDiscounts(nextDiscounts);
     setFieldErrors((curr) => ({ ...curr, discount: '', discountReason: '' }));
 
+    const nextManual = nextDiscounts.reduce((sum, item) => sum + item.amount, 0);
     const nextTotal = Math.max(
       0,
-      subtotal - Math.min(combosDiscount + nextDiscount, subtotal) + deliveryFeeAmount,
+      subtotal - Math.min(combosDiscount + nextManual, subtotal) + deliveryFeeAmount,
     );
     adjustSinglePaymentToTotal(nextTotal);
   };
@@ -440,15 +441,31 @@ export function OrderCheckoutPanel({
     }));
   };
 
-  const handleImmediateChange = (immediate: boolean) => {
-    setIsImmediate(immediate);
-    if (!immediate) setInitialStatus('PENDING');
+  const handleScheduleModeChange = (mode: ScheduleMode) => {
+    setScheduleMode(mode);
+    setFieldErrors((curr) => ({ ...curr, scheduledFor: '' }));
+
+    if (mode === 'future') {
+      setInitialStatus('PENDING');
+      const suggested = new Date(Date.now() + Math.max(maxPrepTime, 30) * MS_PER_MINUTE);
+      setScheduledFor(formatLocalDateTimeInput(suggested));
+    } else if (mode === 'past') {
+      setInitialStatus('DELIVERED');
+      setScheduledFor(formatLocalDateTimeInput(new Date()));
+    } else {
+      setScheduledFor('');
+    }
   };
 
   const handleInitialStatusChange = (status: InitialOrderStatus) => {
     setInitialStatus(status);
-    if (status === 'DELIVERED') {
-      setIsImmediate(true);
+    if (status === 'DELIVERED' && scheduleMode === 'future') {
+      setScheduleMode('now');
+      setScheduledFor('');
+      setFieldErrors((curr) => ({ ...curr, scheduledFor: '' }));
+    }
+    if (status === 'PENDING' && scheduleMode === 'past') {
+      setScheduleMode('now');
       setScheduledFor('');
       setFieldErrors((curr) => ({ ...curr, scheduledFor: '' }));
     }
@@ -465,10 +482,9 @@ export function OrderCheckoutPanel({
       deliveryAddress,
       deliveryFee,
       combosDiscount,
-      discount: effectiveDiscount,
-      discountReason,
+      discount: manualDiscountTotal,
       subtotal,
-      isImmediate,
+      scheduleMode,
       scheduledFor,
       maxPrepTime,
     });
@@ -491,9 +507,8 @@ export function OrderCheckoutPanel({
       deliveryAddress,
       deliveryNotes,
       deliveryFee,
-      effectiveDiscount,
-      discountReason,
-      isImmediate,
+      discounts,
+      scheduleMode,
       scheduledFor,
       initialStatus,
       payments,
@@ -527,12 +542,12 @@ export function OrderCheckoutPanel({
     buildSectionSummaries({
       selectedCombos,
       totalDiscount,
-      discountReason,
+      discountReason: discounts.map((d) => d.reason).join(' · '),
       customerName,
       customerPhone,
       deliveryMethod,
       deliveryFeeAmount,
-      isImmediate,
+      scheduleMode,
       scheduledFor,
     });
 
@@ -556,9 +571,8 @@ export function OrderCheckoutPanel({
             subtotal={subtotal}
             selectedCombos={selectedCombos}
             onCombosChange={handleCombosChange}
-            discount={effectiveDiscount}
-            discountReason={discountReason}
-            onChange={handleDiscountChange}
+            discounts={discounts}
+            onDiscountsChange={handleDiscountsChange}
             errors={fieldErrors}
           />
         </CheckoutSection>
@@ -614,11 +628,11 @@ export function OrderCheckoutPanel({
           isOpen={openSection === 'schedule'}
           onToggle={() => toggleSection('schedule')}
           hasError={Boolean(fieldErrors.scheduledFor)}
-          isHighlighted={!isImmediate}
+          isHighlighted={scheduleMode !== 'now'}
         >
           <CheckoutSchedule
-            isImmediate={isImmediate}
-            onImmediateChange={handleImmediateChange}
+            mode={scheduleMode}
+            onModeChange={handleScheduleModeChange}
             scheduledFor={scheduledFor}
             onScheduledForChange={setScheduledFor}
             maxPrepTime={maxPrepTime}

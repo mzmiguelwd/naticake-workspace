@@ -201,7 +201,7 @@ describe('PATCH /users/:id', () => {
   it('rejects fields that cannot be edited', async () => {
     const response = await request(createApp())
       .patch(`/users/${USER_ID}`)
-      .send({ name: 'Nuevo', email: 'otro@naticake.test' });
+      .send({ name: 'Nuevo', username: 'otro_usuario' });
 
     expect(response.status).toBe(422);
     expect(usersService.updateUser).not.toHaveBeenCalled();

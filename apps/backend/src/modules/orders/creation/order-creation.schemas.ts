@@ -36,6 +36,15 @@ const orderComboSchema = z.strictObject({
   quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_PRODUCT),
 });
 
+const orderDiscountSchema = z.strictObject({
+  reason: z.string().trim().min(1, 'Debes indicar el motivo del descuento.').max(200),
+  amount: z
+    .number()
+    .positive('El monto del descuento debe ser mayor a cero.')
+    .max(100_000_000)
+    .multipleOf(0.01),
+});
+
 export const createOrderSchema = z
   .strictObject({
     customerPhone: optionalPhone,
@@ -49,7 +58,12 @@ export const createOrderSchema = z
     deliveryFee: z.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
     discount: z.number().min(0).max(100_000_000).multipleOf(0.01).default(0),
     discountReason: optionalText(200),
+    discounts: z.array(orderDiscountSchema).max(20).optional(),
     scheduledFor: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+    recordedAt: z.iso
+      .datetime({ offset: true })
+      .transform((value) => new Date(value))
+      .optional(),
     initialStatus: z.enum(INITIAL_ORDER_STATUSES).default('PENDING'),
     isBulkEntry: z.boolean().default(false),
     initialPayments: z
@@ -90,7 +104,7 @@ export const createOrderSchema = z
       });
     }
 
-    if (value.discount > 0 && !value.discountReason) {
+    if (!value.discounts?.length && value.discount > 0 && !value.discountReason) {
       ctx.addIssue({
         code: 'custom',
         path: ['discountReason'],

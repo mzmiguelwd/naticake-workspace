@@ -4,7 +4,6 @@ import {
   Flame,
   Layers,
   PackageCheck,
-  Wallet,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -12,58 +11,68 @@ import {
 import { ORDER_PAYMENT_STATUS_LABELS, ORDER_STATUS_LABELS } from '../orders.constants';
 import type { OrderPaymentStatus, OrderStatus } from '../orders.types';
 
-const STATUS_STYLES: Record<OrderStatus, { classes: string; icon: LucideIcon }> = {
+const NEUTRAL_PILL = 'border-surface-variant/35 bg-surface-container-lowest text-on-surface';
+
+const STATUS_STYLES: Record<OrderStatus, { pill: string; iconClass: string; icon: LucideIcon }> = {
   PENDING: {
-    classes: 'bg-amber-100 text-amber-800 border-amber-200',
+    pill: NEUTRAL_PILL,
+    iconClass: 'text-amber-600',
     icon: Clock,
   },
   IN_PREPARATION: {
-    classes: 'bg-blue-100 text-blue-800 border-blue-200',
+    pill: NEUTRAL_PILL,
+    iconClass: 'text-sky-600',
     icon: Flame,
   },
   READY: {
-    classes: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    pill: NEUTRAL_PILL,
+    iconClass: 'text-emerald-600',
     icon: CheckCircle2,
   },
   DELIVERED: {
-    classes: 'bg-slate-100 text-slate-700 border-slate-200',
+    pill: 'border-surface-variant/30 bg-surface-container-low/70 text-on-surface-variant',
+    iconClass: 'text-on-surface-variant',
     icon: PackageCheck,
   },
   CANCELLED: {
-    classes: 'bg-rose-100 text-rose-800 border-rose-200',
+    pill: 'border-error/25 bg-error/10 text-error',
+    iconClass: 'text-error',
     icon: XCircle,
   },
 };
 
-const PAYMENT_STATUS_CLASSES: Record<OrderPaymentStatus, string> = {
-  UNPAID: 'bg-amber-50 text-amber-800 border-amber-200',
-  PARTIALLY_PAID: 'bg-blue-50 text-blue-800 border-blue-200',
-  PAID: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+const PAYMENT_DOT_CLASSES: Record<OrderPaymentStatus, string> = {
+  UNPAID: 'bg-amber-500',
+  PARTIALLY_PAID: 'bg-sky-500',
+  PAID: 'bg-emerald-500',
 };
 
 /** Displays the operational workflow status of an order with its matching icon. */
 export function OrderStatusBadge({ status }: Readonly<{ status: OrderStatus }>) {
-  const { classes, icon: Icon } = STATUS_STYLES[status];
+  const { pill, iconClass, icon: Icon } = STATUS_STYLES[status];
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${classes}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${pill}`}
     >
-      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <Icon className={`h-3 w-3 shrink-0 ${iconClass}`} aria-hidden="true" />
       <span>{ORDER_STATUS_LABELS[status]}</span>
     </span>
   );
 }
 
-/** Displays the financial payment status of an order with a wallet icon. */
+/** Displays the financial payment status of an order with a subtle semantic dot. */
 export function OrderPaymentBadge({
   paymentStatus,
 }: Readonly<{ paymentStatus: OrderPaymentStatus }>) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${PAYMENT_STATUS_CLASSES[paymentStatus]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${NEUTRAL_PILL}`}
     >
-      <Wallet className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${PAYMENT_DOT_CLASSES[paymentStatus]}`}
+      />
       <span>{ORDER_PAYMENT_STATUS_LABELS[paymentStatus]}</span>
     </span>
   );
@@ -71,8 +80,8 @@ export function OrderPaymentBadge({
 
 export function OrderBulkBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700">
-      <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1 rounded-full border border-surface-variant/35 bg-surface-container-low/70 px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+      <Layers className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
       <span>En bloque</span>
     </span>
   );

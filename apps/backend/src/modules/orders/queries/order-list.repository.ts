@@ -28,8 +28,6 @@ export const listSelect = {
   deliveredAt: true,
   readyNotifiedAt: true,
   subtotal: true,
-  discount: true,
-  discountReason: true,
   total: true,
   deliveryFee: true,
   customer: { select: { name: true } },
@@ -99,6 +97,7 @@ function buildWhere(
     statuses,
     paymentStatus,
     eventId,
+    customerPhone,
     deliveryMethod,
     scheduledFrom,
     scheduledTo,
@@ -111,6 +110,7 @@ function buildWhere(
     ...(statuses ? { status: { in: statuses } } : {}),
     ...(paymentStatus ? { paymentStatus: { in: paymentStatus } } : {}),
     ...(eventId ? { eventId } : {}),
+    ...(customerPhone ? { customerPhone } : {}),
     ...(deliveryMethod ? { deliveryMethod } : {}),
     ...(scheduledFrom || scheduledTo
       ? {

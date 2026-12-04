@@ -40,7 +40,12 @@ function withUser(overrides: Partial<RequestUser> = {}): RequestHandler {
 function createApp({
   authenticate = withUser(),
   requireCustomersView = allowAll,
-}: { authenticate?: RequestHandler; requireCustomersView?: RequestHandler } = {}) {
+  requireCustomersEdit = allowAll,
+}: {
+  authenticate?: RequestHandler;
+  requireCustomersView?: RequestHandler;
+  requireCustomersEdit?: RequestHandler;
+} = {}) {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -49,7 +54,12 @@ function createApp({
   });
   app.use(
     '/customers',
-    createCustomersRouter(createCustomersController(), authenticate, requireCustomersView),
+    createCustomersRouter(
+      createCustomersController(),
+      authenticate,
+      requireCustomersView,
+      requireCustomersEdit,
+    ),
   );
   app.use(errorHandler);
 
@@ -62,6 +72,7 @@ const customerDetail = {
   firstOrderAt: null,
   lastOrderAt: null,
   totalOrders: 1,
+  deliveredOrders: 1,
   createdAt: new Date('2030-01-01T00:00:00.000Z'),
   orders: [],
 };

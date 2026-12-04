@@ -53,4 +53,6 @@ export const usersApi = {
 
     return user;
   },
+
+  remove: (id: string) => request<void>(`${USERS_PATH}/${id}`, { method: 'DELETE' }),
 };

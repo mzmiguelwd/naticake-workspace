@@ -72,13 +72,14 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
   return (
     <Dialog title={isEditing ? 'Editar combo' : 'Nuevo combo'} onClose={handleClose}>
       <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <FormField id="combo-name" label="Nombre del combo *">
+        <FormField id="combo-name" label="Nombre del combo">
           {(aria) => (
             <input
               id="combo-name"
               type="text"
               required
               maxLength={80}
+              disabled={isSubmitting}
               {...aria}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -88,7 +89,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
           )}
         </FormField>
 
-        <FormField id="combo-discount" label="Descuento que aplica *">
+        <FormField id="combo-discount" label="Descuento (COP)">
           {(aria) => (
             <div className="relative">
               <span
@@ -102,9 +103,10 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
                 type="number"
                 inputMode="numeric"
                 required
-                min={100}
+                min={1}
                 max={1000000}
                 step={100}
+                disabled={isSubmitting}
                 {...aria}
                 value={discountAmount}
                 onChange={(e) => setDiscountAmount(e.target.value)}
@@ -121,6 +123,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
               id="combo-description"
               type="text"
               maxLength={200}
+              disabled={isSubmitting}
               {...aria}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -130,7 +133,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
           )}
         </FormField>
 
-        <div className="flex items-center justify-between rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
           <div>
             <p className="text-sm font-medium text-on-surface">Combo activo</p>
             <p className="text-xs text-on-surface-variant">
@@ -142,8 +145,9 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
             role="switch"
             aria-checked={isActive}
             aria-label="Combo activo"
+            disabled={isSubmitting}
             onClick={() => setIsActive((current) => !current)}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
               isActive ? 'bg-primary' : 'bg-on-surface-variant/35'
             }`}
           >

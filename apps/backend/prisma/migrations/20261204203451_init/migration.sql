@@ -14,7 +14,7 @@ CREATE TYPE "EventStatus" AS ENUM ('ACTIVE', 'CLOSED');
 CREATE TYPE "DeliveryMethod" AS ENUM ('PICKUP', 'DELIVERY');
 
 -- CreateEnum
-CREATE TYPE "PaymentMethod" AS ENUM ('BANK_TRANSFER', 'CARD', 'CASH');
+CREATE TYPE "PaymentMethod" AS ENUM ('UNSPECIFIED', 'BANK_TRANSFER', 'CARD', 'CASH');
 
 -- CreateEnum
 CREATE TYPE "PaymentStatus" AS ENUM ('PENDING', 'CONFIRMED', 'REJECTED', 'REFUNDED');
@@ -24,6 +24,9 @@ CREATE TYPE "OrderSource" AS ENUM ('WHATSAPP', 'POS');
 
 -- CreateEnum
 CREATE TYPE "OrderAuditAction" AS ENUM ('DETAILS_UPDATED', 'ITEMS_UPDATED', 'PAYMENT_VOIDED');
+
+-- CreateEnum
+CREATE TYPE "CustomerAuditAction" AS ENUM ('PROFILE_UPDATED', 'PHONE_CHANGED');
 
 -- CreateTable
 CREATE TABLE "roles" (
@@ -56,7 +59,8 @@ CREATE TABLE "role_permissions" (
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
-    "email" TEXT NOT NULL,
+    "username" VARCHAR(50) NOT NULL,
+    "email" TEXT,
     "name" TEXT NOT NULL,
     "passwordHash" TEXT NOT NULL,
     "roleId" TEXT NOT NULL,
@@ -147,6 +151,19 @@ CREATE TABLE "events" (
 );
 
 -- CreateTable
+CREATE TABLE "combos" (
+    "id" TEXT NOT NULL,
+    "name" VARCHAR(80) NOT NULL,
+    "description" VARCHAR(200),
+    "discountAmount" DECIMAL(12,2) NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "combos_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "orders" (
     "id" TEXT NOT NULL,
     "orderNumber" SERIAL NOT NULL,
@@ -189,6 +206,29 @@ CREATE TABLE "order_items" (
     "lineTotal" DECIMAL(12,2) NOT NULL,
 
     CONSTRAINT "order_items_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "order_combos" (
+    "id" TEXT NOT NULL,
+    "orderId" TEXT NOT NULL,
+    "comboId" TEXT,
+    "comboName" VARCHAR(80) NOT NULL,
+    "quantity" INTEGER NOT NULL,
+    "unitDiscount" DECIMAL(12,2) NOT NULL,
+    "totalDiscount" DECIMAL(12,2) NOT NULL,
+
+    CONSTRAINT "order_combos_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "order_discounts" (
+    "id" TEXT NOT NULL,
+    "orderId" TEXT NOT NULL,
+    "reason" VARCHAR(200) NOT NULL,
+    "amount" DECIMAL(12,2) NOT NULL,
+
+    CONSTRAINT "order_discounts_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -237,6 +277,19 @@ CREATE TABLE "order_audit_logs" (
     CONSTRAINT "order_audit_logs_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "customer_audit_logs" (
+    "id" TEXT NOT NULL,
+    "customerPhone" TEXT NOT NULL,
+    "action" "CustomerAuditAction" NOT NULL,
+    "reason" VARCHAR(300),
+    "changes" JSONB NOT NULL,
+    "changedById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "customer_audit_logs_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "roles_name_key" ON "roles"("name");
 
@@ -245,6 +298,9 @@ CREATE UNIQUE INDEX "roles_systemRole_key" ON "roles"("systemRole");
 
 -- CreateIndex
 CREATE INDEX "role_permissions_permissionKey_idx" ON "role_permissions"("permissionKey");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "users_username_key" ON "users"("username");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
@@ -277,6 +333,9 @@ CREATE INDEX "products_tags_idx" ON "products" USING GIN ("tags");
 CREATE INDEX "events_status_startsAt_endsAt_idx" ON "events"("status", "startsAt", "endsAt");
 
 -- CreateIndex
+CREATE INDEX "combos_isActive_idx" ON "combos"("isActive");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "orders_orderNumber_key" ON "orders"("orderNumber");
 
 -- CreateIndex
@@ -298,6 +357,18 @@ CREATE INDEX "order_items_productId_idx" ON "order_items"("productId");
 CREATE UNIQUE INDEX "order_items_orderId_productId_key" ON "order_items"("orderId", "productId");
 
 -- CreateIndex
+CREATE INDEX "order_combos_comboId_idx" ON "order_combos"("comboId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "order_combos_orderId_comboId_key" ON "order_combos"("orderId", "comboId");
+
+-- CreateIndex
+CREATE INDEX "order_discounts_orderId_idx" ON "order_discounts"("orderId");
+
+-- CreateIndex
+CREATE INDEX "order_discounts_reason_idx" ON "order_discounts"("reason");
+
+-- CreateIndex
 CREATE INDEX "payments_orderId_status_idx" ON "payments"("orderId", "status");
 
 -- CreateIndex
@@ -317,6 +388,12 @@ CREATE INDEX "order_audit_logs_orderId_createdAt_idx" ON "order_audit_logs"("ord
 
 -- CreateIndex
 CREATE INDEX "order_audit_logs_changedById_idx" ON "order_audit_logs"("changedById");
+
+-- CreateIndex
+CREATE INDEX "customer_audit_logs_customerPhone_createdAt_idx" ON "customer_audit_logs"("customerPhone", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "customer_audit_logs_changedById_idx" ON "customer_audit_logs"("changedById");
 
 -- AddForeignKey
 ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -349,6 +426,15 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_orderId_fkey" FOREIGN KEY 
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_productId_fkey" FOREIGN KEY ("productId") REFERENCES "products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "order_combos" ADD CONSTRAINT "order_combos_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "order_combos" ADD CONSTRAINT "order_combos_comboId_fkey" FOREIGN KEY ("comboId") REFERENCES "combos"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "order_discounts" ADD CONSTRAINT "order_discounts_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "payments" ADD CONSTRAINT "payments_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -369,9 +455,21 @@ ALTER TABLE "order_audit_logs" ADD CONSTRAINT "order_audit_logs_orderId_fkey" FO
 -- AddForeignKey
 ALTER TABLE "order_audit_logs" ADD CONSTRAINT "order_audit_logs_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
+-- AddForeignKey
+ALTER TABLE "customer_audit_logs" ADD CONSTRAINT "customer_audit_logs_customerPhone_fkey" FOREIGN KEY ("customerPhone") REFERENCES "customers"("phone") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "customer_audit_logs" ADD CONSTRAINT "customer_audit_logs_changedById_fkey" FOREIGN KEY ("changedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+
+
 -- ============================================================
 -- Rules Prisma cannot express in schema.prisma
 -- ============================================================
+
+-- ------------------------------------------------------------
+-- 1. Check constraints
+-- ------------------------------------------------------------
 
 -- A paid order must have paidAt
 ALTER TABLE "orders" ADD CONSTRAINT "orders_paid_requires_paidat"
@@ -385,8 +483,7 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_delivery_requires_address"
 ALTER TABLE "orders" ADD CONSTRAINT "orders_total_positive"
   CHECK ("total" > 0);
 
-ALTER TABLE "orders"
-  ADD CONSTRAINT "orders_amounts_valid"
+ALTER TABLE "orders" ADD CONSTRAINT "orders_amounts_valid"
   CHECK (
     "subtotal" >= 0
     AND "deliveryFee" >= 0
@@ -402,6 +499,9 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_qty_positive"
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_amounts_valid"
   CHECK ("unitPrice" >= 0 AND "lineTotal" = "quantity" * "unitPrice");
 
+ALTER TABLE "order_discounts" ADD CONSTRAINT "order_discounts_amount_positive"
+  CHECK ("amount" > 0);
+
 ALTER TABLE "payments" ADD CONSTRAINT "payments_amount_positive"
   CHECK ("amount" > 0);
 
@@ -411,9 +511,17 @@ ALTER TABLE "products" ADD CONSTRAINT "products_price_non_negative"
 ALTER TABLE "events" ADD CONSTRAINT "events_dates_valid"
   CHECK ("endsAt" > "startsAt");
 
+-- ------------------------------------------------------------
+-- 2. Partial indexes
+-- ------------------------------------------------------------
+
 -- Partial index for the KDS query (only real, active orders)
 CREATE INDEX "orders_kds_idx" ON "orders" ("scheduledFor")
   WHERE status IN ('PENDING', 'IN_PREPARATION') AND "isTest" = false;
+
+-- ------------------------------------------------------------
+-- 3. Functions & triggers
+-- ------------------------------------------------------------
 
 -- orders.isTest must match customers.isTest when a customer is linked.
 -- If the phone does not exist, let the foreign key constraint raise 23503.
@@ -447,9 +555,13 @@ CREATE TRIGGER "orders_test_flag_matches_customer"
   BEFORE INSERT OR UPDATE OF "isTest", "customerPhone" ON "orders"
   FOR EACH ROW EXECUTE FUNCTION public.enforce_order_customer_test_flag();
 
--- Supabase security: without RLS, tables in "public" are exposed by the automatic
--- data API (PostgREST). RLS is enabled with no policies: the API stays closed and
--- the backend (postgres role, table owner) keeps working.
+-- ------------------------------------------------------------
+-- 4. Row Level Security (Supabase / PostgREST)
+-- ------------------------------------------------------------
+
+-- Without RLS, tables in "public" are exposed by the automatic data API (PostgREST).
+-- RLS is enabled with no policies: the API stays closed and the backend (postgres role,
+-- table owner) keeps working.
 -- IMPORTANT: every future migration that creates a table must enable RLS on it.
 DO $$
 DECLARE r RECORD;

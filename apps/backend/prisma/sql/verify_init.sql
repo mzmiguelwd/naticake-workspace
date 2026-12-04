@@ -206,6 +206,15 @@ BEGIN
     INSERT INTO _verify VALUES ('Event endsAt before startsAt', 'OK: rejected');
   END;
 
+  -- 12) Order discount amount <= 0 must fail
+  BEGIN
+    INSERT INTO order_discounts (id, "orderId", reason, amount)
+    VALUES (gen_random_uuid()::text, v_order_id, 'Cortesía', 0);
+    INSERT INTO _verify VALUES ('Order discount amount 0', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Order discount amount 0', 'OK: rejected');
+  END;
+
   -- Cleanup (only the rows created above)
   DELETE FROM order_items WHERE "orderId" = v_order_id;
   DELETE FROM orders WHERE "customerPhone" IN ('570000000001', '570000000002');

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../lib/http';
 import { eventsApi } from './events.api';
 import type { CreateEventInput, EventItem, EventStatus, UpdateEventInput } from './events.types';
+import { toast } from '../../lib/toast.store';
 
 function toErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof ApiError) return err.message;
@@ -59,12 +60,14 @@ export function useEvents(onlyActive = false) {
   const createEvent = async (input: CreateEventInput) => {
     const created = await eventsApi.create(input);
     setEvents((current) => [created, ...current]);
+    toast.success('Evento creado correctamente.');
     return created;
   };
 
   const updateEvent = async (id: string, input: UpdateEventInput) => {
     const updated = await eventsApi.update(id, input);
     setEvents((current) => current.map((item) => (item.id === id ? updated : item)));
+    toast.success('Evento actualizado correctamente.');
     return updated;
   };
 
@@ -72,12 +75,16 @@ export function useEvents(onlyActive = false) {
     const nextStatus: EventStatus = event.status === 'ACTIVE' ? 'CLOSED' : 'ACTIVE';
     const updated = await eventsApi.updateStatus(event.id, nextStatus);
     setEvents((current) => current.map((item) => (item.id === event.id ? updated : item)));
+    toast.success(
+      nextStatus === 'CLOSED' ? 'Evento cerrado correctamente.' : 'Evento reabierto correctamente.',
+    );
     return updated;
   };
 
   const deleteEvent = async (id: string) => {
     await eventsApi.remove(id);
     setEvents((current) => current.filter((item) => item.id !== id));
+    toast.success('Evento eliminado correctamente.');
   };
 
   return {

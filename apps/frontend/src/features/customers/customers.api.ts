@@ -1,6 +1,12 @@
-import { request } from '../../lib/http';
+import { jsonRequest, request } from '../../lib/http';
 import { CUSTOMERS_PATH } from './customers.constants';
-import type { CustomerDetail, CustomerSearchParams, PaginatedCustomers } from './customers.types';
+import type {
+  CustomerDetail,
+  CustomerListItem,
+  CustomerSearchParams,
+  PaginatedCustomers,
+  UpdateCustomerInput,
+} from './customers.types';
 
 function buildSearchQuery({ search, page }: CustomerSearchParams): string {
   const params = new URLSearchParams({ page: String(page) });
@@ -15,4 +21,10 @@ export const customersApi = {
 
   getDetail: (phone: string) =>
     request<CustomerDetail>(`${CUSTOMERS_PATH}/${encodeURIComponent(phone)}`),
+
+  update: (phone: string, input: UpdateCustomerInput) =>
+    request<CustomerListItem>(
+      `${CUSTOMERS_PATH}/${encodeURIComponent(phone)}`,
+      jsonRequest('PATCH', input),
+    ),
 };

@@ -14,6 +14,7 @@ import {
 import { customersErrors } from './customers.errors.js';
 import type {
   CustomerDetailDto,
+  CustomerDto,
   CustomerIdentitySession,
   CustomerOrderDto,
   PaginatedCustomersDto,
@@ -48,6 +49,7 @@ const detailSelect = {
       id: true,
       orderNumber: true,
       status: true,
+      paymentStatus: true,
       isTest: true,
       createdAt: true,
       total: true,
@@ -166,7 +168,7 @@ export async function findCustomers(
 ): Promise<PaginatedCustomersDto> {
   const where: Prisma.CustomerWhereInput = { isTest: scope.isTest, ...buildSearchFilter(search) };
 
-  const [data, total] = await Promise.all([
+  const [customers, total] = await Promise.all([
     prisma.customer.findMany({
       where,
       select: listItemSelect,
@@ -177,6 +179,70 @@ export async function findCustomers(
     prisma.customer.count({ where }),
   ]);
 
+  if (customers.length === 0) {
+    return { data: [], pagination: buildPagination(page, CUSTOMERS_PAGE_SIZE, total) };
+  }
+
+  const phones = customers.map((customer) => customer.phone);
+  const activeOrdersWhere: Prisma.OrderWhereInput = {
+    customerPhone: { in: phones },
+    isTest: scope.isTest,
+    status: { not: 'CANCELLED' },
+  };
+
+  const [activeStats, paidStats, deliveredStats] = await Promise.all([
+    prisma.order.groupBy({
+      by: ['customerPhone'],
+      where: activeOrdersWhere,
+      _min: { createdAt: true },
+      _max: { createdAt: true },
+    }),
+    prisma.order.groupBy({
+      by: ['customerPhone'],
+      where: { ...activeOrdersWhere, paymentStatus: 'PAID' },
+      _count: { _all: true },
+    }),
+    prisma.order.groupBy({
+      by: ['customerPhone'],
+      where: {
+        customerPhone: { in: phones },
+        isTest: scope.isTest,
+        status: 'DELIVERED',
+      },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const activeByPhone = new Map(
+    activeStats
+      .filter((row): row is typeof row & { customerPhone: string } => row.customerPhone !== null)
+      .map((row) => [row.customerPhone, row]),
+  );
+
+  const paidByPhone = new Map(
+    paidStats
+      .filter((row): row is typeof row & { customerPhone: string } => row.customerPhone !== null)
+      .map((row) => [row.customerPhone, row._count._all]),
+  );
+
+  const deliveredByPhone = new Map(
+    deliveredStats
+      .filter((row): row is typeof row & { customerPhone: string } => row.customerPhone !== null)
+      .map((row) => [row.customerPhone, row._count._all]),
+  );
+
+  const data = customers.map((customer) => {
+    const active = activeByPhone.get(customer.phone);
+
+    return {
+      ...customer,
+      totalOrders: paidByPhone.get(customer.phone) ?? 0,
+      deliveredOrders: deliveredByPhone.get(customer.phone) ?? 0,
+      firstOrderAt: active?._min.createdAt ?? null,
+      lastOrderAt: active?._max.createdAt ?? null,
+    };
+  });
+
   return { data, pagination: buildPagination(page, CUSTOMERS_PAGE_SIZE, total) };
 }
 
@@ -186,17 +252,172 @@ export async function findCustomerDetail(
   scope: DataScope,
   includeTotals: boolean,
 ): Promise<CustomerDetailDto | null> {
-  const customer = await prisma.customer.findFirst({
-    where: { phone, isTest: scope.isTest },
-    select: {
-      ...detailSelect,
-      orders: {
-        ...detailSelect.orders,
-        where: { isTest: scope.isTest },
-      },
-    },
-  });
+  const activeOrdersWhere: Prisma.OrderWhereInput = {
+    customerPhone: phone,
+    isTest: scope.isTest,
+    status: { not: 'CANCELLED' },
+  };
+
+  const [customer, activeStats, paidOrdersCount, deliveredOrdersCount, confirmedPayments] =
+    await Promise.all([
+      prisma.customer.findFirst({
+        where: { phone, isTest: scope.isTest },
+        select: {
+          ...detailSelect,
+          orders: {
+            ...detailSelect.orders,
+            where: { isTest: scope.isTest },
+          },
+        },
+      }),
+      prisma.order.aggregate({
+        where: activeOrdersWhere,
+        _min: { createdAt: true },
+        _max: { createdAt: true },
+        ...(includeTotals ? { _sum: { total: true } } : {}),
+      }),
+      prisma.order.count({
+        where: { ...activeOrdersWhere, paymentStatus: 'PAID' },
+      }),
+      prisma.order.count({
+        where: { customerPhone: phone, isTest: scope.isTest, status: 'DELIVERED' },
+      }),
+      includeTotals
+        ? prisma.payment.aggregate({
+            where: {
+              status: 'CONFIRMED',
+              order: activeOrdersWhere,
+            },
+            _sum: { amount: true },
+          })
+        : Promise.resolve(null),
+    ]);
+
   if (!customer) return null;
 
-  return { ...customer, orders: customer.orders.map((order) => toOrderDto(order, includeTotals)) };
+  const totalBilled = Number(activeStats._sum?.total ?? 0);
+  const totalSpent = Number(confirmedPayments?._sum.amount ?? 0);
+  const pendingBalance = Math.max(0, Math.round((totalBilled - totalSpent) * 100) / 100);
+
+  return {
+    ...customer,
+    totalOrders: paidOrdersCount,
+    deliveredOrders: deliveredOrdersCount,
+    firstOrderAt: activeStats._min.createdAt,
+    lastOrderAt: activeStats._max.createdAt,
+    ...(includeTotals ? { totalSpent, pendingBalance } : {}),
+    orders: customer.orders.map((order) => toOrderDto(order, includeTotals)),
+  };
+}
+
+type UpdateCustomerRepoParams = {
+  currentPhone: string;
+  nextPhone?: string;
+  nextName?: string | null;
+  reason?: string | null;
+  scope: DataScope;
+  changedById: string | null;
+};
+
+async function lockCustomerPhones(
+  tx: Prisma.TransactionClient,
+  currentPhone: string,
+  nextPhone?: string,
+): Promise<void> {
+  if (!nextPhone || nextPhone === currentPhone) {
+    await lockPhoneIdentityRaw(tx, currentPhone);
+    return;
+  }
+
+  const [firstPhone, secondPhone] =
+    currentPhone.localeCompare(nextPhone) <= 0
+      ? [currentPhone, nextPhone]
+      : [nextPhone, currentPhone];
+
+  await lockPhoneIdentityRaw(tx, firstPhone);
+  await lockPhoneIdentityRaw(tx, secondPhone);
+}
+
+async function assertPhoneAvailable(
+  tx: Prisma.TransactionClient,
+  nextPhone: string,
+  scope: DataScope,
+): Promise<void> {
+  const collision = await tx.customer.findUnique({
+    where: { phone: nextPhone },
+    select: { phone: true },
+  });
+  if (collision) {
+    throw customersErrors.phoneAlreadyExists();
+  }
+
+  if (scope.isTest) return;
+
+  const isTestPhone = await tx.testPhone.findUnique({
+    where: { phone: nextPhone },
+    select: { phone: true },
+  });
+  if (isTestPhone) {
+    throw customersErrors.testPhoneConflict();
+  }
+}
+
+export async function updateCustomerProfile({
+  currentPhone,
+  nextPhone,
+  nextName,
+  reason,
+  scope,
+  changedById,
+}: UpdateCustomerRepoParams): Promise<CustomerDto> {
+  const isPhoneChanging = nextPhone !== undefined && nextPhone !== currentPhone;
+
+  return prisma.$transaction(async (tx) => {
+    await lockCustomerPhones(tx, currentPhone, nextPhone);
+
+    const existing = await tx.customer.findFirst({
+      where: { phone: currentPhone, isTest: scope.isTest },
+      select: customerSelect,
+    });
+    if (!existing) {
+      throw customersErrors.customerNotFound();
+    }
+
+    if (isPhoneChanging) {
+      await assertPhoneAvailable(tx, nextPhone, scope);
+    }
+
+    const changes: Record<string, { from: string | null; to: string | null }> = {};
+    if (isPhoneChanging) {
+      changes.phone = { from: existing.phone, to: nextPhone };
+    }
+    if (nextName !== undefined && nextName !== existing.name) {
+      changes.name = { from: existing.name, to: nextName };
+    }
+
+    if (Object.keys(changes).length === 0) {
+      return existing;
+    }
+
+    const updated = await tx.customer.update({
+      where: { phone: currentPhone },
+      data: {
+        ...(isPhoneChanging ? { phone: nextPhone } : {}),
+        ...(nextName !== undefined ? { name: nextName } : {}),
+      },
+      select: customerSelect,
+    });
+
+    await tx.customerAuditLog.create({
+      data: {
+        customerPhone: updated.phone,
+        action: isPhoneChanging ? 'PHONE_CHANGED' : 'PROFILE_UPDATED',
+        reason: reason ?? null,
+        changes,
+        changedById,
+      },
+    });
+
+    return updated;
+  });
 }

@@ -72,53 +72,69 @@ export function ProductFormDialog({
               {...aria}
               value={form.name}
               onChange={(event) => setField('name', event.target.value)}
-              className={FORM_CONTROL_CLASS}
-              placeholder="Ej. Chocolate, Vainilla, Red Velvet"
+              disabled={submitting}
+              className={`${FORM_CONTROL_CLASS} text-base`}
+              placeholder="Ej. Galleta Red Velvet"
             />
           )}
         </FormField>
 
-        <FormField id="product-description" label="Descripción">
+        <FormField id="product-description" label="Descripción (opcional)">
           {(aria) => (
             <textarea
               id="product-description"
               {...aria}
               value={form.description}
               onChange={(event) => setField('description', event.target.value)}
-              className={`${FORM_CONTROL_CLASS} min-h-20`}
-              placeholder="Descripción del producto"
+              disabled={submitting}
+              className={`${FORM_CONTROL_CLASS} min-h-20 text-base`}
+              placeholder="Ingredientes, presentación o notas del producto"
             />
           )}
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField id="product-price" label="Precio">
+          <FormField id="product-price" label="Precio (COP)">
             {(aria) => (
-              <input
-                id="product-price"
-                type="number"
-                min={PRODUCT_MIN_PRICE}
-                step="1"
-                {...aria}
-                value={form.price}
-                onChange={(event) => setField('price', event.target.value)}
-                onBlur={() => setField('price', formatPriceInput(form.price))}
-                className={FORM_CONTROL_CLASS}
-              />
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-medium text-on-surface-variant"
+                >
+                  $
+                </span>
+                <input
+                  id="product-price"
+                  type="number"
+                  inputMode="numeric"
+                  min={PRODUCT_MIN_PRICE}
+                  step="1"
+                  {...aria}
+                  value={form.price}
+                  onChange={(event) => setField('price', event.target.value)}
+                  onBlur={() => setField('price', formatPriceInput(form.price))}
+                  disabled={submitting}
+                  className={`${FORM_CONTROL_CLASS} pl-8 text-base font-bold tabular-nums`}
+                  placeholder="8500"
+                />
+              </div>
             )}
           </FormField>
 
-          <FormField id="product-prep-time" label="Prep (min)">
+          <FormField id="product-prep-time" label="Preparación (min)">
             {(aria) => (
               <input
                 id="product-prep-time"
                 type="number"
+                inputMode="numeric"
                 min={PREP_TIME_MIN_MINUTES}
                 max={PREP_TIME_MAX_MINUTES}
                 {...aria}
                 value={form.prepTimeMinutes}
                 onChange={(event) => setField('prepTimeMinutes', event.target.value)}
-                className={FORM_CONTROL_CLASS}
+                disabled={submitting}
+                className={`${FORM_CONTROL_CLASS} text-base`}
+                placeholder="Ej. 5"
               />
             )}
           </FormField>
@@ -131,7 +147,8 @@ export function ProductFormDialog({
               {...aria}
               value={form.categoryId}
               onChange={(event) => setField('categoryId', event.target.value)}
-              className={FORM_CONTROL_CLASS}
+              disabled={submitting}
+              className={`${FORM_CONTROL_CLASS} text-base`}
             >
               <option value="">Selecciona una categoría</option>
               {categories.map((category) => (
@@ -143,15 +160,19 @@ export function ProductFormDialog({
           )}
         </FormField>
 
-        <div className="flex items-center justify-between rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
-          <span className="text-sm font-medium text-on-surface">Producto activo</span>
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
+          <div>
+            <p className="text-sm font-medium text-on-surface">Producto activo</p>
+            <p className="text-xs text-on-surface-variant">Visible para tomar nuevos pedidos.</p>
+          </div>
           <button
             type="button"
             role="switch"
             aria-checked={form.isActive}
             aria-label="Producto activo"
+            disabled={submitting}
             onClick={() => setField('isActive', !form.isActive)}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
               form.isActive ? 'bg-primary' : 'bg-on-surface-variant/35'
             }`}
           >
@@ -166,6 +187,7 @@ export function ProductFormDialog({
         <ProductImageField
           imageData={form.imageData}
           imageUrl={form.imageUrl}
+          disabled={submitting}
           onSelect={(dataUrl) => {
             setError(null);
             setForm((current) => ({ ...current, imageData: dataUrl, imageUrl: '' }));
@@ -180,7 +202,7 @@ export function ProductFormDialog({
             Cancelar
           </Button>
           <Button type="submit" isLoading={submitting} loadingText="Guardando…">
-            {product ? 'Guardar' : 'Crear'}
+            {product ? 'Guardar cambios' : 'Crear producto'}
           </Button>
         </div>
       </form>

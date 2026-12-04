@@ -60,21 +60,10 @@ export function CategoryFormDialog({
               {...aria}
               value={form.name}
               onChange={(event) => setField('name', event.target.value)}
-              className={FORM_CONTROL_CLASS}
+              required
+              disabled={submitting}
+              className={`${FORM_CONTROL_CLASS} text-base`}
               placeholder="Ej. Bebidas"
-            />
-          )}
-        </FormField>
-
-        <FormField id="category-order" label="Orden">
-          {(aria) => (
-            <input
-              id="category-order"
-              type="number"
-              {...aria}
-              value={form.sortOrder}
-              onChange={(event) => setField('sortOrder', event.target.value)}
-              className={FORM_CONTROL_CLASS}
             />
           )}
         </FormField>
@@ -86,7 +75,7 @@ export function CategoryFormDialog({
             Cancelar
           </Button>
           <Button type="submit" isLoading={submitting} loadingText="Guardando…">
-            {category ? 'Guardar' : 'Crear'}
+            {category ? 'Guardar cambios' : 'Crear categoría'}
           </Button>
         </div>
       </form>

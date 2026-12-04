@@ -1,6 +1,6 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../shared/db/prisma.js';
-import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
+import { isForeignKeyViolation, isUniqueViolation } from '../../shared/db/prisma-errors.js';
 import { lockAdminRoleForUpdateRaw } from '../../shared/db/raw/queries.js';
 import { buildPagination } from '../../shared/http/pagination.js';
 import { USERS_PAGE_SIZE } from './users.constants.js';
@@ -30,6 +30,20 @@ const mutationTargetSelect = {
   role: { select: { systemRole: true } },
 } satisfies Prisma.UserSelect;
 
+/** Business activity counters that prevent permanent deletion of a user. */
+const deleteTargetSelect = {
+  ...mutationTargetSelect,
+  _count: {
+    select: {
+      ordersCreated: true,
+      statusChanges: true,
+      paymentsReviewed: true,
+      voidedPayments: true,
+      orderAuditLogs: true,
+    },
+  },
+} satisfies Prisma.UserSelect;
+
 /** Dev is reserved for technical support, so it can never be assigned from the UI. */
 const ASSIGNABLE_ROLE_FILTER = {
   OR: [{ systemRole: null }, { systemRole: 'ADMIN' }],
@@ -44,6 +58,20 @@ export type UserRecord = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
 export type UserMutationResult =
   { status: 'updated'; user: UserRecord } | { status: 'not_found' } | { status: 'last_admin' };
+
+export type UpdateUserResult = UserMutationResult | { status: 'email_taken' };
+
+export type DeleteUserResult =
+  | { status: 'deleted' }
+  | { status: 'not_found' }
+  | { status: 'last_admin' }
+  | { status: 'dev_protected' }
+  | { status: 'has_activity' };
+
+/** Data needed to update a user. The plain password never reaches this layer. */
+export type UpdateUserData = Pick<UpdateUserInput, 'name' | 'email' | 'roleId'> & {
+  passwordHash?: string;
+};
 
 export type CreateUserResult =
   | { status: 'created'; user: UserRecord }
@@ -159,31 +187,43 @@ export async function createUser(
 }
 
 /**
- * Changes name and/or role. Runs under a lock on the Admin role so two concurrent changes
- * cannot leave the system without an active admin. Changing the role revokes the sessions.
+- Changes profile fields, role, and/or password hash. Runs under a lock on the Admin role
+- so two concurrent changes cannot leave the system without an active admin.
+- Changing the role or password revokes active sessions.
  */
-export function updateUser(id: string, input: UpdateUserInput): Promise<UserMutationResult> {
-  return prisma.$transaction<UserMutationResult>(async (tx) => {
-    await lockAdminRoleForUpdateRaw(tx);
+export async function updateUser(id: string, data: UpdateUserData): Promise<UpdateUserResult> {
+  try {
+    return await prisma.$transaction<UpdateUserResult>(async (tx) => {
+      await lockAdminRoleForUpdateRaw(tx);
 
-    const current = await tx.user.findUnique({ where: { id }, select: mutationTargetSelect });
-    if (!current) return { status: 'not_found' };
+      const current = await tx.user.findUnique({ where: { id }, select: mutationTargetSelect });
+      if (!current) return { status: 'not_found' };
 
-    const changesRole = input.roleId !== undefined && input.roleId !== current.roleId;
-    if (changesRole && isActiveAdmin(current) && (await isLastActiveAdmin(tx))) {
-      return { status: 'last_admin' };
-    }
+      const changesRole = data.roleId !== undefined && data.roleId !== current.roleId;
+      if (changesRole && isActiveAdmin(current) && (await isLastActiveAdmin(tx))) {
+        return { status: 'last_admin' };
+      }
 
-    const user = await tx.user.update({
-      where: { id },
-      data: { name: input.name, roleId: input.roleId },
-      select: userSelect,
+      const user = await tx.user.update({
+        where: { id },
+        data: {
+          name: data.name,
+          email: data.email,
+          roleId: data.roleId,
+          ...(data.passwordHash ? { passwordHash: data.passwordHash } : {}),
+        },
+        select: userSelect,
+      });
+
+      if (changesRole || data.passwordHash) await revokeRefreshTokens(tx, id);
+
+      return { status: 'updated', user };
     });
+  } catch (error) {
+    if (isUniqueViolation(error)) return { status: 'email_taken' };
 
-    if (changesRole) await revokeRefreshTokens(tx, id);
-
-    return { status: 'updated', user };
-  });
+    throw error;
+  }
 }
 
 /**
@@ -207,4 +247,36 @@ export function updateUserStatus(id: string, isActive: boolean): Promise<UserMut
 
     return { status: 'updated', user };
   });
+}
+
+/**
+- Deletes a user only if they have no associated records in the database.
+- Runs under the Admin lock so concurrent deletes cannot remove the last active admin.
+ */
+export async function deleteUser(id: string): Promise<DeleteUserResult> {
+  try {
+    return await prisma.$transaction<DeleteUserResult>(async (tx) => {
+      await lockAdminRoleForUpdateRaw(tx);
+
+      const current = await tx.user.findUnique({ where: { id }, select: deleteTargetSelect });
+      if (!current) return { status: 'not_found' };
+      if (current.role.systemRole === 'DEV') return { status: 'dev_protected' };
+
+      if (isActiveAdmin(current) && (await isLastActiveAdmin(tx))) {
+        return { status: 'last_admin' };
+      }
+
+      const hasActivity = Object.values(current._count).some((count) => count > 0);
+      if (hasActivity) return { status: 'has_activity' };
+
+      await tx.refreshToken.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
+
+      return { status: 'deleted' };
+    });
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return { status: 'has_activity' };
+
+    throw error;
+  }
 }

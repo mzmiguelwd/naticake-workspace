@@ -226,6 +226,7 @@ describe('getCustomerDetail', () => {
       firstOrderAt: null,
       lastOrderAt: null,
       totalOrders: 0,
+      deliveredOrders: 0,
       createdAt: new Date('2030-01-01T00:00:00.000Z'),
       orders: [],
     };

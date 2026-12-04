@@ -6,6 +6,8 @@ import { listSelect } from './order-list.repository.js';
 
 const detailSelect = {
   ...listSelect,
+  discount: true,
+  discountReason: true,
   items: {
     select: {
       id: true,
@@ -67,7 +69,13 @@ const detailSelect = {
 
 type OrderDetailRecord = Prisma.OrderGetPayload<{ select: typeof detailSelect }>;
 
-const FINANCIAL_AUDIT_KEYS = new Set(['total', 'deliveryFee', 'discount', 'discountReason']);
+const FINANCIAL_AUDIT_KEYS = new Set([
+  'total',
+  'deliveryFee',
+  'discount',
+  'discountReason',
+  'refund',
+]);
 
 function toAuditLogDto(log: OrderDetailRecord['auditLogs'][number], includeFinancials: boolean) {
   const rawChanges = (log.changes ?? {}) as Record<string, { from: unknown; to: unknown }>;

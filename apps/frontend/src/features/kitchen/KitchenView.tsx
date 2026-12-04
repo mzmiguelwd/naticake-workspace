@@ -7,8 +7,8 @@ import { ConflictState } from '../../components/ui/states/ConflictState';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { useCan } from '../auth/auth.store';
+import { KitchenOrderCard } from './components/KitchenOrderCard';
 import { KitchenSkeleton } from './components/KitchenSkeleton';
-import { OrderCard } from './components/OrderCard';
 import { KDS_ADVANCE_PERMISSION, KDS_DELIVER_PERMISSION, KDS_MESSAGES } from './kitchen.constants';
 import { useKitchenQueue, useLiveClock } from './kitchen.hooks';
 import type { KdsFilter, KdsQueueItem } from './kitchen.types';
@@ -24,7 +24,7 @@ export function KitchenView() {
     isLoading,
     error,
     connectionState,
-    busyOrderId,
+    busyAction,
     conflictOrderId,
     clearConflict,
     refetch,
@@ -58,6 +58,7 @@ export function KitchenView() {
     badgeClass: string,
     emptyText: string,
     items: KdsQueueItem[],
+    isSingleColumn: boolean,
   ) {
     return (
       <section key={id} aria-labelledby={id} className="flex flex-col gap-3">
@@ -66,7 +67,9 @@ export function KitchenView() {
           className="flex items-center justify-between text-sm font-bold uppercase tracking-wider text-on-surface-variant"
         >
           <span>{title}</span>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs ${badgeClass}`}>{items.length}</span>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs tabular-nums ${badgeClass}`}>
+            {items.length}
+          </span>
         </h2>
 
         {items.length === 0 ? (
@@ -74,17 +77,23 @@ export function KitchenView() {
             {emptyText}
           </p>
         ) : (
-          items.map((order) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              nowMs={nowMs}
-              canAdvance={canAdvance}
-              canDeliver={canDeliver}
-              isBusy={busyOrderId === order.id}
-              onTransition={(target, to) => void transitionOrder(target, to)}
-            />
-          ))
+          <div
+            className={
+              isSingleColumn ? 'grid gap-4 md:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-3'
+            }
+          >
+            {items.map((order) => (
+              <KitchenOrderCard
+                key={order.id}
+                order={order}
+                nowMs={nowMs}
+                canAdvance={canAdvance}
+                canDeliver={canDeliver}
+                busyTarget={busyAction?.orderId === order.id ? busyAction.target : null}
+                onTransition={(target, to) => void transitionOrder(target, to)}
+              />
+            ))}
+          </div>
         )}
       </section>
     );
@@ -103,6 +112,8 @@ export function KitchenView() {
       );
     }
 
+    const isSingleColumn = activeFilter !== 'ALL';
+
     const columns = [
       {
         status: 'PENDING' as const,
@@ -112,6 +123,7 @@ export function KitchenView() {
           'bg-surface-variant/30 text-on-surface',
           KDS_MESSAGES.emptyPending,
           pendingOrders,
+          isSingleColumn,
         ),
       },
       {
@@ -122,6 +134,7 @@ export function KitchenView() {
           'bg-primary/15 text-primary',
           KDS_MESSAGES.emptyInPreparation,
           inPrepOrders,
+          isSingleColumn,
         ),
       },
       {
@@ -132,6 +145,7 @@ export function KitchenView() {
           'bg-tertiary/15 text-tertiary',
           KDS_MESSAGES.emptyReady,
           readyOrders,
+          isSingleColumn,
         ),
       },
     ];
@@ -140,7 +154,7 @@ export function KitchenView() {
       activeFilter === 'ALL' ? columns : columns.filter((col) => col.status === activeFilter);
 
     const gridClass =
-      activeFilter === 'ALL' ? 'grid gap-6 md:grid-cols-2 lg:grid-cols-3' : 'grid max-w-xl gap-6';
+      activeFilter === 'ALL' ? 'grid gap-6 md:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-6';
 
     return <div className={gridClass}>{visibleColumns.map((col) => col.node)}</div>;
   }
