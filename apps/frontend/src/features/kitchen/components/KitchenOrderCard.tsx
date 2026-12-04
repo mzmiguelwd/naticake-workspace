@@ -26,12 +26,12 @@ import {
   type ScheduleUrgency,
 } from '../kitchen.utils';
 
-interface OrderCardProps {
+interface KitchenOrderCardProps {
   order: KdsQueueItem;
   nowMs: number;
   canAdvance: boolean;
   canDeliver: boolean;
-  isBusy: boolean;
+  busyTarget: KdsTransitionTarget | null;
   onTransition: (order: KdsQueueItem, to: KdsTransitionTarget) => void;
 }
 
@@ -66,15 +66,16 @@ function getCountdownBadgeClass(urgency: ScheduleUrgency): string {
   return 'bg-surface-variant/30 text-on-surface-variant';
 }
 
-export function OrderCard({
+export function KitchenOrderCard({
   order,
   nowMs,
   canAdvance,
   canDeliver,
-  isBusy,
+  busyTarget,
   onTransition,
-}: Readonly<OrderCardProps>) {
+}: Readonly<KitchenOrderCardProps>) {
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
+  const isBusy = busyTarget !== null;
 
   const isPending = order.status === 'PENDING';
   const isInPrep = order.status === 'IN_PREPARATION';
@@ -110,7 +111,9 @@ export function OrderCard({
         {/* Cabecera: número y estado/tiempo */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-bold text-on-surface">{displayNumber}</span>
+            <span className="text-base font-bold tabular-nums text-on-surface">
+              {displayNumber}
+            </span>
 
             {order.eventName && (
               <span className="inline-flex items-center gap-1 rounded-md bg-secondary/15 px-2 py-0.5 text-[11px] font-bold text-secondary">
@@ -122,7 +125,7 @@ export function OrderCard({
 
           {isPending && (
             <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${countdownBadgeClass}`}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums ${countdownBadgeClass}`}
             >
               {countdown.urgency !== 'normal' && (
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -133,7 +136,7 @@ export function OrderCard({
 
           {isInPrep && (
             <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums ${
                 isPrepOverdue ? 'bg-error/15 text-error' : 'bg-primary/10 text-primary'
               }`}
             >
@@ -161,7 +164,7 @@ export function OrderCard({
 
         {/* Contexto operativo: fecha/hora programada, método de entrega y tiempo estimado */}
         <div className="flex flex-col gap-1.5 rounded-xl border border-surface-variant/30 bg-surface-variant/20 px-3 py-2.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-bold text-on-surface">
+          <span className="inline-flex items-center gap-1.5 font-bold tabular-nums text-on-surface">
             <CalendarClock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             Entrega: {scheduledLabel}
           </span>
@@ -173,7 +176,7 @@ export function OrderCard({
             </span>
 
             {order.maxPrepTimeMinutes > 0 && (
-              <span className="inline-flex items-center gap-1 font-semibold">
+              <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
                 <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 Prep. est.: {order.maxPrepTimeMinutes} min
               </span>
@@ -185,7 +188,7 @@ export function OrderCard({
         {order.deliveryNotes && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
             <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <p className="leading-snug font-medium">{order.deliveryNotes}</p>
+            <p className="font-medium leading-snug">{order.deliveryNotes}</p>
           </div>
         )}
 
@@ -205,7 +208,7 @@ export function OrderCard({
                       className="h-5 w-5 cursor-pointer rounded border-surface-variant/50 text-primary focus:ring-primary"
                     />
                     <span
-                      className={`text-sm font-bold transition-colors ${
+                      className={`text-sm font-bold tabular-nums transition-colors ${
                         isChecked ? 'text-on-surface-variant/50 line-through' : 'text-on-surface'
                       }`}
                     >
@@ -218,7 +221,7 @@ export function OrderCard({
 
             return (
               <li key={item.id} className="flex items-start gap-2.5">
-                <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-surface-variant/30 px-1.5 text-xs font-bold text-on-surface">
+                <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-surface-variant/30 px-1.5 text-xs font-bold tabular-nums text-on-surface">
                   {item.quantity}x
                 </span>
                 <span className="text-sm font-bold text-on-surface">{item.name}</span>
@@ -234,7 +237,7 @@ export function OrderCard({
               <Button
                 variant="soft"
                 icon={CirclePlay}
-                isLoading={isBusy}
+                isLoading={busyTarget === 'IN_PREPARATION'}
                 loadingText="Iniciando…"
                 disabled={isBusy}
                 onClick={() => onTransition(order, 'IN_PREPARATION')}
@@ -258,7 +261,7 @@ export function OrderCard({
                 </Button>
                 <Button
                   icon={ChefHat}
-                  isLoading={isBusy}
+                  isLoading={busyTarget === 'READY'}
                   loadingText="Marcando listo…"
                   disabled={isBusy}
                   onClick={() => onTransition(order, 'READY')}
@@ -287,7 +290,7 @@ export function OrderCard({
                   <Button
                     variant="secondary"
                     icon={CheckCircle2}
-                    isLoading={isBusy}
+                    isLoading={busyTarget === 'DELIVERED'}
                     loadingText="Entregando…"
                     disabled={isBusy}
                     onClick={() => onTransition(order, 'DELIVERED')}

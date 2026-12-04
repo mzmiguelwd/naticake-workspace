@@ -35,6 +35,13 @@ export function useOrders(initialFilters: OrderFilters = DEFAULT_ORDER_FILTERS) 
 
       if (requestId !== latestRequest.current) return;
 
+      const lastPage = Math.max(response.pagination.totalPages, FIRST_PAGE);
+      const currentPage = filters.page ?? FIRST_PAGE;
+      if (currentPage > lastPage) {
+        setFilters((prev) => ({ ...prev, page: lastPage }));
+        return;
+      }
+
       setData(response);
       previousData.current = response;
       setError(null);
@@ -99,27 +106,39 @@ export function useOrderDetail(orderId: string) {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
+  const latestRequest = useRef(0);
 
   const loadDetail = useCallback(async () => {
+    latestRequest.current += 1;
+    const requestId = latestRequest.current;
+
     try {
       setIsLoading(true);
       setError(null);
       const data = await ordersApi.getDetail(orderId);
+      if (requestId !== latestRequest.current) return;
       setOrder(data);
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       setError(toApiError(err, 'No fue posible cargar el detalle del pedido.'));
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequest.current) {
+        setIsLoading(false);
+      }
     }
   }, [orderId]);
 
   useEffect(() => {
-    if (orderId) {
-      const loadInitial = async () => {
-        await loadDetail();
-      };
-      void loadInitial();
-    }
+    if (!orderId) return;
+
+    const loadInitial = async () => {
+      await loadDetail();
+    };
+    void loadInitial();
+
+    return () => {
+      latestRequest.current += 1;
+    };
   }, [loadDetail, orderId]);
 
   return { order, isLoading, error, refresh: loadDetail };

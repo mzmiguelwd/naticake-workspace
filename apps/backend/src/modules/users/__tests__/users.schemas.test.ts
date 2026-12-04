@@ -127,8 +127,8 @@ describe('updateUserSchema', () => {
     expect(failedFields(updateUserSchema, { roleId: 'not-a-uuid' })).toEqual(['roleId']);
   });
 
-  it('rejects unknown fields, such as the email', () => {
-    expect(updateUserSchema.safeParse({ name: 'Nuevo', email: 'otro@naticake.test' }).success).toBe(
+  it('rejects unknown fields, such as the username', () => {
+    expect(updateUserSchema.safeParse({ name: 'Nuevo', username: 'otro_usuario' }).success).toBe(
       false,
     );
   });

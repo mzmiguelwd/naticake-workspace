@@ -44,7 +44,7 @@ async function executeCreateOrder(
 ): Promise<CreatedOrder> {
   return prisma.$transaction(
     async (tx) => {
-      const now = new Date();
+      const effectiveAt = order.recordedAt ?? new Date();
       const customer = order.customerPhone
         ? await findOrCreateCustomerInTransaction(
             tx,
@@ -57,16 +57,17 @@ async function executeCreateOrder(
 
       const created = (await tx.order.create({
         data: {
-          customerPhone: customer?.phone ?? null,
-          createdById: order.createdById,
-          eventId: order.eventId ?? null,
+          ...(customer ? { customer: { connect: { phone: customer.phone } } } : {}),
+          ...(order.createdById ? { createdBy: { connect: { id: order.createdById } } } : {}),
+          ...(order.eventId ? { event: { connect: { id: order.eventId } } } : {}),
           source: order.source,
           isTest: customer ? customer.isTest : order.scope.isTest,
           isBulkEntry: order.isBulkEntry ?? false,
           status: initialStatus,
-          deliveredAt: initialStatus === 'DELIVERED' ? now : undefined,
+          createdAt: effectiveAt,
+          deliveredAt: initialStatus === 'DELIVERED' ? effectiveAt : undefined,
           paymentStatus: initialPaymentStatus,
-          paidAt: initialPaymentStatus === 'PAID' ? now : undefined,
+          paidAt: initialPaymentStatus === 'PAID' ? effectiveAt : undefined,
           deliveryMethod: order.deliveryMethod,
           deliveryAddress: order.deliveryAddress,
           deliveryNotes: order.deliveryNotes,
@@ -93,6 +94,13 @@ async function executeCreateOrder(
               changedById: order.createdById,
             },
           },
+          ...(order.discounts.length > 0
+            ? {
+                discounts: {
+                  create: order.discounts,
+                },
+              }
+            : {}),
           ...(order.initialPayments && order.initialPayments.length > 0
             ? {
                 payments: {
@@ -103,7 +111,7 @@ async function executeCreateOrder(
                         amount: payment.amount,
                         status: 'CONFIRMED',
                         confirmedById: order.createdById,
-                        confirmedAt: now,
+                        confirmedAt: effectiveAt,
                       }) as Prisma.PaymentUncheckedCreateWithoutOrderInput,
                   ),
                 },

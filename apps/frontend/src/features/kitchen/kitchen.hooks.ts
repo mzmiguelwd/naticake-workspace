@@ -36,7 +36,10 @@ export function useKitchenQueue() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [connectionState, setConnectionState] = useState<KdsConnectionState>('connecting');
-  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{
+    orderId: string;
+    target: KdsTransitionTarget;
+  } | null>(null);
   const [conflictOrderId, setConflictOrderId] = useState<string | null>(null);
 
   const hasLoadedRef = useRef(false);
@@ -165,7 +168,7 @@ export function useKitchenQueue() {
 
   const transitionOrder = useCallback(
     async (order: KdsQueueItem, to: KdsTransitionTarget) => {
-      setBusyOrderId(order.id);
+      setBusyAction({ orderId: order.id, target: to });
       setConflictOrderId(null);
 
       try {
@@ -191,7 +194,7 @@ export function useKitchenQueue() {
           toast.error(message);
         }
       } finally {
-        setBusyOrderId(null);
+        setBusyAction(null);
       }
     },
     [fetchQueue],
@@ -202,7 +205,7 @@ export function useKitchenQueue() {
     isLoading,
     error,
     connectionState,
-    busyOrderId,
+    busyAction,
     conflictOrderId,
     clearConflict: () => setConflictOrderId(null),
     refetch: () => {

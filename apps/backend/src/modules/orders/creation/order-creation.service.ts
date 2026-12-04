@@ -9,7 +9,7 @@ import {
   ORDERS_LOG_MESSAGES,
 } from '../orders.constants.js';
 import { ordersErrors } from '../orders.errors.js';
-import { createOrderSchema } from './order-creation.schemas.js';
+import { type CreateOrderInput, createOrderSchema } from './order-creation.schemas.js';
 import type {
   CreatedOrder,
   NewOrder,
@@ -18,6 +18,7 @@ import type {
 } from './order-creation.types.js';
 
 const MAX_SCHEDULE_DAYS = 30;
+const MAX_BACKDATE_DAYS = 365;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const MAX_TOTAL_QUANTITY = 100;
 
@@ -71,6 +72,36 @@ function mergeCombos(combos: { comboId: string; quantity: number }[]) {
   return [...quantities].map(([comboId, quantity]) => ({ comboId, quantity }));
 }
 
+async function validateActiveEvent(
+  repository: OrderCreationRepository,
+  eventId: string | undefined,
+): Promise<void> {
+  if (!eventId) return;
+
+  const event = await repository.findEventById(eventId);
+  if (event?.status !== 'ACTIVE') {
+    throw fieldError('eventId', 'El evento seleccionado no existe o ya fue cerrado.');
+  }
+}
+
+async function resolveOrderItems(
+  repository: OrderCreationRepository,
+  rawItems: { productId: string; quantity: number }[],
+) {
+  const items = mergeItems(rawItems);
+  const products = await repository.findProductsByIds(items.map((item) => item.productId));
+  const productsById = new Map(products.map((product) => [product.id, product]));
+
+  return items.map((item) => {
+    const product = productsById.get(item.productId);
+    if (!product?.isActive) {
+      throw fieldError('items', 'Uno o más productos no existen o no están disponibles.');
+    }
+
+    return { product, quantity: item.quantity };
+  });
+}
+
 async function resolveOrderCombos(
   repository: OrderCreationRepository,
   rawCombos: { comboId: string; quantity: number }[] | undefined,
@@ -98,15 +129,135 @@ async function resolveOrderCombos(
   });
 }
 
-function formatCombosDiscountReason(
+function validateSchedule(
+  scheduledFor: Date,
+  source: OrderCreationActor['source'],
+  latestPreparationMinutes: number,
+  now: number,
+): void {
+  const scheduledAt = scheduledFor.getTime();
+  const latestSchedule = now + MAX_SCHEDULE_DAYS * DAY_MS;
+
+  if (source !== 'POS') {
+    const earliestAllowed = now + (latestPreparationMinutes - 2) * MINUTE_MS;
+    if (scheduledAt < earliestAllowed) {
+      throw fieldError(
+        'scheduledFor',
+        'La hora solicitada no permite completar la preparación del pedido.',
+      );
+    }
+  }
+
+  if (scheduledAt > latestSchedule) {
+    throw fieldError(
+      'scheduledFor',
+      `El pedido no puede programarse con más de ${MAX_SCHEDULE_DAYS} días de anticipación.`,
+    );
+  }
+}
+
+function validateRecordedAt(
+  recordedAt: Date | undefined,
+  source: OrderCreationActor['source'],
+  now: number,
+): void {
+  if (!recordedAt) return;
+
+  if (source !== 'POS') {
+    throw fieldError('recordedAt', 'Solo se pueden registrar fechas pasadas desde caja.');
+  }
+
+  const recordedTime = recordedAt.getTime();
+  if (recordedTime > now + 2 * MINUTE_MS) {
+    throw fieldError('recordedAt', 'La fecha del pedido no puede estar en el futuro.');
+  }
+
+  if (recordedTime < now - MAX_BACKDATE_DAYS * DAY_MS) {
+    throw fieldError(
+      'recordedAt',
+      `No se pueden registrar pedidos con más de ${MAX_BACKDATE_DAYS} días de antigüedad.`,
+    );
+  }
+}
+
+function resolveManualDiscounts(
+  input: CreateOrderInput,
+): Array<{ reason: string; amount: number }> {
+  if (input.discounts && input.discounts.length > 0) {
+    return input.discounts.map((d) => ({
+      reason: d.reason.trim(),
+      amount: fromCents(toCents(d.amount)),
+    }));
+  }
+
+  if (input.discount > 0 && input.discountReason) {
+    return [{ reason: input.discountReason.trim(), amount: fromCents(toCents(input.discount)) }];
+  }
+
+  return [];
+}
+
+function formatDiscountReasonSummary(
+  manualDiscounts: Array<{ reason: string; amount: number }>,
   orderCombos: { comboName: string; quantity: number }[],
 ): string | null {
-  if (orderCombos.length === 0) return null;
+  const parts: string[] = [];
 
-  return orderCombos
-    .map((combo) => `${combo.quantity}× ${combo.comboName}`)
-    .join(', ')
-    .slice(0, 200);
+  if (orderCombos.length > 0) {
+    parts.push(orderCombos.map((c) => `${c.quantity}× ${c.comboName}`).join(', '));
+  }
+
+  if (manualDiscounts.length > 0) {
+    parts.push(manualDiscounts.map((d) => d.reason).join(' · '));
+  }
+
+  if (parts.length === 0) return null;
+  return parts.join(' · ').slice(0, 200);
+}
+
+function emitOrderCreated(created: CreatedOrder, isTest: boolean): void {
+  try {
+    orderEvents.emit(ORDER_EVENTS.created, {
+      orderId: created.id,
+      orderNumber: created.orderNumber,
+      status: created.status,
+      isTest,
+      occurredAt: new Date(),
+    });
+  } catch (error) {
+    logger.error({ err: error, orderId: created.id }, ORDERS_LOG_MESSAGES.eventListenerFailed);
+  }
+}
+
+function buildOrderPricing(
+  input: CreateOrderInput,
+  orderItems: { lineTotal: number }[],
+  orderCombos: { totalDiscount: number }[],
+  manualDiscounts: Array<{ amount: number }>,
+) {
+  const deliveryFee = input.deliveryMethod === 'DELIVERY' ? toCents(input.deliveryFee ?? 0) : 0;
+  const subtotal = orderItems.reduce((sum, item) => sum + toCents(item.lineTotal), 0);
+  const combosDiscount = orderCombos.reduce((sum, combo) => sum + toCents(combo.totalDiscount), 0);
+  const manualDiscount = manualDiscounts.reduce((sum, d) => sum + toCents(d.amount), 0);
+  const discount = combosDiscount + manualDiscount;
+
+  if (discount > subtotal) {
+    throw fieldError('discount', 'El descuento no puede superar el subtotal del pedido.');
+  }
+
+  const total = subtotal - discount + deliveryFee;
+  if (total <= 0) {
+    throw fieldError('discount', 'El total del pedido debe ser mayor a cero.');
+  }
+
+  const initialPaidCents =
+    input.initialPayments?.reduce((sum, payment) => sum + toCents(payment.amount), 0) ?? 0;
+
+  if (initialPaidCents > total) {
+    throw ordersErrors.paymentExceedsBalance();
+  }
+
+  return { deliveryFee, subtotal, discount, total };
 }
 
 export function createOrderCreationService(repository: OrderCreationRepository) {
@@ -118,60 +269,19 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
     ): Promise<CreatedOrder> {
       const input = createOrderSchema.parse(body);
 
-      if (input.eventId) {
-        const event = await repository.findEventById(input.eventId);
-
-        if (event?.status !== 'ACTIVE') {
-          throw fieldError('eventId', 'El evento seleccionado no existe o ya fue cerrado.');
-        }
-      }
-
-      const items = mergeItems(input.items);
-
-      const products = await repository.findProductsByIds(items.map((item) => item.productId));
-      const productsById = new Map(products.map((product) => [product.id, product]));
-
-      const resolvedItems = items.map((item) => {
-        const product = productsById.get(item.productId);
-        if (!product?.isActive) {
-          throw fieldError('items', 'Uno o más productos no existen o no están disponibles.');
-        }
-
-        return { product, quantity: item.quantity };
-      });
+      await validateActiveEvent(repository, input.eventId);
+      const resolvedItems = await resolveOrderItems(repository, input.items);
 
       const now = Date.now();
       const latestPreparationMinutes = Math.max(
         ...resolvedItems.map((item) => item.product.prepTimeMinutes),
       );
 
-      const scheduledAt = input.scheduledFor.getTime();
-      const latestSchedule = now + MAX_SCHEDULE_DAYS * DAY_MS;
-
-      if (actor.source !== 'POS') {
-        const earliestSchedule = now + latestPreparationMinutes * MINUTE_MS;
-        const earliestAllowed = earliestSchedule - 2 * MINUTE_MS;
-
-        if (scheduledAt < earliestAllowed) {
-          throw fieldError(
-            'scheduledFor',
-            'La hora solicitada no permite completar la preparación del pedido.',
-          );
-        }
-      }
-
-      if (scheduledAt > latestSchedule) {
-        throw fieldError(
-          'scheduledFor',
-          `El pedido no puede programarse con más de ${MAX_SCHEDULE_DAYS} días de anticipación.`,
-        );
-      }
-
-      const deliveryFee = input.deliveryMethod === 'DELIVERY' ? toCents(input.deliveryFee ?? 0) : 0;
+      validateSchedule(input.scheduledFor, actor.source, latestPreparationMinutes, now);
+      validateRecordedAt(input.recordedAt, actor.source, now);
 
       const orderItems = resolvedItems.map(({ product, quantity }) => {
         const unitPrice = toCents(product.price);
-
         return {
           productId: product.id,
           quantity,
@@ -181,33 +291,15 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       });
 
       const orderCombos = await resolveOrderCombos(repository, input.combos);
-
-      const subtotal = orderItems.reduce((sum, item) => sum + toCents(item.lineTotal), 0);
-      const combosDiscount = orderCombos.reduce(
-        (sum, combo) => sum + toCents(combo.totalDiscount),
-        0,
+      const manualDiscounts = resolveManualDiscounts(input);
+      const { deliveryFee, subtotal, discount, total } = buildOrderPricing(
+        input,
+        orderItems,
+        orderCombos,
+        manualDiscounts,
       );
-      const manualDiscount = toCents(input.discount);
-      const discount = combosDiscount + manualDiscount;
 
-      if (discount > subtotal) {
-        throw fieldError('discount', 'El descuento no puede superar el subtotal del pedido.');
-      }
-
-      const total = subtotal - discount + deliveryFee;
-
-      if (total <= 0) {
-        throw fieldError('discount', 'El total del pedido debe ser mayor a cero.');
-      }
-
-      const initialPaidCents =
-        input.initialPayments?.reduce((sum, payment) => sum + toCents(payment.amount), 0) ?? 0;
-
-      if (initialPaidCents > total) {
-        throw ordersErrors.paymentExceedsBalance();
-      }
-
-      const autoCombosReason = formatCombosDiscountReason(orderCombos);
+      const discountReasonSummary = formatDiscountReasonSummary(manualDiscounts, orderCombos);
 
       const newOrder: NewOrder = {
         customerPhone: input.customerPhone ?? null,
@@ -222,30 +314,21 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         deliveryNotes: input.deliveryNotes ?? null,
         deliveryFee: fromCents(deliveryFee),
         scheduledFor: input.scheduledFor,
+        recordedAt: input.recordedAt ?? null,
         subtotal: fromCents(subtotal),
         discount: fromCents(discount),
-        discountReason: discount > 0 ? (input.discountReason ?? autoCombosReason) : null,
+        discountReason: discount > 0 ? discountReasonSummary : null,
         total: fromCents(total),
         items: orderItems,
         combos: orderCombos,
+        discounts: manualDiscounts,
         initialPayments: input.initialPayments,
         initialStatus: input.initialStatus,
         isBulkEntry: input.isBulkEntry,
       };
 
       const created = await repository.createOrder(newOrder);
-
-      try {
-        orderEvents.emit(ORDER_EVENTS.created, {
-          orderId: created.id,
-          orderNumber: created.orderNumber,
-          status: created.status,
-          isTest: scope.isTest,
-          occurredAt: new Date(),
-        });
-      } catch (error) {
-        logger.error({ err: error, orderId: created.id }, ORDERS_LOG_MESSAGES.eventListenerFailed);
-      }
+      emitOrderCreated(created, scope.isTest);
 
       return created;
     },

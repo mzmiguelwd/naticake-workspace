@@ -43,6 +43,7 @@ const DEV_PERMISSIONS: PermissionKey[] = [
   ...new Set<PermissionKey>([
     ...CASHIER_PERMISSIONS,
     ...KITCHEN_PERMISSIONS,
+    PERMISSIONS.customersManage,
     PERMISSIONS.reportsView,
     PERMISSIONS.devAccess,
   ]),

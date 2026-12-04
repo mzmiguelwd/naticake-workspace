@@ -1,73 +1,100 @@
-import { Clock, Zap } from 'lucide-react';
+import { Calendar, Clock, History, Zap } from 'lucide-react';
 
 import { FORM_CONTROL_CLASS, FormField } from '../../../../components/ui/FormField';
+import { formatLocalDateTimeInput } from '../../pos.utils';
+
+export type ScheduleMode = 'now' | 'future' | 'past';
 
 interface CheckoutScheduleProps {
-  isImmediate: boolean;
-  onImmediateChange: (val: boolean) => void;
+  mode: ScheduleMode;
+  onModeChange: (mode: ScheduleMode) => void;
   scheduledFor: string;
   onScheduledForChange: (val: string) => void;
   maxPrepTime: number;
   errors: Record<string, string>;
 }
 
+const OPTIONS: readonly { value: ScheduleMode; label: string; icon: typeof Zap }[] = [
+  { value: 'now', label: 'Ahora', icon: Zap },
+  { value: 'future', label: 'Programar', icon: Clock },
+  { value: 'past', label: 'Pasado', icon: History },
+];
+
 export function CheckoutSchedule({
-  isImmediate,
-  onImmediateChange,
+  mode,
+  onModeChange,
   scheduledFor,
   onScheduledForChange,
   maxPrepTime,
   errors,
 }: Readonly<CheckoutScheduleProps>) {
+  const isPast = mode === 'past';
+  const isFuture = mode === 'future';
+
   return (
-    <div>
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => onImmediateChange(true)}
-          className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 ${
-            isImmediate
-              ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
-              : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
-          }`}
-        >
-          <Zap className="h-4 w-4" aria-hidden="true" />
-          Ahora
-        </button>
-        <button
-          type="button"
-          onClick={() => onImmediateChange(false)}
-          className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 ${
-            !isImmediate
-              ? 'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary'
-              : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
-          }`}
-        >
-          <Clock className="h-4 w-4" aria-hidden="true" />
-          Programar
-        </button>
+    <div className="space-y-3">
+      {/* Control segmentado (mismo patrón que Caja y Descuentos) */}
+      <div className="grid grid-cols-3 gap-1 rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1">
+        {OPTIONS.map(({ value, label, icon: Icon }) => {
+          const isActive = mode === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              onClick={() => onModeChange(value)}
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all active:scale-[0.98] sm:text-sm ${
+                isActive
+                  ? 'bg-surface-container-lowest text-primary shadow-sm ring-1 ring-black/5'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {!isImmediate && (
-        <div className="mt-4 rounded-xl border border-surface-variant/20 bg-surface-container-high/50 p-3 animate-in fade-in slide-in-from-top-1">
-          <FormField id="scheduled-for" label="Fecha y hora exacta" error={errors.scheduledFor}>
+      {mode !== 'now' && (
+        <div className="space-y-2 border-t border-surface-variant/20 pt-3 animate-in fade-in slide-in-from-top-1">
+          <FormField
+            id="scheduled-for"
+            label={isPast ? 'Fecha y hora de la venta' : 'Fecha y hora de entrega'}
+            error={errors.scheduledFor}
+          >
             {(aria) => (
-              <input
-                id="scheduled-for"
-                type="datetime-local"
-                {...aria}
-                required={!isImmediate}
-                value={scheduledFor}
-                onChange={(e) => onScheduledForChange(e.target.value)}
-                className={`${FORM_CONTROL_CLASS} block min-w-0 max-w-full appearance-none`}
-              />
+              <div className="relative">
+                <Calendar
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
+                  aria-hidden="true"
+                />
+                <input
+                  id="scheduled-for"
+                  type="datetime-local"
+                  {...aria}
+                  required
+                  max={isPast ? formatLocalDateTimeInput(new Date()) : undefined}
+                  value={scheduledFor}
+                  onChange={(e) => onScheduledForChange(e.target.value)}
+                  className={`${FORM_CONTROL_CLASS} flex h-11 w-full min-w-0 max-w-full appearance-none items-center pl-9 text-base font-semibold tabular-nums`}
+                />
+              </div>
             )}
           </FormField>
 
-          <p className="mt-2 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs font-medium text-amber-700">
-            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            El pedido requiere al menos {maxPrepTime} min de preparación.
-          </p>
+          {isFuture && maxPrepTime > 0 && (
+            <p className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Preparación estimada: {maxPrepTime} min (referencial).</span>
+            </p>
+          )}
+
+          {isPast && (
+            <p className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+              <History className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span>Se registrará como entregado en esa fecha para tus métricas.</span>
+            </p>
+          )}
         </div>
       )}
     </div>

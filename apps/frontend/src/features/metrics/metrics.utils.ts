@@ -18,31 +18,76 @@ export function shiftBogotaDate(dateStr: string, deltaDays: number): string {
   return formatBogotaDate(new Date(date.getTime() + deltaDays * DAY_MS));
 }
 
+export function getWeekRange(referenceDateStr: string, maxDateStr?: string): DateRange {
+  const ref = new Date(`${referenceDateStr}T12:00:00-05:00`);
+  if (Number.isNaN(ref.getTime())) {
+    return { from: referenceDateStr, to: referenceDateStr };
+  }
+
+  // Monday = 0 ... Sunday = 6
+  const dayOfWeek = (ref.getUTCDay() + 6) % 7;
+  const from = shiftBogotaDate(referenceDateStr, -dayOfWeek);
+  const sunday = shiftBogotaDate(from, 6);
+  const to = maxDateStr && sunday > maxDateStr ? maxDateStr : sunday;
+
+  return { from, to };
+}
+
+export function getMonthRange(yearMonth: string, maxDateStr?: string): DateRange {
+  const [yearStr, monthStr] = yearMonth.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 1 || month > 12) {
+    const today = formatBogotaDate(new Date());
+    return { from: `${today.slice(0, 8)}01`, to: today };
+  }
+
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const from = `${yearStr}-${monthStr.padStart(2, '0')}-01`;
+  const monthEnd = `${yearStr}-${monthStr.padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+  const to = maxDateStr && monthEnd > maxDateStr ? maxDateStr : monthEnd;
+
+  return { from, to };
+}
+
+export function shiftYearMonth(yearMonth: string, deltaMonths: number): string {
+  const [yearStr, monthStr] = yearMonth.split('-');
+  const date = new Date(Date.UTC(Number(yearStr), Number(monthStr) - 1 + deltaMonths, 1));
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
 export function getPresetRange(
   preset: Exclude<MetricsPreset, 'custom'>,
   now = new Date(),
 ): DateRange {
-  const to = formatBogotaDate(now);
+  const today = formatBogotaDate(now);
 
-  if (preset === 'today') {
-    return { from: to, to };
+  if (preset === 'day') {
+    return { from: today, to: today };
   }
 
-  if (preset === 'yesterday') {
-    const yesterday = formatBogotaDate(new Date(now.getTime() - DAY_MS));
-    return { from: yesterday, to: yesterday };
+  if (preset === 'week') {
+    return getWeekRange(today, today);
   }
 
-  if (preset === '7d') {
-    return { from: formatBogotaDate(new Date(now.getTime() - 6 * DAY_MS)), to };
-  }
+  return getMonthRange(today.slice(0, 7), today);
+}
 
-  if (preset === '30d') {
-    return { from: formatBogotaDate(new Date(now.getTime() - 29 * DAY_MS)), to };
-  }
+export function formatRangeLabel(range: DateRange): string {
+  const formatDay = (value: string) => {
+    const date = new Date(`${value}T12:00:00-05:00`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('es-CO', {
+      timeZone: BOGOTA_TZ,
+      day: 'numeric',
+      month: 'short',
+    }).format(date);
+  };
 
-  // 'month': first day of the current month in Bogota
-  return { from: `${to.slice(0, 8)}01`, to };
+  if (range.from === range.to) return formatDay(range.from);
+  return `${formatDay(range.from)} – ${formatDay(range.to)}`;
 }
 
 export function formatCop(value: string | number): string {

@@ -100,10 +100,12 @@ export function CancelOrderPanel() {
 
       {state.dialog && state.order && (
         <CancelOrderDialog
-          order={state.order}
-          busy={state.busy}
+          orderNumber={state.order.orderNumber}
+          status={state.order.status}
+          requiresRefundConfirmation={state.order.requiresRefundConfirmation}
+          isCanceling={state.busy}
           onClose={close}
-          onCancel={(reason, refund) => {
+          onConfirm={(reason, refund) => {
             void flow.cancel(reason, refund);
           }}
         />

@@ -16,8 +16,8 @@ import { ordersApi } from '../../../orders/orders.api';
 import { FIRST_PAGE } from '../../../orders/orders.constants';
 import { useOrders } from '../../../orders/orders.hooks';
 import type { OrderDetail, OrderListItem, PaymentEntry } from '../../../orders/orders.types';
-import { CancelOrderDialog } from './CancelOrderDialog';
-import { RecordPaymentDialog } from './RecordPaymentDialog';
+import { CancelOrderDialog } from '../../../orders/components/CancelOrderDialog';
+import { RecordPaymentDialog } from '../../../orders/components/RecordPaymentDialog';
 import {
   calculateOrderBalance,
   filterAndSortTodayOrders,
@@ -25,6 +25,7 @@ import {
   getTodayDateRange,
   isOrderFinalStatus,
 } from './today-orders.utils';
+import { useCan } from '../../../auth/auth.store';
 
 type TodayFilterKey = 'ALL' | 'PENDING' | 'UNPAID' | 'UNDELIVERED' | 'COMPLETED';
 
@@ -95,6 +96,10 @@ export function TodayOrdersTab() {
 
   const [deliveringOrderId, setDeliveringOrderId] = useState<string | null>(null);
 
+  const canViewFinancials = useCan('orders:view_financials');
+  const canConfirmPayments = useCan('payments:confirm');
+  const canDeliverOrders = useCan('orders:deliver');
+
   const initialFilters = useMemo(() => ({ ...getTodayDateRange(), page: FIRST_PAGE }), []);
 
   const { data, isLoading, error, refresh } = useOrders(initialFilters);
@@ -126,7 +131,7 @@ export function TodayOrdersTab() {
     }
   };
 
-  const handleCancelOrder = async (reason: string) => {
+  const handleCancelOrder = async (reason: string, refundConfirmed: boolean) => {
     if (!orderToCancel) return;
 
     const cancelledOrderNumber = orderToCancel.orderNumber;
@@ -134,22 +139,21 @@ export function TodayOrdersTab() {
     setCancelError(null);
 
     try {
-      // Cashiers handle physical/external refunds at the counter when cancelling paid orders.
       await ordersApi.cancel(orderToCancel.id, {
         reason,
-        refundConfirmed: true,
+        refundConfirmed,
       });
       await refresh();
       setOrderToCancel(null);
       toast.success(`Pedido #${cancelledOrderNumber} anulado.`);
     } catch (err: unknown) {
-      setCancelError(toApiError(err, 'No se pudo cancelar el pedido.').message);
+      setCancelError(toApiError(err, 'No se pudo anular el pedido.').message);
     } finally {
       setIsCanceling(false);
     }
   };
 
-  const handleRecordPayments = async (payments: PaymentEntry[], markAsDelivered: boolean) => {
+  const handleRecordPayments = async (payments: PaymentEntry[]) => {
     if (!orderToPay) return;
 
     const paidOrder = orderToPay;
@@ -158,34 +162,11 @@ export function TodayOrdersTab() {
 
     try {
       await ordersApi.recordPayments(paidOrder.id, { payments });
-    } catch (err: unknown) {
-      setPaymentError(toApiError(err, 'No se pudo registrar el pago.').message);
-      setIsRecordingPayment(false);
-      return;
-    }
-
-    let deliveryFailed = false;
-    if (markAsDelivered) {
-      try {
-        await ordersApi.deliver(paidOrder.id);
-      } catch {
-        deliveryFailed = true;
-      }
-    }
-
-    try {
       await refresh();
       setOrderToPay(null);
-
-      if (deliveryFailed) {
-        toast.warning(
-          `Pago registrado en el pedido #${paidOrder.orderNumber}, pero no se pudo marcar como entregado.`,
-        );
-      } else if (markAsDelivered) {
-        toast.success(`Pago registrado y pedido #${paidOrder.orderNumber} entregado.`);
-      } else {
-        toast.success(`Pago registrado en el pedido #${paidOrder.orderNumber}.`);
-      }
+      toast.success(`Pago registrado en el pedido #${paidOrder.orderNumber}.`);
+    } catch (err: unknown) {
+      setPaymentError(toApiError(err, 'No se pudo registrar el pago.').message);
     } finally {
       setIsRecordingPayment(false);
     }
@@ -193,9 +174,9 @@ export function TodayOrdersTab() {
 
   const renderOrderActions = (order: OrderListItem) => {
     const balance = calculateOrderBalance(order);
-    const paidAmount = order.paidAmount ?? 0;
-    const canPay = order.status !== 'CANCELLED' && balance > 0;
-    const canDeliver = !isOrderFinalStatus(order.status);
+    const canPay =
+      canConfirmPayments && canViewFinancials && order.status !== 'CANCELLED' && balance > 0;
+    const canDeliver = canDeliverOrders && !isOrderFinalStatus(order.status);
 
     if (!canPay && !canDeliver) return undefined;
 
@@ -211,7 +192,7 @@ export function TodayOrdersTab() {
             disabled={isDelivering}
             onClick={() => handleOpenPay(order)}
           >
-            {paidAmount > 0 ? 'Abonar saldo' : 'Cobrar'}
+            Cobrar
           </Button>
         )}
         {canDeliver && (
@@ -305,6 +286,7 @@ export function TodayOrdersTab() {
         <OrderDetailDialog
           orderId={selectedOrderId}
           allowEditDelivered
+          onOrderUpdated={refresh}
           onClose={() => setSelectedOrderId(null)}
           onEdit={(order) => {
             setSelectedOrderId(null);
@@ -328,12 +310,11 @@ export function TodayOrdersTab() {
 
       {orderToCancel && (
         <CancelOrderDialog
-          isOpen
           orderNumber={orderToCancel.orderNumber}
           isCanceling={isCanceling}
           error={cancelError}
           onClose={() => setOrderToCancel(null)}
-          onConfirm={(reason) => void handleCancelOrder(reason)}
+          onConfirm={(reason, refundConfirmed) => void handleCancelOrder(reason, refundConfirmed)}
         />
       )}
 
@@ -341,15 +322,13 @@ export function TodayOrdersTab() {
         <RecordPaymentDialog
           orderNumber={orderToPay.orderNumber}
           customerLabel={getCustomerDisplayLabel(orderToPay)}
+          customerPhone={orderToPay.customerPhone}
           total={orderToPay.total ?? 0}
           paidAmount={orderToPay.paidAmount ?? 0}
-          canDeliver={!isOrderFinalStatus(orderToPay.status)}
           isSubmitting={isRecordingPayment}
           error={paymentError}
           onClose={() => setOrderToPay(null)}
-          onConfirm={(payments, markAsDelivered) =>
-            void handleRecordPayments(payments, markAsDelivered)
-          }
+          onConfirm={(payments) => void handleRecordPayments(payments)}
         />
       )}
     </div>

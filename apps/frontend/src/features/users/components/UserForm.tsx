@@ -59,129 +59,145 @@ export function UserForm({ onSubmit, onCancel }: Readonly<UserFormProps>) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <FormField id="user-name" label="Nombre completo" error={errors.fields.name}>
-        {(aria) => (
-          <input
-            {...aria}
-            id="user-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-            disabled={saving}
-            maxLength={USER_NAME_MAX_LENGTH}
-            className={`${FORM_CONTROL_CLASS} text-base`}
-            placeholder="Nombre del usuario"
-          />
-        )}
-      </FormField>
+      <div className="flex flex-col gap-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/70">
+          Información del usuario
+        </p>
 
-      <FormField
-        id="user-username"
-        label="Nombre de usuario"
-        hint="Se usa para iniciar sesión. Solo letras, números, puntos y guiones."
-        error={errors.fields.username}
-      >
-        {(aria) => (
-          <input
-            {...aria}
-            id="user-username"
-            type="text"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            required
-            disabled={saving}
-            minLength={USER_USERNAME_MIN_LENGTH}
-            maxLength={USER_USERNAME_MAX_LENGTH}
-            className={`${FORM_CONTROL_CLASS} text-base`}
-            placeholder="Ej. natalia.caja"
-          />
-        )}
-      </FormField>
-
-      <FormField id="user-email" label="Correo electrónico (opcional)" error={errors.fields.email}>
-        {(aria) => (
-          <input
-            {...aria}
-            id="user-email"
-            type="email"
-            inputMode="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            disabled={saving}
-            maxLength={USER_EMAIL_MAX_LENGTH}
-            className={`${FORM_CONTROL_CLASS} text-base`}
-            placeholder="usuario@ejemplo.com"
-          />
-        )}
-      </FormField>
-
-      <FormField
-        id="user-password"
-        label="Contraseña"
-        hint={USER_PASSWORD_HINT}
-        error={errors.fields.password}
-      >
-        {(aria) => (
-          <div className="relative flex items-center">
+        <FormField id="user-name" label="Nombre completo" error={errors.fields.name}>
+          {(aria) => (
             <input
               {...aria}
-              id="user-password"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              id="user-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
               required
               disabled={saving}
-              minLength={USER_PASSWORD_MIN_LENGTH}
-              maxLength={USER_PASSWORD_MAX_LENGTH}
-              autoComplete="new-password"
-              placeholder="Ingresa una contraseña"
-              className={`${FORM_CONTROL_CLASS} pr-12 text-base`}
+              maxLength={USER_NAME_MAX_LENGTH}
+              className={`${FORM_CONTROL_CLASS} text-base`}
+              placeholder="Ej. Natalia Burbano"
             />
-            <button
-              type="button"
-              disabled={saving}
-              aria-pressed={showPassword}
-              aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-              onClick={() => setShowPassword((visible) => !visible)}
-              className="absolute right-1 flex h-10 w-10 items-center justify-center rounded-lg text-outline transition-all hover:text-on-surface active:scale-95 disabled:opacity-50"
-            >
-              {showPassword ? (
-                <EyeOff className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Eye className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        )}
-      </FormField>
+          )}
+        </FormField>
 
-      <FormField
-        id="user-role"
-        label="Cargo"
-        error={errors.fields.roleId ?? rolesError ?? undefined}
-      >
-        {(aria) => (
-          <select
-            {...aria}
-            id="user-role"
-            value={roleId}
-            onChange={(event) => setRoleId(event.target.value)}
-            required
-            disabled={rolesLoading || saving}
-            className={`${FORM_CONTROL_CLASS} text-base`}
-          >
-            <option value="">{rolesLoading ? 'Cargando cargos…' : 'Selecciona un cargo'}</option>
-            {roles.map((role) => (
-              <option key={role.id} value={role.id}>
-                {roleLabel(role.name)}
-              </option>
-            ))}
-          </select>
-        )}
-      </FormField>
+        <FormField
+          id="user-role"
+          label="Cargo"
+          error={errors.fields.roleId ?? rolesError ?? undefined}
+        >
+          {(aria) => (
+            <select
+              {...aria}
+              id="user-role"
+              value={roleId}
+              onChange={(event) => setRoleId(event.target.value)}
+              required
+              disabled={rolesLoading || saving}
+              className={`${FORM_CONTROL_CLASS} text-base`}
+            >
+              <option value="">{rolesLoading ? 'Cargando cargos…' : 'Selecciona un cargo'}</option>
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {roleLabel(role.name)}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
+
+        <FormField
+          id="user-email"
+          label="Correo electrónico (opcional)"
+          error={errors.fields.email}
+        >
+          {(aria) => (
+            <input
+              {...aria}
+              id="user-email"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              disabled={saving}
+              maxLength={USER_EMAIL_MAX_LENGTH}
+              className={`${FORM_CONTROL_CLASS} text-base`}
+              placeholder="Ej. natalia@naticake.com"
+            />
+          )}
+        </FormField>
+      </div>
+
+      <div className="flex flex-col gap-4 border-t border-surface-variant/20 pt-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/70">
+          Credenciales de acceso
+        </p>
+
+        <FormField
+          id="user-username"
+          label="Usuario de acceso"
+          hint="Con este usuario iniciará sesión. Solo letras, números, puntos y guiones."
+          error={errors.fields.username}
+        >
+          {(aria) => (
+            <input
+              {...aria}
+              id="user-username"
+              type="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              required
+              disabled={saving}
+              minLength={USER_USERNAME_MIN_LENGTH}
+              maxLength={USER_USERNAME_MAX_LENGTH}
+              className={`${FORM_CONTROL_CLASS} text-base`}
+              placeholder="Ej. natalia.caja"
+            />
+          )}
+        </FormField>
+
+        <FormField
+          id="user-password"
+          label="Contraseña"
+          hint={USER_PASSWORD_HINT}
+          error={errors.fields.password}
+        >
+          {(aria) => (
+            <div className="relative flex items-center">
+              <input
+                {...aria}
+                id="user-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                disabled={saving}
+                minLength={USER_PASSWORD_MIN_LENGTH}
+                maxLength={USER_PASSWORD_MAX_LENGTH}
+                autoComplete="new-password"
+                placeholder="Crea una contraseña segura"
+                className={`${FORM_CONTROL_CLASS} pr-12 text-base`}
+              />
+              <button
+                type="button"
+                disabled={saving}
+                aria-pressed={showPassword}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                onClick={() => setShowPassword((visible) => !visible)}
+                className="absolute right-1 flex h-10 w-10 items-center justify-center rounded-lg text-outline transition-all hover:text-on-surface active:scale-95 disabled:opacity-50"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-5 w-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          )}
+        </FormField>
+      </div>
 
       {errors.general && <InlineAlert message={errors.general} />}
 

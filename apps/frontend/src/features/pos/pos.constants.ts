@@ -31,3 +31,11 @@ export const POS_TAB_LABELS: Record<PosTab, string> = {
 
 export const DEFAULT_POS_TAB: PosTab = 'live';
 export const POS_TAB_PARAM = 'tab';
+
+export const DISCOUNT_REASON_OPTIONS = [
+  'Cliente frecuente',
+  'Cortesía',
+  'Ajuste especial',
+] as const;
+
+export const OTHER_DISCOUNT_REASON = 'Otro';

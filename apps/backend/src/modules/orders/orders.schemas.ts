@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { DEFAULT_PAGE, MAX_PAGE } from '../../shared/http/pagination.js';
+import { phoneSchema } from '../../shared/phone/phone-schema.js';
 import {
   CANCEL_REASON_MAX_LENGTH,
   CANCEL_REASON_MIN_LENGTH,
@@ -61,6 +62,7 @@ export const listOrdersQuerySchema = z
       .transform((value) => (Array.isArray(value) ? value : [value]))
       .optional(),
     eventId: z.uuid(VALIDATION_MESSAGES.eventIdInvalid).optional(),
+    customerPhone: phoneSchema.optional(),
     deliveryMethod: z.enum(DELIVERY_METHODS, VALIDATION_MESSAGES.deliveryMethodInvalid).optional(),
     scheduledFrom: scheduledDate.optional(),
     scheduledTo: scheduledDate.optional(),

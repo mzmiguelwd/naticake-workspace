@@ -58,6 +58,8 @@ export type NewOrder = {
   scheduledFor: Date;
   subtotal: number;
   discount: number;
+  recordedAt?: Date | null;
+  discounts: Array<{ reason: string; amount: number }>;
   discountReason: string | null;
   total: number;
   isBulkEntry?: boolean;

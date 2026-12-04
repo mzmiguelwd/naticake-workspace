@@ -4,11 +4,37 @@ type RawQueryExecutor = Pick<Prisma.TransactionClient, '$queryRaw'>;
 
 export interface SalesSummaryRow {
   ordersCount: number;
+  cancelledCount: number;
   grossSubtotal: string;
+  totalDiscount: string;
   netSales: string;
   deliveryFees: string;
   totalRevenue: string;
+  totalPaid: string;
+  pendingBalance: string;
   avgTicket: string;
+}
+
+export interface PaymentMethodSalesRow {
+  method: string;
+  paymentsCount: number;
+  totalAmount: string;
+}
+
+export interface ComboSalesRow {
+  comboId: string | null;
+  comboName: string;
+  unitsSold: number;
+  totalDiscount: string;
+}
+
+export interface EventSalesRow {
+  eventId: string | null;
+  eventName: string | null;
+  ordersCount: number;
+  totalRevenue: string;
+  totalPaid: string;
+  pendingBalance: string;
 }
 
 export interface SalesSeriesRow {
@@ -64,29 +90,53 @@ export async function getSalesSummaryRaw(
   to: Date,
 ): Promise<SalesSummaryRow> {
   const rows = await executor.$queryRaw<SalesSummaryRow[]>`
+    WITH period_orders AS (
+      SELECT
+        o."id",
+        o."status"::text AS status,
+        o."isBulkEntry",
+        o."subtotal",
+        COALESCE(o."discount", 0) AS discount,
+        COALESCE(o."deliveryFee", 0) AS delivery_fee,
+        o."total",
+        COALESCE(SUM(p."amount") FILTER (WHERE p."status"::text = 'CONFIRMED'), 0) AS paid_amount
+      FROM "orders" o
+      LEFT JOIN "payments" p ON p."orderId" = o."id"
+      WHERE o."isTest" = ${isTest}
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+      GROUP BY o."id"
+    )
     SELECT
-      COUNT(*)::int AS "ordersCount",
-      COALESCE(SUM("subtotal"), 0)::text AS "grossSubtotal",
-      COALESCE(SUM("total" - COALESCE("deliveryFee", 0)), 0)::text AS "netSales",
-      COALESCE(SUM(COALESCE("deliveryFee", 0)), 0)::text AS "deliveryFees",
-      COALESCE(SUM("total"), 0)::text AS "totalRevenue",
+      COUNT(*) FILTER (WHERE status <> 'CANCELLED')::int AS "ordersCount",
+      COUNT(*) FILTER (WHERE status = 'CANCELLED')::int AS "cancelledCount",
+      COALESCE(SUM(subtotal) FILTER (WHERE status <> 'CANCELLED'), 0)::text AS "grossSubtotal",
+      COALESCE(SUM(discount) FILTER (WHERE status <> 'CANCELLED'), 0)::text AS "totalDiscount",
+      COALESCE(SUM(total - delivery_fee) FILTER (WHERE status <> 'CANCELLED'), 0)::text AS "netSales",
+      COALESCE(SUM(delivery_fee) FILTER (WHERE status <> 'CANCELLED'), 0)::text AS "deliveryFees",
+      COALESCE(SUM(total) FILTER (WHERE status <> 'CANCELLED'), 0)::text AS "totalRevenue",
+      COALESCE(SUM(paid_amount) FILTER (WHERE status <> 'CANCELLED'), 0)::text AS "totalPaid",
       COALESCE(
-        AVG("total" - COALESCE("deliveryFee", 0)) FILTER (WHERE NOT "isBulkEntry"),
+        SUM(GREATEST(0, total - paid_amount)) FILTER (WHERE status <> 'CANCELLED'),
+        0
+      )::text AS "pendingBalance",
+      COALESCE(
+        AVG(total - delivery_fee) FILTER (WHERE status <> 'CANCELLED' AND NOT "isBulkEntry"),
         0
       )::numeric(12, 2)::text AS "avgTicket"
-    FROM "orders"
-    WHERE "isTest" = ${isTest}
-      AND "status"::text <> 'CANCELLED'
-      AND "createdAt" >= ${from}
-      AND "createdAt" <= ${to}
+    FROM period_orders
   `;
   return (
     rows[0] ?? {
       ordersCount: 0,
+      cancelledCount: 0,
       grossSubtotal: '0',
+      totalDiscount: '0',
       netSales: '0',
       deliveryFees: '0',
       totalRevenue: '0',
+      totalPaid: '0',
+      pendingBalance: '0',
       avgTicket: '0',
     }
   );
@@ -276,4 +326,136 @@ export async function getPreparationTimesRaw(
       withinEstimateCount: 0,
     }
   );
+}
+
+export async function getSalesByPaymentMethodRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<PaymentMethodSalesRow[]> {
+  return executor.$queryRaw<PaymentMethodSalesRow[]>`
+    SELECT
+      p."method"::text AS "method",
+      COUNT(p."id")::int AS "paymentsCount",
+      COALESCE(SUM(p."amount"), 0)::text AS "totalAmount"
+    FROM "payments" p
+    INNER JOIN "orders" o ON o."id" = p."orderId"
+    WHERE o."isTest" = ${isTest}
+      AND o."status"::text <> 'CANCELLED'
+      AND p."status"::text = 'CONFIRMED'
+      AND o."createdAt" >= ${from}
+      AND o."createdAt" <= ${to}
+    GROUP BY p."method"
+    ORDER BY SUM(p."amount") DESC
+  `;
+}
+
+export async function getSalesByComboRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<ComboSalesRow[]> {
+  return executor.$queryRaw<ComboSalesRow[]>`
+    SELECT
+      oc."comboId" AS "comboId",
+      oc."comboName" AS "comboName",
+      COALESCE(SUM(oc."quantity"), 0)::int AS "unitsSold",
+      COALESCE(SUM(oc."totalDiscount"), 0)::text AS "totalDiscount"
+    FROM "order_combos" oc
+    INNER JOIN "orders" o ON o."id" = oc."orderId"
+    WHERE o."isTest" = ${isTest}
+      AND o."status"::text <> 'CANCELLED'
+      AND o."createdAt" >= ${from}
+      AND o."createdAt" <= ${to}
+    GROUP BY oc."comboId", oc."comboName"
+    ORDER BY "unitsSold" DESC, SUM(oc."totalDiscount") DESC
+  `;
+}
+
+export async function getSalesByEventRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<EventSalesRow[]> {
+  return executor.$queryRaw<EventSalesRow[]>`
+    WITH period_orders AS (
+      SELECT
+        o."id",
+        o."eventId",
+        o."total",
+        COALESCE(SUM(p."amount") FILTER (WHERE p."status"::text = 'CONFIRMED'), 0) AS paid_amount
+      FROM "orders" o
+      LEFT JOIN "payments" p ON p."orderId" = o."id"
+      WHERE o."isTest" = ${isTest}
+        AND o."status"::text <> 'CANCELLED'
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+      GROUP BY o."id"
+    )
+    SELECT
+      po."eventId" AS "eventId",
+      e."name" AS "eventName",
+      COUNT(po."id")::int AS "ordersCount",
+      COALESCE(SUM(po."total"), 0)::text AS "totalRevenue",
+      COALESCE(SUM(po.paid_amount), 0)::text AS "totalPaid",
+      COALESCE(SUM(GREATEST(0, po."total" - po.paid_amount)), 0)::text AS "pendingBalance"
+    FROM period_orders po
+    LEFT JOIN "events" e ON e."id" = po."eventId"
+    GROUP BY po."eventId", e."name"
+    ORDER BY SUM(po."total") DESC
+  `;
+}
+
+export interface DiscountReasonSalesRow {
+  reason: string;
+  ordersCount: number;
+  totalDiscount: string;
+}
+
+export async function getSalesByDiscountReasonRaw(
+  executor: RawQueryExecutor,
+  isTest: boolean,
+  from: Date,
+  to: Date,
+): Promise<DiscountReasonSalesRow[]> {
+  return executor.$queryRaw<DiscountReasonSalesRow[]>`
+    WITH combined AS (
+      SELECT
+        COALESCE(NULLIF(TRIM(od."reason"), ''), 'Sin motivo') AS "reason",
+        od."orderId" AS "orderId",
+        od."amount" AS "amount"
+      FROM "order_discounts" od
+      INNER JOIN "orders" o ON o."id" = od."orderId"
+      WHERE o."isTest" = ${isTest}
+        AND o."status"::text <> 'CANCELLED'
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+
+      UNION ALL
+
+      SELECT
+        COALESCE(NULLIF(TRIM(o."discountReason"), ''), 'Sin motivo') AS "reason",
+        o."id" AS "orderId",
+        o."discount" AS "amount"
+      FROM "orders" o
+      WHERE o."isTest" = ${isTest}
+        AND o."status"::text <> 'CANCELLED'
+        AND COALESCE(o."discount", 0) > 0
+        AND o."createdAt" >= ${from}
+        AND o."createdAt" <= ${to}
+        AND NOT EXISTS (
+          SELECT 1 FROM "order_discounts" od WHERE od."orderId" = o."id"
+        )
+    )
+    SELECT
+      "reason",
+      COUNT(DISTINCT "orderId")::int AS "ordersCount",
+      COALESCE(SUM("amount"), 0)::text AS "totalDiscount"
+    FROM combined
+    GROUP BY "reason"
+    ORDER BY SUM("amount") DESC
+  `;
 }

@@ -11,14 +11,14 @@ import {
 } from 'lucide-react';
 
 import { InlineAlert } from '../../../../components/ui/InlineAlert';
-import { formatCatalogPrice } from '../../../catalog/catalog.utils';
+import { formatCurrency } from '../../../../utils/currency';
 import type { PaymentEntry, PaymentMethod } from '../../../orders/orders.types';
-import { CURRENCY_SYMBOL } from '../../pos.constants';
 
 interface CheckoutPaymentProps {
   total: number;
   payments: PaymentEntry[];
   isUnpaid?: boolean;
+  showHeader?: boolean;
   onChange: (payments: PaymentEntry[]) => void;
   onUnpaidChange?: (isUnpaid: boolean) => void;
 }
@@ -42,6 +42,7 @@ export function CheckoutPayment({
   total,
   payments,
   isUnpaid = false,
+  showHeader = true,
   onChange,
   onUnpaidChange,
 }: Readonly<CheckoutPaymentProps>) {
@@ -60,7 +61,7 @@ export function CheckoutPayment({
   const shouldShowMethodForm =
     !isUnpaid && balance > 0 && (!hasQuickMode || showMethodPicker || payments.length > 0);
 
-  const handleAddPayment = (method: Exclude<PaymentMethod, 'UNSPECIFIED'>) => {
+  const handleAddPayment = (method: PaymentMethod) => {
     const amount = Number(inputValue);
     if (amount <= 0) return;
 
@@ -89,19 +90,20 @@ export function CheckoutPayment({
   };
 
   return (
-    <div className="border-t border-surface-variant/30 pt-5">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="text-sm font-bold text-on-surface">Pago</h3>
-        <div className="text-right">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-            Total a pagar
-          </p>
-          <p className="text-lg font-black leading-none tabular-nums text-primary">
-            {CURRENCY_SYMBOL}
-            {formatCatalogPrice(total)}
-          </p>
+    <div className={showHeader ? 'border-t border-surface-variant/30 pt-5' : ''}>
+      {showHeader && (
+        <div className="mb-3 flex items-baseline justify-between">
+          <h3 className="text-sm font-bold text-on-surface">Pago</h3>
+          <div className="text-right">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+              Total a pagar
+            </p>
+            <p className="text-lg font-black leading-none tabular-nums text-primary">
+              {formatCurrency(total)}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Compact segmented control for quick POS checkout */}
       {hasQuickMode && (
@@ -181,8 +183,7 @@ export function CheckoutPayment({
 
                 <div className="flex items-center gap-2.5">
                   <span className="text-sm font-black tabular-nums text-on-surface">
-                    {CURRENCY_SYMBOL}
-                    {formatCatalogPrice(payment.amount)}
+                    {formatCurrency(payment.amount)}
                   </span>
                   <button
                     type="button"
@@ -201,17 +202,16 @@ export function CheckoutPayment({
             <span className="text-xs font-bold text-on-surface-variant">Saldo pendiente:</span>
             <span
               className={`text-sm font-black tabular-nums ${
-                balance === 0 ? 'text-tertiary' : 'text-error'
+                balance === 0 ? 'text-on-surface-variant' : 'text-primary'
               }`}
             >
-              {CURRENCY_SYMBOL}
-              {formatCatalogPrice(balance)}
+              {formatCurrency(balance)}
             </span>
           </div>
 
           {overpayment > 0 && (
             <InlineAlert
-              message={`Los pagos registrados superan el total por ${CURRENCY_SYMBOL}${formatCatalogPrice(overpayment)}. Elimina y vuelve a agregar el pago.`}
+              message={`Los pagos registrados superan el total por ${formatCurrency(overpayment)}. Elimina y vuelve a agregar el pago.`}
               className="p-3 text-xs"
             />
           )}
@@ -243,7 +243,7 @@ export function CheckoutPayment({
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-medium text-on-surface-variant"
             >
-              {CURRENCY_SYMBOL}
+              $
             </span>
             <input
               id="checkout-payment-amount"
@@ -273,6 +273,18 @@ export function CheckoutPayment({
               </button>
             ))}
           </div>
+
+          {!hasQuickMode && (
+            <button
+              type="button"
+              disabled={!inputValue || Number(inputValue) <= 0}
+              onClick={() => handleAddPayment('UNSPECIFIED')}
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-surface-variant/40 bg-surface px-3 py-2 text-xs font-semibold text-on-surface-variant transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.99] disabled:scale-100 disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Sin especificar método</span>
+            </button>
+          )}
         </div>
       )}
     </div>

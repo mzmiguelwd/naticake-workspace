@@ -15,6 +15,7 @@ export const USERS_ERROR_CODES = {
   invalidRole: 'INVALID_ROLE',
   userNotFound: 'USER_NOT_FOUND',
   lastAdmin: 'LAST_ADMIN',
+  userHasActivity: 'USER_HAS_ACTIVITY',
   validation: 'VALIDATION_ERROR',
 } as const;
 
@@ -55,8 +56,10 @@ export const USERS_MESSAGES = {
   loadFailed: 'No pudimos cargar los usuarios.',
   rolesLoadFailed: 'No pudimos cargar los cargos.',
   statusChangeFailed: 'No pudimos cambiar el estado del usuario.',
+  deleteFailed: 'No pudimos eliminar el usuario.',
   created: 'Usuario creado correctamente.',
   updated: 'Usuario actualizado correctamente.',
   activated: 'Usuario activado correctamente.',
   deactivated: 'Usuario desactivado correctamente.',
+  deleted: 'Usuario eliminado correctamente.',
 } as const;

@@ -1,5 +1,5 @@
 export type SalesGroupBy = 'day' | 'week' | 'month';
-export type MetricsPreset = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'custom';
+export type MetricsPreset = 'day' | 'week' | 'month' | 'custom';
 export type MetricsTab = 'sales' | 'retention' | 'prep';
 
 export interface DateRange {
@@ -9,10 +9,14 @@ export interface DateRange {
 
 export interface SalesSummary {
   ordersCount: number;
+  cancelledCount: number;
   grossSubtotal: string;
+  totalDiscount: string;
   netSales: string;
   deliveryFees: string;
   totalRevenue: string;
+  totalPaid: string;
+  pendingBalance: string;
   avgTicket: string;
 }
 
@@ -39,12 +43,38 @@ export interface CategorySalesMetric {
   grossAmount: string;
 }
 
+export interface PaymentMethodSalesMetric {
+  method: string;
+  paymentsCount: number;
+  totalAmount: string;
+}
+
+export interface ComboSalesMetric {
+  comboId: string | null;
+  comboName: string;
+  unitsSold: number;
+  totalDiscount: string;
+}
+
+export interface EventSalesMetric {
+  eventId: string | null;
+  eventName: string | null;
+  ordersCount: number;
+  totalRevenue: string;
+  totalPaid: string;
+  pendingBalance: string;
+}
+
 export interface SalesReportData {
   range: DateRange & { groupBy: SalesGroupBy };
   summary: SalesSummary;
   series: SalesSeriesPoint[];
   topProducts: TopProductMetric[];
   byCategory: CategorySalesMetric[];
+  byPaymentMethod: PaymentMethodSalesMetric[];
+  byCombo: ComboSalesMetric[];
+  byEvent: EventSalesMetric[];
+  byDiscountReason?: DiscountReasonSalesRow[];
 }
 
 export interface RetentionSummary {
@@ -81,4 +111,10 @@ export interface PreparationTimesReportData {
 
 export interface ReportResponse<T> {
   data: T;
+}
+
+export interface DiscountReasonSalesRow {
+  reason: string;
+  ordersCount: number;
+  totalDiscount: string;
 }

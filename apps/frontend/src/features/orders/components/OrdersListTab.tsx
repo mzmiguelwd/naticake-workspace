@@ -1,27 +1,35 @@
 import { useEffect, useState } from 'react';
-import { PackageSearch } from 'lucide-react';
+import { Banknote, PackageCheck, PackageSearch } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { Pagination } from '../../../components/ui/Pagination';
 import { EmptyState } from '../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
 import { LoadingState } from '../../../components/ui/states/LoadingState';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { toApiError } from '../../../hooks/useRequest';
+import { toast } from '../../../lib/toast.store';
+import { can, useAuthStore } from '../../auth/auth.store';
+import { ordersApi } from '../orders.api';
 import { useOrders } from '../orders.hooks';
-import type { DeliveryMethod, OrderFilters as IOrderFilters, OrderStatus } from '../orders.types';
+import type {
+  DeliveryMethod,
+  OrderFilters as IOrderFilters,
+  OrderListItem,
+  OrderStatus,
+  PaymentEntry,
+} from '../orders.types';
+import { formatOrderNumber } from '../orders.utils';
 import { OrderCard } from './OrderCard';
+import { OrderDetailDialog } from './OrderDetailDialog';
 import { OrderFilters, type OrderQuickView } from './OrderFilters';
+import { RecordPaymentDialog } from './RecordPaymentDialog';
 
-interface OrdersListTabProps {
-  onOrderClick: (id: string) => void;
-}
-
-function getTodayRange(): { scheduledFrom: string; scheduledTo: string } {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
+function buildDayDateRange(dateStr: string): { scheduledFrom: string; scheduledTo: string } {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const start = new Date(year, month - 1, day, 0, 0, 0, 0);
+  const end = new Date(year, month - 1, day, 23, 59, 59, 999);
 
   return {
     scheduledFrom: start.toISOString(),
@@ -31,33 +39,32 @@ function getTodayRange(): { scheduledFrom: string; scheduledTo: string } {
 
 function buildQuickViewFilters(view: OrderQuickView): Partial<IOrderFilters> {
   switch (view) {
-    case 'today':
+    case 'to_collect':
       return {
-        ...getTodayRange(),
-        status: ['PENDING', 'IN_PREPARATION', 'READY'],
-        paymentStatus: undefined,
-        page: 1,
-      };
-    case 'undelivered':
-      return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
-        status: ['PENDING', 'IN_PREPARATION', 'READY'],
-        paymentStatus: undefined,
-        page: 1,
-      };
-    case 'unpaid':
-      return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
         status: ['PENDING', 'IN_PREPARATION', 'READY', 'DELIVERED'],
         paymentStatus: ['UNPAID', 'PARTIALLY_PAID'],
         page: 1,
       };
+    case 'to_deliver':
+      return {
+        status: ['PENDING', 'IN_PREPARATION', 'READY'],
+        paymentStatus: undefined,
+        page: 1,
+      };
+    case 'paid':
+      return {
+        status: ['PENDING', 'IN_PREPARATION', 'READY', 'DELIVERED'],
+        paymentStatus: ['PAID'],
+        page: 1,
+      };
+    case 'delivered':
+      return {
+        status: ['DELIVERED'],
+        paymentStatus: undefined,
+        page: 1,
+      };
     case 'all':
       return {
-        scheduledFrom: undefined,
-        scheduledTo: undefined,
         status: undefined,
         paymentStatus: undefined,
         page: 1,
@@ -65,11 +72,38 @@ function buildQuickViewFilters(view: OrderQuickView): Partial<IOrderFilters> {
   }
 }
 
-export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
+function getCustomerLabel(order: OrderListItem): string {
+  if (order.customerName) return order.customerName;
+  return order.isBulkEntry ? 'Registro en bloque' : 'Cliente mostrador';
+}
+
+function getOrderBalance(order: OrderListItem): number {
+  const total = order.total ?? 0;
+  const paidAmount = order.paidAmount ?? 0;
+  return Math.max(0, Math.round((total - paidAmount) * 100) / 100);
+}
+
+export function OrdersListTab() {
+  const auth = useAuthStore();
+  const canViewFinancials = can(auth, 'orders:view_financials');
+  const canConfirmPayments = can(auth, 'payments:confirm');
+  const canDeliverOrders = can(auth, 'orders:deliver');
+
   const { data, isLoading, error, isOffline, filters, updateFilters, refresh } = useOrders();
   const [quickView, setQuickView] = useState<OrderQuickView>('all');
+  const [selectedDate, setSelectedDate] = useState('');
   const [searchValue, setSearchValue] = useState(filters.search ?? '');
   const debouncedSearch = useDebounce(searchValue.trim(), 300);
+
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+  const [orderToPay, setOrderToPay] = useState<OrderListItem | null>(null);
+  const [isPaying, setIsPaying] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  const [orderToDeliver, setOrderToDeliver] = useState<OrderListItem | null>(null);
+  const [isDelivering, setIsDelivering] = useState(false);
+  const [deliverError, setDeliverError] = useState<string | null>(null);
 
   useEffect(() => {
     if (debouncedSearch !== (filters.search ?? '')) {
@@ -82,12 +116,19 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
     updateFilters(buildQuickViewFilters(next));
   };
 
+  const handleDateChange = (date: string) => {
+    setSelectedDate(date);
+    updateFilters(
+      date
+        ? { ...buildDayDateRange(date), page: 1 }
+        : { scheduledFrom: undefined, scheduledTo: undefined, page: 1 },
+    );
+  };
+
   const handleStatusSelect = (status: OrderStatus | undefined) => {
     if (quickView !== 'all') setQuickView('all');
     updateFilters({
       status: status ? [status] : undefined,
-      scheduledFrom: undefined,
-      scheduledTo: undefined,
       paymentStatus: undefined,
       page: 1,
     });
@@ -100,6 +141,7 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
   const handleClearFilters = () => {
     setQuickView('all');
     setSearchValue('');
+    setSelectedDate('');
     updateFilters({
       status: undefined,
       paymentStatus: undefined,
@@ -111,13 +153,98 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
     });
   };
 
+  const handleConfirmPayment = async (payments: PaymentEntry[]) => {
+    if (!orderToPay) return;
+    setIsPaying(true);
+    setPaymentError(null);
+
+    try {
+      await ordersApi.recordPayments(orderToPay.id, { payments });
+      toast.success(`Pago registrado en el pedido ${formatOrderNumber(orderToPay)}.`);
+      setOrderToPay(null);
+      await refresh();
+    } catch (err) {
+      setPaymentError(toApiError(err, 'No fue posible registrar el pago.').message);
+    } finally {
+      setIsPaying(false);
+    }
+  };
+
+  const handleConfirmDeliver = async () => {
+    if (!orderToDeliver) return;
+    setIsDelivering(true);
+    setDeliverError(null);
+
+    try {
+      await ordersApi.deliver(orderToDeliver.id);
+      toast.success(`Pedido ${formatOrderNumber(orderToDeliver)} marcado como entregado.`);
+      setOrderToDeliver(null);
+      await refresh();
+    } catch (err) {
+      setDeliverError(toApiError(err, 'No se pudo marcar el pedido como entregado.').message);
+    } finally {
+      setIsDelivering(false);
+    }
+  };
+
+  const renderCardActions = (order: OrderListItem) => {
+    const balance = getOrderBalance(order);
+    const canPay =
+      canConfirmPayments &&
+      canViewFinancials &&
+      order.status !== 'CANCELLED' &&
+      order.paymentStatus !== 'PAID' &&
+      balance > 0;
+    const canDeliver =
+      canDeliverOrders && order.status !== 'DELIVERED' && order.status !== 'CANCELLED';
+
+    if (!canPay && !canDeliver) return undefined;
+
+    return (
+      <>
+        {canDeliver && (
+          <Button
+            size="sm"
+            variant="soft"
+            icon={PackageCheck}
+            onClick={() => {
+              setDeliverError(null);
+              setOrderToDeliver(order);
+            }}
+          >
+            Entregar
+          </Button>
+        )}
+        {canPay && (
+          <Button
+            size="sm"
+            variant="primary"
+            icon={Banknote}
+            onClick={() => {
+              setPaymentError(null);
+              setOrderToPay(order);
+            }}
+          >
+            Cobrar
+          </Button>
+        )}
+      </>
+    );
+  };
+
   const hasActiveFilters = Boolean(
     quickView !== 'all' ||
+    selectedDate ||
     filters.status?.length ||
     filters.paymentStatus?.length ||
     searchValue.trim() ||
     filters.deliveryMethod,
   );
+
+  const totalCount = data?.pagination.total ?? data?.data.length ?? 0;
+  const countNoun = hasActiveFilters ? 'resultado' : 'pedido';
+  const countSuffix = totalCount === 1 ? '' : 's';
+  const ordersCountLabel = `${totalCount} ${countNoun}${countSuffix}`;
 
   return (
     <div className="flex flex-col">
@@ -130,6 +257,8 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
       <OrderFilters
         searchValue={searchValue}
         onSearchChange={setSearchValue}
+        selectedDate={selectedDate}
+        onDateChange={handleDateChange}
         filters={filters}
         quickView={quickView}
         onQuickViewChange={handleQuickViewChange}
@@ -137,6 +266,12 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
         onDeliveryChange={handleDeliveryChange}
         isLoading={isLoading && !isOffline}
       />
+
+      {!error && !isLoading && data && (
+        <p className="mb-3 text-xs font-semibold tabular-nums text-on-surface-variant">
+          {ordersCountLabel}
+        </p>
+      )}
 
       <div className="flex flex-col gap-3">
         {error && !isOffline && (
@@ -171,7 +306,13 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
         {!error && data && data.data.length > 0 && (
           <>
             {data.data.map((order) => (
-              <OrderCard key={order.id} order={order} onClick={() => onOrderClick(order.id)} />
+              <OrderCard
+                key={order.id}
+                order={order}
+                showFinancials={canViewFinancials}
+                onClick={setSelectedOrderId}
+                actions={renderCardActions(order)}
+              />
             ))}
 
             <Pagination
@@ -182,6 +323,64 @@ export function OrdersListTab({ onOrderClick }: Readonly<OrdersListTabProps>) {
           </>
         )}
       </div>
+
+      {orderToPay && (
+        <RecordPaymentDialog
+          orderNumber={orderToPay.orderNumber}
+          customerLabel={getCustomerLabel(orderToPay)}
+          customerPhone={orderToPay.customerPhone}
+          total={orderToPay.total ?? 0}
+          paidAmount={orderToPay.paidAmount ?? 0}
+          isSubmitting={isPaying}
+          error={paymentError}
+          onClose={() => {
+            if (!isPaying) {
+              setOrderToPay(null);
+              setPaymentError(null);
+            }
+          }}
+          onConfirm={(payments) => void handleConfirmPayment(payments)}
+        />
+      )}
+
+      {orderToDeliver && (
+        <ConfirmDialog
+          title="Confirmar entrega"
+          description={
+            <>
+              ¿Confirmas que el pedido{' '}
+              <strong className="font-bold text-on-surface">
+                {formatOrderNumber(orderToDeliver)}
+              </strong>{' '}
+              de{' '}
+              <strong className="font-bold text-on-surface">
+                {getCustomerLabel(orderToDeliver)}
+              </strong>{' '}
+              ya fue entregado?
+            </>
+          }
+          confirmLabel="Marcar como entregado"
+          variant="primary"
+          isConfirming={isDelivering}
+          error={deliverError}
+          onConfirm={() => void handleConfirmDeliver()}
+          onClose={() => {
+            if (!isDelivering) {
+              setOrderToDeliver(null);
+              setDeliverError(null);
+            }
+          }}
+        />
+      )}
+
+      {selectedOrderId && (
+        <OrderDetailDialog
+          orderId={selectedOrderId}
+          allowEditDelivered
+          onClose={() => setSelectedOrderId(null)}
+          onOrderUpdated={() => void refresh()}
+        />
+      )}
     </div>
   );
 }

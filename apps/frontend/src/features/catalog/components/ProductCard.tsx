@@ -1,4 +1,4 @@
-import { Pencil, Power, Trash2 } from 'lucide-react';
+import { ImageOff, Pencil, Power, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import type { Product } from '../catalog.types';
@@ -19,36 +19,39 @@ export function ProductCard({
   onDelete,
   onToggle,
 }: Readonly<ProductCardProps>) {
+  const cardStyle = product.isActive
+    ? 'border-surface-variant/25 bg-surface shadow-sm'
+    : 'border-dashed border-surface-variant/40 bg-surface-container-low/60';
+
   return (
-    <article className="rounded-xl border border-surface-variant/20 bg-surface p-3 shadow-sm">
-      <div className="flex gap-3">
+    <article className={`rounded-xl border p-3 transition-colors duration-200 ${cardStyle}`}>
+      <div
+        className={`flex gap-3 transition-opacity duration-200 ${product.isActive ? '' : 'opacity-75'}`}
+      >
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-variant/20">
           {product.imageUrl ? (
             <img
               src={product.imageUrl}
               alt={product.name}
               loading="lazy"
-              className={`h-full w-full object-cover ${product.isActive ? '' : 'opacity-60 grayscale'}`}
+              className={`h-full w-full object-cover ${product.isActive ? '' : 'grayscale'}`}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-[10px] font-bold uppercase text-on-surface-variant">
-              Sin imagen
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-on-surface-variant/70">
+              <ImageOff className="h-4 w-4" aria-hidden="true" />
+              <span className="text-[10px] font-semibold">Sin foto</span>
             </div>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3
-              className={`truncate text-sm font-bold ${product.isActive ? 'text-on-surface' : 'text-on-surface-variant'}`}
-            >
-              {product.name}
-            </h3>
+            <h3 className="truncate text-sm font-bold text-on-surface">{product.name}</h3>
             <span
               className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                 product.isActive
                   ? 'border border-tertiary/20 bg-tertiary/10 text-tertiary'
-                  : 'border border-surface-variant/40 bg-surface-variant/20 text-on-surface-variant'
+                  : 'border border-error/20 bg-error/10 text-error'
               }`}
             >
               {product.isActive ? 'Activo' : 'Inactivo'}
@@ -66,33 +69,21 @@ export function ProductCard({
       </div>
 
       {canManage && (
-        <div className="mt-3 flex items-center gap-2 border-t border-surface-variant/20 pt-3">
+        <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-surface-variant/20 pt-3">
+          <Button size="sm" variant="secondary" icon={Pencil} onClick={() => onEdit(product)}>
+            Editar
+          </Button>
           <Button
             size="sm"
-            variant="secondary"
+            variant={product.isActive ? 'dangerGhost' : 'soft'}
             icon={Power}
             onClick={() => onToggle(product)}
-            className="flex-1"
           >
             {product.isActive ? 'Desactivar' : 'Activar'}
           </Button>
-          <Button
-            size="sm"
-            variant="soft"
-            icon={Pencil}
-            onClick={() => onEdit(product)}
-            className="flex-1"
-          >
-            Editar
+          <Button size="sm" variant="dangerGhost" icon={Trash2} onClick={() => onDelete(product)}>
+            Eliminar
           </Button>
-          <button
-            type="button"
-            onClick={() => onDelete(product)}
-            aria-label={`Eliminar ${product.name}`}
-            className="shrink-0 rounded-lg p-2 text-error transition-colors hover:bg-error/10 active:scale-95"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </button>
         </div>
       )}
     </article>

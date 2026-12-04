@@ -10,5 +10,6 @@ export function createCustomersModule(): Router {
     createCustomersController(),
     authenticate,
     requirePermission(PERMISSIONS.customersView),
+    requirePermission(PERMISSIONS.customersManage),
   );
 }

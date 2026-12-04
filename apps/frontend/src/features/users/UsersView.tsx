@@ -9,46 +9,52 @@ import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { LoadingState } from '../../components/ui/states/LoadingState';
 import { toApiError } from '../../hooks/useRequest';
+import { toast } from '../../lib/toast.store';
+import { useAuthStore } from '../auth/auth.store';
 import { UserCard } from './components/UserCard';
 import { UserFormDialog } from './components/UserFormDialog';
 import { UsersFilters } from './components/UsersFilters';
 import { usersApi } from './users.api';
+import { DeleteUserDialog } from './components/DeleteUserDialog';
 import { USERS_MESSAGES } from './users.constants';
 import { useUsersList } from './users.hooks';
 import type { CreateUserInput, UpdateUserInput, User } from './users.types';
 
-/** Admins are protected from the UI: they cannot be edited or deactivated from here. */
-const canManageUser = (user: User): boolean => user.role.systemRole !== 'ADMIN';
+/** Technical support accounts (DEV) are not managed from the staff UI. */
+const canEditUser = (user: User): boolean => user.role.systemRole !== 'DEV';
+
+const canToggleUserStatus = (user: User, currentUserId: string | undefined): boolean =>
+  canEditUser(user) && user.id !== currentUserId;
 
 export function UsersView() {
+  const currentUser = useAuthStore((state) => state.user);
   const { users, filters, isLoading, error, reload, setStatus, setRole, setPage, goToFirstPage } =
     useUsersList();
 
   const [userToToggle, setUserToToggle] = useState<User | null>(null);
   const [isToggling, setIsToggling] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [formDialog, setFormDialog] = useState<{ isOpen: boolean; user: User | null }>({
     isOpen: false,
     user: null,
   });
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   function openCreate() {
-    setSuccessMessage(null);
     setFormDialog({ isOpen: true, user: null });
   }
 
   function openEdit(user: User) {
-    setSuccessMessage(null);
     setFormDialog({ isOpen: true, user });
   }
 
   function completeAction(message: string) {
     setFormDialog({ isOpen: false, user: null });
     setUserToToggle(null);
-    setSuccessMessage(message);
+    setUserToDelete(null);
+    toast.success(message);
     reload();
   }
 
@@ -117,12 +123,6 @@ export function UsersView() {
         }
       />
 
-      {successMessage && (
-        <output className="mb-4 block rounded-xl bg-tertiary/10 px-4 py-3 text-sm font-semibold text-tertiary">
-          {successMessage}
-        </output>
-      )}
-
       <UsersFilters
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -170,12 +170,17 @@ export function UsersView() {
             <UserCard
               key={user.id}
               user={user}
-              canManage={canManageUser(user)}
+              isCurrentUser={user.id === currentUser?.id}
+              canEdit={canEditUser(user)}
+              canToggleStatus={canToggleUserStatus(user, currentUser?.id)}
               onEdit={() => openEdit(user)}
               onToggleStatus={() => {
-                setSuccessMessage(null);
                 setToggleError(null);
                 setUserToToggle(user);
+              }}
+              canDelete={canToggleUserStatus(user, currentUser?.id)}
+              onDelete={() => {
+                setUserToDelete(user);
               }}
             />
           ))}
@@ -226,6 +231,14 @@ export function UsersView() {
               setToggleError(null);
             }
           }}
+        />
+      )}
+
+      {userToDelete && (
+        <DeleteUserDialog
+          user={userToDelete}
+          onClose={() => setUserToDelete(null)}
+          onSuccess={completeAction}
         />
       )}
     </div>

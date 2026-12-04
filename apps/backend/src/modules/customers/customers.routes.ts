@@ -6,6 +6,7 @@ export function createCustomersRouter(
   controller: CustomersController,
   authenticate: RequestHandler,
   requireCustomersView: RequestHandler,
+  requireCustomersEdit: RequestHandler,
 ): Router {
   const router = Router();
 
@@ -13,6 +14,7 @@ export function createCustomersRouter(
 
   router.get('/', controller.search);
   router.get('/:phone', controller.getDetail);
+  router.patch('/:phone', requireCustomersEdit, controller.update);
 
   return router;
 }
