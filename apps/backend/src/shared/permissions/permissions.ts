@@ -20,6 +20,9 @@ export const PERMISSIONS = {
   usersManage: 'users:manage',
   rolesManage: 'roles:manage',
   devAccess: 'dev:access',
+  settingsManage: 'settings:manage',
+  chatsView: 'chats:view',
+  chatsHandoff: 'chats:handoff',
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -46,4 +49,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.combosView]: 'Ver combos',
   [PERMISSIONS.combosManage]: 'Gestionar combos',
   [PERMISSIONS.devAccess]: 'Acceder al panel de desarrollo y pruebas',
+  [PERMISSIONS.settingsManage]: 'Configurar horario y parámetros del negocio',
+  [PERMISSIONS.chatsView]: 'Ver conversaciones de WhatsApp',
+  [PERMISSIONS.chatsHandoff]: 'Atender conversaciones de WhatsApp',
 };

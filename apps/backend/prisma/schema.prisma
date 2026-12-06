@@ -57,6 +57,7 @@ enum PaymentMethod {
   BANK_TRANSFER
   CARD          // Card terminal / payment link
   CASH          // Cash paid in advance in store
+  PAYMENT_GATEWAY // Paid online through the payment gateway (Wompi) and confirmed by its webhook
 }
 
 enum PaymentStatus {
@@ -75,6 +76,27 @@ enum OrderAuditAction {
   DETAILS_UPDATED
   ITEMS_UPDATED
   PAYMENT_VOIDED
+}
+
+// WhatsApp bot conversation lifecycle
+enum ChatSessionStatus {
+  ACTIVE  // The bot answers automatically
+  HANDOFF // A human took over: the bot stays silent
+  CLOSED  // Expired (24 h without customer messages) or closed by staff
+}
+
+enum ChatMessageRole {
+  USER      // Message from the customer
+  ASSISTANT // Reply sent by the bot or by a staff member (sentById set)
+  TOOL      // Result of a backend tool call executed for the LLM
+  SYSTEM    // Automatic notification (payment received, order ready...)
+}
+
+enum PaymentLinkStatus {
+  ACTIVE    // Waiting for the customer to pay
+  PAID      // Approved transaction received from the gateway
+  EXPIRED   // Not paid before expiresAt
+  CANCELLED // Order cancelled before payment
 }
 
 enum CustomerAuditAction {
@@ -149,6 +171,8 @@ model User {
   orderAuditLogs   OrderAuditLog[]      @relation("OrderAuditChangedBy")
   refreshTokens    RefreshToken[]
   customerAuditLogs CustomerAuditLog[]  @relation("CustomerAuditChangedBy")
+  chatMessagesSent  ChatMessage[]       @relation("ChatMessageSentBy")
+  settingsUpdated   BusinessSettings[]  @relation("BusinessSettingsUpdatedBy")
 
   @@index([roleId])
   @@map("users")
@@ -201,8 +225,9 @@ model Customer {
   lastOrderAt  DateTime?
   totalOrders  Int       @default(0)
 
-  orders    Order[]
-  auditLogs CustomerAuditLog[]
+  orders       Order[]
+  auditLogs    CustomerAuditLog[]
+  chatSessions ChatSession[]
 
   @@index([isTest])
   @@map("customers")
@@ -290,6 +315,7 @@ model Order {
   customerPhone String?
   eventId       String?
   createdById   String?     // null if created by an automated channel
+  chatSessionId String?     // WhatsApp conversation that created the order
   source        OrderSource
   isTest        Boolean     @default(false) // Must match customer.isTest (enforced by trigger)
   isBulkEntry   Boolean     @default(false) // True for accumulated shift/counter batch entries
@@ -326,17 +352,20 @@ model Order {
   customer Customer? @relation(fields: [customerPhone], references: [phone], onUpdate: Cascade, onDelete: SetNull)
   event         Event?               @relation(fields: [eventId], references: [id], onDelete: SetNull)
   createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id])
+  chatSession   ChatSession?         @relation(fields: [chatSessionId], references: [id], onDelete: SetNull)
   items         OrderItem[]
   combos        OrderCombo[]
   discounts     OrderDiscount[]
   payments      Payment[]
   statusHistory OrderStatusHistory[]
   auditLogs     OrderAuditLog[]
+  paymentLinks  PaymentLink[]
 
   @@index([isTest, status, scheduledFor]) // Main KDS query
   @@index([customerPhone, createdAt])
   @@index([eventId, paymentStatus])
   @@index([createdById])
+  @@index([chatSessionId])
   @@map("orders")
 }
 
@@ -467,4 +496,126 @@ model CustomerAuditLog {
   @@index([customerPhone, createdAt])
   @@index([changedById])
   @@map("customer_audit_logs")
+}
+
+// ============================================================
+// WHATSAPP BOT
+// One session per customer conversation. A session expires 24 h after the
+// customer's last message (Meta's free-text window); a new message after that
+// opens a fresh session with an empty context.
+// ============================================================
+
+model ChatSession {
+  id                    String            @id @default(uuid())
+  customerPhone         String
+  isTest                Boolean           @default(false) // Must match customer.isTest (enforced by trigger)
+  status                ChatSessionStatus @default(ACTIVE)
+  // Bot working memory: cart, delivery data, pendingOrderId, needsHuman...
+  // Shape validated by the bot service (Zod), never trusted blindly.
+  context               Json              @default("{}")
+  lastCustomerMessageAt DateTime
+  expiresAt             DateTime          // lastCustomerMessageAt + 24 h
+  handoffAt             DateTime?
+  closedAt              DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  customer Customer      @relation(fields: [customerPhone], references: [phone], onUpdate: Cascade, onDelete: Cascade)
+  messages ChatMessage[]
+  orders   Order[]
+
+  @@index([customerPhone, status])
+  @@index([status, expiresAt])
+  @@index([isTest, status])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id          String          @id @default(uuid())
+  sessionId   String
+  role        ChatMessageRole
+  content     String          // Text sent/received, or JSON of a tool result
+  waMessageId String?         @unique // Meta message id: deduplicates webhook retries
+  mediaType   String?         // "image" | "document" when the customer sends a file
+  mediaId     String?         // Meta media id (downloaded on demand)
+  toolName    String?         // Set when role = TOOL
+  tokensUsed  Int?            // LLM tokens of the call that produced this message
+  sentById    String?         // Staff member who wrote it from the inbox (null = bot/system)
+  createdAt   DateTime        @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sentBy  User?       @relation("ChatMessageSentBy", fields: [sentById], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt])
+  @@index([sentById])
+  @@map("chat_messages")
+}
+
+// ============================================================
+// ONLINE PAYMENTS (payment gateway links)
+// A link is created per order sent by the bot. The gateway webhook marks it PAID
+// and registers a CONFIRMED Payment through the payments module.
+// ============================================================
+
+model PaymentLink {
+  id                    String            @id @default(uuid())
+  orderId               String
+  provider              String            @db.VarChar(20) // "wompi" | "fake" (development)
+  providerLinkId        String            @unique
+  url                   String
+  amount                Decimal           @db.Decimal(12, 2)
+  status                PaymentLinkStatus @default(ACTIVE)
+  expiresAt             DateTime
+  providerTransactionId String?           @unique // Approved transaction: makes the webhook idempotent
+  paidAt                DateTime?
+  isTest                Boolean           @default(false)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, status])
+  @@index([status, expiresAt])
+  @@map("payment_links")
+}
+
+// ============================================================
+// BUSINESS SETTINGS (editable by the Admin from the app)
+// ============================================================
+
+// Weekly base schedule. Times are minutes since midnight in America/Bogota.
+model BusinessHours {
+  weekday        Int     @id // 0 = Sunday ... 6 = Saturday (same as Date.getDay())
+  isOpen         Boolean @default(true)
+  opensAtMinute  Int     @default(720)  // 12:00
+  closesAtMinute Int     @default(1080) // 18:00
+
+  @@map("business_hours")
+}
+
+// Date-specific override of the weekly schedule (holiday, closed day, extended hours).
+model BusinessHoursException {
+  date           DateTime @id @db.Date // Local date in America/Bogota
+  isOpen         Boolean
+  opensAtMinute  Int?     // Required when isOpen (validated by CHECK)
+  closesAtMinute Int?
+  note           String?  @db.VarChar(120)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("business_hours_exceptions")
+}
+
+// Singleton row (id = 1) with the bot and ordering parameters.
+model BusinessSettings {
+  id                     Int      @id @default(1)
+  botEnabled             Boolean  @default(true)
+  paymentLinkTtlMinutes  Int      @default(60)
+  deliveryPolicyText     String   @default("El domicilio lo pagas al recibir, según la tarifa de la app de transporte.") @db.VarChar(300)
+  updatedById            String?
+  updatedAt              DateTime @updatedAt
+
+  updatedBy User? @relation("BusinessSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("business_settings")
 }

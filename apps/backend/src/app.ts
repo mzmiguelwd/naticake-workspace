@@ -19,6 +19,7 @@ import { createHealthModule, type DatabaseCheck } from './modules/health/index.j
 import { createKdsModule } from './modules/kds/index.js';
 import { createOrdersModule } from './modules/orders/index.js';
 import { createReportsModule } from './modules/reports/index.js';
+import { createSettingsModule } from './modules/settings/index.js';
 import {
   createTestPhonesModule,
   type TestPhonesModuleOptions,
@@ -42,6 +43,7 @@ const ROUTE_SEGMENTS = {
   kds: 'kds',
   reports: 'reports',
   combos: 'combos',
+  settings: 'settings',
 } as const;
 
 // Routes whose next path segment is a phone number: it is masked in access logs.
@@ -119,6 +121,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use(`/${ROUTE_SEGMENTS.combos}`, createCombosModule());
   app.use(`/${ROUTE_SEGMENTS.kds}`, createKdsModule({ logger: deps.logger }));
   app.use(`/${ROUTE_SEGMENTS.reports}`, createReportsModule());
+  app.use(`/${ROUTE_SEGMENTS.settings}`, createSettingsModule());
 
   // Always last.
   app.use(notFoundHandler);
