@@ -67,3 +67,20 @@
     padding-top: env(safe-area-inset-top, 0px);
   }
 }
+
+@layer components {
+  /*
+   * iOS Safari gives native date/time inputs an intrinsic minimum width that ignores the
+   * container (they overflow narrow cards) and centers their value. Opt in with this class.
+   */
+  .date-time-control {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    min-height: 2.875rem;
+  }
+
+  .date-time-control::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}

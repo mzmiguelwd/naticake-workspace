@@ -10,6 +10,7 @@ import {
   LineChart,
   LogOut,
   Menu,
+  Settings,
   Sparkles,
   Store,
   Users,
@@ -33,6 +34,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   combos: Sparkles,
   orders: ClipboardList,
   customers: Contact,
+  settings: Settings,
 };
 
 export function AppLayout() {

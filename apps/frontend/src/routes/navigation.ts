@@ -15,6 +15,7 @@ export const ROUTE_PERMISSIONS = {
   customers: 'reports:view',
   orders: 'reports:view',
   events: 'events:manage',
+  settings: 'settings:manage',
 } as const;
 
 export type NavPlacement = 'bottom' | 'drawer';
@@ -29,7 +30,8 @@ export type NavIcon =
   | 'users'
   | 'orders'
   | 'customers'
-  | 'events';
+  | 'events'
+  | 'settings';
 
 export interface NavItem {
   to: string;
@@ -114,6 +116,14 @@ export const NAV_ITEMS: NavItem[] = [
     placement: 'drawer',
     section: 'commercial',
     icon: 'events',
+  },
+  {
+    to: '/settings',
+    label: 'Configuración del negocio',
+    permission: ROUTE_PERMISSIONS.settings,
+    placement: 'drawer',
+    section: 'admin',
+    icon: 'settings',
   },
   {
     to: '/users',

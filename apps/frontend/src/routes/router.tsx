@@ -121,6 +121,11 @@ export const router = createBrowserRouter([
                 lazyView(() => import('../features/catalog/CatalogView'), 'CatalogView'),
               ),
               guarded(
+                'settings',
+                ROUTE_PERMISSIONS.settings,
+                lazyView(() => import('../features/settings/SettingsView'), 'SettingsView'),
+              ),
+              guarded(
                 'dev',
                 ROUTE_PERMISSIONS.dev,
                 lazyView(() => import('../features/dev/DevView'), 'DevView'),

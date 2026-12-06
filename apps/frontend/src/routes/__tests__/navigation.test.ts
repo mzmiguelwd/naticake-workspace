@@ -38,6 +38,7 @@ describe('visibleNavigation', () => {
       'Catálogo de productos',
       'Combos',
       'Eventos y ferias',
+      'Configuración del negocio',
       'Equipo de trabajo',
       'Desarrollo',
     ]);
