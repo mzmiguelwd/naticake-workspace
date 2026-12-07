@@ -1,0 +1,36 @@
+/** Normalized inbound message, independent of Meta's payload shape. */
+export interface InboundMessage {
+  waMessageId: string;
+  /** Sender in E.164 without "+", as Meta sends it. */
+  from: string;
+  /** WhatsApp profile name, when Meta includes it. */
+  profileName: string | null;
+  receivedAt: Date;
+  type: string;
+  /** Text the customer wrote (or the button title they tapped). */
+  text: string | null;
+  media: { kind: 'image' | 'document'; id: string; mimeType: string | null } | null;
+  /** False for audio, video, stickers, location...: the bot answers with a fallback. */
+  isSupported: boolean;
+  /** Meta phone number id the message was sent to (multi-number safety). */
+  phoneNumberId: string | null;
+}
+
+export interface ParsedWebhook {
+  messages: InboundMessage[];
+  /** Delivery/read receipts: acknowledged and counted, never sent to the bot (RF-HT14-8). */
+  statusCount: number;
+}
+
+/** Outbound side used by the bot. Implemented by the Cloud API client (or a fake in tests). */
+export interface WhatsAppMessenger {
+  sendText(to: string, body: string): Promise<{ waMessageId: string | null }>;
+  sendTemplate(
+    to: string,
+    template: { name: string; languageCode: string; bodyParameters: string[] },
+  ): Promise<{ waMessageId: string | null }>;
+  downloadMedia(mediaId: string): Promise<{ data: Buffer; mimeType: string }>;
+}
+
+/** Receives parsed inbound messages after the webhook has already answered 200. */
+export type InboundHandler = (messages: InboundMessage[]) => Promise<void>;

@@ -1,0 +1,115 @@
+import { WHATSAPP_GRAPH_BASE_URL, WHATSAPP_LIMITS } from './whatsapp.constants.js';
+import { WhatsAppApiError } from './whatsapp.errors.js';
+import type { WhatsAppMessenger } from './whatsapp.types.js';
+
+export interface WhatsAppClientConfig {
+  accessToken: string;
+  phoneNumberId: string;
+  graphApiVersion: string;
+  /** Injectable for tests. Defaults to the global fetch. */
+  fetchFn?: typeof fetch;
+  /** Abort a Graph API call after this many milliseconds. */
+  timeoutMs?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+interface GraphErrorBody {
+  error?: { message?: string; code?: number };
+}
+
+interface SendResponse {
+  messages?: { id?: string }[];
+}
+
+interface MediaInfo {
+  url?: string;
+  mime_type?: string;
+}
+
+/** Minimal WhatsApp Cloud API client (RF-HT14-9): text, template and media download. */
+export function createWhatsAppClient({
+  accessToken,
+  phoneNumberId,
+  graphApiVersion,
+  fetchFn = fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+}: WhatsAppClientConfig): WhatsAppMessenger {
+  const baseUrl = `${WHATSAPP_GRAPH_BASE_URL}/${graphApiVersion}`;
+  const authHeader = { Authorization: `Bearer ${accessToken}` };
+
+  async function call(url: string, init: RequestInit = {}): Promise<Response> {
+    const response = await fetchFn(url, {
+      ...init,
+      headers: { ...authHeader, ...init.headers },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as GraphErrorBody | null;
+      throw new WhatsAppApiError(
+        response.status,
+        body?.error?.code,
+        body?.error?.message ?? `WhatsApp API responded ${response.status}`,
+      );
+    }
+
+    return response;
+  }
+
+  async function sendMessage(payload: Record<string, unknown>) {
+    const response = await call(`${baseUrl}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        ...payload,
+      }),
+    });
+    const body = (await response.json().catch(() => null)) as SendResponse | null;
+
+    return { waMessageId: body?.messages?.[0]?.id ?? null };
+  }
+
+  return {
+    sendText(to, text) {
+      return sendMessage({
+        to,
+        type: 'text',
+        text: { preview_url: true, body: text.slice(0, WHATSAPP_LIMITS.textMaxLength) },
+      });
+    },
+
+    sendTemplate(to, { name, languageCode, bodyParameters }) {
+      return sendMessage({
+        to,
+        type: 'template',
+        template: {
+          name,
+          language: { code: languageCode },
+          components: bodyParameters.length
+            ? [
+                {
+                  type: 'body',
+                  parameters: bodyParameters.map((text) => ({ type: 'text', text })),
+                },
+              ]
+            : [],
+        },
+      });
+    },
+
+    async downloadMedia(mediaId) {
+      // Two steps: the media id resolves to a short-lived URL that also needs the token.
+      const infoResponse = await call(`${baseUrl}/${encodeURIComponent(mediaId)}`);
+      const info = (await infoResponse.json()) as MediaInfo;
+      if (!info.url) throw new WhatsAppApiError(502, undefined, 'Media URL missing in response');
+
+      const fileResponse = await call(info.url);
+      const data = Buffer.from(await fileResponse.arrayBuffer());
+
+      return { data, mimeType: info.mime_type ?? fileResponse.headers.get('content-type') ?? '' };
+    },
+  };
+}

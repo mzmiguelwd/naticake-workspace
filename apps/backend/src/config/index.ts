@@ -1,4 +1,6 @@
-import { type Env, parseEnv } from './env.js';
+import { type Env, parseEnv, whatsappConfigFrom } from './env.js';
+
+export type { WhatsAppConfig } from './env.js';
 
 // Reads process.env once, when this module is first imported.
 // The logger cannot be used here because it depends on this configuration,
@@ -14,3 +16,6 @@ function loadEnv(): Env {
 
 /** Validated configuration. If any variable is missing or invalid, the process exits with code 1. */
 export const env = loadEnv();
+
+/** WhatsApp Cloud API credentials, or null when the bot is not configured. */
+export const whatsappConfig = whatsappConfigFrom(env);

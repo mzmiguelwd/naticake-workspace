@@ -13,6 +13,8 @@ export const TOO_MANY_REQUESTS_MESSAGE = ERROR_MESSAGES.tooManyRequests;
 
 const UNKNOWN_IP = 'unknown';
 const HEALTH_PATH = '/health';
+// Webhooks (Meta, payment gateway) come from a few provider IPs and have their own limiters.
+const WEBHOOKS_PREFIX = '/webhooks/';
 
 type RouteRateLimitConfig = {
   windowMs: number;
@@ -53,13 +55,16 @@ export function createRouteRateLimiter({
   });
 }
 
-/** General API limit per IP. /health is excluded: Render probes it and must never get a 429. */
+/**
+ * General API limit per IP. /health is excluded: Render probes it and must never get a 429.
+ * Webhooks are excluded too: each webhook router applies its own limiter.
+ */
 export function createGlobalRateLimiter(): RateLimitRequestHandler {
   return createRouteRateLimiter({
     ...GLOBAL_RATE_LIMIT,
     errorCode: GLOBAL_RATE_LIMIT_ERROR_CODE,
     message: TOO_MANY_REQUESTS_MESSAGE,
     skipSuccessfulRequests: false,
-    skip: (req) => req.path === HEALTH_PATH,
+    skip: (req) => req.path === HEALTH_PATH || req.path.startsWith(WEBHOOKS_PREFIX),
   });
 }

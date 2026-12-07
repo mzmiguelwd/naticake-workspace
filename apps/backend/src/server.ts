@@ -8,8 +8,10 @@
 import type { Server } from 'node:http';
 
 import { createApp } from './app.js';
-import { env } from './config/index.js';
+import { env, whatsappConfig } from './config/index.js';
+import { createBotRuntime } from './modules/bot/index.js';
 import { kdsStreamHub } from './modules/kds/index.js';
+import { createWhatsAppClient } from './modules/whatsapp/index.js';
 import { prisma } from './shared/db/prisma.js';
 import { logger } from './shared/logger/index.js';
 
@@ -35,11 +37,19 @@ process.on('uncaughtException', (error: Error) => {
   process.exit(1);
 });
 
+const whatsappMessenger = whatsappConfig ? createWhatsAppClient(whatsappConfig) : null;
+const botRuntime = createBotRuntime({ messenger: whatsappMessenger, logger });
+
+if (!whatsappConfig) {
+  logger.warn('WhatsApp credentials not configured: the bot is disabled');
+}
+
 const app = createApp({
   logger,
   version: env.RENDER_GIT_COMMIT ?? LOCAL_VERSION,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   allowedOrigins: env.ALLOWED_ORIGINS,
+  whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },
 });
 
 // Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing.
@@ -76,6 +86,7 @@ async function shutdown(signal: string): Promise<void> {
 
   try {
     kdsStreamHub.closeAll();
+    botRuntime.stop();
     await closeServer(server);
     await prisma.$disconnect();
     logger.info('Shutdown complete');

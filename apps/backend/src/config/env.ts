@@ -17,6 +17,14 @@ const MIN_JWT_SECRET_LENGTH = 32;
 const MAX_PORT = 65_535;
 const MAX_TRUSTED_PROXY_HOPS = 128;
 
+const DEFAULT_WHATSAPP_GRAPH_API_VERSION = 'v27.0';
+const WHATSAPP_REQUIRED_KEYS = [
+  'WHATSAPP_VERIFY_TOKEN',
+  'WHATSAPP_APP_SECRET',
+  'WHATSAPP_ACCESS_TOKEN',
+  'WHATSAPP_PHONE_NUMBER_ID',
+] as const;
+
 const DEFAULT_LOCAL_IMAGE_DIR = 'uploads';
 const DEFAULT_SUPABASE_BUCKET = 'menu-images';
 
@@ -24,6 +32,7 @@ const ISSUE_MESSAGES = {
   invalidOrigin: 'must be an exact origin such as https://example.com',
   requiredWithSupabase: 'is required when IMAGE_STORAGE_DRIVER is supabase',
   requiredInProduction: 'is required when NODE_ENV is production',
+  whatsappIncomplete: 'is required when any WHATSAPP_* credential is set',
   supabaseInProduction:
     'must be supabase when NODE_ENV is production (the local disk is ephemeral)',
 } as const;
@@ -82,6 +91,20 @@ const envSchema = z
     // Comma separated, e.g. "https://naticake.vercel.app". Optional outside production,
     // where the auth router falls back to the local Vite origins.
     ALLOWED_ORIGINS: originList.optional(),
+    // --- WhatsApp Cloud API (Meta). All four credentials or none: without them the
+    // webhook answers 503 and the bot stays off, so the rest of the API keeps working.
+    // Token you invent and paste in Meta's webhook configuration (GET verification).
+    WHATSAPP_VERIFY_TOKEN: z.string().min(1).optional(),
+    // App secret from Meta (App settings > Basic). Signs every webhook POST.
+    WHATSAPP_APP_SECRET: z.string().min(1).optional(),
+    // Access token used to send messages (temporary or System User token).
+    WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
+    // Phone Number ID of the WhatsApp Business number (not the phone number itself).
+    WHATSAPP_PHONE_NUMBER_ID: z.string().min(1).optional(),
+    WHATSAPP_GRAPH_API_VERSION: z
+      .string()
+      .regex(/^v\d+\.\d+$/)
+      .default(DEFAULT_WHATSAPP_GRAPH_API_VERSION),
   })
   .superRefine((env, ctx) => {
     const fail = (key: string, message: string): void => {
@@ -107,7 +130,42 @@ const envSchema = z
     if (isProduction && env.TRUST_PROXY_HOPS === undefined) {
       fail('TRUST_PROXY_HOPS', ISSUE_MESSAGES.requiredInProduction);
     }
+
+    const whatsappKeysSet = WHATSAPP_REQUIRED_KEYS.filter((key) => env[key] !== undefined);
+    if (whatsappKeysSet.length > 0) {
+      for (const key of WHATSAPP_REQUIRED_KEYS) {
+        if (env[key] === undefined) fail(key, ISSUE_MESSAGES.whatsappIncomplete);
+      }
+    }
   });
+
+/** WhatsApp credentials when all of them are configured, otherwise null (bot disabled). */
+export function whatsappConfigFrom(env: Env): WhatsAppConfig | null {
+  if (
+    !env.WHATSAPP_VERIFY_TOKEN ||
+    !env.WHATSAPP_APP_SECRET ||
+    !env.WHATSAPP_ACCESS_TOKEN ||
+    !env.WHATSAPP_PHONE_NUMBER_ID
+  ) {
+    return null;
+  }
+
+  return {
+    verifyToken: env.WHATSAPP_VERIFY_TOKEN,
+    appSecret: env.WHATSAPP_APP_SECRET,
+    accessToken: env.WHATSAPP_ACCESS_TOKEN,
+    phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
+    graphApiVersion: env.WHATSAPP_GRAPH_API_VERSION,
+  };
+}
+
+export interface WhatsAppConfig {
+  verifyToken: string;
+  appSecret: string;
+  accessToken: string;
+  phoneNumberId: string;
+  graphApiVersion: string;
+}
 
 export type Env = z.infer<typeof envSchema>;
 

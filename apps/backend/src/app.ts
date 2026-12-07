@@ -25,6 +25,11 @@ import {
   type TestPhonesModuleOptions,
 } from './modules/test-phones/index.js';
 import { createUsersModule } from './modules/users/index.js';
+import {
+  createWhatsAppModule,
+  type InboundHandler,
+  type WhatsAppWebhookConfig,
+} from './modules/whatsapp/index.js';
 import { errorHandler, notFoundHandler } from './shared/errors/error-handler.js';
 import { DEFAULT_JSON_BODY_LIMIT, PRODUCT_JSON_BODY_LIMIT } from './shared/http/body-limits.js';
 import { createGlobalRateLimiter } from './shared/http/rate-limit.js';
@@ -44,7 +49,10 @@ const ROUTE_SEGMENTS = {
   reports: 'reports',
   combos: 'combos',
   settings: 'settings',
+  webhooks: 'webhooks',
 } as const;
+
+const WEBHOOK_PREFIX = `/${ROUTE_SEGMENTS.webhooks}/`;
 
 // Routes whose next path segment is a phone number: it is masked in access logs.
 const PHONE_ROUTES = [ROUTE_SEGMENTS.testPhones, ROUTE_SEGMENTS.customers] as const;
@@ -65,6 +73,8 @@ export interface AppDependencies {
   allowedOrigins?: string[];
   /** Override local image directory for tests and nonstandard deployments. */
   localImageDirectory?: string;
+  /** WhatsApp webhook. Without it (or with config null) the webhook answers 503. */
+  whatsapp?: { config: WhatsAppWebhookConfig | null; onInbound: InboundHandler };
 }
 
 /**
@@ -95,6 +105,11 @@ export function createApp(deps: AppDependencies): Express {
 
   // Product mutations carry a larger body than the rest of the API.
   app.use((req, res, next) => {
+    // Webhooks verify a signature over the raw bytes: their routers read the body themselves.
+    if (req.path.startsWith(WEBHOOK_PREFIX)) {
+      next();
+      return;
+    }
     const parser = isProductMutation(req.method, req.path) ? productJsonParser : defaultJsonParser;
     parser(req, res, next);
   });
@@ -122,6 +137,14 @@ export function createApp(deps: AppDependencies): Express {
   app.use(`/${ROUTE_SEGMENTS.kds}`, createKdsModule({ logger: deps.logger }));
   app.use(`/${ROUTE_SEGMENTS.reports}`, createReportsModule());
   app.use(`/${ROUTE_SEGMENTS.settings}`, createSettingsModule());
+  app.use(
+    `${WEBHOOK_PREFIX}whatsapp`,
+    createWhatsAppModule({
+      config: deps.whatsapp?.config ?? null,
+      onInbound: deps.whatsapp?.onInbound ?? (async () => undefined),
+      logger: deps.logger,
+    }),
+  );
 
   // Always last.
   app.use(notFoundHandler);

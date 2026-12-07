@@ -1,0 +1,95 @@
+import type { Logger } from 'pino';
+
+import { normalizePhone } from '../../shared/phone/normalize-phone.js';
+import type { InboundMessage } from '../whatsapp/index.js';
+import { BOT_MESSAGES } from './bot.constants.js';
+import type { BotOutbound } from './bot.outbound.js';
+import type { BurstDebouncer, PhoneQueue } from './bot.queue.js';
+import type { BotRepository } from './bot.repository.js';
+
+export interface InboundHandlerDependencies {
+  repository: Pick<BotRepository, 'recordInbound'>;
+  outbound: BotOutbound;
+  queue: PhoneQueue;
+  debouncer: Pick<BurstDebouncer, 'schedule'>;
+  /** Reads the Admin's switch on every message, so pausing the bot takes effect at once. */
+  isBotEnabled: () => Promise<boolean>;
+  logger: Logger;
+}
+
+/** Media placeholder stored as content when the customer sends a file without caption. */
+const MEDIA_PLACEHOLDER = { image: '[imagen]', document: '[documento]' } as const;
+const UNSUPPORTED_PLACEHOLDER = (type: string) => `[mensaje no soportado: ${type}]`;
+
+/**
+ * Entry point of every customer message: records it, then either answers a fixed fallback
+ * (unsupported types) or schedules the bot to answer once the customer stops typing.
+ */
+export function createInboundHandler({
+  repository,
+  outbound,
+  queue,
+  debouncer,
+  isBotEnabled,
+  logger,
+}: InboundHandlerDependencies) {
+  async function handleOne(message: InboundMessage, phone: string): Promise<void> {
+    const content =
+      message.text ??
+      (message.media
+        ? MEDIA_PLACEHOLDER[message.media.kind]
+        : UNSUPPORTED_PLACEHOLDER(message.type));
+
+    const recorded = await repository.recordInbound({
+      phone,
+      profileName: message.profileName,
+      waMessageId: message.waMessageId,
+      content,
+      mediaType: message.media?.kind ?? null,
+      mediaId: message.media?.id ?? null,
+      receivedAt: message.receivedAt,
+    });
+
+    if (recorded.status === 'duplicate') {
+      logger.debug({ waMessageId: message.waMessageId }, 'Duplicate WhatsApp message ignored');
+      return;
+    }
+
+    // The message is always stored; the bot stays silent when paused or when a human took over.
+    if (recorded.sessionStatus === 'HANDOFF' || !(await isBotEnabled())) return;
+
+    if (!message.isSupported) {
+      await outbound.reply(
+        { id: recorded.sessionId, customerPhone: phone },
+        BOT_MESSAGES.unsupportedType,
+      );
+      return;
+    }
+
+    debouncer.schedule(recorded.sessionId);
+  }
+
+  return async function handleInbound(messages: InboundMessage[]): Promise<void> {
+    await Promise.all(
+      messages.map((message) => {
+        const phone = normalizePhone(message.from);
+        if (!phone) {
+          logger.warn(
+            { waMessageId: message.waMessageId },
+            'Inbound WhatsApp message with invalid phone',
+          );
+          return Promise.resolve();
+        }
+
+        return queue
+          .run(phone, () => handleOne(message, phone))
+          .catch((error: unknown) => {
+            logger.error(
+              { err: error, waMessageId: message.waMessageId },
+              'Failed to record inbound message',
+            );
+          });
+      }),
+    );
+  };
+}

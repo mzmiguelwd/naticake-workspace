@@ -3,7 +3,7 @@ import { parseEnv as parseDotenv } from 'node:util';
 
 import { describe, expect, it } from 'vitest';
 
-import { parseEnv } from '../env.js';
+import { parseEnv, whatsappConfigFrom } from '../env.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/naticake',
@@ -137,6 +137,34 @@ describe('parseEnv', () => {
   });
 
   // Keeps the documented template from drifting away from the schema.
+  it('leaves WhatsApp disabled when no credential is set', () => {
+    expect(whatsappConfigFrom(parseEnv(valid))).toBeNull();
+  });
+
+  it('requires all WhatsApp credentials once one is set', () => {
+    expect(() => parseEnv({ ...valid, WHATSAPP_VERIFY_TOKEN: 'token' })).toThrow(
+      /WHATSAPP_APP_SECRET/,
+    );
+  });
+
+  it('builds the WhatsApp config with the default Graph API version', () => {
+    const env = parseEnv({
+      ...valid,
+      WHATSAPP_VERIFY_TOKEN: 'verify',
+      WHATSAPP_APP_SECRET: 'secret',
+      WHATSAPP_ACCESS_TOKEN: 'token',
+      WHATSAPP_PHONE_NUMBER_ID: '123',
+    });
+
+    expect(whatsappConfigFrom(env)).toEqual({
+      verifyToken: 'verify',
+      appSecret: 'secret',
+      accessToken: 'token',
+      phoneNumberId: '123',
+      graphApiVersion: 'v27.0',
+    });
+  });
+
   it('.env.example is valid once the secrets are filled in', () => {
     const example = parseDotenv(
       readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8'),
