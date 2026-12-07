@@ -35,6 +35,13 @@ export interface LlmProcessorDependencies {
   getSchedule(): Promise<BusinessSchedule>;
   logger: Logger;
   now?: () => Date;
+  /**
+   * Called instead of the default fallback when the LLM fails (the guided flow re-offers its
+   * buttons, so the customer is never stuck and no human is needed).
+   */
+  onFailure?: (session: ChatSessionSnapshot) => Promise<void>;
+  /** Called after a successful answer (e.g. to offer the main menu buttons). */
+  afterReply?: (session: ChatSessionSnapshot) => Promise<void>;
 }
 
 /** Converts stored messages into alternating user/model turns, oldest first. */
@@ -42,7 +49,9 @@ export function historyToTurns(history: ChatHistoryMessage[]): LlmTurn[] {
   const turns: { role: 'user' | 'model'; text: string }[] = [];
 
   for (const message of history) {
-    if (message.role === 'TOOL') continue;
+    // TOOL output is internal, and SYSTEM messages (fallbacks, payment notices) are not the
+    // model's own words: replaying them makes it "keep promises" it never made.
+    if (message.role === 'TOOL' || message.role === 'SYSTEM') continue;
     const role = message.role === 'USER' ? 'user' : 'model';
     const last = turns.at(-1);
 
@@ -126,8 +135,19 @@ export function createLlmProcessor(deps: LlmProcessorDependencies): SessionProce
       let answer: string | null = null;
 
       for (let round = 0; round < MAX_ROUNDS && answer === null; round += 1) {
+        const startedAt = Date.now();
         const response = await deps.provider.generate({ system, turns, tools: declarations });
         tokensUsed += response.tokensUsed;
+        deps.logger.debug(
+          {
+            sessionId,
+            round,
+            durationMs: Date.now() - startedAt,
+            tokens: response.tokensUsed,
+            toolCalls: response.functionCalls.map((call) => call.name),
+          },
+          'LLM round completed',
+        );
 
         if (response.functionCalls.length === 0) {
           answer = response.text;
@@ -165,9 +185,15 @@ export function createLlmProcessor(deps: LlmProcessorDependencies): SessionProce
       }
 
       await deps.outbound.reply(session, answer ?? BOT_MESSAGES.didNotUnderstand, { tokensUsed });
+      await deps.afterReply?.(session);
     } catch (error) {
       // RF-HT15-11: never leave the customer without an answer.
       deps.logger.error({ err: error, sessionId }, 'Bot LLM processing failed');
+      if (deps.onFailure) {
+        await saveContext().catch(() => undefined);
+        await deps.onFailure(session);
+        return;
+      }
       context.needsHuman = true;
       await saveContext().catch(() => undefined);
       await deps.outbound.reply(session, BOT_MESSAGES.llmFailure, { role: 'SYSTEM' });

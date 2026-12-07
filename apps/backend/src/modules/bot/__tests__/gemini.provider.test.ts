@@ -109,6 +109,30 @@ describe('Gemini provider', () => {
     expect(fetchFn).toHaveBeenCalledTimes(3);
   });
 
+  it('moves to the fallback model when the main one stays overloaded', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ error: {} }, 503))
+      .mockResolvedValueOnce(jsonResponse({ error: {} }, 503))
+      .mockResolvedValueOnce(
+        jsonResponse({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }),
+      );
+    const provider = createGeminiProvider({
+      apiKey: 'k',
+      model: 'main',
+      fallbackModels: ['backup'],
+      fetchFn,
+      backoffMs: 1,
+      maxRetries: 1,
+    });
+
+    await expect(provider.generate(request)).resolves.toMatchObject({ text: 'ok' });
+    const urls = fetchFn.mock.calls.map((callArgs) => String(callArgs[0]));
+    expect(urls[0]).toContain('/models/main:');
+    expect(urls[1]).toContain('/models/main:');
+    expect(urls[2]).toContain('/models/backup:');
+  });
+
   it('does not retry client errors such as 400', async () => {
     const fetchFn = vi.fn(async () => jsonResponse({ error: { message: 'bad' } }, 400));
     const provider = createGeminiProvider({ apiKey: 'k', model: 'm', fetchFn, backoffMs: 1 });

@@ -1,6 +1,12 @@
-import { type Env, geminiConfigFrom, parseEnv, whatsappConfigFrom } from './env.js';
+import {
+  type Env,
+  geminiConfigFrom,
+  parseEnv,
+  paymentsConfigFrom,
+  whatsappConfigFrom,
+} from './env.js';
 
-export type { GeminiConfig, WhatsAppConfig } from './env.js';
+export type { GeminiConfig, PaymentsConfig, WhatsAppConfig } from './env.js';
 
 // Reads process.env once, when this module is first imported.
 // The logger cannot be used here because it depends on this configuration,
@@ -22,3 +28,6 @@ export const whatsappConfig = whatsappConfigFrom(env);
 
 /** Gemini API credentials, or null when the bot runs without an LLM. */
 export const geminiConfig = geminiConfigFrom(env);
+
+/** Online payment gateway (Wompi, or the fake one in development), or null. */
+export const paymentsConfig = paymentsConfigFrom(env);

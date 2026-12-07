@@ -62,6 +62,13 @@ const getMenuTool: BotTool<EmptyArgs> = {
   argsSchema: emptyArgs,
   async execute(_args, ctx) {
     const menu = await ctx.deps.getMenu();
+    if (menu.length === 0) {
+      return {
+        ok: true,
+        products: [],
+        note: 'Hoy no hay productos disponibles. Díselo al cliente con amabilidad e invítalo a escribir más tarde. No pases la conversación a un asesor por esto.',
+      };
+    }
     return {
       ok: true,
       products: menu.map((product) => ({
@@ -194,7 +201,10 @@ const setDeliveryTool: BotTool<z.infer<typeof setDeliveryArgs>> = {
           description: 'Indicaciones opcionales (apto, punto de referencia).',
         },
         date: { type: 'string', description: 'Fecha local YYYY-MM-DD' },
-        time: { type: 'string', description: 'Hora local HH:mm en formato 24 h' },
+        time: {
+          type: 'string',
+          description: 'Hora local HH:mm en formato 24 h (3 pm = 15:00, 5:30 pm = 17:30)',
+        },
       },
       required: ['method', 'date', 'time'],
     },
@@ -366,7 +376,7 @@ const requestHumanTool: BotTool<z.infer<typeof requestHumanArgs>> = {
   declaration: {
     name: 'request_human',
     description:
-      'Pasa la conversación a una persona del equipo. Úsala si el cliente lo pide, tiene un reclamo, o necesita algo que no puedes resolver.',
+      'Pasa la conversación a una persona del equipo y silencia el bot. Úsala SOLO si el cliente pide explícitamente hablar con una persona/asesor, presenta un reclamo, o pide algo imposible de resolver con las demás herramientas tras intentarlo. NUNCA la uses para saludar, mostrar el menú o tomar un pedido normal.',
     parameters: {
       type: 'object',
       properties: { reason: { type: 'string', description: 'Motivo breve' } },

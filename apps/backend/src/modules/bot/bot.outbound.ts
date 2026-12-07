@@ -1,6 +1,6 @@
 import type { Logger } from 'pino';
 
-import type { WhatsAppMessenger } from '../whatsapp/index.js';
+import type { ListSection, ReplyButton, WhatsAppMessenger } from '../whatsapp/index.js';
 import { splitOutboundText } from './bot.messages.js';
 import type { BotRepository } from './bot.repository.js';
 
@@ -39,6 +39,44 @@ export function createBotOutbound({ repository, messenger, logger }: BotOutbound
       }
 
       logger.debug({ sessionId: session.id, chunks: chunks.length }, 'Bot reply sent');
+    },
+
+    /** Message with up to 3 reply buttons (guided flow). */
+    async buttons(
+      session: { id: string; customerPhone: string },
+      body: string,
+      buttons: ReplyButton[],
+    ): Promise<void> {
+      const { waMessageId } = await messenger.sendButtons(session.customerPhone, body, buttons);
+      await repository.recordOutbound({
+        sessionId: session.id,
+        role: 'ASSISTANT',
+        // Stored as text so the history (and the LLM fallback) knows what was offered.
+        content: `${body}\n[Opciones: ${buttons.map((button) => button.title).join(' | ')}]`,
+        waMessageId,
+      });
+    },
+
+    /** List message (max 10 rows) for products, days and times. */
+    async list(
+      session: { id: string; customerPhone: string },
+      body: string,
+      buttonLabel: string,
+      sections: ListSection[],
+    ): Promise<void> {
+      const { waMessageId } = await messenger.sendList(
+        session.customerPhone,
+        body,
+        buttonLabel,
+        sections,
+      );
+      const options = sections.flatMap((section) => section.rows.map((row) => row.title));
+      await repository.recordOutbound({
+        sessionId: session.id,
+        role: 'ASSISTANT',
+        content: `${body}\n[Lista: ${options.join(' | ')}]`,
+        waMessageId,
+      });
     },
   };
 }

@@ -78,6 +78,16 @@ const run = (name: string, args: unknown, ctx: ToolContext) => {
   return tool.execute(tool.argsSchema.parse(args) as never, ctx);
 };
 
+describe('get_menu', () => {
+  it('tells the model how to answer when nothing is on the menu', async () => {
+    const ctx = buildCtx(buildDeps({ getMenu: vi.fn(async () => []) }));
+    const result = await run('get_menu', {}, ctx);
+
+    expect(result).toMatchObject({ ok: true, products: [] });
+    expect(result.note).toContain('No pases la conversación a un asesor');
+  });
+});
+
 describe('update_cart', () => {
   it('adds products and returns a server-computed summary in COP', async () => {
     const ctx = buildCtx();

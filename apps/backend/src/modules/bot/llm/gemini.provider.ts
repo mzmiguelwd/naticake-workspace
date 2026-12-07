@@ -12,14 +12,21 @@ const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 export interface GeminiProviderConfig {
   apiKey: string;
   model: string;
+  /**
+   * Tried in order, once each, when the main model keeps failing with a retryable error
+   * (Google answers 503 "high demand" during traffic spikes).
+   */
+  fallbackModels?: string[];
   fetchFn?: typeof fetch;
-  /** Per-attempt timeout (RF-HT15-10: 20 s). */
+  /** Per-attempt timeout. Kept short so a fallback still answers within ~30-40 s. */
   timeoutMs?: number;
-  /** Retries on 5xx/429/timeouts (RF-HT15-10: 2). */
+  /** Retries of the main model on 5xx/429/timeouts before moving to the fallbacks. */
   maxRetries?: number;
   /** Base backoff between retries, doubled each time. */
   backoffMs?: number;
   temperature?: number;
+  /** Gemini 3+ reasoning effort; null leaves the model default. */
+  thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high' | null;
 }
 
 interface GeminiPart {
@@ -56,16 +63,29 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function createGeminiProvider({
   apiKey,
   model,
+  fallbackModels = [],
   fetchFn = fetch,
-  timeoutMs = 20_000,
-  maxRetries = 2,
+  timeoutMs = 15_000,
+  maxRetries = 1,
   backoffMs = 1_000,
   temperature = 0.3,
+  thinkingLevel = null,
 }: GeminiProviderConfig): LlmProvider {
-  const url = `${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:generateContent`;
+  const urlFor = (name: string) =>
+    `${GEMINI_BASE_URL}/models/${encodeURIComponent(name)}:generateContent`;
 
-  async function attempt(body: string): Promise<GeminiResponseBody> {
-    const response = await fetchFn(url, {
+  // Main model first (with retries and backoff), then each fallback once.
+  const plan: { model: string; delayMs: number }[] = [
+    { model, delayMs: 0 },
+    ...Array.from({ length: maxRetries }, (_, retry) => ({
+      model,
+      delayMs: backoffMs * 2 ** retry,
+    })),
+    ...fallbackModels.filter((name) => name !== model).map((name) => ({ model: name, delayMs: 0 })),
+  ];
+
+  async function attempt(modelName: string, body: string): Promise<GeminiResponseBody> {
+    const response = await fetchFn(urlFor(modelName), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body,
@@ -75,7 +95,7 @@ export function createGeminiProvider({
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
       const error = new LlmUnavailableError(
-        `Gemini responded ${response.status}: ${detail.slice(0, 300)}`,
+        `Gemini (${modelName}) responded ${response.status}: ${detail.slice(0, 300)}`,
       );
       (error as LlmUnavailableError & { retryable?: boolean }).retryable = RETRYABLE_STATUSES.has(
         response.status,
@@ -92,13 +112,17 @@ export function createGeminiProvider({
         systemInstruction: { parts: [{ text: system }] },
         contents: toContents(turns),
         tools: tools.length ? [{ functionDeclarations: tools }] : undefined,
-        generationConfig: { temperature },
+        generationConfig: {
+          temperature,
+          ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
+        },
       });
 
       let lastError: unknown;
-      for (let retry = 0; retry <= maxRetries; retry += 1) {
+      for (const [index, step] of plan.entries()) {
+        if (step.delayMs > 0) await sleep(step.delayMs);
         try {
-          const data = await attempt(body);
+          const data = await attempt(step.model, body);
           const parts = data.candidates?.[0]?.content?.parts ?? [];
 
           const functionCalls = parts
@@ -125,8 +149,7 @@ export function createGeminiProvider({
             (error as { retryable?: boolean }).retryable === true ||
             (error instanceof Error &&
               (error.name === 'TimeoutError' || error.name === 'AbortError'));
-          if (!retryable || retry === maxRetries) break;
-          await sleep(backoffMs * 2 ** retry);
+          if (!retryable || index === plan.length - 1) break;
         }
       }
 

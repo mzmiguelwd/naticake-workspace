@@ -179,6 +179,15 @@ export const botRepository = {
     await prisma.chatSession.update({ where: { id: sessionId }, data: { context } });
   },
 
+  /** Where to tell a customer about their order: the conversation that created it. */
+  async findOrderConversation(orderId: string) {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { chatSession: { select: sessionSelect } },
+    });
+    return order?.chatSession ? toSnapshot(order.chatSession) : null;
+  },
+
   /** A human takes over: the bot stays silent until the session is released (RF-HU27-1). */
   async setHandoff(sessionId: string): Promise<void> {
     await prisma.chatSession.updateMany({

@@ -8,9 +8,13 @@
 import type { Server } from 'node:http';
 
 import { createApp } from './app.js';
-import { env, geminiConfig, whatsappConfig } from './config/index.js';
+import { env, geminiConfig, paymentsConfig, whatsappConfig } from './config/index.js';
 import { createBotRuntime, createGeminiProvider } from './modules/bot/index.js';
 import { kdsStreamHub } from './modules/kds/index.js';
+import {
+  createOnlinePayments,
+  type OrderCustomerNotifier,
+} from './modules/online-payments/index.js';
 import { createWhatsAppClient } from './modules/whatsapp/index.js';
 import { prisma } from './shared/db/prisma.js';
 import { logger } from './shared/logger/index.js';
@@ -39,7 +43,28 @@ process.on('uncaughtException', (error: Error) => {
 
 const whatsappMessenger = whatsappConfig ? createWhatsAppClient(whatsappConfig) : null;
 const llmProvider = geminiConfig ? createGeminiProvider(geminiConfig) : null;
-const botRuntime = createBotRuntime({ messenger: whatsappMessenger, llm: llmProvider, logger });
+
+// Payments notify customers through the bot, and the bot creates links through payments:
+// the notifier is bound once both exist.
+let notifyOrderCustomer: OrderCustomerNotifier = async () => undefined;
+const onlinePayments = createOnlinePayments(paymentsConfig, {
+  notify: (orderId, text) => notifyOrderCustomer(orderId, text),
+  logger,
+});
+const botRuntime = createBotRuntime({
+  messenger: whatsappMessenger,
+  llm: llmProvider,
+  payments: onlinePayments?.service ?? null,
+  logger,
+});
+notifyOrderCustomer = botRuntime.notifyOrderCustomer;
+const stopPaymentExpiration = onlinePayments?.startExpirationJob() ?? (() => undefined);
+
+if (onlinePayments) {
+  logger.info({ gateway: onlinePayments.service.gatewayName }, 'Online payments enabled');
+} else {
+  logger.warn('No payment gateway configured: WhatsApp orders get no payment link');
+}
 
 if (!whatsappConfig) {
   logger.warn('WhatsApp credentials not configured: the bot is disabled');
@@ -53,6 +78,7 @@ const app = createApp({
   trustProxyHops: env.TRUST_PROXY_HOPS,
   allowedOrigins: env.ALLOWED_ORIGINS,
   whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },
+  webhookRouters: onlinePayments?.routers ?? [],
 });
 
 // Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing.
@@ -90,6 +116,7 @@ async function shutdown(signal: string): Promise<void> {
   try {
     kdsStreamHub.closeAll();
     botRuntime.stop();
+    stopPaymentExpiration();
     await closeServer(server);
     await prisma.$disconnect();
     logger.info('Shutdown complete');

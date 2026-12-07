@@ -17,7 +17,37 @@ const deliverySchema = z.object({
   scheduledFor: z.string(),
 });
 
+/** Step of the guided (buttons) flow. `idle` means no flow in progress. */
+export const FLOW_STEPS = [
+  'idle',
+  'choosing_product',
+  'choosing_quantity',
+  'cart_review',
+  'choosing_method',
+  'awaiting_address',
+  'choosing_day',
+  'choosing_time',
+  'confirming',
+] as const;
+
+const flowSchema = z.object({
+  step: z.enum(FLOW_STEPS).default('idle'),
+  /** Product waiting for a quantity. */
+  productId: z.string().nullable().default(null),
+  method: z.enum(['PICKUP', 'DELIVERY']).nullable().default(null),
+  address: z.string().nullable().default(null),
+  /** Local date chosen before picking the time. */
+  day: z.string().nullable().default(null),
+});
+
 export const conversationContextSchema = z.object({
+  flow: flowSchema.default({
+    step: 'idle',
+    productId: null,
+    method: null,
+    address: null,
+    day: null,
+  }),
   cart: z.array(cartLineSchema).default([]),
   delivery: deliverySchema.nullable().default(null),
   /** Last order created in this conversation (duplicate-confirmation guard, payment step). */
@@ -30,6 +60,8 @@ export const conversationContextSchema = z.object({
 export type ConversationContext = z.infer<typeof conversationContextSchema>;
 export type CartLine = z.infer<typeof cartLineSchema>;
 export type DeliveryChoice = z.infer<typeof deliverySchema>;
+export type FlowState = z.infer<typeof flowSchema>;
+export type FlowStep = FlowState['step'];
 
 export function emptyContext(): ConversationContext {
   return conversationContextSchema.parse({});

@@ -36,6 +36,8 @@ const ISSUE_MESSAGES = {
   requiredWithSupabase: 'is required when IMAGE_STORAGE_DRIVER is supabase',
   requiredInProduction: 'is required when NODE_ENV is production',
   whatsappIncomplete: 'is required when any WHATSAPP_* credential is set',
+  wompiIncomplete: 'WOMPI_PRIVATE_KEY and WOMPI_EVENTS_SECRET must be set together',
+  fakePaymentsInProduction: 'the fake payment gateway is not allowed in production',
   supabaseInProduction:
     'must be supabase when NODE_ENV is production (the local disk is ephemeral)',
 } as const;
@@ -111,6 +113,29 @@ const envSchema = z
     // --- Gemini (Google AI Studio). Without a key the bot answers a fixed greeting.
     GEMINI_API_KEY: z.string().min(1).optional(),
     GEMINI_MODEL: z.string().min(1).default(DEFAULT_GEMINI_MODEL),
+    // Comma-separated models tried when the main one is overloaded (503) or times out.
+    GEMINI_FALLBACK_MODELS: z
+      .string()
+      .min(1)
+      .transform((value) =>
+        value
+          .split(',')
+          .map((name) => name.trim())
+          .filter((name) => name.length > 0),
+      )
+      .optional(),
+    // Reasoning effort for Gemini 3+ models. "minimal"/"low" answer much faster.
+    GEMINI_THINKING_LEVEL: z.enum(['minimal', 'low', 'medium', 'high']).optional(),
+    // Per-attempt timeout in milliseconds.
+    GEMINI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(30_000),
+    // --- Wompi (online payments). Sandbox keys start with prv_test_ / test_events_.
+    WOMPI_PRIVATE_KEY: z.string().min(1).optional(),
+    WOMPI_EVENTS_SECRET: z.string().min(1).optional(),
+    // Optional override; by default it is derived from the private key prefix.
+    WOMPI_API_URL: z.url().optional(),
+    // Development only: public URL of this backend (the tunnel). Without Wompi keys, the bot
+    // sends a simulated payment page served at <url>/webhooks/fake-pay/...
+    FAKE_PAYMENTS_PUBLIC_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
     const fail = (key: string, message: string): void => {
@@ -135,6 +160,13 @@ const envSchema = z
     }
     if (isProduction && env.TRUST_PROXY_HOPS === undefined) {
       fail('TRUST_PROXY_HOPS', ISSUE_MESSAGES.requiredInProduction);
+    }
+
+    if (Boolean(env.WOMPI_PRIVATE_KEY) !== Boolean(env.WOMPI_EVENTS_SECRET)) {
+      fail('WOMPI_EVENTS_SECRET', ISSUE_MESSAGES.wompiIncomplete);
+    }
+    if (isProduction && env.FAKE_PAYMENTS_PUBLIC_URL !== undefined) {
+      fail('FAKE_PAYMENTS_PUBLIC_URL', ISSUE_MESSAGES.fakePaymentsInProduction);
     }
 
     const whatsappKeysSet = WHATSAPP_REQUIRED_KEYS.filter((key) => env[key] !== undefined);
@@ -192,10 +224,41 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
 
 /** Gemini credentials, or null when the LLM is not configured. */
 export function geminiConfigFrom(env: Env): GeminiConfig | null {
-  return env.GEMINI_API_KEY ? { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL } : null;
+  return env.GEMINI_API_KEY
+    ? {
+        apiKey: env.GEMINI_API_KEY,
+        model: env.GEMINI_MODEL,
+        fallbackModels: env.GEMINI_FALLBACK_MODELS ?? [],
+        thinkingLevel: env.GEMINI_THINKING_LEVEL ?? null,
+        timeoutMs: env.GEMINI_TIMEOUT_MS,
+      }
+    : null;
 }
 
 export interface GeminiConfig {
   apiKey: string;
   model: string;
+  fallbackModels: string[];
+  thinkingLevel: 'minimal' | 'low' | 'medium' | 'high' | null;
+  timeoutMs: number;
+}
+
+export type PaymentsConfig =
+  | { kind: 'wompi'; privateKey: string; eventsSecret: string; apiUrl?: string }
+  | { kind: 'fake'; publicBaseUrl: string };
+
+/** Wompi when its keys are set; the fake gateway in development; otherwise no online payments. */
+export function paymentsConfigFrom(env: Env): PaymentsConfig | null {
+  if (env.WOMPI_PRIVATE_KEY && env.WOMPI_EVENTS_SECRET) {
+    return {
+      kind: 'wompi',
+      privateKey: env.WOMPI_PRIVATE_KEY,
+      eventsSecret: env.WOMPI_EVENTS_SECRET,
+      ...(env.WOMPI_API_URL ? { apiUrl: env.WOMPI_API_URL } : {}),
+    };
+  }
+  if (env.FAKE_PAYMENTS_PUBLIC_URL) {
+    return { kind: 'fake', publicBaseUrl: env.FAKE_PAYMENTS_PUBLIC_URL };
+  }
+  return null;
 }

@@ -17,6 +17,7 @@ const message = (overrides: Partial<InboundMessage> = {}): InboundMessage => ({
   receivedAt: new Date('2026-12-07T15:00:00Z'),
   type: 'text',
   text: 'Hola',
+  replyId: null,
   media: null,
   isSupported: true,
   phoneNumberId: 'PHONE_ID',

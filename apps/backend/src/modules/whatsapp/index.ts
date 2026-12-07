@@ -2,4 +2,11 @@ export { createWhatsAppClient, type WhatsAppClientConfig } from './whatsapp.clie
 export type { WhatsAppWebhookConfig } from './whatsapp.controller.js';
 export { WhatsAppApiError } from './whatsapp.errors.js';
 export { createWhatsAppModule, type WhatsAppModuleOptions } from './whatsapp.module.js';
-export type { InboundHandler, InboundMessage, WhatsAppMessenger } from './whatsapp.types.js';
+export type {
+  InboundHandler,
+  InboundMessage,
+  ListRow,
+  ListSection,
+  ReplyButton,
+  WhatsAppMessenger,
+} from './whatsapp.types.js';

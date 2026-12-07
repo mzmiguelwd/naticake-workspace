@@ -3,7 +3,7 @@ import { parseEnv as parseDotenv } from 'node:util';
 
 import { describe, expect, it } from 'vitest';
 
-import { parseEnv, whatsappConfigFrom } from '../env.js';
+import { geminiConfigFrom, parseEnv, whatsappConfigFrom } from '../env.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/naticake',
@@ -162,6 +162,23 @@ describe('parseEnv', () => {
       accessToken: 'token',
       phoneNumberId: '123',
       graphApiVersion: 'v27.0',
+    });
+  });
+
+  it('builds the Gemini config with defaults and parsed fallbacks', () => {
+    const env = parseEnv({
+      ...valid,
+      GEMINI_API_KEY: 'key',
+      GEMINI_FALLBACK_MODELS: 'a, b,,',
+      GEMINI_THINKING_LEVEL: 'low',
+    });
+
+    expect(geminiConfigFrom(env)).toEqual({
+      apiKey: 'key',
+      model: 'gemini-flash-latest',
+      fallbackModels: ['a', 'b'],
+      thinkingLevel: 'low',
+      timeoutMs: 30_000,
     });
   });
 

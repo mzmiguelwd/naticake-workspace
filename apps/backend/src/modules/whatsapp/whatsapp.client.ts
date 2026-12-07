@@ -14,6 +14,10 @@ export interface WhatsAppClientConfig {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
+/** Meta rejects interactive fields over their limits: cut with an ellipsis instead. */
+const clip = (value: string, max: number) =>
+  value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+
 interface GraphErrorBody {
   error?: { message?: string; code?: number };
 }
@@ -78,6 +82,56 @@ export function createWhatsAppClient({
         to,
         type: 'text',
         text: { preview_url: true, body: text.slice(0, WHATSAPP_LIMITS.textMaxLength) },
+      });
+    },
+
+    sendButtons(to, body, buttons) {
+      return sendMessage({
+        to,
+        type: 'interactive',
+        interactive: {
+          type: 'button',
+          body: { text: clip(body, WHATSAPP_LIMITS.interactiveBodyMax) },
+          action: {
+            buttons: buttons.slice(0, WHATSAPP_LIMITS.maxButtons).map((button) => ({
+              type: 'reply',
+              reply: { id: button.id, title: clip(button.title, WHATSAPP_LIMITS.buttonTitleMax) },
+            })),
+          },
+        },
+      });
+    },
+
+    sendList(to, body, buttonLabel, sections) {
+      let remaining = WHATSAPP_LIMITS.listMaxRows;
+      const limited = sections
+        .map((section) => {
+          const rows = section.rows.slice(0, Math.max(remaining, 0));
+          remaining -= rows.length;
+          return { ...section, rows };
+        })
+        .filter((section) => section.rows.length > 0);
+
+      return sendMessage({
+        to,
+        type: 'interactive',
+        interactive: {
+          type: 'list',
+          body: { text: clip(body, WHATSAPP_LIMITS.interactiveBodyMax) },
+          action: {
+            button: clip(buttonLabel, WHATSAPP_LIMITS.listButtonMax),
+            sections: limited.map((section) => ({
+              title: clip(section.title, WHATSAPP_LIMITS.listSectionTitleMax),
+              rows: section.rows.map((row) => ({
+                id: row.id,
+                title: clip(row.title, WHATSAPP_LIMITS.listRowTitleMax),
+                ...(row.description
+                  ? { description: clip(row.description, WHATSAPP_LIMITS.listRowDescriptionMax) }
+                  : {}),
+              })),
+            })),
+          },
+        },
       });
     },
 

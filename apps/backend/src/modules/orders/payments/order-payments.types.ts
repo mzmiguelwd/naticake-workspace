@@ -14,7 +14,8 @@ export type PaymentEntryInput = {
 export type RecordOrderPaymentsInput = {
   orderId: string;
   payments: PaymentEntryInput[];
-  confirmedById: string;
+  /** Staff member who confirmed it, or null when the payment gateway confirmed it. */
+  confirmedById: string | null;
   scope: DataScope;
 };
 

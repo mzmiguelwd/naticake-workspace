@@ -6,7 +6,7 @@
  */
 
 import cookieParser from 'cookie-parser';
-import express, { type Express } from 'express';
+import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 
@@ -73,6 +73,8 @@ export interface AppDependencies {
   allowedOrigins?: string[];
   /** Override local image directory for tests and nonstandard deployments. */
   localImageDirectory?: string;
+  /** Extra webhook routers (payment gateway), mounted at /webhooks/<path>. */
+  webhookRouters?: { path: string; router: Router }[];
   /** WhatsApp webhook. Without it (or with config null) the webhook answers 503. */
   whatsapp?: { config: WhatsAppWebhookConfig | null; onInbound: InboundHandler };
 }
@@ -145,6 +147,9 @@ export function createApp(deps: AppDependencies): Express {
       logger: deps.logger,
     }),
   );
+  for (const webhook of deps.webhookRouters ?? []) {
+    app.use(`${WEBHOOK_PREFIX}${webhook.path}`, webhook.router);
+  }
 
   // Always last.
   app.use(notFoundHandler);

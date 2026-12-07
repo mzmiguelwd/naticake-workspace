@@ -7,6 +7,15 @@ export const WHATSAPP_PATHS = {
 export const WHATSAPP_LIMITS = {
   /** Meta rejects text bodies longer than this. */
   textMaxLength: 4096,
+  /** Interactive message limits (Meta). Longer values are truncated. */
+  buttonTitleMax: 20,
+  maxButtons: 3,
+  listButtonMax: 20,
+  listRowTitleMax: 24,
+  listRowDescriptionMax: 72,
+  listSectionTitleMax: 24,
+  listMaxRows: 10,
+  interactiveBodyMax: 1024,
   /** Raw webhook bodies are small JSON documents. */
   webhookBodyLimit: '1mb',
 } as const;

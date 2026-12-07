@@ -12,6 +12,14 @@ export interface InboundHandlerDependencies {
   outbound: BotOutbound;
   queue: PhoneQueue;
   debouncer: Pick<BurstDebouncer, 'schedule'>;
+  /**
+   * Guided flow (buttons). Runs immediately for taps and expected answers; returns false for
+   * free text outside the flow, which then goes to the debounced LLM processor.
+   */
+  guided?: (
+    sessionId: string,
+    input: { text: string | null; replyId: string | null; isNewSession: boolean },
+  ) => Promise<boolean>;
   /** Reads the Admin's switch on every message, so pausing the bot takes effect at once. */
   isBotEnabled: () => Promise<boolean>;
   logger: Logger;
@@ -30,6 +38,7 @@ export function createInboundHandler({
   outbound,
   queue,
   debouncer,
+  guided,
   isBotEnabled,
   logger,
 }: InboundHandlerDependencies) {
@@ -65,6 +74,15 @@ export function createInboundHandler({
       );
       return;
     }
+
+    const handledByFlow = guided
+      ? await guided(recorded.sessionId, {
+          text: message.text,
+          replyId: message.replyId,
+          isNewSession: recorded.isNewSession,
+        })
+      : false;
+    if (handledByFlow) return;
 
     debouncer.schedule(recorded.sessionId);
   }

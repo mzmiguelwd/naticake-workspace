@@ -1,17 +1,22 @@
+import { randomUUID } from 'node:crypto';
+
 import type { Logger } from 'pino';
 
+import { requestContextStore } from '../../shared/context/index.js';
 import { getMenu } from '../catalog/index.js';
+import type { OrderCustomerNotifier, OrderPaymentLink } from '../online-payments/index.js';
 import { orderCreationService } from '../orders/index.js';
 import { settingsService } from '../settings/index.js';
 import type { InboundHandler, WhatsAppMessenger } from '../whatsapp/index.js';
 import { BOT_TIMING } from './bot.constants.js';
+import { parseContext } from './bot.context.js';
 import { createInboundHandler } from './bot.inbound.js';
 import { createLlmProcessor } from './bot.orchestrator.js';
 import { createBotOutbound } from './bot.outbound.js';
-import { createPlaceholderProcessor } from './bot.processor.js';
 import { BurstDebouncer, PhoneQueue } from './bot.queue.js';
 import { botRepository } from './bot.repository.js';
 import type { SessionProcessor } from './bot.types.js';
+import { createFlowEngine, type FlowInput, INTERNAL_FLOW_IDS } from './flow/flow.engine.js';
 import type { LlmProvider } from './llm/llm.types.js';
 import type { ToolDependencies } from './tools/tools.types.js';
 
@@ -20,17 +25,24 @@ export interface BotRuntimeOptions {
   messenger: WhatsAppMessenger | null;
   /** Null when no LLM is configured: the bot answers a fixed greeting. */
   llm: LlmProvider | null;
+  /** Null when no payment gateway is configured: the bot says the team will send payment info. */
+  payments: { createForOrder(orderId: string): Promise<OrderPaymentLink> } | null;
   logger: Logger;
 }
 
 export interface BotRuntime {
   handleInbound: InboundHandler;
+  /** Tells a customer about their order (payment received, link expired...). */
+  notifyOrderCustomer: OrderCustomerNotifier;
   /** Cancels pending burst timers (graceful shutdown). */
   stop(): void;
 }
 
+/** Meta's free-text window: outside it a pre-approved template is required. */
+const FREE_TEXT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /** Real implementations of what the bot tools need. */
-const toolDependencies: ToolDependencies = {
+const baseToolDependencies: Omit<ToolDependencies, 'afterOrderCreated'> = {
   async getMenu() {
     const products = await getMenu();
     return products.map((product) => ({
@@ -78,9 +90,6 @@ const toolDependencies: ToolDependencies = {
     };
   },
 
-  // Replaced by the payment gateway (Wompi) in the next step.
-  afterOrderCreated: async () => ({ paymentUrl: null, expiresAt: null }),
-
   findCustomerOrder: (phone, isTest, orderNumber) =>
     botRepository.findCustomerOrder(phone, isTest, orderNumber),
 
@@ -88,15 +97,84 @@ const toolDependencies: ToolDependencies = {
 };
 
 /** Composition root of the WhatsApp bot. */
-export function createBotRuntime({ messenger, llm, logger }: BotRuntimeOptions): BotRuntime {
+export function createBotRuntime({
+  messenger,
+  llm,
+  payments,
+  logger,
+}: BotRuntimeOptions): BotRuntime {
   if (!messenger) {
-    return { handleInbound: async () => undefined, stop: () => undefined };
+    return {
+      handleInbound: async () => undefined,
+      notifyOrderCustomer: async () => undefined,
+      stop: () => undefined,
+    };
   }
 
   const botLogger = logger.child({ component: 'bot' });
   const queue = new PhoneQueue();
   const outbound = createBotOutbound({ repository: botRepository, messenger, logger: botLogger });
 
+  const toolDependencies: ToolDependencies = {
+    ...baseToolDependencies,
+    async afterOrderCreated(order) {
+      if (!payments) return { paymentUrl: null, expiresAt: null };
+      try {
+        return await payments.createForOrder(order.id);
+      } catch (error) {
+        // The order exists; the team can send payment details manually.
+        botLogger.error({ err: error, orderId: order.id }, 'Could not create the payment link');
+        return { paymentUrl: null, expiresAt: null };
+      }
+    },
+  };
+
+  const notifyOrderCustomer: OrderCustomerNotifier = async (orderId, text) => {
+    const session = await botRepository.findOrderConversation(orderId);
+    if (!session) return;
+
+    if (Date.now() - session.lastCustomerMessageAt.getTime() > FREE_TEXT_WINDOW_MS) {
+      botLogger.warn({ orderId }, 'Outside the 24 h window: notification needs a Meta template');
+      return;
+    }
+
+    await queue.run(`session:${session.id}`, () =>
+      outbound.reply(session, text, { role: 'SYSTEM' }),
+    );
+  };
+
+  const flowEngine = createFlowEngine({
+    outbound,
+    tools: toolDependencies,
+    getDeliveryPolicy: async () => (await settingsService.getSettings()).deliveryPolicyText,
+    logger: botLogger,
+  });
+
+  /** Loads the session, runs the guided flow and saves the context. Not queued: callers are. */
+  async function runFlow(sessionId: string, input: FlowInput): Promise<boolean> {
+    const session = await botRepository.findSession(sessionId);
+    // A human took over (or the session closed): the message is stored, nobody answers.
+    if (session?.status !== 'ACTIVE') return true;
+
+    const context = parseContext(session.context);
+    const handled = await requestContextStore.run(
+      {
+        userId: null,
+        systemRole: null,
+        isTest: session.isTest,
+        requestId: `flow-${randomUUID()}`,
+        actor: 'system',
+      },
+      () => flowEngine(session, context, input),
+    );
+    if (handled) await botRepository.updateContext(sessionId, context);
+    return handled;
+  }
+
+  const synthetic = (replyId: string): FlowInput => ({ text: null, replyId, isNewSession: false });
+
+  // Free text outside the flow: the LLM answers; without an LLM (or if it fails) the flow
+  // repeats its options, so the customer is never stuck.
   const processSession: SessionProcessor = llm
     ? createLlmProcessor({
         repository: botRepository,
@@ -106,8 +184,19 @@ export function createBotRuntime({ messenger, llm, logger }: BotRuntimeOptions):
         getSettings: () => settingsService.getSettings(),
         getSchedule: () => settingsService.getSchedule(),
         logger: botLogger,
+        onFailure: async (session) => {
+          await runFlow(session.id, synthetic(INTERNAL_FLOW_IDS.reprompt));
+        },
+        afterReply: async (session) => {
+          const fresh = await botRepository.findSession(session.id);
+          if (fresh && parseContext(fresh.context).flow.step === 'idle') {
+            await runFlow(session.id, synthetic(INTERNAL_FLOW_IDS.showMenu));
+          }
+        },
       })
-    : createPlaceholderProcessor({ repository: botRepository, outbound, logger: botLogger });
+    : async (sessionId) => {
+        await runFlow(sessionId, synthetic(INTERNAL_FLOW_IDS.reprompt));
+      };
 
   const debouncer = new BurstDebouncer(BOT_TIMING.burstDebounceMs, (sessionId) => {
     void queue
@@ -122,9 +211,11 @@ export function createBotRuntime({ messenger, llm, logger }: BotRuntimeOptions):
     outbound,
     queue,
     debouncer,
+    guided: (sessionId, input) =>
+      queue.run(`session:${sessionId}`, () => runFlow(sessionId, input)),
     isBotEnabled: async () => (await settingsService.getSettings()).botEnabled,
     logger: botLogger,
   });
 
-  return { handleInbound, stop: () => debouncer.clear() };
+  return { handleInbound, notifyOrderCustomer, stop: () => debouncer.clear() };
 }

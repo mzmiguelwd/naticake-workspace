@@ -97,12 +97,13 @@ function setup(
 }
 
 describe('historyToTurns', () => {
-  it('merges consecutive messages, skips tool output and starts with the customer', () => {
+  it('merges consecutive messages, skips tool and system output and starts with the customer', () => {
     const turns = historyToTurns([
       message('ASSISTANT', 'Mensaje viejo del bot'),
       message('USER', 'Hola'),
       message('USER', 'Quiero galletas'),
       message('TOOL', '{"result":1}'),
+      message('SYSTEM', 'Estamos teniendo inconvenientes. Un asesor te atenderá pronto.'),
       message('ASSISTANT', 'Claro'),
       message('USER', '2 por favor'),
     ]);
