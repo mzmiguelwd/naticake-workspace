@@ -1,6 +1,6 @@
-import { type Env, parseEnv, whatsappConfigFrom } from './env.js';
+import { type Env, geminiConfigFrom, parseEnv, whatsappConfigFrom } from './env.js';
 
-export type { WhatsAppConfig } from './env.js';
+export type { GeminiConfig, WhatsAppConfig } from './env.js';
 
 // Reads process.env once, when this module is first imported.
 // The logger cannot be used here because it depends on this configuration,
@@ -19,3 +19,6 @@ export const env = loadEnv();
 
 /** WhatsApp Cloud API credentials, or null when the bot is not configured. */
 export const whatsappConfig = whatsappConfigFrom(env);
+
+/** Gemini API credentials, or null when the bot runs without an LLM. */
+export const geminiConfig = geminiConfigFrom(env);

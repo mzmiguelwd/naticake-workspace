@@ -8,8 +8,8 @@
 import type { Server } from 'node:http';
 
 import { createApp } from './app.js';
-import { env, whatsappConfig } from './config/index.js';
-import { createBotRuntime } from './modules/bot/index.js';
+import { env, geminiConfig, whatsappConfig } from './config/index.js';
+import { createBotRuntime, createGeminiProvider } from './modules/bot/index.js';
 import { kdsStreamHub } from './modules/kds/index.js';
 import { createWhatsAppClient } from './modules/whatsapp/index.js';
 import { prisma } from './shared/db/prisma.js';
@@ -38,10 +38,13 @@ process.on('uncaughtException', (error: Error) => {
 });
 
 const whatsappMessenger = whatsappConfig ? createWhatsAppClient(whatsappConfig) : null;
-const botRuntime = createBotRuntime({ messenger: whatsappMessenger, logger });
+const llmProvider = geminiConfig ? createGeminiProvider(geminiConfig) : null;
+const botRuntime = createBotRuntime({ messenger: whatsappMessenger, llm: llmProvider, logger });
 
 if (!whatsappConfig) {
   logger.warn('WhatsApp credentials not configured: the bot is disabled');
+} else if (!geminiConfig) {
+  logger.warn('GEMINI_API_KEY not configured: the bot answers a fixed greeting');
 }
 
 const app = createApp({

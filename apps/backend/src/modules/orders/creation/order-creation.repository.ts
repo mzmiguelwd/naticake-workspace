@@ -60,6 +60,7 @@ async function executeCreateOrder(
           ...(customer ? { customer: { connect: { phone: customer.phone } } } : {}),
           ...(order.createdById ? { createdBy: { connect: { id: order.createdById } } } : {}),
           ...(order.eventId ? { event: { connect: { id: order.eventId } } } : {}),
+          ...(order.chatSessionId ? { chatSession: { connect: { id: order.chatSessionId } } } : {}),
           source: order.source,
           isTest: customer ? customer.isTest : order.scope.isTest,
           isBulkEntry: order.isBulkEntry ?? false,

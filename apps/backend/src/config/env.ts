@@ -25,6 +25,9 @@ const WHATSAPP_REQUIRED_KEYS = [
   'WHATSAPP_PHONE_NUMBER_ID',
 ] as const;
 
+// Google alias that always points to the current Flash model. Override with an exact model id.
+const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+
 const DEFAULT_LOCAL_IMAGE_DIR = 'uploads';
 const DEFAULT_SUPABASE_BUCKET = 'menu-images';
 
@@ -105,6 +108,9 @@ const envSchema = z
       .string()
       .regex(/^v\d+\.\d+$/)
       .default(DEFAULT_WHATSAPP_GRAPH_API_VERSION),
+    // --- Gemini (Google AI Studio). Without a key the bot answers a fixed greeting.
+    GEMINI_API_KEY: z.string().min(1).optional(),
+    GEMINI_MODEL: z.string().min(1).default(DEFAULT_GEMINI_MODEL),
   })
   .superRefine((env, ctx) => {
     const fail = (key: string, message: string): void => {
@@ -182,4 +188,14 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
     throw new Error(`Invalid environment configuration:\n${detail}`);
   }
   return result.data;
+}
+
+/** Gemini credentials, or null when the LLM is not configured. */
+export function geminiConfigFrom(env: Env): GeminiConfig | null {
+  return env.GEMINI_API_KEY ? { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL } : null;
+}
+
+export interface GeminiConfig {
+  apiKey: string;
+  model: string;
 }

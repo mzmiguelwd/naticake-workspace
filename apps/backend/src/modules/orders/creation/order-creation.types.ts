@@ -12,6 +12,8 @@ export type { OrderSource, PaymentMethod };
 export type OrderCreationActor = {
   createdById: string | null;
   source: OrderSource;
+  /** WhatsApp conversation that created the order (bot only). */
+  chatSessionId?: string | null;
 };
 
 export type OrderableProduct = {
@@ -50,6 +52,7 @@ export type NewOrder = {
   eventId: string | null;
   createdById: string | null;
   source: OrderSource;
+  chatSessionId?: string | null;
   scope: DataScope;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;

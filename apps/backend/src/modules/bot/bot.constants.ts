@@ -20,6 +20,9 @@ export const BOT_LIMITS = {
 export const BOT_MESSAGES = {
   unsupportedType:
     'Por ahora solo puedo leer texto, imágenes y PDF. ¿Me lo escribes, por favor? 🙏',
+  handoff: 'Listo 🙌 Un asesor del equipo de Naticake te contactará pronto por este chat.',
+  llmFailure: 'Estamos teniendo inconvenientes en este momento 🙏 Un asesor te atenderá pronto.',
+  didNotUnderstand: 'Disculpa, no te entendí bien 🙈 ¿Me lo puedes escribir de otra forma?',
   placeholderGreeting:
     '¡Hola! 👋 Soy el asistente de Naticake. Ya recibí tu mensaje y muy pronto podré tomar tu pedido por aquí.',
 } as const;

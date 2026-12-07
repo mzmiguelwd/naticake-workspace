@@ -178,6 +178,41 @@ export const botRepository = {
   async updateContext(sessionId: string, context: Prisma.InputJsonValue): Promise<void> {
     await prisma.chatSession.update({ where: { id: sessionId }, data: { context } });
   },
+
+  /** A human takes over: the bot stays silent until the session is released (RF-HU27-1). */
+  async setHandoff(sessionId: string): Promise<void> {
+    await prisma.chatSession.updateMany({
+      where: { id: sessionId, status: 'ACTIVE' },
+      data: { status: 'HANDOFF', handoffAt: new Date() },
+    });
+  },
+
+  /**
+   * Order of the customer who is writing, never anyone else's (RF-HU25-2): a specific order
+   * number, or the most recent non-terminal one.
+   */
+  async findCustomerOrder(phone: string, isTest: boolean, orderNumber: number | null) {
+    const order = await prisma.order.findFirst({
+      where: {
+        customerPhone: phone,
+        isTest,
+        ...(orderNumber === null
+          ? { status: { notIn: ['DELIVERED', 'CANCELLED'] } }
+          : { orderNumber }),
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        orderNumber: true,
+        status: true,
+        paymentStatus: true,
+        scheduledFor: true,
+        deliveryMethod: true,
+        total: true,
+      },
+    });
+
+    return order ? { ...order, total: Number(order.total) } : null;
+  },
 };
 
 export type BotRepository = typeof botRepository;

@@ -307,6 +307,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         eventId: input.eventId ?? null,
         createdById: actor.createdById,
         source: actor.source,
+        chatSessionId: actor.chatSessionId ?? null,
         scope,
         deliveryMethod: input.deliveryMethod,
         deliveryAddress:

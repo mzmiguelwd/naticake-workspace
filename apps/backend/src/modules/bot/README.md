@@ -8,7 +8,15 @@ WhatsApp conversation engine: records every customer message, keeps one chat ses
 2. `bot.inbound.ts` normalizes the phone and, serialized per phone (`PhoneQueue`), records the message (`bot.repository.ts`): resolves or creates the customer (`isTest` from `TestPhone`), reuses the open session or opens a new one, and stores a `USER` `ChatMessage` deduplicated by `waMessageId`.
 3. Unsupported types (audio, video, stickers, location) get a fixed fallback reply.
 4. Supported messages schedule the session in `BurstDebouncer`: the bot answers 2 s after the customer's last message, so a burst gets one reply.
-5. The session processor builds and sends the reply (`bot.outbound.ts` splits it in chunks of at most 1,500 characters and stores each as an `ASSISTANT` message).
+5. The session processor builds and sends the reply. With `GEMINI_API_KEY` it is the LLM orchestrator (`bot.orchestrator.ts`); without it, a fixed greeting (`bot.processor.ts`). The reply (`bot.outbound.ts` splits it in chunks of at most 1,500 characters and stores each as an `ASSISTANT` message).
+
+## LLM orchestrator
+
+- `llm/`: provider-agnostic `LlmProvider` contract and the Gemini REST adapter (20 s timeout, 2 retries on 429/5xx, thought signatures echoed back within a turn).
+- `bot.prompt.ts`: Spanish system prompt with the current Bogota time, the next 7 days of business hours, the delivery policy and the conversation state.
+- `tools/`: Zod-validated tools (`get_menu`, `update_cart`, `get_available_times`, `set_delivery`, `create_order`, `get_order_status`, `request_human`). Money is always computed server-side in integer cents; the model copies `formattedSummary`.
+- `create_order` reuses the POS `orderCreationService` (`source = WHATSAPP`, `createdById = null`, `chatSessionId`), and a repeated confirmation never creates a second order.
+- Invalid arguments and unknown tools are returned to the model as tool output; at most 5 tool executions per turn. A permanent LLM failure sends a fallback message and sets `context.needsHuman`.
 
 ## Invariants
 
