@@ -188,6 +188,14 @@ export const botRepository = {
     return order?.chatSession ? toSnapshot(order.chatSession) : null;
   },
 
+  /** What the order-ready notice needs to pick its wording. */
+  async findOrderNotice(orderId: string) {
+    return prisma.order.findUnique({
+      where: { id: orderId },
+      select: { orderNumber: true, source: true, deliveryMethod: true },
+    });
+  },
+
   /** A human takes over: the bot stays silent until the session is released (RF-HU27-1). */
   async setHandoff(sessionId: string): Promise<void> {
     await prisma.chatSession.updateMany({

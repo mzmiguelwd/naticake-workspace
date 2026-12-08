@@ -3,7 +3,13 @@ import { parseEnv as parseDotenv } from 'node:util';
 
 import { describe, expect, it } from 'vitest';
 
-import { geminiConfigFrom, parseEnv, whatsappConfigFrom } from '../env.js';
+import {
+  geminiConfigFrom,
+  isPublicHttpsUrl,
+  parseEnv,
+  whatsappCatalogConfigFrom,
+  whatsappConfigFrom,
+} from '../env.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/naticake',
@@ -162,6 +168,51 @@ describe('parseEnv', () => {
       accessToken: 'token',
       phoneNumberId: '123',
       graphApiVersion: 'v27.0',
+    });
+  });
+
+  describe('WhatsApp catalog product link', () => {
+    const catalogEnv = {
+      ...valid,
+      WHATSAPP_CATALOG_ID: '1043365248818299',
+      WHATSAPP_ACCESS_TOKEN: 'token',
+      WHATSAPP_VERIFY_TOKEN: 'verify',
+      WHATSAPP_APP_SECRET: 'secret',
+      WHATSAPP_PHONE_NUMBER_ID: '123',
+    };
+
+    it('tells public https URLs from local and LAN ones', () => {
+      expect(isPublicHttpsUrl('https://naticake.vercel.app')).toBe(true);
+      expect(isPublicHttpsUrl('https://x.trycloudflare.com')).toBe(true);
+      expect(isPublicHttpsUrl('http://naticake.vercel.app')).toBe(false);
+      expect(isPublicHttpsUrl('https://localhost:5173')).toBe(false);
+      expect(isPublicHttpsUrl('https://192.168.1.6:5173')).toBe(false);
+      expect(isPublicHttpsUrl('https://172.20.0.1')).toBe(false);
+      expect(isPublicHttpsUrl('not a url')).toBe(false);
+    });
+
+    it('skips local dev origins and uses the first public candidate', () => {
+      const env = parseEnv({
+        ...catalogEnv,
+        ALLOWED_ORIGINS: 'http://localhost:5173,http://192.168.1.6:5173',
+        PUBLIC_API_URL: 'https://tunnel.trycloudflare.com',
+      });
+      expect(whatsappCatalogConfigFrom(env)?.productLink).toBe('https://tunnel.trycloudflare.com');
+    });
+
+    it('prefers the configured link', () => {
+      const env = parseEnv({
+        ...catalogEnv,
+        WHATSAPP_CATALOG_PRODUCT_LINK: 'https://naticake.vercel.app',
+        PUBLIC_API_URL: 'https://tunnel.trycloudflare.com',
+      });
+      expect(whatsappCatalogConfigFrom(env)?.productLink).toBe('https://naticake.vercel.app');
+    });
+
+    it('rejects a configured link Meta cannot reach', () => {
+      expect(() =>
+        parseEnv({ ...catalogEnv, WHATSAPP_CATALOG_PRODUCT_LINK: 'http://localhost:5173' }),
+      ).toThrow(/WHATSAPP_CATALOG_PRODUCT_LINK/);
     });
   });
 

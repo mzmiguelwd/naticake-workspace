@@ -74,6 +74,7 @@ const botRuntime = createBotRuntime({
   logger,
 });
 notifyOrderCustomer = botRuntime.notifyOrderCustomer;
+const unbindOrderNotifications = botRuntime.bindOrderEvents();
 const stopPaymentExpiration = onlinePayments?.startExpirationJob() ?? (() => undefined);
 
 if (onlinePayments) {
@@ -137,6 +138,7 @@ async function shutdown(signal: string): Promise<void> {
     botRuntime.stop();
     stopPaymentExpiration();
     unbindCatalogSync();
+    unbindOrderNotifications();
     await closeServer(server);
     await prisma.$disconnect();
     logger.info('Shutdown complete');

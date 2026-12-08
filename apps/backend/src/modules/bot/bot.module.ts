@@ -11,6 +11,7 @@ import type { InboundHandler, WhatsAppMessenger } from '../whatsapp/index.js';
 import { BOT_TIMING } from './bot.constants.js';
 import { parseContext } from './bot.context.js';
 import { createInboundHandler } from './bot.inbound.js';
+import { bindOrderStatusNotifications } from './bot.notifications.js';
 import { createLlmProcessor } from './bot.orchestrator.js';
 import { createBotOutbound } from './bot.outbound.js';
 import { BurstDebouncer, PhoneQueue } from './bot.queue.js';
@@ -36,6 +37,8 @@ export interface BotRuntime {
   handleInbound: InboundHandler;
   /** Tells a customer about their order (payment received, link expired...). */
   notifyOrderCustomer: OrderCustomerNotifier;
+  /** Tells WhatsApp customers when the kitchen marks their order READY. Returns the unbind. */
+  bindOrderEvents(): () => void;
   /** Cancels pending burst timers (graceful shutdown). */
   stop(): void;
 }
@@ -110,6 +113,7 @@ export function createBotRuntime({
     return {
       handleInbound: async () => undefined,
       notifyOrderCustomer: async () => undefined,
+      bindOrderEvents: () => () => undefined,
       stop: () => undefined,
     };
   }
@@ -226,5 +230,12 @@ export function createBotRuntime({
     logger: botLogger,
   });
 
-  return { handleInbound, notifyOrderCustomer, stop: () => debouncer.clear() };
+  const bindOrderEvents = () =>
+    bindOrderStatusNotifications({
+      notify: notifyOrderCustomer,
+      findOrder: (orderId) => botRepository.findOrderNotice(orderId),
+      logger: botLogger,
+    });
+
+  return { handleInbound, notifyOrderCustomer, bindOrderEvents, stop: () => debouncer.clear() };
 }

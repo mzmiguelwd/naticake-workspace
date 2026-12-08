@@ -110,7 +110,11 @@ const envSchema = z
     // bot uses list messages. Products are synced from the app (needs catalog_management).
     WHATSAPP_CATALOG_ID: z.string().regex(/^\d+$/).optional(),
     // "link" Meta requires for each catalog item (store page, Instagram...).
-    WHATSAPP_CATALOG_PRODUCT_LINK: z.url().optional(),
+    // Meta drops non-public links, and WhatsApp then treats the products as missing (131009).
+    WHATSAPP_CATALOG_PRODUCT_LINK: z
+      .url()
+      .refine(isPublicHttpsUrl, 'must be a public https URL (not localhost or a LAN address)')
+      .optional(),
     WHATSAPP_GRAPH_API_VERSION: z
       .string()
       .regex(/^v\d+\.\d+$/)
@@ -222,6 +226,19 @@ export interface WhatsAppCatalogConfig {
   productLink: string;
 }
 
+const PRIVATE_HOST =
+  /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0$|\[?::1\]?$)|\.local$/i;
+
+/** True for an https URL that Meta can reach (not localhost or a private LAN address). */
+export function isPublicHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !PRIVATE_HOST.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Catalog sync settings, or null when no catalog (or no WhatsApp) is configured. */
 export function whatsappCatalogConfigFrom(env: Env): WhatsAppCatalogConfig | null {
   if (!env.WHATSAPP_CATALOG_ID || !env.WHATSAPP_ACCESS_TOKEN) return null;
@@ -232,11 +249,11 @@ export function whatsappCatalogConfigFrom(env: Env): WhatsAppCatalogConfig | nul
     accessToken: env.WHATSAPP_ACCESS_TOKEN,
     graphApiVersion: env.WHATSAPP_GRAPH_API_VERSION,
     publicBaseUrl,
+    // Every product needs a public link: a local dev origin would leave it unsendable.
     productLink:
-      env.WHATSAPP_CATALOG_PRODUCT_LINK ??
-      env.ALLOWED_ORIGINS?.[0] ??
-      publicBaseUrl ??
-      'https://www.whatsapp.com',
+      [env.WHATSAPP_CATALOG_PRODUCT_LINK, ...(env.ALLOWED_ORIGINS ?? []), publicBaseUrl].find(
+        (candidate): candidate is string => !!candidate && isPublicHttpsUrl(candidate),
+      ) ?? 'https://www.whatsapp.com',
   };
 }
 

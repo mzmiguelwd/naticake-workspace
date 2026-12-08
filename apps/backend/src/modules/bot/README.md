@@ -24,6 +24,14 @@ Taps and expected answers (a quantity, an address) are handled immediately. Free
 - `create_order` reuses the POS `orderCreationService` (`source = WHATSAPP`, `createdById = null`, `chatSessionId`), and a repeated confirmation never creates a second order.
 - Invalid arguments and unknown tools are returned to the model as tool output; at most 5 tool executions per turn. A permanent LLM failure sends a fallback message and sets `context.needsHuman`.
 
+## Order notices
+
+`bot.notifications.ts` listens to `order.status_changed` (published after the commit). When a
+WhatsApp order becomes `READY`, the customer gets "your order is ready" (pickup: come for it;
+delivery: the driver is being requested, delivery is paid on arrival). It goes through
+`notifyOrderCustomer`, so it is sent only inside Meta's 24 h free-text window, and a failure is
+logged without affecting the kitchen. `server.ts` binds it and unbinds it on shutdown.
+
 ## Invariants
 
 - The message is always stored; the bot never answers when the session is in `HANDOFF` or when the Admin paused it (`business_settings.botEnabled`).
