@@ -19,10 +19,10 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending
 | #   | Phase                                                                                        | Status |
 | --- | -------------------------------------------------------------------------------------------- | ------ |
 | 0   | Baseline: branch, audit plan, ADR log                                                        | ✅     |
-| 1   | Public repository readiness: secrets, licensing, security policy, GitHub settings            | 🟡     |
-| 2   | Environment variables: naming, local/CI/production matrix, where each one lives              | ⬜     |
-| 3   | UI patterns guide: page vs panel vs dialog, skeletons, empty/error states, shared components | ⬜     |
-| 4   | Backend audit, module by module                                                              | ⬜     |
+| 1   | Public repository readiness: secrets, licensing, security policy, GitHub settings            | ✅     |
+| 2   | Environment variables: naming, local/CI/production matrix, where each one lives              | ✅     |
+| 3   | UI patterns guide: page vs panel vs dialog, skeletons, empty/error states, shared components | ✅     |
+| 4   | Backend audit, module by module                                                              | 🟡     |
 | 5   | Frontend audit, feature by feature                                                           | ⬜     |
 | 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ⬜     |
 | 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | ⬜     |
@@ -87,7 +87,7 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 
 - [ ] Folder structure: `components/`, `*.api.ts`, `*.hooks.ts`, `*.types.ts`, `*.utils.ts`, `*.constants.ts`
 - [ ] Components under ~300 lines; logic in hooks/utils, not in the view
-- [ ] Page / panel / dialog chosen by the UI patterns guide
+- [ ] Page / panel / dialog chosen by the UI patterns guide; edit forms mirror create forms
 - [ ] Skeletons for content with a known shape; shared empty/error states
 - [ ] Shared UI components used instead of local copies
 - [ ] User copy in Spanish, centralized in constants; inputs at 16px or more
