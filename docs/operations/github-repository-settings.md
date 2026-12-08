@@ -56,8 +56,22 @@ admin in **Settings**; nothing in this file changes GitHub by itself.
 
 ## 5. General (Settings → General)
 
-- Pull requests: keep **merge commits** allowed (releases from `develop` to `main` use them);
-  squash is fine for feature branches; **automatically delete head branches**.
-- Features: Wiki off (docs live in `docs/`), Issues on, Discussions off.
-- Last step, once every contributor and the business owner agree:
-  **Danger Zone → Change visibility → Public**.
+- Default branch: `main` (what visitors see; always the released code).
+- Features: Wiki **off** (docs live in `docs/`); Issues **on**, creation by **collaborators
+  only**; Pull requests **on**, creation by **collaborators only** (a business product, not a
+  community project; anyone can still read them); Sponsorships and Discussions off.
+- Pull requests: **merge commits** allowed (releases `develop` → `main`), **squash** allowed
+  (feature branches), rebase **off**; always suggest updating branches; **automatically delete
+  head branches** (protected branches such as `develop` are never deleted).
+- Danger Zone: never disable branch protection rules. Last step, once every contributor and the
+  business owner agree: **Change visibility → Public**.
+
+## After the repository is public
+
+1. Code security: enable private vulnerability reporting, secret scanning and push protection;
+   CodeQL starts running by itself (the workflow skips private repositories).
+2. Actions: the fork pull request setting becomes "Approval for running fork pull request
+   workflows from contributors": choose **Require approval for all external contributors**.
+3. Rulesets: add the required status checks `Lint, test and build` and
+   `Analyze (javascript-typescript)` to `protect-main` and `protect-develop`.
+4. Remove collaborators who no longer need write access.
