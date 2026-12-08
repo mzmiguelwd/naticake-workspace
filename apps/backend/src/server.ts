@@ -8,7 +8,13 @@
 import type { Server } from 'node:http';
 
 import { createApp } from './app.js';
-import { env, geminiConfig, paymentsConfig, whatsappConfig } from './config/index.js';
+import {
+  env,
+  geminiConfig,
+  paymentsConfig,
+  whatsappCatalogConfig,
+  whatsappConfig,
+} from './config/index.js';
 import { createBotRuntime, createGeminiProvider } from './modules/bot/index.js';
 import { kdsStreamHub } from './modules/kds/index.js';
 import {
@@ -16,6 +22,7 @@ import {
   type OrderCustomerNotifier,
 } from './modules/online-payments/index.js';
 import { createWhatsAppClient } from './modules/whatsapp/index.js';
+import { createWhatsAppCatalog } from './modules/whatsapp-catalog/index.js';
 import { prisma } from './shared/db/prisma.js';
 import { logger } from './shared/logger/index.js';
 
@@ -51,10 +58,19 @@ const onlinePayments = createOnlinePayments(paymentsConfig, {
   notify: (orderId, text) => notifyOrderCustomer(orderId, text),
   logger,
 });
+const whatsappCatalog = createWhatsAppCatalog(
+  whatsappCatalogConfig ? { ...whatsappCatalogConfig, logger } : null,
+);
+const unbindCatalogSync = whatsappCatalog?.bindCatalogEvents() ?? (() => undefined);
+if (whatsappCatalog) {
+  logger.info({ catalogId: whatsappCatalog.catalogId }, 'WhatsApp catalog sync enabled');
+}
+
 const botRuntime = createBotRuntime({
   messenger: whatsappMessenger,
   llm: llmProvider,
   payments: onlinePayments?.service ?? null,
+  catalogId: whatsappCatalog?.catalogId ?? null,
   logger,
 });
 notifyOrderCustomer = botRuntime.notifyOrderCustomer;
@@ -79,6 +95,9 @@ const app = createApp({
   allowedOrigins: env.ALLOWED_ORIGINS,
   whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },
   webhookRouters: onlinePayments?.routers ?? [],
+  extraRouters: whatsappCatalog
+    ? [{ path: 'whatsapp-catalog', router: whatsappCatalog.router }]
+    : [],
 });
 
 // Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing.
@@ -117,6 +136,7 @@ async function shutdown(signal: string): Promise<void> {
     kdsStreamHub.closeAll();
     botRuntime.stop();
     stopPaymentExpiration();
+    unbindCatalogSync();
     await closeServer(server);
     await prisma.$disconnect();
     logger.info('Shutdown complete');

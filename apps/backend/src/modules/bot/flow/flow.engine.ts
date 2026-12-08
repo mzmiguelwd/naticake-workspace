@@ -7,7 +7,7 @@ import {
   minuteToTime,
   timeToMinute,
 } from '../../../shared/time/business-calendar.js';
-import type { ListSection } from '../../whatsapp/index.js';
+import type { CatalogOrder, ListSection, ProductListSection } from '../../whatsapp/index.js';
 import { BOT_MESSAGES } from '../bot.constants.js';
 import type { ConversationContext, FlowState } from '../bot.context.js';
 import {
@@ -55,11 +55,16 @@ const idle = (): FlowState => ({
 export interface FlowInput {
   text: string | null;
   replyId: string | null;
+  /** Cart submitted from the WhatsApp catalog. */
+  order?: CatalogOrder | null;
   isNewSession: boolean;
 }
 
 export interface FlowEngineDeps {
-  outbound: Pick<BotOutbound, 'reply' | 'buttons' | 'list'>;
+  outbound: Pick<BotOutbound, 'reply' | 'buttons' | 'list'> &
+    Partial<Pick<BotOutbound, 'productList'>>;
+  /** Meta catalog linked to the number: products are offered with the native cart. */
+  catalogId?: string | null;
   tools: ToolDependencies;
   getDeliveryPolicy(): Promise<string>;
   logger: Logger;
@@ -88,6 +93,7 @@ export function createFlowEngine(deps: FlowEngineDeps) {
       list: (body: string, label: string, sections: ListSection[]) =>
         deps.outbound.list(session, body, label, sections),
     };
+    const MAX_CATALOG_ITEMS = 30;
     const runTool = (name: string, args: unknown): Promise<ToolResult> => {
       const tool = BOT_TOOLS[name];
       if (!tool) throw new Error(`Unknown tool ${name}`);
@@ -109,6 +115,64 @@ export function createFlowEngine(deps: FlowEngineDeps) {
       ]);
     }
 
+    /** Native cart: true when the catalog message was sent. */
+    async function showCatalog(
+      menu: Awaited<ReturnType<ToolDependencies['getMenu']>>,
+    ): Promise<boolean> {
+      if (!deps.catalogId || !deps.outbound.productList) return false;
+
+      const sections: ProductListSection[] = [
+        ...new Set(menu.map((product) => product.category)),
+      ].map((category) => ({
+        title: category,
+        productRetailerIds: menu
+          .filter((product) => product.category === category)
+          .map((product) => product.id),
+      }));
+      try {
+        await deps.outbound.productList(session, {
+          catalogId: deps.catalogId,
+          header: 'Menú Naticake 🍪',
+          body: 'Toca *Ver artículos*, agrega lo que quieras con + y − y envía tu carrito 🛒',
+          footer:
+            menu.length > MAX_CATALOG_ITEMS ? 'Mostrando los primeros 30 productos' : undefined,
+          sections,
+        });
+        context.flow = { ...flow, step: 'choosing_product', productId: null };
+        return true;
+      } catch (error) {
+        // e.g. products still under Meta review: fall back to the list message.
+        deps.logger.warn({ err: error }, 'Catalog message failed, falling back to list');
+        return false;
+      }
+    }
+
+    /** Replaces the cart with the one submitted from the WhatsApp catalog. */
+    async function receiveCatalogOrder(order: CatalogOrder) {
+      const menu = await deps.tools.getMenu();
+      const byId = new Map(menu.map((product) => [product.id, product]));
+      const valid = order.items.filter(
+        (item) => byId.has(item.productRetailerId) && item.quantity > 0,
+      );
+      const unavailable = order.items.length - valid.length;
+
+      if (valid.length === 0) {
+        await send.text('Los productos de tu carrito ya no están disponibles 😔');
+        await showProducts();
+        return;
+      }
+
+      context.cart = valid.map((item) => ({
+        productId: item.productRetailerId,
+        quantity: Math.min(item.quantity, MAX_QUANTITY),
+      }));
+      await showCart(
+        unavailable > 0
+          ? `Recibí tu carrito 🛒 (quité ${unavailable} producto(s) que ya no están disponibles)`
+          : 'Recibí tu carrito 🛒',
+      );
+    }
+
     async function showProducts(categoryName?: string) {
       const menu = await deps.tools.getMenu();
       if (menu.length === 0) {
@@ -116,6 +180,7 @@ export function createFlowEngine(deps: FlowEngineDeps) {
         await send.text('Hoy no tenemos productos disponibles 😔 Escríbenos más tarde, por favor.');
         return;
       }
+      if (!categoryName && (await showCatalog(menu))) return;
 
       const categories = [...new Set(menu.map((product) => product.category))];
 
@@ -396,6 +461,11 @@ export function createFlowEngine(deps: FlowEngineDeps) {
 
     // -- Routing -------------------------------------------------------------
 
+    if (input.order) {
+      await receiveCatalogOrder(input.order);
+      return true;
+    }
+
     if (input.replyId) {
       const [rawKind, value = ''] = input.replyId.split(/:(.*)/s);
       const kind = rawKind ?? '';
@@ -423,8 +493,14 @@ export function createFlowEngine(deps: FlowEngineDeps) {
           await addToCart(Number(value));
           return true;
         case 'cart':
-          if (value === 'more') await showProducts();
-          else if (value === 'continue') await askMethod();
+          if (value === 'more') {
+            if (deps.catalogId) {
+              await send.text(
+                'Agrega o cambia productos en el carrito y vuelve a enviarlo 🛒 (reemplaza al anterior).',
+              );
+            }
+            await showProducts();
+          } else if (value === 'continue') await askMethod();
           else {
             context.cart = [];
             await mainMenu(false, 'Vacié tu carrito 🗑️');

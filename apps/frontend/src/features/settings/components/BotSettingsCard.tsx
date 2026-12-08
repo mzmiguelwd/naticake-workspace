@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Bot, Save } from 'lucide-react';
+import { Bot, RefreshCw, Save } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
+import { toast } from '../../../lib/toast.store';
+import { settingsApi } from '../settings.api';
 import type { BusinessSettings, UpdateBusinessSettingsInput } from '../settings.types';
 import { SettingsSection } from './SettingsSection';
 import { Switch } from './Switch';
@@ -24,6 +26,7 @@ export function BotSettingsCard({ settings, onSave }: Readonly<BotSettingsCardPr
   const [ttl, setTtl] = useState(String(settings.paymentLinkTtlMinutes));
   const [policy, setPolicy] = useState(settings.deliveryPolicyText);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const ttlNumber = Number(ttl);
@@ -50,6 +53,30 @@ export function BotSettingsCard({ settings, onSave }: Readonly<BotSettingsCardPr
       setError(toApiError(err, 'No se pudo guardar la configuración.').message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSyncCatalog = async () => {
+    setSyncing(true);
+    try {
+      const summary = await settingsApi.syncWhatsAppCatalog();
+      toast.success(
+        `Catálogo sincronizado: ${summary.upserted} producto(s) enviados${
+          summary.removed ? `, ${summary.removed} eliminado(s)` : ''
+        }.`,
+      );
+      if (summary.withoutImage.length > 0) {
+        toast.warning(`Sin foto (WhatsApp no los mostrará): ${summary.withoutImage.join(', ')}.`);
+      }
+    } catch (err) {
+      const apiError = toApiError(err, 'No se pudo sincronizar el catálogo.');
+      toast.error(
+        apiError.status === 404
+          ? 'El catálogo de WhatsApp no está configurado en el servidor.'
+          : apiError.message,
+      );
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -124,6 +151,25 @@ export function BotSettingsCard({ settings, onSave }: Readonly<BotSettingsCardPr
         </FormField>
 
         {error && <InlineAlert message={error} />}
+
+        <div className="flex flex-col gap-2 rounded-xl border border-surface-variant/30 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-on-surface">Catálogo de WhatsApp</p>
+            <p className="text-xs text-on-surface-variant">
+              Los cambios de productos se envían solos. Usa esto para la carga inicial o si algo
+              quedó desactualizado.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            icon={RefreshCw}
+            isLoading={syncing}
+            loadingText="Sincronizando…"
+            onClick={() => void handleSyncCatalog()}
+          >
+            Sincronizar
+          </Button>
+        </div>
 
         <div className="flex justify-end">
           <Button

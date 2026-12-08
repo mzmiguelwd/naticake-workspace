@@ -18,6 +18,7 @@ const message = (overrides: Partial<InboundMessage> = {}): InboundMessage => ({
   type: 'text',
   text: 'Hola',
   replyId: null,
+  order: null,
   media: null,
   isSupported: true,
   phoneNumberId: 'PHONE_ID',
@@ -100,6 +101,30 @@ describe('inbound handler', () => {
     expect(repository.recordInbound).toHaveBeenCalledWith(
       expect.objectContaining({ content: '[imagen]', mediaType: 'image', mediaId: 'M1' }),
     );
+  });
+
+  it('stores a catalog cart and hands it to the guided flow', async () => {
+    const repository = { recordInbound: vi.fn(async () => recorded()) };
+    const guided = vi.fn(async () => true);
+    const debouncer = { schedule: vi.fn() };
+    const handle = createInboundHandler({
+      repository,
+      outbound: { reply: vi.fn() } as unknown as BotOutbound,
+      queue: new PhoneQueue(),
+      debouncer,
+      guided,
+      isBotEnabled: async () => true,
+      logger,
+    });
+    const order = { catalogId: '123', items: [{ productRetailerId: 'p1', quantity: 3 }] };
+
+    await handle([message({ type: 'order', text: null, order })]);
+
+    expect(repository.recordInbound).toHaveBeenCalledWith(
+      expect.objectContaining({ content: '[Carrito del catálogo: 3 × p1]' }),
+    );
+    expect(guided).toHaveBeenCalledWith('session-1', expect.objectContaining({ order }));
+    expect(debouncer.schedule).not.toHaveBeenCalled();
   });
 
   it('stays silent when a human took over the conversation', async () => {

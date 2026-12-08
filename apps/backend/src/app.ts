@@ -73,6 +73,8 @@ export interface AppDependencies {
   allowedOrigins?: string[];
   /** Override local image directory for tests and nonstandard deployments. */
   localImageDirectory?: string;
+  /** Optional feature routers built from configuration (e.g. WhatsApp catalog sync). */
+  extraRouters?: { path: string; router: Router }[];
   /** Extra webhook routers (payment gateway), mounted at /webhooks/<path>. */
   webhookRouters?: { path: string; router: Router }[];
   /** WhatsApp webhook. Without it (or with config null) the webhook answers 503. */
@@ -147,6 +149,9 @@ export function createApp(deps: AppDependencies): Express {
       logger: deps.logger,
     }),
   );
+  for (const extra of deps.extraRouters ?? []) {
+    app.use(`/${extra.path}`, extra.router);
+  }
   for (const webhook of deps.webhookRouters ?? []) {
     app.use(`${WEBHOOK_PREFIX}${webhook.path}`, webhook.router);
   }

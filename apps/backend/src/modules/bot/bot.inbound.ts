@@ -18,7 +18,12 @@ export interface InboundHandlerDependencies {
    */
   guided?: (
     sessionId: string,
-    input: { text: string | null; replyId: string | null; isNewSession: boolean },
+    input: {
+      text: string | null;
+      replyId: string | null;
+      order: InboundMessage['order'];
+      isNewSession: boolean;
+    },
   ) => Promise<boolean>;
   /** Reads the Admin's switch on every message, so pausing the bot takes effect at once. */
   isBotEnabled: () => Promise<boolean>;
@@ -28,6 +33,16 @@ export interface InboundHandlerDependencies {
 /** Media placeholder stored as content when the customer sends a file without caption. */
 const MEDIA_PLACEHOLDER = { image: '[imagen]', document: '[documento]' } as const;
 const UNSUPPORTED_PLACEHOLDER = (type: string) => `[mensaje no soportado: ${type}]`;
+
+/** Text stored in the history for messages without text (cart, media, unsupported). */
+function placeholderFor(message: InboundMessage): string {
+  if (message.order) {
+    const items = message.order.items.map((item) => `${item.quantity} × ${item.productRetailerId}`);
+    return `[Carrito del catálogo: ${items.join(', ')}]`;
+  }
+  if (message.media) return MEDIA_PLACEHOLDER[message.media.kind];
+  return UNSUPPORTED_PLACEHOLDER(message.type);
+}
 
 /**
  * Entry point of every customer message: records it, then either answers a fixed fallback
@@ -43,11 +58,7 @@ export function createInboundHandler({
   logger,
 }: InboundHandlerDependencies) {
   async function handleOne(message: InboundMessage, phone: string): Promise<void> {
-    const content =
-      message.text ??
-      (message.media
-        ? MEDIA_PLACEHOLDER[message.media.kind]
-        : UNSUPPORTED_PLACEHOLDER(message.type));
+    const content = message.text ?? placeholderFor(message);
 
     const recorded = await repository.recordInbound({
       phone,
@@ -79,6 +90,7 @@ export function createInboundHandler({
       ? await guided(recorded.sessionId, {
           text: message.text,
           replyId: message.replyId,
+          order: message.order,
           isNewSession: recorded.isNewSession,
         })
       : false;

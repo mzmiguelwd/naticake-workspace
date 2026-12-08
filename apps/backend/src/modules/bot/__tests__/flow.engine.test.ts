@@ -25,8 +25,16 @@ const session: ChatSessionSnapshot = {
   expiresAt: NOW,
 };
 
-function setup() {
+function setup(options: { catalogId?: string; productListFails?: boolean } = {}) {
   const outbound = {
+    productList: vi.fn(
+      async (
+        _session: ChatSessionSnapshot,
+        _message: { catalogId: string; sections: { productRetailerIds: string[] }[] },
+      ) => {
+        if (options.productListFails) throw new Error('Products under review');
+      },
+    ),
     reply: vi.fn(async (_session: ChatSessionSnapshot, _text: string) => undefined),
     buttons: vi.fn(
       async (
@@ -87,6 +95,7 @@ function setup() {
   };
   const engine = createFlowEngine({
     outbound,
+    catalogId: options.catalogId ?? null,
     tools,
     getDeliveryPolicy: async () => 'El domicilio lo pagas al recibir.',
     logger,
@@ -223,5 +232,47 @@ describe('guided flow', () => {
   it('leaves unexpected free text to the LLM fallback', async () => {
     const { type } = setup();
     await expect(type('¿Las galletas tienen nueces?')).resolves.toBe(false);
+  });
+});
+
+describe('guided flow with the WhatsApp catalog', () => {
+  it('offers the native cart and turns the submitted order into the cart', async () => {
+    const { tap, engine, outbound, context } = setup({ catalogId: '123' });
+
+    await tap(FLOW_IDS.order);
+    expect(outbound.productList).toHaveBeenCalledTimes(1);
+    expect(outbound.productList.mock.calls[0]?.[1].sections[0]?.productRetailerIds).toEqual([
+      KINDER,
+      SMORE,
+    ]);
+    expect(outbound.list).not.toHaveBeenCalled();
+
+    await engine(session, context, {
+      text: null,
+      replyId: null,
+      isNewSession: false,
+      order: {
+        catalogId: '123',
+        items: [
+          { productRetailerId: KINDER, quantity: 3 },
+          { productRetailerId: SMORE, quantity: 2 },
+          { productRetailerId: 'deleted-product', quantity: 1 },
+        ],
+      },
+    });
+
+    expect(context.cart).toEqual([
+      { productId: KINDER, quantity: 3 },
+      { productId: SMORE, quantity: 2 },
+    ]);
+    expect(context.flow.step).toBe('cart_review');
+    expect(outbound.buttons.mock.calls.at(-1)?.[1]).toContain('quité 1 producto');
+  });
+
+  it('falls back to the list message when the catalog cannot be sent', async () => {
+    const { tap, outbound } = setup({ catalogId: '123', productListFails: true });
+
+    await tap(FLOW_IDS.order);
+    expect(outbound.list).toHaveBeenCalledTimes(1);
   });
 });

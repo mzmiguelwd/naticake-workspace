@@ -1,6 +1,11 @@
 import type { Logger } from 'pino';
 
-import type { ListSection, ReplyButton, WhatsAppMessenger } from '../whatsapp/index.js';
+import type {
+  ListSection,
+  ProductListSection,
+  ReplyButton,
+  WhatsAppMessenger,
+} from '../whatsapp/index.js';
 import { splitOutboundText } from './bot.messages.js';
 import type { BotRepository } from './bot.repository.js';
 
@@ -53,6 +58,30 @@ export function createBotOutbound({ repository, messenger, logger }: BotOutbound
         role: 'ASSISTANT',
         // Stored as text so the history (and the LLM fallback) knows what was offered.
         content: `${body}\n[Opciones: ${buttons.map((button) => button.title).join(' | ')}]`,
+        waMessageId,
+      });
+    },
+
+    /** Multi-product catalog message (native cart). */
+    async productList(
+      session: { id: string; customerPhone: string },
+      message: {
+        catalogId: string;
+        header: string;
+        body: string;
+        footer?: string;
+        sections: ProductListSection[];
+      },
+    ): Promise<void> {
+      const { waMessageId } = await messenger.sendProductList(session.customerPhone, message);
+      const count = message.sections.reduce(
+        (total, section) => total + section.productRetailerIds.length,
+        0,
+      );
+      await repository.recordOutbound({
+        sessionId: session.id,
+        role: 'ASSISTANT',
+        content: `${message.body}\n[Catálogo con ${count} productos]`,
         waMessageId,
       });
     },

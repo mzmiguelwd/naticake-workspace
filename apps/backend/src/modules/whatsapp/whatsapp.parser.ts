@@ -23,6 +23,17 @@ function extractReplyId(message: InboundMessagePayload): string | null {
   );
 }
 
+function extractOrder(message: InboundMessagePayload): InboundMessage['order'] {
+  if (message.type !== 'order' || !message.order) return null;
+  return {
+    catalogId: message.order.catalog_id ?? null,
+    items: message.order.product_items.map((item) => ({
+      productRetailerId: item.product_retailer_id,
+      quantity: item.quantity,
+    })),
+  };
+}
+
 function extractMedia(message: InboundMessagePayload): InboundMessage['media'] {
   if (message.type === 'image' && message.image) {
     return { kind: 'image', id: message.image.id, mimeType: message.image.mime_type ?? null };
@@ -67,6 +78,7 @@ export function parseWebhook(payload: WebhookPayload, now: Date = new Date()): P
           type: message.type,
           text: extractText(message),
           replyId: extractReplyId(message),
+          order: extractOrder(message),
           media: extractMedia(message),
           isSupported: SUPPORTED.has(message.type),
           phoneNumberId: value.metadata?.phone_number_id ?? null,

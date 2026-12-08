@@ -1,6 +1,7 @@
 import { jsonRequest, request } from '../../lib/http';
 import type {
   BusinessConfig,
+  CatalogSyncSummary,
   BusinessSettings,
   HoursException,
   UpdateBusinessSettingsInput,
@@ -24,6 +25,9 @@ export const settingsApi = {
       `${BUSINESS_PATH}/exceptions/${encodeURIComponent(date)}`,
       jsonRequest('PUT', input),
     ),
+
+  syncWhatsAppCatalog: () =>
+    request<CatalogSyncSummary>('/whatsapp-catalog/sync', { method: 'POST' }),
 
   removeException: (date: string) =>
     request<void>(`${BUSINESS_PATH}/exceptions/${encodeURIComponent(date)}`, { method: 'DELETE' }),

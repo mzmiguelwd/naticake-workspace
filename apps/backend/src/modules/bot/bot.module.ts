@@ -25,6 +25,8 @@ export interface BotRuntimeOptions {
   messenger: WhatsAppMessenger | null;
   /** Null when no LLM is configured: the bot answers a fixed greeting. */
   llm: LlmProvider | null;
+  /** Meta catalog id for the native cart (null: list messages). */
+  catalogId?: string | null;
   /** Null when no payment gateway is configured: the bot says the team will send payment info. */
   payments: { createForOrder(orderId: string): Promise<OrderPaymentLink> } | null;
   logger: Logger;
@@ -101,6 +103,7 @@ export function createBotRuntime({
   messenger,
   llm,
   payments,
+  catalogId = null,
   logger,
 }: BotRuntimeOptions): BotRuntime {
   if (!messenger) {
@@ -145,6 +148,7 @@ export function createBotRuntime({
 
   const flowEngine = createFlowEngine({
     outbound,
+    catalogId,
     tools: toolDependencies,
     getDeliveryPolicy: async () => (await settingsService.getSettings()).deliveryPolicyText,
     logger: botLogger,
@@ -171,7 +175,12 @@ export function createBotRuntime({
     return handled;
   }
 
-  const synthetic = (replyId: string): FlowInput => ({ text: null, replyId, isNewSession: false });
+  const synthetic = (replyId: string): FlowInput => ({
+    text: null,
+    replyId,
+    order: null,
+    isNewSession: false,
+  });
 
   // Free text outside the flow: the LLM answers; without an LLM (or if it fails) the flow
   // repeats its options, so the customer is never stuck.

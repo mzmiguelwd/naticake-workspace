@@ -29,9 +29,10 @@ interface WompiTransactionBody {
   payment_link_id?: string | null;
 }
 
+/** `wompiStatus`, not `status`: the global error handler reads `status` as this API's response code. */
 export class WompiApiError extends Error {
   constructor(
-    readonly status: number,
+    readonly wompiStatus: number,
     message: string,
   ) {
     super(message);

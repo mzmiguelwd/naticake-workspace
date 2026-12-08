@@ -37,14 +37,15 @@ export const whatsappErrors = {
 };
 
 /** Raised by the Cloud API client when Meta answers with an error. */
+/** `metaStatus`, not `status`: the global error handler reads `status` as this API's response code. */
 export class WhatsAppApiError extends Error {
-  readonly status: number;
+  readonly metaStatus: number;
   readonly metaCode: number | undefined;
 
-  constructor(status: number, metaCode: number | undefined, message: string) {
+  constructor(metaStatus: number, metaCode: number | undefined, message: string) {
     super(message);
     this.name = 'WhatsAppApiError';
-    this.status = status;
+    this.metaStatus = metaStatus;
     this.metaCode = metaCode;
   }
 }

@@ -50,3 +50,10 @@ export interface UpsertExceptionInput {
 export type UpdateBusinessSettingsInput = Partial<
   Pick<BusinessSettings, 'botEnabled' | 'paymentLinkTtlMinutes' | 'deliveryPolicyText'>
 >;
+
+/** Result of POST /whatsapp-catalog/sync. */
+export interface CatalogSyncSummary {
+  upserted: number;
+  removed: number;
+  withoutImage: string[];
+}

@@ -3,10 +3,11 @@ import {
   geminiConfigFrom,
   parseEnv,
   paymentsConfigFrom,
+  whatsappCatalogConfigFrom,
   whatsappConfigFrom,
 } from './env.js';
 
-export type { GeminiConfig, PaymentsConfig, WhatsAppConfig } from './env.js';
+export type { GeminiConfig, PaymentsConfig, WhatsAppCatalogConfig, WhatsAppConfig } from './env.js';
 
 // Reads process.env once, when this module is first imported.
 // The logger cannot be used here because it depends on this configuration,
@@ -31,3 +32,6 @@ export const geminiConfig = geminiConfigFrom(env);
 
 /** Online payment gateway (Wompi, or the fake one in development), or null. */
 export const paymentsConfig = paymentsConfigFrom(env);
+
+/** Meta catalog sync (native WhatsApp cart), or null. */
+export const whatsappCatalogConfig = whatsappCatalogConfigFrom(env);

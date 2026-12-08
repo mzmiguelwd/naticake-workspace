@@ -15,6 +15,9 @@ export const WHATSAPP_LIMITS = {
   listRowDescriptionMax: 72,
   listSectionTitleMax: 24,
   listMaxRows: 10,
+  productListMaxItems: 30,
+  productListMaxSections: 10,
+  productListHeaderMax: 60,
   interactiveBodyMax: 1024,
   /** Raw webhook bodies are small JSON documents. */
   webhookBodyLimit: '1mb',
@@ -32,6 +35,8 @@ export const SUPPORTED_INBOUND_TYPES = [
   'document',
   'interactive',
   'button',
+  // Cart submitted from the WhatsApp catalog (native cart).
+  'order',
 ] as const;
 
 export const SIGNATURE_HEADER = 'x-hub-signature-256';

@@ -59,6 +59,36 @@ describe('parseWebhook', () => {
     expect(messages[0]?.text).toBe('Sí, confirmo');
   });
 
+  it('reads a cart submitted from the catalog', () => {
+    const { messages } = parse(
+      buildWebhookPayload([
+        {
+          id: 'wamid.5',
+          from: '573001234567',
+          type: 'order',
+          order: {
+            catalog_id: '123',
+            product_items: [
+              { product_retailer_id: 'p1', quantity: 3, item_price: 11000, currency: 'COP' },
+              { product_retailer_id: 'p2', quantity: '2', item_price: 11000, currency: 'COP' },
+            ],
+          },
+        },
+      ]),
+    );
+
+    expect(messages[0]).toMatchObject({
+      isSupported: true,
+      order: {
+        catalogId: '123',
+        items: [
+          { productRetailerId: 'p1', quantity: 3 },
+          { productRetailerId: 'p2', quantity: 2 },
+        ],
+      },
+    });
+  });
+
   it('flags unsupported types such as audio', () => {
     const { messages } = parse(
       buildWebhookPayload([

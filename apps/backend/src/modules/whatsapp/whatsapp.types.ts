@@ -11,6 +11,8 @@ export interface InboundMessage {
   text: string | null;
   /** Id of the tapped reply button or list row (guided flow), null for typed messages. */
   replyId: string | null;
+  /** Cart sent from the WhatsApp catalog (native cart), null otherwise. */
+  order: CatalogOrder | null;
   media: { kind: 'image' | 'document'; id: string; mimeType: string | null } | null;
   /** False for audio, video, stickers, location...: the bot answers with a fallback. */
   isSupported: boolean;
@@ -22,6 +24,17 @@ export interface ParsedWebhook {
   messages: InboundMessage[];
   /** Delivery/read receipts: acknowledged and counted, never sent to the bot (RF-HT14-8). */
   statusCount: number;
+}
+
+export interface CatalogOrder {
+  catalogId: string | null;
+  items: { productRetailerId: string; quantity: number }[];
+}
+
+export interface ProductListSection {
+  /** Max 24 characters. */
+  title: string;
+  productRetailerIds: string[];
 }
 
 export interface ReplyButton {
@@ -53,6 +66,17 @@ export interface WhatsAppMessenger {
     to: string,
     body: string,
     buttons: ReplyButton[],
+  ): Promise<{ waMessageId: string | null }>;
+  /** Multi-product message from the catalog: up to 30 products in up to 10 sections. */
+  sendProductList(
+    to: string,
+    message: {
+      catalogId: string;
+      header: string;
+      body: string;
+      footer?: string;
+      sections: ProductListSection[];
+    },
   ): Promise<{ waMessageId: string | null }>;
   /** A list message: up to 10 rows in total across sections. */
   sendList(

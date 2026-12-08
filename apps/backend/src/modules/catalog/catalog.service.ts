@@ -1,5 +1,6 @@
 import { logger } from '../../shared/logger/index.js';
 import { catalogErrors } from './catalog.errors.js';
+import { CATALOG_EVENTS, catalogEvents } from './catalog.events.js';
 import * as catalogRepository from './catalog.repository.js';
 import { imageStorage } from './catalog.storage.js';
 import type {
@@ -35,6 +36,15 @@ async function removeImage(url: string | null): Promise<void> {
 
 const discardImage = (stored: StoredImage): Promise<void> =>
   stored.isNew ? removeImage(stored.url) : Promise.resolve();
+
+/** Listener failures must never fail a request that already saved its change. */
+function publish(emit: () => void): void {
+  try {
+    emit();
+  } catch (error) {
+    logger.error({ err: error }, 'A catalog event listener failed');
+  }
+}
 
 export function listCategories() {
   return catalogRepository.findCategories();
@@ -82,6 +92,7 @@ export async function createProduct({ image, ...data }: CreateProductInput) {
 
     if (result.status === 'category_not_found') throw catalogErrors.categoryNotFound();
 
+    publish(() => catalogEvents.emit(CATALOG_EVENTS.productSaved, result.product));
     return result.product;
   } catch (error) {
     await discardImage(stored);
@@ -107,6 +118,7 @@ export async function updateProduct(id: string, { image, ...changes }: UpdatePro
       await removeImage(result.previousImageUrl);
     }
 
+    publish(() => catalogEvents.emit(CATALOG_EVENTS.productSaved, result.product));
     return result.product;
   } catch (error) {
     if (stored) await discardImage(stored);
@@ -122,4 +134,5 @@ export async function deleteProduct(id: string): Promise<void> {
   if (result.status === 'has_order_items') throw catalogErrors.productHasOrderItems();
 
   await removeImage(result.imageUrl);
+  publish(() => catalogEvents.emit(CATALOG_EVENTS.productDeleted, { id }));
 }

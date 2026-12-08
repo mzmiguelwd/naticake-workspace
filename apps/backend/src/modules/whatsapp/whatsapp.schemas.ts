@@ -19,6 +19,19 @@ const inboundMessageSchema = z.object({
   image: mediaSchema.optional(),
   document: mediaSchema.optional(),
   button: z.object({ text: z.string().optional(), payload: z.string().optional() }).optional(),
+  order: z
+    .object({
+      catalog_id: z.string().optional(),
+      product_items: z
+        .array(
+          z.object({
+            product_retailer_id: z.string(),
+            quantity: z.coerce.number().int(),
+          }),
+        )
+        .default([]),
+    })
+    .optional(),
   interactive: z
     .object({
       button_reply: z.object({ id: z.string(), title: z.string() }).optional(),

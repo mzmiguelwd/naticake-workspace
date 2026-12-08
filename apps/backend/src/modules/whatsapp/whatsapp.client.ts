@@ -19,7 +19,7 @@ const clip = (value: string, max: number) =>
   value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 
 interface GraphErrorBody {
-  error?: { message?: string; code?: number };
+  error?: { message?: string; code?: number; error_data?: { details?: string } };
 }
 
 interface SendResponse {
@@ -54,7 +54,12 @@ export function createWhatsAppClient({
       throw new WhatsAppApiError(
         response.status,
         body?.error?.code,
-        body?.error?.message ?? `WhatsApp API responded ${response.status}`,
+        [
+          body?.error?.message ?? `WhatsApp API responded ${response.status}`,
+          body?.error?.error_data?.details,
+        ]
+          .filter(Boolean)
+          .join(' | '),
       );
     }
 
@@ -96,6 +101,38 @@ export function createWhatsAppClient({
             buttons: buttons.slice(0, WHATSAPP_LIMITS.maxButtons).map((button) => ({
               type: 'reply',
               reply: { id: button.id, title: clip(button.title, WHATSAPP_LIMITS.buttonTitleMax) },
+            })),
+          },
+        },
+      });
+    },
+
+    sendProductList(to, { catalogId, header, body, footer, sections }) {
+      let remaining = WHATSAPP_LIMITS.productListMaxItems;
+      const limited = sections
+        .slice(0, WHATSAPP_LIMITS.productListMaxSections)
+        .map((section) => {
+          const ids = section.productRetailerIds.slice(0, Math.max(remaining, 0));
+          remaining -= ids.length;
+          return { section, ids };
+        })
+        .filter(({ ids }) => ids.length > 0);
+
+      return sendMessage({
+        to,
+        type: 'interactive',
+        interactive: {
+          type: 'product_list',
+          header: { type: 'text', text: clip(header, WHATSAPP_LIMITS.productListHeaderMax) },
+          body: { text: clip(body, WHATSAPP_LIMITS.interactiveBodyMax) },
+          ...(footer
+            ? { footer: { text: clip(footer, WHATSAPP_LIMITS.productListHeaderMax) } }
+            : {}),
+          action: {
+            catalog_id: catalogId,
+            sections: limited.map(({ section, ids }) => ({
+              title: clip(section.title, WHATSAPP_LIMITS.listSectionTitleMax),
+              product_items: ids.map((id) => ({ product_retailer_id: id })),
             })),
           },
         },

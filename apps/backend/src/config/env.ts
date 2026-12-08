@@ -106,6 +106,11 @@ const envSchema = z
     WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
     // Phone Number ID of the WhatsApp Business number (not the phone number itself).
     WHATSAPP_PHONE_NUMBER_ID: z.string().min(1).optional(),
+    // Meta commerce catalog linked to the WhatsApp number (native cart). Optional: without it the
+    // bot uses list messages. Products are synced from the app (needs catalog_management).
+    WHATSAPP_CATALOG_ID: z.string().regex(/^\d+$/).optional(),
+    // "link" Meta requires for each catalog item (store page, Instagram...).
+    WHATSAPP_CATALOG_PRODUCT_LINK: z.url().optional(),
     WHATSAPP_GRAPH_API_VERSION: z
       .string()
       .regex(/^v\d+\.\d+$/)
@@ -136,6 +141,9 @@ const envSchema = z
     // Development only: public URL of this backend (the tunnel). Without Wompi keys, the bot
     // sends a simulated payment page served at <url>/webhooks/fake-pay/...
     FAKE_PAYMENTS_PUBLIC_URL: z.url().optional(),
+    // Public URL of this backend. Turns local image paths (/uploads/...) into absolute URLs that
+    // Meta can download for the catalog. Not needed when images live in Supabase Storage.
+    PUBLIC_API_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
     const fail = (key: string, message: string): void => {
@@ -203,6 +211,33 @@ export interface WhatsAppConfig {
   accessToken: string;
   phoneNumberId: string;
   graphApiVersion: string;
+}
+
+export interface WhatsAppCatalogConfig {
+  catalogId: string;
+  accessToken: string;
+  graphApiVersion: string;
+  /** Base used to make relative image paths absolute (null: relative images are skipped). */
+  publicBaseUrl: string | null;
+  productLink: string;
+}
+
+/** Catalog sync settings, or null when no catalog (or no WhatsApp) is configured. */
+export function whatsappCatalogConfigFrom(env: Env): WhatsAppCatalogConfig | null {
+  if (!env.WHATSAPP_CATALOG_ID || !env.WHATSAPP_ACCESS_TOKEN) return null;
+
+  const publicBaseUrl = env.PUBLIC_API_URL ?? env.FAKE_PAYMENTS_PUBLIC_URL ?? null;
+  return {
+    catalogId: env.WHATSAPP_CATALOG_ID,
+    accessToken: env.WHATSAPP_ACCESS_TOKEN,
+    graphApiVersion: env.WHATSAPP_GRAPH_API_VERSION,
+    publicBaseUrl,
+    productLink:
+      env.WHATSAPP_CATALOG_PRODUCT_LINK ??
+      env.ALLOWED_ORIGINS?.[0] ??
+      publicBaseUrl ??
+      'https://www.whatsapp.com',
+  };
 }
 
 export type Env = z.infer<typeof envSchema>;
