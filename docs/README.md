@@ -13,6 +13,11 @@ All technical documentation is maintained in English; end-user UI copy and API e
 
 ## Directory Map
 
+### Audit and decisions
+
+- [`audit/README.md`](audit/README.md) — Enterprise audit plan (December 2026): phases, checklists and progress by module.
+- [`decisions/`](decisions/README.md) — Architecture Decision Records (ADRs).
+
 ### Architecture (`docs/architecture/`)
 
 - [`backend.md`](architecture/backend.md) — Modular monolith design, security & RBAC, `DataScope` (`isTest`) isolation, decoupled order/payment model, implemented API surface, and planned KDS/Bot subsystems.
@@ -24,6 +29,7 @@ All technical documentation is maintained in English; end-user UI copy and API e
 - [`deployment.md`](operations/deployment.md) — Environments (Local + Production), single `/api` proxy path, GitHub Actions CI/CD pipeline, Render/Vercel/Supabase setup, and rollback/secret-rotation strategy.
 - [`local_db.md`](operations/local_db.md) — Docker Postgres 17 daily workflow, `verify_init.sql`, `naticake_test` database, and rehearsing migrations against production dumps.
 - [`root_files.md`](operations/root_files.md) — Reference table for every configuration file at the repository root.
+- [`github-repository-settings.md`](operations/github-repository-settings.md) — Collaborator roles, branch rulesets, code security, Actions and visibility settings for the public repository.
 
 ### Planning (`docs/planning/`)
 

@@ -1,0 +1,100 @@
+# Enterprise Audit (December 2026)
+
+Goal: take Naticake from an academic project to a codebase the team can publish and present
+as real work experience. The audit runs on the `refactor/audit` branch, one phase or module at a
+time: findings and proposal first, approval, change, `npm run check`, one commit.
+
+Decisions taken along the way are recorded as ADRs in [`../decisions/`](../decisions/).
+
+## Ground rules
+
+- Code, comments, commits and documentation in **English**; user-facing copy in **Spanish**.
+- No behavior change without approval. Refactors keep the test suite green at every commit.
+- Each module ends with an up-to-date `README.md` (backend modules and frontend features alike).
+
+## Phases and status
+
+Legend: ✅ done · 🟡 in progress · ⬜ pending
+
+| #   | Phase                                                                                        | Status |
+| --- | -------------------------------------------------------------------------------------------- | ------ |
+| 0   | Baseline: branch, audit plan, ADR log                                                        | ✅     |
+| 1   | Public repository readiness: secrets, licensing, security policy, GitHub settings            | 🟡     |
+| 2   | Environment variables: naming, local/CI/production matrix, where each one lives              | ⬜     |
+| 3   | UI patterns guide: page vs panel vs dialog, skeletons, empty/error states, shared components | ⬜     |
+| 4   | Backend audit, module by module                                                              | ⬜     |
+| 5   | Frontend audit, feature by feature                                                           | ⬜     |
+| 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ⬜     |
+| 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | ⬜     |
+
+After the audit: production deployment (new environment matrix) and the Wompi payment gateway.
+
+## Phase 1 findings so far
+
+- **Secrets in history:** scanned all 205 commits for Meta tokens, Supabase JWTs, Wompi and
+  Gemini keys and remote database URLs with passwords. None found. `.env` files were never
+  committed. Phone numbers in code are placeholders (`573001234567`). No customer photos in git.
+- **Authorship:** 10 contributors. Publishing needs the team's agreement.
+- **Brand:** Naticake is a real business. Publishing its name and flows needs the owner's consent.
+- **Already in place:** `helmet`, `x-powered-by` disabled, CORS allow-list, global and webhook
+  rate limits, CI with `contents: read` and secrets in GitHub Secrets, 5xx details masked.
+- **Added:** `LICENSE` (all rights reserved, source visible for evaluation), `SECURITY.md`
+  (private reporting through GitHub), `CONTRIBUTING.md`, team credits in the README,
+  `"license": "UNLICENSED"` in every `package.json`, Dependabot (weekly, grouped, to `develop`)
+  and a CodeQL workflow.
+- **Dependency audit (`npm audit`, 2026-12-08):** 19 → 7 after `npm audit fix` (react-router,
+  cross-spawn, terser and the ESLint chain updated without breaking changes). Accepted risks,
+  none of them shipped to production:
+  - `effect` (high, ReDoS) inside the Prisma CLI, used only to migrate and generate. The only
+    "fix" downgrades Prisma 7 to 6. Wait for a Prisma release.
+  - `glob` / `minimatch` (moderate) inside `vite-plugin-pwa` → `workbox-build`, used only at
+    build time. The only "fix" downgrades the plugin. Wait for an upstream release.
+    Dependabot reports when the upstream fixes land.
+- **Pending (repository settings, done by an admin):** contributor and client consents; protect
+  `main` and `develop`; enable secret scanning with push protection, private vulnerability
+  reporting and Dependabot alerts; then switch visibility to public.
+
+## Module checklists
+
+### Backend module
+
+- [ ] Layering: routes → controller → service → repository; only `*.repository.ts` touches Prisma
+- [ ] One responsibility per file; no business rules in controllers or repositories
+- [ ] Names and comments in English; error messages for users in Spanish
+- [ ] Validation with Zod at the boundary; errors through `httpErrors` with stable codes
+- [ ] No duplicated logic that belongs in `shared/`
+- [ ] Tests cover the rules and the failure paths
+- [ ] `README.md`: purpose, endpoints, permissions, invariants
+
+### Frontend feature
+
+- [ ] Folder structure: `components/`, `*.api.ts`, `*.hooks.ts`, `*.types.ts`, `*.utils.ts`, `*.constants.ts`
+- [ ] Components under ~300 lines; logic in hooks/utils, not in the view
+- [ ] Page / panel / dialog chosen by the UI patterns guide
+- [ ] Skeletons for content with a known shape; shared empty/error states
+- [ ] Shared UI components used instead of local copies
+- [ ] User copy in Spanish, centralized in constants; inputs at 16px or more
+- [ ] Accessible names, focus handling, keyboard use
+- [ ] Tests for utils and the main interactions
+- [ ] `README.md`: purpose, screens, permissions, data flow
+
+## Progress by module
+
+| Backend module   | Status | Frontend feature | Status |
+| ---------------- | ------ | ---------------- | ------ |
+| orders           | ⬜     | orders           | ⬜     |
+| bot              | ⬜     | pos              | ⬜     |
+| catalog          | ⬜     | chats            | ⬜     |
+| customers        | ⬜     | customers        | ⬜     |
+| kds              | ⬜     | kitchen          | ⬜     |
+| online-payments  | ⬜     | catalog          | ⬜     |
+| whatsapp         | ⬜     | events           | ⬜     |
+| whatsapp-catalog | ⬜     | combos           | ⬜     |
+| settings         | ⬜     | settings         | ⬜     |
+| events           | ⬜     | metrics          | ⬜     |
+| combos           | ⬜     | users            | ⬜     |
+| users            | ⬜     | auth             | ⬜     |
+| auth             | ⬜     | profile          | ⬜     |
+| reports          | ⬜     | dev              | ⬜     |
+| test-phones      | ⬜     | error            | ⬜     |
+| health           | ⬜     |                  |        |
