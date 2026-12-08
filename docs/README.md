@@ -29,6 +29,7 @@ All technical documentation is maintained in English; end-user UI copy and API e
 - [`deployment.md`](operations/deployment.md) — Environments (Local + Production), single `/api` proxy path, GitHub Actions CI/CD pipeline, Render/Vercel/Supabase setup, and rollback/secret-rotation strategy.
 - [`local_db.md`](operations/local_db.md) — Docker Postgres 17 daily workflow, `verify_init.sql`, `naticake_test` database, and rehearsing migrations against production dumps.
 - [`root_files.md`](operations/root_files.md) — Reference table for every configuration file at the repository root.
+- [`local-whatsapp.md`](operations/local-whatsapp.md) — Running the WhatsApp bot locally with a stable ngrok domain, and troubleshooting webhooks.
 - [`environment.md`](operations/environment.md) — Every environment variable: naming rule, where it lives (local, CI, Render, GitHub) and the rules the validation enforces.
 - [`github-repository-settings.md`](operations/github-repository-settings.md) — Collaborator roles, branch rulesets, code security, Actions and visibility settings for the public repository.
 
