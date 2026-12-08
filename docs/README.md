@@ -13,6 +13,11 @@ All technical documentation is maintained in English; end-user UI copy and API e
 
 ## Directory Map
 
+### Audit and decisions
+
+- [`audit/README.md`](audit/README.md) — Enterprise audit plan (December 2026): phases, checklists and progress by module.
+- [`decisions/`](decisions/README.md) — Architecture Decision Records (ADRs).
+
 ### Architecture (`docs/architecture/`)
 
 - [`backend.md`](architecture/backend.md) — Modular monolith design, security & RBAC, `DataScope` (`isTest`) isolation, decoupled order/payment model, implemented API surface, and planned KDS/Bot subsystems.
