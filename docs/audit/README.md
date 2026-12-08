@@ -42,6 +42,14 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
   (private reporting through GitHub), `CONTRIBUTING.md`, team credits in the README,
   `"license": "UNLICENSED"` in every `package.json`, Dependabot (weekly, grouped, to `develop`)
   and a CodeQL workflow.
+- **Dependency audit (`npm audit`, 2026-12-08):** 19 → 7 after `npm audit fix` (react-router,
+  cross-spawn, terser and the ESLint chain updated without breaking changes). Accepted risks,
+  none of them shipped to production:
+  - `effect` (high, ReDoS) inside the Prisma CLI, used only to migrate and generate. The only
+    "fix" downgrades Prisma 7 to 6. Wait for a Prisma release.
+  - `glob` / `minimatch` (moderate) inside `vite-plugin-pwa` → `workbox-build`, used only at
+    build time. The only "fix" downgrades the plugin. Wait for an upstream release.
+    Dependabot reports when the upstream fixes land.
 - **Pending (repository settings, done by an admin):** contributor and client consents; protect
   `main` and `develop`; enable secret scanning with push protection, private vulnerability
   reporting and Dependabot alerts; then switch visibility to public.
