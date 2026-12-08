@@ -21,5 +21,5 @@ answer within five business days.
 - No secret is ever committed: `.env*` files are ignored, and only `.env.example` templates
   (with placeholders) are versioned.
 - Production secrets live in the hosting providers (Render, Vercel) and in GitHub Actions
-  secrets. See [`docs/operations/environment.md`](docs/operations/environment.md).
+  secrets. See [`docs/operations/deployment.md`](docs/operations/deployment.md).
 - WhatsApp and payment webhooks verify their signatures before doing anything.
