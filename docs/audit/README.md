@@ -50,9 +50,13 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
   - `glob` / `minimatch` (moderate) inside `vite-plugin-pwa` → `workbox-build`, used only at
     build time. The only "fix" downgrades the plugin. Wait for an upstream release.
     Dependabot reports when the upstream fixes land.
-- **Pending (repository settings, done by an admin):** contributor and client consents; protect
-  `main` and `develop`; enable secret scanning with push protection, private vulnerability
-  reporting and Dependabot alerts; then switch visibility to public.
+- **Published (2026-12-08):** contributors and the business owner agreed; publication files
+  merged to `main`; repository switched to public. Rulesets `protect-main` and
+  `protect-develop` active (pull request + 1 approval with owner bypass for pull requests only,
+  required checks, no deletions or force pushes): a direct push to either branch is rejected
+  with `GH013`. Secret scanning with push protection, Dependabot alerts and security updates,
+  private vulnerability reporting on; issues and pull requests limited to collaborators;
+  production secrets only in the `production` environment, deployable from `main` only.
 
 ## Module checklists
 
