@@ -9,6 +9,7 @@ import type { Server } from 'node:http';
 
 import { createApp } from './app.js';
 import {
+  appVersion,
   env,
   geminiConfig,
   paymentsConfig,
@@ -25,8 +26,6 @@ import { createWhatsAppClient } from './modules/whatsapp/index.js';
 import { createWhatsAppCatalog } from './modules/whatsapp-catalog/index.js';
 import { prisma } from './shared/db/prisma.js';
 import { logger } from './shared/logger/index.js';
-
-const LOCAL_VERSION = 'dev';
 
 // Must stay below the grace period the platform allows between SIGTERM and SIGKILL,
 // otherwise the forced-exit log would never be written.
@@ -90,7 +89,7 @@ if (!whatsappConfig) {
 
 const app = createApp({
   logger,
-  version: env.RENDER_GIT_COMMIT ?? LOCAL_VERSION,
+  version: appVersion,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   allowedOrigins: env.ALLOWED_ORIGINS,
   whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },

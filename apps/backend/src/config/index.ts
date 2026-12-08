@@ -1,4 +1,5 @@
 import {
+  appVersionFrom,
   type Env,
   geminiConfigFrom,
   parseEnv,
@@ -32,6 +33,9 @@ export const geminiConfig = geminiConfigFrom(env);
 
 /** Online payment gateway (Wompi, or the fake one in development), or null. */
 export const paymentsConfig = paymentsConfigFrom(env);
+
+/** Version reported by /health (commit SHA in production, "dev" locally). */
+export const appVersion = appVersionFrom(env);
 
 /** Meta catalog sync (native WhatsApp cart), or null. */
 export const whatsappCatalogConfig = whatsappCatalogConfigFrom(env);

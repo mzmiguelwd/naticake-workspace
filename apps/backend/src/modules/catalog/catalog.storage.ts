@@ -30,9 +30,9 @@ type StorageEnv = Pick<
   Env,
   | 'IMAGE_STORAGE_DRIVER'
   | 'IMAGE_STORAGE_LOCAL_DIR'
-  | 'SUPABASE_URL'
-  | 'SUPABASE_SERVICE_ROLE_KEY'
-  | 'SUPABASE_STORAGE_BUCKET'
+  | 'IMAGE_STORAGE_SUPABASE_URL'
+  | 'IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY'
+  | 'IMAGE_STORAGE_SUPABASE_BUCKET'
 >;
 
 const objectNameFor = (mimeType: ImageMimeType): string =>
@@ -138,15 +138,15 @@ function resolveImageStorageConfig(source: StorageEnv): ImageStorageConfig {
   }
 
   // env.ts already rejects a supabase driver without these two values.
-  if (!source.SUPABASE_URL || !source.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!source.IMAGE_STORAGE_SUPABASE_URL || !source.IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error('Supabase image storage is not configured');
   }
 
   return {
     driver: 'supabase',
-    url: source.SUPABASE_URL,
-    serviceRoleKey: source.SUPABASE_SERVICE_ROLE_KEY,
-    bucket: source.SUPABASE_STORAGE_BUCKET,
+    url: source.IMAGE_STORAGE_SUPABASE_URL,
+    serviceRoleKey: source.IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY,
+    bucket: source.IMAGE_STORAGE_SUPABASE_BUCKET,
   };
 }
 

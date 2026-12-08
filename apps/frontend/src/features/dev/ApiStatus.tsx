@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
-
-const API_URL = import.meta.env.VITE_API_URL as string;
+import { API_BASE_PATH } from '../../lib/http';
 
 const STATE_STYLES: Record<State['kind'], { card: string; indicator: string }> = {
   ok: { card: 'border-green-500 text-green-700', indicator: 'bg-green-500' },
@@ -22,14 +21,10 @@ function getErrorMessage(error: unknown, timedOut: boolean): string {
 
 // Componente de diagnóstico: verifica la conexión con el backend (GET /health).
 export function ApiStatus() {
-  const [state, setState] = useState<State>(
-    API_URL ? { kind: 'loading' } : { kind: 'error', message: 'Falta VITE_API_URL en el build' },
-  );
+  const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!API_URL) return;
-
     const controller = new AbortController();
     let cancelled = false;
     let timedOut = false;
@@ -41,7 +36,7 @@ export function ApiStatus() {
 
     const start = performance.now();
 
-    fetch(`${API_URL}/health`, { signal: controller.signal })
+    fetch(`${API_BASE_PATH}/health`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`El backend respondió ${res.status}`);
         return res.json() as Promise<unknown>;
@@ -85,7 +80,7 @@ export function ApiStatus() {
       </div>
 
       <p className="font-label-sm text-[11px] text-on-surface-variant mt-2 mb-3">
-        API: {API_URL || 'no definida'}
+        API: {API_BASE_PATH}
       </p>
 
       {state.kind === 'ok' && (

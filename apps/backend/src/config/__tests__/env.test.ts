@@ -4,9 +4,11 @@ import { parseEnv as parseDotenv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
 import {
+  appVersionFrom,
   geminiConfigFrom,
   isPublicHttpsUrl,
   parseEnv,
+  paymentsConfigFrom,
   whatsappCatalogConfigFrom,
   whatsappConfigFrom,
 } from '../env.js';
@@ -22,8 +24,8 @@ const validProduction = {
   ...valid,
   NODE_ENV: 'production',
   IMAGE_STORAGE_DRIVER: 'supabase',
-  SUPABASE_URL: 'https://storage.example.test',
-  SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+  IMAGE_STORAGE_SUPABASE_URL: 'https://storage.example.test',
+  IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY: 'test-key',
   ALLOWED_ORIGINS: 'https://naticake.vercel.app',
   TRUST_PROXY_HOPS: '1',
 };
@@ -77,6 +79,8 @@ describe('parseEnv', () => {
     ['TRUST_PROXY_HOPS', '-1'],
     ['IMAGE_STORAGE_DRIVER', 'remote'],
     ['RENDER_GIT_COMMIT', ''],
+    ['APP_VERSION', ''],
+    ['PAYMENT_GATEWAY', 'stripe'],
   ])('rejects %s set to %j', (name, value) => {
     expect(() => parseEnv({ ...valid, [name]: value })).toThrow(new RegExp(name));
   });
@@ -92,8 +96,8 @@ describe('parseEnv', () => {
     it('requires both credentials when the supabase driver is selected', () => {
       const attempt = () => parseEnv({ ...valid, IMAGE_STORAGE_DRIVER: 'supabase' });
 
-      expect(attempt).toThrow(/SUPABASE_URL/);
-      expect(attempt).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
+      expect(attempt).toThrow(/IMAGE_STORAGE_SUPABASE_URL/);
+      expect(attempt).toThrow(/IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY/);
     });
 
     it('does not require the credentials with the local driver', () => {
@@ -214,6 +218,46 @@ describe('parseEnv', () => {
         parseEnv({ ...catalogEnv, WHATSAPP_CATALOG_PRODUCT_LINK: 'http://localhost:5173' }),
       ).toThrow(/WHATSAPP_CATALOG_PRODUCT_LINK/);
     });
+  });
+
+  describe('online payments', () => {
+    const wompiKeys = { WOMPI_PRIVATE_KEY: 'prv_test_x', WOMPI_EVENTS_SECRET: 'test_events_x' };
+
+    it('turns no gateway on by default', () => {
+      expect(paymentsConfigFrom(parseEnv(valid))).toBeNull();
+    });
+
+    it('uses Wompi only when PAYMENT_GATEWAY says so, and requires its keys', () => {
+      expect(
+        paymentsConfigFrom(parseEnv({ ...valid, PAYMENT_GATEWAY: 'wompi', ...wompiKeys })),
+      ).toEqual({
+        kind: 'wompi',
+        privateKey: 'prv_test_x',
+        eventsSecret: 'test_events_x',
+      });
+      expect(() => parseEnv({ ...valid, PAYMENT_GATEWAY: 'wompi' })).toThrow(/WOMPI_PRIVATE_KEY/);
+      // Keys alone never turn payments on: the gateway is chosen explicitly.
+      expect(() => parseEnv({ ...valid, ...wompiKeys })).toThrow(/PAYMENT_GATEWAY is not wompi/);
+    });
+
+    it('serves the fake gateway at PUBLIC_API_URL, never in production', () => {
+      const tunnel = 'https://tunnel.trycloudflare.com';
+      expect(
+        paymentsConfigFrom(parseEnv({ ...valid, PAYMENT_GATEWAY: 'fake', PUBLIC_API_URL: tunnel })),
+      ).toEqual({ kind: 'fake', publicBaseUrl: tunnel });
+      expect(() => parseEnv({ ...valid, PAYMENT_GATEWAY: 'fake' })).toThrow(/PUBLIC_API_URL/);
+      expect(() =>
+        parseEnv({ ...validProduction, PAYMENT_GATEWAY: 'fake', PUBLIC_API_URL: tunnel }),
+      ).toThrow(/not allowed in production/);
+    });
+  });
+
+  it('reports APP_VERSION, else the commit Render sets, else "dev"', () => {
+    expect(appVersionFrom(parseEnv(valid))).toBe('dev');
+    expect(appVersionFrom(parseEnv({ ...valid, RENDER_GIT_COMMIT: 'abc123' }))).toBe('abc123');
+    expect(
+      appVersionFrom(parseEnv({ ...valid, APP_VERSION: '1.2.0', RENDER_GIT_COMMIT: 'abc123' })),
+    ).toBe('1.2.0');
   });
 
   it('builds the Gemini config with defaults and parsed fallbacks', () => {

@@ -8,3 +8,4 @@ supersedes an earlier one.
 | --------------------------------- | ------------------------------------------------------- | --------------------------- |
 | [0001](0001-language-policy.md)   | English for code and docs, Spanish for user-facing copy | Accepted                    |
 | [0002](0002-public-repository.md) | Publish the existing repository, keeping its history    | Accepted (pending consents) |
+| [0003](0003-same-origin-api.md)   | The frontend calls the API on its own origin (`/api`)   | Accepted                    |

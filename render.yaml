@@ -42,9 +42,38 @@ services:
       # The local disk is ephemeral on Render, so production must use Supabase Storage.
       - key: IMAGE_STORAGE_DRIVER
         value: supabase
-      - key: SUPABASE_URL
+      - key: IMAGE_STORAGE_SUPABASE_URL
         sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
+      - key: IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: SUPABASE_STORAGE_BUCKET
+      - key: IMAGE_STORAGE_SUPABASE_BUCKET
         value: menu-images
+      # Public URL of this service (catalog images, payment redirects).
+      - key: PUBLIC_API_URL
+        value: https://naticake-backend.onrender.com
+      # WhatsApp bot (Meta Cloud API). All four credentials or none.
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_CATALOG_ID
+        sync: false
+      - key: WHATSAPP_CATALOG_PRODUCT_LINK
+        value: https://naticake.vercel.app
+      # Free-text fallback of the bot (Google Gemini).
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_THINKING_LEVEL
+        value: low
+      # Online payments: set PAYMENT_GATEWAY=wompi together with both keys (the app refuses
+      # wompi without them, and the fake gateway in production). Unset: no payment links.
+      - key: PAYMENT_GATEWAY
+        sync: false
+      - key: WOMPI_PRIVATE_KEY
+        sync: false
+      - key: WOMPI_EVENTS_SECRET
+        sync: false

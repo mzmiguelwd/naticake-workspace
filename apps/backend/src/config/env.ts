@@ -29,14 +29,17 @@ const WHATSAPP_REQUIRED_KEYS = [
 const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
 
 const DEFAULT_LOCAL_IMAGE_DIR = 'uploads';
-const DEFAULT_SUPABASE_BUCKET = 'menu-images';
+const DEFAULT_IMAGE_STORAGE_SUPABASE_BUCKET = 'menu-images';
+const PAYMENT_GATEWAYS = ['wompi', 'fake'] as const;
 
 const ISSUE_MESSAGES = {
   invalidOrigin: 'must be an exact origin such as https://example.com',
   requiredWithSupabase: 'is required when IMAGE_STORAGE_DRIVER is supabase',
   requiredInProduction: 'is required when NODE_ENV is production',
   whatsappIncomplete: 'is required when any WHATSAPP_* credential is set',
-  wompiIncomplete: 'WOMPI_PRIVATE_KEY and WOMPI_EVENTS_SECRET must be set together',
+  requiredWithWompi: 'is required when PAYMENT_GATEWAY is wompi',
+  requiredWithFakePayments: 'is required when PAYMENT_GATEWAY is fake (the tunnel URL)',
+  wompiKeysWithoutGateway: 'is set but PAYMENT_GATEWAY is not wompi',
   fakePaymentsInProduction: 'the fake payment gateway is not allowed in production',
   supabaseInProduction:
     'must be supabase when NODE_ENV is production (the local disk is ephemeral)',
@@ -66,9 +69,10 @@ const originList = z
 const envSchema = z
   .object({
     LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
-    // Commit SHA of the running build. Render sets it automatically; locally it is unset.
-    // /health reports it as `version`, and the deploy workflow waits for it to match.
-    // An empty value is invalid: it would make /health report an empty version.
+    // Version of the running build (usually the commit SHA). /health reports it as `version`,
+    // and the deploy workflow waits for it to match. When unset, RENDER_GIT_COMMIT (set by
+    // Render automatically) is used. Empty values are invalid: /health would report "".
+    APP_VERSION: z.string().min(1).optional(),
     RENDER_GIT_COMMIT: z.string().min(1).optional(),
     NODE_ENV: z.enum(NODE_ENVIRONMENTS).default(DEFAULT_NODE_ENV),
     PORT: z.coerce.number().int().positive().max(MAX_PORT).default(DEFAULT_PORT),
@@ -79,9 +83,10 @@ const envSchema = z
     DIRECT_URL: z.string().min(1),
     IMAGE_STORAGE_DRIVER: z.enum(IMAGE_STORAGE_DRIVERS).default(DEFAULT_IMAGE_STORAGE_DRIVER),
     IMAGE_STORAGE_LOCAL_DIR: z.string().min(1).default(DEFAULT_LOCAL_IMAGE_DIR),
-    SUPABASE_URL: z.url().optional(),
-    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
-    SUPABASE_STORAGE_BUCKET: z.string().min(1).default(DEFAULT_SUPABASE_BUCKET),
+    // Supabase Storage, used when IMAGE_STORAGE_DRIVER=supabase (always in production).
+    IMAGE_STORAGE_SUPABASE_URL: z.url().optional(),
+    IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+    IMAGE_STORAGE_SUPABASE_BUCKET: z.string().min(1).default(DEFAULT_IMAGE_STORAGE_SUPABASE_BUCKET),
     JWT_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH),
     // Number of trusted proxy hops in front of the app. Required in production: a wrong value
     // breaks per-IP rate limiting. Outside production it is optional and the app uses 0.
@@ -137,16 +142,17 @@ const envSchema = z
     GEMINI_THINKING_LEVEL: z.enum(['minimal', 'low', 'medium', 'high']).optional(),
     // Per-attempt timeout in milliseconds.
     GEMINI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(30_000),
-    // --- Wompi (online payments). Sandbox keys start with prv_test_ / test_events_.
+    // --- Online payments. Unset: WhatsApp orders get no payment link.
+    // wompi: real gateway (needs the WOMPI_* keys). fake: simulated checkout page served by this
+    // backend at <PUBLIC_API_URL>/webhooks/fake-pay/..., for local development only.
+    PAYMENT_GATEWAY: z.enum(PAYMENT_GATEWAYS).optional(),
+    // Sandbox keys start with prv_test_ / test_events_.
     WOMPI_PRIVATE_KEY: z.string().min(1).optional(),
     WOMPI_EVENTS_SECRET: z.string().min(1).optional(),
     // Optional override; by default it is derived from the private key prefix.
     WOMPI_API_URL: z.url().optional(),
-    // Development only: public URL of this backend (the tunnel). Without Wompi keys, the bot
-    // sends a simulated payment page served at <url>/webhooks/fake-pay/...
-    FAKE_PAYMENTS_PUBLIC_URL: z.url().optional(),
-    // Public URL of this backend. Turns local image paths (/uploads/...) into absolute URLs that
-    // Meta can download for the catalog. Not needed when images live in Supabase Storage.
+    // Public URL of this backend (the tunnel in development). Serves the fake checkout page and
+    // turns local image paths (/uploads/...) into absolute URLs Meta can download.
     PUBLIC_API_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
@@ -156,9 +162,11 @@ const envSchema = z
     const isProduction = env.NODE_ENV === 'production';
 
     if (env.IMAGE_STORAGE_DRIVER === 'supabase') {
-      if (!env.SUPABASE_URL) fail('SUPABASE_URL', ISSUE_MESSAGES.requiredWithSupabase);
-      if (!env.SUPABASE_SERVICE_ROLE_KEY) {
-        fail('SUPABASE_SERVICE_ROLE_KEY', ISSUE_MESSAGES.requiredWithSupabase);
+      if (!env.IMAGE_STORAGE_SUPABASE_URL) {
+        fail('IMAGE_STORAGE_SUPABASE_URL', ISSUE_MESSAGES.requiredWithSupabase);
+      }
+      if (!env.IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY) {
+        fail('IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY', ISSUE_MESSAGES.requiredWithSupabase);
       }
     }
 
@@ -174,11 +182,18 @@ const envSchema = z
       fail('TRUST_PROXY_HOPS', ISSUE_MESSAGES.requiredInProduction);
     }
 
-    if (Boolean(env.WOMPI_PRIVATE_KEY) !== Boolean(env.WOMPI_EVENTS_SECRET)) {
-      fail('WOMPI_EVENTS_SECRET', ISSUE_MESSAGES.wompiIncomplete);
+    // The gateway is chosen explicitly; keys alone never turn payments on.
+    if (env.PAYMENT_GATEWAY === 'wompi') {
+      if (!env.WOMPI_PRIVATE_KEY) fail('WOMPI_PRIVATE_KEY', ISSUE_MESSAGES.requiredWithWompi);
+      if (!env.WOMPI_EVENTS_SECRET) fail('WOMPI_EVENTS_SECRET', ISSUE_MESSAGES.requiredWithWompi);
+    } else {
+      for (const key of ['WOMPI_PRIVATE_KEY', 'WOMPI_EVENTS_SECRET'] as const) {
+        if (env[key] !== undefined) fail(key, ISSUE_MESSAGES.wompiKeysWithoutGateway);
+      }
     }
-    if (isProduction && env.FAKE_PAYMENTS_PUBLIC_URL !== undefined) {
-      fail('FAKE_PAYMENTS_PUBLIC_URL', ISSUE_MESSAGES.fakePaymentsInProduction);
+    if (env.PAYMENT_GATEWAY === 'fake') {
+      if (isProduction) fail('PAYMENT_GATEWAY', ISSUE_MESSAGES.fakePaymentsInProduction);
+      if (!env.PUBLIC_API_URL) fail('PUBLIC_API_URL', ISSUE_MESSAGES.requiredWithFakePayments);
     }
 
     const whatsappKeysSet = WHATSAPP_REQUIRED_KEYS.filter((key) => env[key] !== undefined);
@@ -243,7 +258,7 @@ export function isPublicHttpsUrl(value: string): boolean {
 export function whatsappCatalogConfigFrom(env: Env): WhatsAppCatalogConfig | null {
   if (!env.WHATSAPP_CATALOG_ID || !env.WHATSAPP_ACCESS_TOKEN) return null;
 
-  const publicBaseUrl = env.PUBLIC_API_URL ?? env.FAKE_PAYMENTS_PUBLIC_URL ?? null;
+  const publicBaseUrl = env.PUBLIC_API_URL ?? null;
   return {
     catalogId: env.WHATSAPP_CATALOG_ID,
     accessToken: env.WHATSAPP_ACCESS_TOKEN,
@@ -299,9 +314,9 @@ export type PaymentsConfig =
   | { kind: 'wompi'; privateKey: string; eventsSecret: string; apiUrl?: string }
   | { kind: 'fake'; publicBaseUrl: string };
 
-/** Wompi when its keys are set; the fake gateway in development; otherwise no online payments. */
+/** The gateway PAYMENT_GATEWAY names (parseEnv already checked its settings), or null. */
 export function paymentsConfigFrom(env: Env): PaymentsConfig | null {
-  if (env.WOMPI_PRIVATE_KEY && env.WOMPI_EVENTS_SECRET) {
+  if (env.PAYMENT_GATEWAY === 'wompi' && env.WOMPI_PRIVATE_KEY && env.WOMPI_EVENTS_SECRET) {
     return {
       kind: 'wompi',
       privateKey: env.WOMPI_PRIVATE_KEY,
@@ -309,8 +324,13 @@ export function paymentsConfigFrom(env: Env): PaymentsConfig | null {
       ...(env.WOMPI_API_URL ? { apiUrl: env.WOMPI_API_URL } : {}),
     };
   }
-  if (env.FAKE_PAYMENTS_PUBLIC_URL) {
-    return { kind: 'fake', publicBaseUrl: env.FAKE_PAYMENTS_PUBLIC_URL };
+  if (env.PAYMENT_GATEWAY === 'fake' && env.PUBLIC_API_URL) {
+    return { kind: 'fake', publicBaseUrl: env.PUBLIC_API_URL };
   }
   return null;
+}
+
+/** Version reported by /health: APP_VERSION, else the commit Render sets, else "dev". */
+export function appVersionFrom(env: Env): string {
+  return env.APP_VERSION ?? env.RENDER_GIT_COMMIT ?? 'dev';
 }

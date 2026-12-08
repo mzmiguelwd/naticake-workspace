@@ -18,4 +18,4 @@ Online payment of WhatsApp orders through a payment gateway: Wompi in sandbox/pr
 - Idempotent: an already `PAID` link or an already paid order never records a second payment or notification. Confirmations of the same link are serialized in-process.
 - A gateway amount different from the link is never recorded (logged as an error for review).
 - Money received for an order that was already cancelled is logged for a manual refund.
-- The fake gateway (`FAKE_PAYMENTS_PUBLIC_URL`) serves `GET/POST /webhooks/fake-pay/:linkId` and is refused in production by the environment validation.
+- The fake gateway (`PAYMENT_GATEWAY=fake`, served at `PUBLIC_API_URL`) serves `GET/POST /webhooks/fake-pay/:linkId` and is refused in production by the environment validation.

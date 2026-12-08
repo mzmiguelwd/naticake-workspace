@@ -58,6 +58,19 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
   private vulnerability reporting on; issues and pull requests limited to collaborators;
   production secrets only in the `production` environment, deployable from `main` only.
 
+## Phase 2 findings and changes
+
+- Naming rule recorded in `docs/operations/environment.md`: purpose first when providers are
+  interchangeable, provider in the name when the value is provider-specific.
+- `SUPABASE_*` → `IMAGE_STORAGE_SUPABASE_*` (they configure image storage, not Supabase at large).
+- `FAKE_PAYMENTS_PUBLIC_URL` removed: explicit `PAYMENT_GATEWAY=wompi|fake` plus one
+  `PUBLIC_API_URL`. Wompi keys alone no longer turn payments on.
+- `VITE_API_URL` removed (the frontend always calls `/api`, ADR 0003).
+- `APP_VERSION`, falling back to Render's `RENDER_GIT_COMMIT`, so the app does not depend on the
+  host's variable name.
+- `INITIAL_ADMIN_EMAIL` documented; `render.yaml` lists every production variable.
+- Renames apply in Render with the EP-09 release (`docs/operations/deployment.md`, section 7).
+
 ## Module checklists
 
 ### Backend module
