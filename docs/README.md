@@ -22,6 +22,7 @@ All technical documentation is maintained in English; end-user UI copy and API e
 
 - [`backend.md`](architecture/backend.md) — Modular monolith design, security & RBAC, `DataScope` (`isTest`) isolation, decoupled order/payment model, implemented API surface, and planned KDS/Bot subsystems.
 - [`frontend.md`](architecture/frontend.md) — PWA structure, feature modules, route-level code splitting, in-memory session & permission handling, and error flow.
+- [`ui-patterns.md`](architecture/ui-patterns.md) — Page vs master-detail panel vs dialog, loading indicators, feedback states, copy and shared UI building blocks.
 - [`conventions.md`](architecture/conventions.md) — Folder layout, strict layering rules, testing standards (`__tests__/`), and step-by-step guides to add backend endpoints or frontend actions.
 
 ### Operations (`docs/operations/`)
