@@ -21,18 +21,21 @@ admin in **Settings**; nothing in this file changes GitHub by itself.
 ### `protect-main`
 
 - Enforcement: **Active**. Target branches: `main`.
-- Bypass list: Repository admin, **for pull requests only** (emergencies; never direct pushes).
+- Bypass list: Repository admin, **for pull requests only**. The owner can merge their own pull
+  requests (GitHub does not allow self-approval) but never push directly.
 - Rules:
   - Restrict deletions; Block force pushes.
-  - Require a pull request before merging: 1 approval when two or more people are active,
-    otherwise 0; dismiss stale approvals on new commits; require conversation resolution.
-  - Require status checks to pass: `Lint, test and build` and `Analyze (javascript-typescript)`;
-    require branches to be up to date before merging.
-  - Require linear history (squash or rebase merges only).
+  - Require a pull request before merging: **1 approval** (collaborators need the owner's
+    review); dismiss stale approvals on new commits; require conversation resolution.
+  - Require status checks to pass: `Lint, test and build` and `Analyze (javascript-typescript)`
+    (add them once each has run at least once); require branches to be up to date.
+  - **No** "Require linear history": releases merge `develop` into `main` with a merge commit,
+    which keeps both branches in sync. Squashing or rebasing a release would make them diverge.
 
 ### `protect-develop`
 
-- Same as `main`, without "up to date" and without linear history if merge commits are preferred.
+- Same as `main`, except "require branches to be up to date" (feature branches merge often and
+  CI already runs on every pull request).
 
 ## 3. Code security (Settings → Code security)
 
@@ -53,8 +56,8 @@ admin in **Settings**; nothing in this file changes GitHub by itself.
 
 ## 5. General (Settings → General)
 
-- Pull requests: allow **squash merging** (and rebase if wanted); disable merge commits if
-  linear history is required; **automatically delete head branches**.
+- Pull requests: keep **merge commits** allowed (releases from `develop` to `main` use them);
+  squash is fine for feature branches; **automatically delete head branches**.
 - Features: Wiki off (docs live in `docs/`), Issues on, Discussions off.
 - Last step, once every contributor and the business owner agree:
   **Danger Zone → Change visibility → Public**.
