@@ -12,6 +12,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      # Major versions arrive together in one pull request, to be reviewed on purpose.
+      major:
+        update-types: [major]
+    ignore:
+      # Types must match the Node.js major in .nvmrc (24); bump them together with Node.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop
