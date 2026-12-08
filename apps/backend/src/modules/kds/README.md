@@ -4,7 +4,7 @@ Provides the real-time Kitchen Display System (KDS) queue and Server-Sent Events
 
 ## Endpoints
 
-- `GET /api/kds/queue`: Returns active kitchen orders (`PENDING` and `IN_PREPARATION`) ordered by `scheduledFor ASC, createdAt ASC`, including items (product name and quantity), `deliveryMethod`, `scheduledFor`, `preparationStartedAt`, and `maxPrepTimeMinutes`. Requires authentication and `orders:view`.
+- `GET /api/kds/queue`: Returns active kitchen orders (`PENDING`, `IN_PREPARATION` and `READY`, which stays until it is delivered) ordered by `scheduledFor ASC, createdAt ASC`, including items (product name and quantity), `source`, `readyNotifiedAt`, `deliveryMethod`, `scheduledFor`, `preparationStartedAt`, and `maxPrepTimeMinutes`. Requires authentication and `orders:view`.
 - `POST /api/kds/stream-ticket`: Issues a single-use, 30-second stream ticket bound to the caller's `DataScope` (`isTest`) and permissions. Requires authentication and `orders:view`.
 - `GET /api/kds/stream?ticket=...`: Opens an SSE stream after validating and consuming the single-use ticket (returns `401 KDS_INVALID_TICKET` if missing, expired, or reused). Sends a `: heartbeat` comment every 25 seconds with `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`.
 
@@ -12,7 +12,7 @@ Provides the real-time Kitchen Display System (KDS) queue and Server-Sent Events
 
 Subscribed to post-commit domain events from `orders.events.ts`:
 
-- `order.status_changed`: Emitted when an active order is created (`PENDING` or `IN_PREPARATION`) or transitions state. Payload contains the sanitized `KdsQueueItem`.
+- `order.status_changed`: Emitted when an active order is created (`PENDING`, `IN_PREPARATION` or `READY`) or transitions state. Payload contains the sanitized `KdsQueueItem`.
 - `order.removed`: Emitted when an order is `CANCELLED`. Payload contains `{ id, orderNumber, status }`.
 
 ## Invariants

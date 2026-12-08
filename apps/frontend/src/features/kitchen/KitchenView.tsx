@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { UtensilsCrossed, Wifi, WifiOff } from 'lucide-react';
+import { CalendarDays, ChevronDown, Wifi, WifiOff } from 'lucide-react';
 
 import { FilterPills } from '../../components/ui/FilterPills';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ConflictState } from '../../components/ui/states/ConflictState';
-import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { useCan } from '../auth/auth.store';
 import { KitchenOrderCard } from './components/KitchenOrderCard';
@@ -12,6 +11,7 @@ import { KitchenSkeleton } from './components/KitchenSkeleton';
 import { KDS_ADVANCE_PERMISSION, KDS_DELIVER_PERMISSION, KDS_MESSAGES } from './kitchen.constants';
 import { useKitchenQueue, useLiveClock } from './kitchen.hooks';
 import type { KdsFilter, KdsQueueItem } from './kitchen.types';
+import { splitByDay } from './kitchen.utils';
 
 export function KitchenView() {
   const canAdvance = useCan(KDS_ADVANCE_PERMISSION);
@@ -29,28 +29,77 @@ export function KitchenView() {
     clearConflict,
     refetch,
     transitionOrder,
+    notifyingId,
+    notifyCustomer,
   } = useKitchenQueue();
+
+  // Today (plus late orders) drives the columns; later days wait in a collapsible section.
+  const { today: todayOrders, upcoming: upcomingOrders } = useMemo(
+    () => splitByDay(orders, nowMs),
+    [orders, nowMs],
+  );
 
   const { pendingOrders, inPrepOrders, readyOrders } = useMemo(
     () => ({
-      pendingOrders: orders.filter((order) => order.status === 'PENDING'),
-      inPrepOrders: orders.filter((order) => order.status === 'IN_PREPARATION'),
-      readyOrders: orders.filter((order) => order.status === 'READY'),
+      pendingOrders: todayOrders.filter((order) => order.status === 'PENDING'),
+      inPrepOrders: todayOrders.filter((order) => order.status === 'IN_PREPARATION'),
+      readyOrders: todayOrders.filter((order) => order.status === 'READY'),
     }),
-    [orders],
+    [todayOrders],
   );
 
   const filterOptions = useMemo(
     () => [
-      { value: 'ALL' as const, label: `Todos (${orders.length})` },
+      { value: 'ALL' as const, label: `Todos (${todayOrders.length})` },
       { value: 'PENDING' as const, label: `Por preparar (${pendingOrders.length})` },
       { value: 'IN_PREPARATION' as const, label: `En preparación (${inPrepOrders.length})` },
       { value: 'READY' as const, label: `Listos (${readyOrders.length})` },
     ],
-    [orders.length, pendingOrders.length, inPrepOrders.length, readyOrders.length],
+    [todayOrders.length, pendingOrders.length, inPrepOrders.length, readyOrders.length],
   );
 
   const isConnected = connectionState === 'connected';
+
+  function renderCard(order: KdsQueueItem) {
+    return (
+      <KitchenOrderCard
+        key={order.id}
+        order={order}
+        nowMs={nowMs}
+        canAdvance={canAdvance}
+        canDeliver={canDeliver}
+        busyTarget={busyAction?.orderId === order.id ? busyAction.target : null}
+        onTransition={(target, to) => void transitionOrder(target, to)}
+        isNotifying={notifyingId === order.id}
+        onNotify={(target) => void notifyCustomer(target)}
+      />
+    );
+  }
+
+  function renderUpcoming() {
+    if (upcomingOrders.length === 0) return null;
+
+    return (
+      <details className="group rounded-2xl border border-surface-variant/30 bg-surface-container-lowest p-4 shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold uppercase tracking-wider text-on-surface-variant">
+          <span className="inline-flex items-center gap-2">
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            {KDS_MESSAGES.upcomingTitle}
+            <span className="rounded-full bg-surface-variant/30 px-2.5 py-0.5 text-xs tabular-nums text-on-surface">
+              {upcomingOrders.length}
+            </span>
+          </span>
+          <ChevronDown
+            className="h-4 w-4 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {upcomingOrders.map(renderCard)}
+        </div>
+      </details>
+    );
+  }
 
   function renderColumn(
     id: string,
@@ -82,17 +131,7 @@ export function KitchenView() {
               isSingleColumn ? 'grid gap-4 md:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-3'
             }
           >
-            {items.map((order) => (
-              <KitchenOrderCard
-                key={order.id}
-                order={order}
-                nowMs={nowMs}
-                canAdvance={canAdvance}
-                canDeliver={canDeliver}
-                busyTarget={busyAction?.orderId === order.id ? busyAction.target : null}
-                onTransition={(target, to) => void transitionOrder(target, to)}
-              />
-            ))}
+            {items.map(renderCard)}
           </div>
         )}
       </section>
@@ -102,15 +141,7 @@ export function KitchenView() {
   function renderContent() {
     if (isLoading) return <KitchenSkeleton />;
     if (error) return <ErrorState message={error} onRetry={refetch} />;
-    if (orders.length === 0) {
-      return (
-        <EmptyState
-          icon={UtensilsCrossed}
-          title={KDS_MESSAGES.emptyQueue}
-          description="Los nuevos pedidos aparecerán aquí automáticamente."
-        />
-      );
-    }
+    // The columns always show, even empty: the kitchen sees where new orders will land.
 
     const isSingleColumn = activeFilter !== 'ALL';
 
@@ -156,7 +187,12 @@ export function KitchenView() {
     const gridClass =
       activeFilter === 'ALL' ? 'grid gap-6 md:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-6';
 
-    return <div className={gridClass}>{visibleColumns.map((col) => col.node)}</div>;
+    return (
+      <div className="flex flex-col gap-6">
+        <div className={gridClass}>{visibleColumns.map((col) => col.node)}</div>
+        {renderUpcoming()}
+      </div>
+    );
   }
 
   return (
@@ -195,7 +231,7 @@ export function KitchenView() {
         />
       )}
 
-      {!isLoading && !error && orders.length > 0 && (
+      {!isLoading && !error && (
         <FilterPills
           options={filterOptions}
           value={activeFilter}

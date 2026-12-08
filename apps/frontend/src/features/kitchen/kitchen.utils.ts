@@ -120,3 +120,22 @@ export function formatScheduledDateTime(isoDate: string, nowMs: number): string 
 
   return `${dateLabel}, ${time}`;
 }
+
+/**
+ * Splits the queue into what Cocina works on today (including late orders from past days) and
+ * what is scheduled for later days, which can still be started early.
+ */
+export function splitByDay(
+  orders: KdsQueueItem[],
+  nowMs: number,
+): { today: KdsQueueItem[]; upcoming: KdsQueueItem[] } {
+  const todayKey = getBogotaDayKey(new Date(nowMs));
+  const today: KdsQueueItem[] = [];
+  const upcoming: KdsQueueItem[] = [];
+
+  for (const order of orders) {
+    const key = getBogotaDayKey(new Date(order.scheduledFor));
+    (key <= todayKey ? today : upcoming).push(order);
+  }
+  return { today, upcoming };
+}

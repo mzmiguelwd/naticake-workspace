@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardList, Wallet } from 'lucide-react';
+import {
+  BellRing,
+  Bike,
+  CheckCircle2,
+  ChefHat,
+  CirclePlay,
+  ClipboardList,
+  MessageCircleCheck,
+  Wallet,
+} from 'lucide-react';
 
 import { Button } from '../../../../components/ui/Button';
 import { FilterPills, type FilterPillOption } from '../../../../components/ui/FilterPills';
@@ -14,6 +23,7 @@ import { OrderCard } from '../../../orders/components/OrderCard';
 import { OrderDetailDialog } from '../../../orders/components/OrderDetailDialog';
 import { ordersApi } from '../../../orders/orders.api';
 import { FIRST_PAGE } from '../../../orders/orders.constants';
+import { formatOrderNumber } from '../../../orders/orders.utils';
 import { useOrders } from '../../../orders/orders.hooks';
 import type { OrderDetail, OrderListItem, PaymentEntry } from '../../../orders/orders.types';
 import { CancelOrderDialog } from '../../../orders/components/CancelOrderDialog';
@@ -28,6 +38,15 @@ import {
 import { useCan } from '../../../auth/auth.store';
 
 type TodayFilterKey = 'ALL' | 'PENDING' | 'UNPAID' | 'UNDELIVERED' | 'COMPLETED';
+
+/** The one action in flight, so the other buttons of that order wait for it. */
+type BusyAction = { orderId: string; kind: 'start' | 'ready' | 'notify' | 'deliver' };
+
+const noticeTimeFormat = new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'America/Bogota',
+  hour: 'numeric',
+  minute: '2-digit',
+});
 
 interface CancelTarget {
   id: string;
@@ -94,11 +113,12 @@ export function TodayOrdersTab() {
   const [isRecordingPayment, setIsRecordingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
-  const [deliveringOrderId, setDeliveringOrderId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
 
   const canViewFinancials = useCan('orders:view_financials');
   const canConfirmPayments = useCan('payments:confirm');
   const canDeliverOrders = useCan('orders:deliver');
+  const canAdvanceOrders = useCan('orders:advance_kitchen');
 
   const initialFilters = useMemo(() => ({ ...getTodayDateRange(), page: FIRST_PAGE }), []);
 
@@ -117,19 +137,56 @@ export function TodayOrdersTab() {
     setOrderToPay(order);
   };
 
-  const handleDeliverOrder = async (order: OrderListItem) => {
-    setDeliveringOrderId(order.id);
+  /** Runs one card action; the backend message is shown as is when it fails. */
+  const runAction = async (
+    order: OrderListItem,
+    kind: BusyAction['kind'],
+    action: () => Promise<unknown>,
+    success: string,
+    failure: string,
+  ) => {
+    setBusyAction({ orderId: order.id, kind });
 
     try {
-      await ordersApi.deliver(order.id);
+      await action();
       await refresh();
-      toast.success(`Pedido #${order.orderNumber} marcado como entregado.`);
+      toast.success(success);
     } catch (err: unknown) {
-      toast.error(toApiError(err, 'No se pudo marcar el pedido como entregado.').message);
+      toast.error(toApiError(err, failure).message);
+      void refresh();
     } finally {
-      setDeliveringOrderId(null);
+      setBusyAction(null);
     }
   };
+
+  const handleDeliverOrder = (order: OrderListItem) =>
+    runAction(
+      order,
+      'deliver',
+      () => ordersApi.deliver(order.id),
+      `Pedido ${formatOrderNumber(order)} entregado.`,
+      'No se pudo marcar el pedido como entregado.',
+    );
+
+  const handleAdvanceOrder = (order: OrderListItem, to: 'IN_PREPARATION' | 'READY') =>
+    runAction(
+      order,
+      to === 'READY' ? 'ready' : 'start',
+      () => ordersApi.transition(order.id, to),
+      to === 'READY'
+        ? `Pedido ${formatOrderNumber(order)} listo para entregar.`
+        : `Pedido ${formatOrderNumber(order)} en preparación.`,
+      'No se pudo actualizar el estado del pedido.',
+    );
+
+  const handleNotifyCustomer = (order: OrderListItem) =>
+    runAction(
+      order,
+      'notify',
+      () => ordersApi.notifyCustomer(order.id),
+      `Le avisamos al cliente del pedido ${formatOrderNumber(order)}.`,
+      'No se pudo avisar al cliente.',
+    );
 
   const handleCancelOrder = async (reason: string, refundConfirmed: boolean) => {
     if (!orderToCancel) return;
@@ -177,19 +234,75 @@ export function TodayOrdersTab() {
     const canPay =
       canConfirmPayments && canViewFinancials && order.status !== 'CANCELLED' && balance > 0;
     const canDeliver = canDeliverOrders && !isOrderFinalStatus(order.status);
+    // Caja runs the kitchen steps too: one button for the next step of the order.
+    const canStart = canAdvanceOrders && order.status === 'PENDING';
+    const canMarkReady = canAdvanceOrders && order.status === 'IN_PREPARATION';
+    const isReadyWhatsApp = order.status === 'READY' && order.source === 'WHATSAPP';
+    const canNotify = canDeliverOrders && isReadyWhatsApp && !order.readyNotifiedAt;
+    const wasNotified = isReadyWhatsApp && Boolean(order.readyNotifiedAt);
 
-    if (!canPay && !canDeliver) return undefined;
+    if (!canPay && !canDeliver && !canStart && !canMarkReady && !canNotify && !wasNotified) {
+      return undefined;
+    }
 
-    const isDelivering = deliveringOrderId === order.id;
+    const busy = busyAction?.orderId === order.id ? busyAction.kind : null;
+    const isDelivering = busy === 'deliver';
+    const isBusy = busyAction !== null;
+    const isDelivery = order.deliveryMethod === 'DELIVERY';
 
     return (
       <>
+        {wasNotified && order.readyNotifiedAt && (
+          <span className="inline-flex items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            <MessageCircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Cliente avisado · {noticeTimeFormat.format(new Date(order.readyNotifiedAt))}
+          </span>
+        )}
+        {canStart && (
+          <Button
+            size="sm"
+            variant="soft"
+            icon={CirclePlay}
+            isLoading={busy === 'start'}
+            loadingText="Iniciando…"
+            disabled={isBusy}
+            onClick={() => void handleAdvanceOrder(order, 'IN_PREPARATION')}
+          >
+            Iniciar preparación
+          </Button>
+        )}
+        {canMarkReady && (
+          <Button
+            size="sm"
+            variant="soft"
+            icon={ChefHat}
+            isLoading={busy === 'ready'}
+            loadingText="Marcando listo…"
+            disabled={isBusy}
+            onClick={() => void handleAdvanceOrder(order, 'READY')}
+          >
+            Marcar como listo
+          </Button>
+        )}
+        {canNotify && (
+          <Button
+            size="sm"
+            variant="soft"
+            icon={isDelivery ? Bike : BellRing}
+            isLoading={busy === 'notify'}
+            loadingText="Avisando…"
+            disabled={isBusy}
+            onClick={() => void handleNotifyCustomer(order)}
+          >
+            {isDelivery ? 'Avisar que salió' : 'Avisar que está listo'}
+          </Button>
+        )}
         {canPay && (
           <Button
             size="sm"
             variant="soft"
             icon={Wallet}
-            disabled={isDelivering}
+            disabled={isBusy}
             onClick={() => handleOpenPay(order)}
           >
             Cobrar
@@ -198,14 +311,14 @@ export function TodayOrdersTab() {
         {canDeliver && (
           <Button
             size="sm"
-            variant={canPay ? 'secondary' : 'soft'}
+            variant="secondary"
             icon={CheckCircle2}
             isLoading={isDelivering}
             loadingText="Entregando…"
-            disabled={deliveringOrderId !== null}
+            disabled={isBusy}
             onClick={() => void handleDeliverOrder(order)}
           >
-            Entregar
+            Marcar entregado
           </Button>
         )}
       </>

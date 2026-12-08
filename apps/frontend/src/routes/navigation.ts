@@ -6,7 +6,7 @@ import { can, type AuthState } from '../features/auth/auth.store';
  */
 export const ROUTE_PERMISSIONS = {
   pos: 'orders:create',
-  kds: 'orders:advance_kitchen',
+  kds: 'kds:view',
   metrics: 'reports:view',
   catalog: 'products:manage',
   combos: 'combos:manage',

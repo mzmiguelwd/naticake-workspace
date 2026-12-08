@@ -1,4 +1,4 @@
-import type { DeliveryMethod, OrderStatus } from '../../generated/prisma/client.js';
+import type { DeliveryMethod, OrderSource, OrderStatus } from '../../generated/prisma/client.js';
 
 export interface KdsQueueItemProduct {
   id: string;
@@ -12,8 +12,12 @@ export interface KdsQueueItem {
   orderNumber: number;
   isTest: boolean;
   status: OrderStatus;
+  /** WHATSAPP orders can be told they are ready / on their way. */
+  source: OrderSource;
   deliveryMethod: DeliveryMethod;
   scheduledFor: string;
+  /** When the customer was told (manual notice); null if not yet. */
+  readyNotifiedAt: string | null;
   preparationStartedAt: string | null;
   maxPrepTimeMinutes: number;
   customerName: string | null;

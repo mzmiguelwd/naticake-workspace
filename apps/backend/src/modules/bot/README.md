@@ -26,11 +26,12 @@ Taps and expected answers (a quantity, an address) are handled immediately. Free
 
 ## Order notices
 
-`bot.notifications.ts` listens to `order.status_changed` (published after the commit). When a
-WhatsApp order becomes `READY`, the customer gets "your order is ready" (pickup: come for it;
-delivery: the driver is being requested, delivery is paid on arrival). It goes through
-`notifyOrderCustomer`, so it is sent only inside Meta's 24 h free-text window, and a failure is
-logged without affecting the kitchen. `server.ts` binds it and unbinds it on shutdown.
+Marking an order `READY` sends nothing. The operator decides when to tell the customer, from the
+ready-orders tab: `POST /order-notices/:id` (`orders:deliver`, `bot.notifications.ts`) sends
+"on its way" (delivery) or "ready, come for it" (pickup) and stores `readyNotifiedAt`. It only
+works for WhatsApp orders that are `READY` and not notified yet; the claim on `readyNotifiedAt`
+makes two simultaneous taps send one message, and it is released if the message cannot be sent
+(no conversation, outside Meta's 24 h window, Meta error) so the operator can retry or call.
 
 ## Invariants
 

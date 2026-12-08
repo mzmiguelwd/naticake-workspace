@@ -1,17 +1,18 @@
 import { randomUUID } from 'node:crypto';
 
+import type { Router } from 'express';
 import type { Logger } from 'pino';
 
 import { requestContextStore } from '../../shared/context/index.js';
 import { getMenu } from '../catalog/index.js';
 import type { OrderCustomerNotifier, OrderPaymentLink } from '../online-payments/index.js';
-import { orderCreationService } from '../orders/index.js';
+import { claimReadyNotice, orderCreationService, releaseReadyNotice } from '../orders/index.js';
 import { settingsService } from '../settings/index.js';
 import type { InboundHandler, WhatsAppMessenger } from '../whatsapp/index.js';
 import { BOT_TIMING } from './bot.constants.js';
 import { parseContext } from './bot.context.js';
 import { createInboundHandler } from './bot.inbound.js';
-import { bindOrderStatusNotifications } from './bot.notifications.js';
+import { createOrderNoticeRouter, type SendNoticeResult } from './bot.notifications.js';
 import { createLlmProcessor } from './bot.orchestrator.js';
 import { createBotOutbound } from './bot.outbound.js';
 import { BurstDebouncer, PhoneQueue } from './bot.queue.js';
@@ -37,8 +38,8 @@ export interface BotRuntime {
   handleInbound: InboundHandler;
   /** Tells a customer about their order (payment received, link expired...). */
   notifyOrderCustomer: OrderCustomerNotifier;
-  /** Tells WhatsApp customers when the kitchen marks their order READY. Returns the unbind. */
-  bindOrderEvents(): () => void;
+  /** POST /order-notices/:id: the operator tells the customer their order is ready / on its way. */
+  orderNoticeRouter: Router | null;
   /** Cancels pending burst timers (graceful shutdown). */
   stop(): void;
 }
@@ -113,7 +114,7 @@ export function createBotRuntime({
     return {
       handleInbound: async () => undefined,
       notifyOrderCustomer: async () => undefined,
-      bindOrderEvents: () => () => undefined,
+      orderNoticeRouter: null,
       stop: () => undefined,
     };
   }
@@ -136,18 +137,24 @@ export function createBotRuntime({
     },
   };
 
-  const notifyOrderCustomer: OrderCustomerNotifier = async (orderId, text) => {
+  /** Writes to the order's chat. Outside Meta's 24 h window only a template could be sent. */
+  async function sendToOrderConversation(orderId: string, text: string): Promise<SendNoticeResult> {
     const session = await botRepository.findOrderConversation(orderId);
-    if (!session) return;
-
+    if (!session) return 'no_conversation';
     if (Date.now() - session.lastCustomerMessageAt.getTime() > FREE_TEXT_WINDOW_MS) {
-      botLogger.warn({ orderId }, 'Outside the 24 h window: notification needs a Meta template');
-      return;
+      return 'outside_window';
     }
 
     await queue.run(`session:${session.id}`, () =>
       outbound.reply(session, text, { role: 'SYSTEM' }),
     );
+    return 'sent';
+  }
+
+  const notifyOrderCustomer: OrderCustomerNotifier = async (orderId, text) => {
+    if ((await sendToOrderConversation(orderId, text)) === 'outside_window') {
+      botLogger.warn({ orderId }, 'Outside the 24 h window: notification needs a Meta template');
+    }
   };
 
   const flowEngine = createFlowEngine({
@@ -230,12 +237,12 @@ export function createBotRuntime({
     logger: botLogger,
   });
 
-  const bindOrderEvents = () =>
-    bindOrderStatusNotifications({
-      notify: notifyOrderCustomer,
-      findOrder: (orderId) => botRepository.findOrderNotice(orderId),
-      logger: botLogger,
-    });
+  const orderNoticeRouter = createOrderNoticeRouter({
+    findOrder: (orderId, isTest) => botRepository.findNoticeOrder(orderId, isTest),
+    claim: (orderId, isTest) => claimReadyNotice(orderId, { isTest }),
+    release: (orderId, isTest) => releaseReadyNotice(orderId, { isTest }),
+    send: sendToOrderConversation,
+  });
 
-  return { handleInbound, notifyOrderCustomer, bindOrderEvents, stop: () => debouncer.clear() };
+  return { handleInbound, notifyOrderCustomer, orderNoticeRouter, stop: () => debouncer.clear() };
 }

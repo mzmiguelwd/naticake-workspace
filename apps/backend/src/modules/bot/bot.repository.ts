@@ -188,11 +188,17 @@ export const botRepository = {
     return order?.chatSession ? toSnapshot(order.chatSession) : null;
   },
 
-  /** What the order-ready notice needs to pick its wording. */
-  async findOrderNotice(orderId: string) {
-    return prisma.order.findUnique({
-      where: { id: orderId },
-      select: { orderNumber: true, source: true, deliveryMethod: true },
+  /** What the manual "ready / on its way" notice checks, within the caller's data scope. */
+  async findNoticeOrder(orderId: string, isTest: boolean) {
+    return prisma.order.findFirst({
+      where: { id: orderId, isTest },
+      select: {
+        orderNumber: true,
+        source: true,
+        status: true,
+        deliveryMethod: true,
+        readyNotifiedAt: true,
+      },
     });
   },
 

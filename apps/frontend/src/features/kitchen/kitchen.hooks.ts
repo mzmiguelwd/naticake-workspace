@@ -41,6 +41,7 @@ export function useKitchenQueue() {
     target: KdsTransitionTarget;
   } | null>(null);
   const [conflictOrderId, setConflictOrderId] = useState<string | null>(null);
+  const [notifyingId, setNotifyingId] = useState<string | null>(null);
 
   const hasLoadedRef = useRef(false);
 
@@ -200,6 +201,25 @@ export function useKitchenQueue() {
     [fetchQueue],
   );
 
+  const notifyCustomer = useCallback(async (order: KdsQueueItem) => {
+    setNotifyingId(order.id);
+
+    try {
+      const { readyNotifiedAt } = await kitchenApi.notifyCustomer(order.id);
+      setOrders((prev) =>
+        prev.map((item) => (item.id === order.id ? { ...item, readyNotifiedAt } : item)),
+      );
+      toast.success(
+        KDS_MESSAGES.customerNotified(formatOrderNumber(order.orderNumber, order.isTest)),
+      );
+    } catch (err) {
+      // The backend says what to do instead (e.g. call the customer outside WhatsApp's window).
+      toast.error(err instanceof ApiError ? err.message : KDS_MESSAGES.notifyError);
+    } finally {
+      setNotifyingId(null);
+    }
+  }, []);
+
   return {
     orders,
     isLoading,
@@ -213,5 +233,7 @@ export function useKitchenQueue() {
       void fetchQueue();
     },
     transitionOrder,
+    notifyingId,
+    notifyCustomer,
   };
 }

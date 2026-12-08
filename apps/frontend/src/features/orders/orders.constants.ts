@@ -1,6 +1,7 @@
 import type { DeliveryMethod, OrderPaymentStatus, OrderStatus } from './orders.types';
 
 export const ORDERS_PATH = '/orders';
+export const ORDER_NOTICES_PATH = '/order-notices';
 
 /** Mirror the backend limits (apps/backend/src/modules/orders/orders.constants.ts). */
 export const CANCEL_REASON_MIN_LENGTH = 5;
@@ -68,11 +69,11 @@ export const ORDERS_MESSAGES = {
 
 export const ORDERS_PERMISSIONS = { deliver: 'orders:deliver' } as const;
 
-export const READY_ORDERS_STATUS = 'READY';
-export const READY_ORDERS_POLL_MS = 15_000;
-/** A ready order with no notification after this long is flagged (RF-HU11-5). */
+/**
+ * A ready WhatsApp order is flagged when the customer was not told and the delivery time is this
+ * close (or it has been ready this long, if it was ready late) (RF-HU11-5).
+ */
 export const READY_NOTIFICATION_GRACE_MS = 5 * 60_000;
-export const READY_SKELETON_CARDS = 3;
 export const FIRST_PAGE = 1;
 
 export const DISPLAY_LOCALE = 'es-CO';
@@ -83,30 +84,3 @@ export const DELIVERY_METHOD_LABELS: Record<DeliveryMethod, string> = {
   PICKUP: 'Retiro en tienda',
   DELIVERY: 'Domicilio',
 };
-
-/** Messages shown to the end user (Spanish). */
-export const READY_ORDERS_MESSAGES = {
-  title: 'Listos para entregar',
-  refresh: 'Actualizar',
-  refreshTitle: 'Actualizar pedidos',
-  loadFailed: 'No fue posible cargar los pedidos listos.',
-  deliverFailed: 'No fue posible registrar la entrega del pedido.',
-  conflictTitle: 'Cambio de estado concurrente detectado',
-  conflictBody:
-    'El pedido ya fue entregado o modificado por otro usuario. Se actualizó la lista automáticamente.',
-  errorTitle: 'No se pudo registrar la entrega',
-  closeNotice: 'Cerrar notificación',
-  emptyTitle: 'No hay pedidos listos por entregar',
-  emptyDescription:
-    'Cuando cocina complete un pedido, aparecerá aquí automáticamente para su entrega al cliente.',
-  skeletonLabel: 'Cargando pedidos listos',
-  ready: 'Listo',
-  notNotified: 'No notificado',
-  delivery: 'Entrega',
-  counterCustomer: 'Cliente mostrador',
-  note: 'Nota',
-  products: 'Productos',
-  total: 'Total',
-  deliver: 'Entregado',
-  delivering: 'Entregando…',
-} as const;

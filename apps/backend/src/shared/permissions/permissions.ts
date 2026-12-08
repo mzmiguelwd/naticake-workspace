@@ -5,6 +5,8 @@ export const PERMISSIONS = {
   ordersEdit: 'orders:edit',
   ordersCancel: 'orders:cancel',
   ordersAdvanceKitchen: 'orders:advance_kitchen',
+  /** Opens the kitchen screen. Separate from the actions, so the cashier can act without seeing it. */
+  kdsView: 'kds:view',
   ordersDeliver: 'orders:deliver',
   ordersViewFinancials: 'orders:view_financials',
   eventsView: 'events:view',
@@ -34,6 +36,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.ordersEdit]: 'Editar pedidos en curso',
   [PERMISSIONS.ordersCancel]: 'Cancelar pedidos',
   [PERMISSIONS.ordersAdvanceKitchen]: 'Avanzar pedidos en cocina',
+  [PERMISSIONS.kdsView]: 'Ver la pantalla de cocina',
   [PERMISSIONS.ordersDeliver]: 'Marcar pedidos como entregados',
   [PERMISSIONS.ordersViewFinancials]: 'Ver totales y pagos de los pedidos',
   [PERMISSIONS.eventsView]: 'Ver eventos y ferias',

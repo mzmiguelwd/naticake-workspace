@@ -547,3 +547,24 @@ export async function updateOrder({ orderId, input, editedById, scope }: UpdateO
     throw error;
   }
 }
+
+/**
+ * Records that the customer was told their READY order is ready / on its way. Only succeeds once
+ * and only while the order is READY, so two simultaneous taps send a single message.
+ */
+export async function claimReadyNotice(orderId: string, scope: DataScope): Promise<Date | null> {
+  const now = new Date();
+  const { count } = await prisma.order.updateMany({
+    where: { id: orderId, isTest: scope.isTest, status: 'READY', readyNotifiedAt: null },
+    data: { readyNotifiedAt: now },
+  });
+  return count === 1 ? now : null;
+}
+
+/** Undoes claimReadyNotice when the message could not be sent. */
+export async function releaseReadyNotice(orderId: string, scope: DataScope): Promise<void> {
+  await prisma.order.updateMany({
+    where: { id: orderId, isTest: scope.isTest },
+    data: { readyNotifiedAt: null },
+  });
+}

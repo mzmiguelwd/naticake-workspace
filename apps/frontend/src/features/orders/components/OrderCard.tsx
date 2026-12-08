@@ -29,7 +29,10 @@ export function OrderCard({
   actions,
 }: Readonly<OrderCardProps>) {
   const needsDelayWatch =
-    order.status === 'READY' && !order.readyNotifiedAt && Boolean(order.readyAt);
+    order.source === 'WHATSAPP' &&
+    order.status === 'READY' &&
+    !order.readyNotifiedAt &&
+    Boolean(order.readyAt);
   const [isDelayed, setIsDelayed] = useState(() => needsDelayWatch && isOverdueNotification(order));
 
   useEffect(() => {

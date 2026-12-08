@@ -1,100 +1,112 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createLogger } from '../../../shared/logger/create-logger.js';
-import type { OrderStatusChangedEvent } from '../../orders/index.js';
-import { orderEvents } from '../../orders/index.js';
-import { ORDER_EVENTS } from '../../orders/orders.constants.js';
+import { AppError } from '../../../shared/errors/app-error.js';
 import {
-  bindOrderStatusNotifications,
-  messageForStatusChange,
-  notifyStatusChange,
-  ORDER_STATUS_MESSAGES,
-  type OrderNotice,
+  type NoticeOrder,
+  noticeTextFor,
+  notifyOrderCustomerManually,
+  ORDER_NOTICE_ERRORS,
+  ORDER_NOTICE_MESSAGES,
+  type OrderNoticeDeps,
+  type SendNoticeResult,
 } from '../bot.notifications.js';
 
-const logger = createLogger({ level: 'silent' });
+const CLAIMED_AT = new Date('2026-12-08T19:40:00.000Z');
 
-const event = (to: OrderStatusChangedEvent['to']): OrderStatusChangedEvent => ({
-  orderId: 'order-1',
-  orderNumber: 42,
-  from: 'IN_PREPARATION',
-  to,
-  isTest: true,
-  actor: { type: 'user', userId: 'cook-1' },
-  reason: null,
-  occurredAt: new Date(),
-});
-
-const whatsappOrder = (overrides: Partial<OrderNotice> = {}): OrderNotice => ({
+const readyOrder = (overrides: Partial<NoticeOrder> = {}): NoticeOrder => ({
   orderNumber: 42,
   source: 'WHATSAPP',
-  deliveryMethod: 'PICKUP',
+  status: 'READY',
+  deliveryMethod: 'DELIVERY',
+  readyNotifiedAt: null,
   ...overrides,
 });
 
-function deps(order: OrderNotice | null) {
+function deps(
+  order: NoticeOrder | null,
+  options: { claimed?: Date | null; sendResult?: SendNoticeResult } = {},
+) {
+  const { claimed = CLAIMED_AT, sendResult = 'sent' } = options;
   return {
-    notify: vi.fn((_orderId: string, _text: string) => Promise.resolve()),
-    findOrder: vi.fn((_orderId: string) => Promise.resolve(order)),
-    logger,
-  };
+    findOrder: vi.fn((_id: string, _isTest: boolean) => Promise.resolve(order)),
+    claim: vi.fn((_id: string, _isTest: boolean) => Promise.resolve(claimed)),
+    release: vi.fn((_id: string, _isTest: boolean) => Promise.resolve()),
+    send: vi.fn((_id: string, _text: string) => Promise.resolve(sendResult)),
+  } satisfies OrderNoticeDeps;
 }
 
-describe('messageForStatusChange', () => {
-  it('tells pickup customers to come for their order', () => {
-    expect(messageForStatusChange(event('READY'), whatsappOrder())).toBe(
-      ORDER_STATUS_MESSAGES.readyForPickup(42),
+async function expectCode(promise: Promise<unknown>, code: string) {
+  const error: unknown = await promise.catch((caught: unknown) => caught);
+  expect(error).toBeInstanceOf(AppError);
+  expect((error as AppError).code).toBe(code);
+}
+
+describe('noticeTextFor', () => {
+  it('says "on its way" for deliveries and "come for it" for pickups', () => {
+    expect(noticeTextFor(readyOrder())).toBe(ORDER_NOTICE_MESSAGES.onTheWay(42));
+    expect(noticeTextFor(readyOrder({ deliveryMethod: 'PICKUP' }))).toBe(
+      ORDER_NOTICE_MESSAGES.readyForPickup(42),
     );
   });
-
-  it('tells delivery customers the driver is being requested', () => {
-    expect(
-      messageForStatusChange(event('READY'), whatsappOrder({ deliveryMethod: 'DELIVERY' })),
-    ).toBe(ORDER_STATUS_MESSAGES.readyForDelivery(42));
-  });
-
-  it('says nothing for POS orders or other statuses', () => {
-    expect(messageForStatusChange(event('READY'), whatsappOrder({ source: 'POS' }))).toBeNull();
-    expect(messageForStatusChange(event('DELIVERED'), whatsappOrder())).toBeNull();
-  });
 });
 
-describe('notifyStatusChange', () => {
-  it('notifies the customer when a WhatsApp order becomes READY', async () => {
-    const d = deps(whatsappOrder());
-    await notifyStatusChange(event('READY'), d);
-    expect(d.notify).toHaveBeenCalledWith('order-1', ORDER_STATUS_MESSAGES.readyForPickup(42));
+describe('notifyOrderCustomerManually', () => {
+  it('claims, sends the message and returns when it was notified', async () => {
+    const d = deps(readyOrder());
+
+    await expect(notifyOrderCustomerManually('order-1', true, d)).resolves.toEqual({
+      readyNotifiedAt: CLAIMED_AT.toISOString(),
+    });
+    expect(d.findOrder).toHaveBeenCalledWith('order-1', true);
+    expect(d.send).toHaveBeenCalledWith('order-1', ORDER_NOTICE_MESSAGES.onTheWay(42));
+    expect(d.release).not.toHaveBeenCalled();
   });
 
-  it('does not even load the order for other transitions', async () => {
-    const d = deps(whatsappOrder());
-    await notifyStatusChange(event('IN_PREPARATION'), d);
-    expect(d.findOrder).not.toHaveBeenCalled();
-    expect(d.notify).not.toHaveBeenCalled();
+  it('rejects missing, non-WhatsApp, not-ready and already notified orders without sending', async () => {
+    const cases: [NoticeOrder | null, string][] = [
+      [null, ORDER_NOTICE_ERRORS.notFound.code],
+      [readyOrder({ source: 'POS' }), ORDER_NOTICE_ERRORS.notWhatsApp.code],
+      [readyOrder({ status: 'IN_PREPARATION' }), ORDER_NOTICE_ERRORS.notReady.code],
+      [readyOrder({ readyNotifiedAt: CLAIMED_AT }), ORDER_NOTICE_ERRORS.alreadyNotified.code],
+    ];
+
+    for (const [order, code] of cases) {
+      const d = deps(order);
+      await expectCode(notifyOrderCustomerManually('order-1', false, d), code);
+      expect(d.send).not.toHaveBeenCalled();
+    }
   });
 
-  it('skips missing orders and never throws when sending fails', async () => {
-    const missing = deps(null);
-    await notifyStatusChange(event('READY'), missing);
-    expect(missing.notify).not.toHaveBeenCalled();
-
-    const failing = deps(whatsappOrder());
-    failing.notify.mockRejectedValueOnce(new Error('Meta down'));
-    await expect(notifyStatusChange(event('READY'), failing)).resolves.toBeUndefined();
+  it('sends a single message when two operators tap at the same time', async () => {
+    const d = deps(readyOrder(), { claimed: null });
+    await expectCode(
+      notifyOrderCustomerManually('order-1', false, d),
+      ORDER_NOTICE_ERRORS.alreadyNotified.code,
+    );
+    expect(d.send).not.toHaveBeenCalled();
   });
-});
 
-describe('bindOrderStatusNotifications', () => {
-  it('listens to post-commit status events until unbound', async () => {
-    const d = deps(whatsappOrder());
-    const unbind = bindOrderStatusNotifications(d);
+  it('releases the claim when WhatsApp cannot be used, so the operator can retry', async () => {
+    const outside = deps(readyOrder(), { sendResult: 'outside_window' });
+    await expectCode(
+      notifyOrderCustomerManually('order-1', false, outside),
+      ORDER_NOTICE_ERRORS.outsideWindow.code,
+    );
+    expect(outside.release).toHaveBeenCalledWith('order-1', false);
 
-    orderEvents.emit(ORDER_EVENTS.statusChanged, event('READY'));
-    await vi.waitFor(() => expect(d.notify).toHaveBeenCalledTimes(1));
+    const noChat = deps(readyOrder(), { sendResult: 'no_conversation' });
+    await expectCode(
+      notifyOrderCustomerManually('order-1', false, noChat),
+      ORDER_NOTICE_ERRORS.noConversation.code,
+    );
+    expect(noChat.release).toHaveBeenCalledWith('order-1', false);
 
-    unbind();
-    orderEvents.emit(ORDER_EVENTS.statusChanged, event('READY'));
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(d.notify).toHaveBeenCalledTimes(1);
+    const failing = deps(readyOrder());
+    failing.send.mockRejectedValueOnce(new Error('Meta down'));
+    await expectCode(
+      notifyOrderCustomerManually('order-1', false, failing),
+      ORDER_NOTICE_ERRORS.sendFailed.code,
+    );
+    expect(failing.release).toHaveBeenCalledWith('order-1', false);
   });
 });

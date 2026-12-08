@@ -1,67 +1,130 @@
-import type { Logger } from 'pino';
+import { type Request, type Response, Router } from 'express';
+import { z } from 'zod';
 
-import type { DeliveryMethod, OrderSource } from '../../generated/prisma/client.js';
-import type { OrderCustomerNotifier } from '../online-payments/index.js';
-import { orderEvents, type OrderStatusChangedEvent } from '../orders/index.js';
-import { ORDER_EVENTS } from '../orders/orders.constants.js';
+import type { DeliveryMethod, OrderSource, OrderStatus } from '../../generated/prisma/client.js';
+import { getDataScope } from '../../shared/context/index.js';
+import { httpErrors } from '../../shared/errors/app-error.js';
+import { HTTP_STATUS } from '../../shared/http/http-status.js';
+import { PERMISSIONS } from '../../shared/permissions/permissions.js';
+import { authenticate, requirePermission } from '../auth/index.js';
 
-/** Sent when the kitchen marks a WhatsApp order as READY. */
-export const ORDER_STATUS_MESSAGES = {
+/**
+ * Manual "your order is ready / on its way" notice. Marking an order READY sends nothing: the
+ * operator decides when to tell the customer (e.g. when the driver leaves for a 3 p.m. delivery).
+ */
+export const ORDER_NOTICE_MESSAGES = {
   readyForPickup: (orderNumber: number) =>
     `🍪 ¡Tu pedido *#${orderNumber}* está listo! Ya puedes pasar a recogerlo. ¡Te esperamos!`,
-  readyForDelivery: (orderNumber: number) =>
-    `🍪 ¡Tu pedido *#${orderNumber}* está listo! Ya estamos pidiendo el domicilio 🛵. Recuerda que el valor del domicilio se le paga al conductor al recibir.`,
+  onTheWay: (orderNumber: number) =>
+    `🛵 ¡Tu pedido *#${orderNumber}* va en camino! Recuerda que el valor del domicilio se le paga al conductor al recibir.`,
 } as const;
 
-export interface OrderNotice {
+export const ORDER_NOTICE_ERRORS = {
+  notFound: { code: 'ORDER_NOT_FOUND', message: 'El pedido no existe.' },
+  notWhatsApp: {
+    code: 'ORDER_NOT_FROM_WHATSAPP',
+    message: 'Solo se puede avisar por WhatsApp a pedidos que llegaron por WhatsApp.',
+  },
+  notReady: {
+    code: 'ORDER_NOT_READY',
+    message: 'Solo se puede avisar al cliente cuando el pedido está listo.',
+  },
+  alreadyNotified: { code: 'CUSTOMER_ALREADY_NOTIFIED', message: 'Al cliente ya se le avisó.' },
+  noConversation: {
+    code: 'NO_WHATSAPP_CONVERSATION',
+    message: 'No encontramos la conversación de WhatsApp de este pedido. Avísale por llamada.',
+  },
+  outsideWindow: {
+    code: 'OUTSIDE_WHATSAPP_WINDOW',
+    message:
+      'Pasaron más de 24 h desde el último mensaje del cliente y WhatsApp no permite escribirle. Avísale por llamada.',
+  },
+  sendFailed: {
+    code: 'NOTICE_SEND_FAILED',
+    message: 'WhatsApp no aceptó el mensaje. Intenta de nuevo en un momento.',
+  },
+} as const;
+
+export interface NoticeOrder {
   orderNumber: number;
   source: OrderSource;
+  status: OrderStatus;
   deliveryMethod: DeliveryMethod;
+  readyNotifiedAt: Date | null;
 }
 
-export interface OrderStatusNotificationDeps {
-  notify: OrderCustomerNotifier;
-  findOrder(orderId: string): Promise<OrderNotice | null>;
-  logger: Logger;
+/** What sending one free-text message to the order's chat can end in. */
+export type SendNoticeResult = 'sent' | 'no_conversation' | 'outside_window';
+
+export interface OrderNoticeDeps {
+  findOrder(orderId: string, isTest: boolean): Promise<NoticeOrder | null>;
+  /** Sets readyNotifiedAt if still empty and the order READY; null when someone else did. */
+  claim(orderId: string, isTest: boolean): Promise<Date | null>;
+  /** Undoes a claim whose message could not be sent. */
+  release(orderId: string, isTest: boolean): Promise<void>;
+  send(orderId: string, text: string): Promise<SendNoticeResult>;
 }
 
-/** The customer message for a status change, or null when there is nothing to say. */
-export function messageForStatusChange(
-  event: Pick<OrderStatusChangedEvent, 'to'>,
-  order: OrderNotice,
-): string | null {
-  if (event.to !== 'READY' || order.source !== 'WHATSAPP') return null;
+export function noticeTextFor(order: Pick<NoticeOrder, 'orderNumber' | 'deliveryMethod'>): string {
   return order.deliveryMethod === 'DELIVERY'
-    ? ORDER_STATUS_MESSAGES.readyForDelivery(order.orderNumber)
-    : ORDER_STATUS_MESSAGES.readyForPickup(order.orderNumber);
+    ? ORDER_NOTICE_MESSAGES.onTheWay(order.orderNumber)
+    : ORDER_NOTICE_MESSAGES.readyForPickup(order.orderNumber);
 }
 
-/** Handles one post-commit event. Never throws: a failed notice must not affect the kitchen. */
-export async function notifyStatusChange(
-  event: OrderStatusChangedEvent,
-  deps: OrderStatusNotificationDeps,
-): Promise<void> {
-  if (event.to !== 'READY') return;
+const fail = {
+  notFound: () =>
+    httpErrors.notFound(ORDER_NOTICE_ERRORS.notFound.code, ORDER_NOTICE_ERRORS.notFound.message),
+  unprocessable: (key: 'notWhatsApp' | 'noConversation' | 'outsideWindow' | 'sendFailed') =>
+    httpErrors.unprocessable(ORDER_NOTICE_ERRORS[key].code, ORDER_NOTICE_ERRORS[key].message),
+  conflict: (key: 'notReady' | 'alreadyNotified') =>
+    httpErrors.conflict(ORDER_NOTICE_ERRORS[key].code, ORDER_NOTICE_ERRORS[key].message),
+};
+
+/** Tells the customer, once, that their READY order can be picked up or is on its way. */
+export async function notifyOrderCustomerManually(
+  orderId: string,
+  isTest: boolean,
+  deps: OrderNoticeDeps,
+): Promise<{ readyNotifiedAt: string }> {
+  const order = await deps.findOrder(orderId, isTest);
+  if (!order) throw fail.notFound();
+  if (order.source !== 'WHATSAPP') throw fail.unprocessable('notWhatsApp');
+  if (order.status !== 'READY') throw fail.conflict('notReady');
+  if (order.readyNotifiedAt) throw fail.conflict('alreadyNotified');
+
+  // Claim first so two operators tapping at once send a single message.
+  const claimedAt = await deps.claim(orderId, isTest);
+  if (!claimedAt) throw fail.conflict('alreadyNotified');
+
+  let result: SendNoticeResult;
   try {
-    const order = await deps.findOrder(event.orderId);
-    const text = order ? messageForStatusChange(event, order) : null;
-    if (!text) return;
-    await deps.notify(event.orderId, text);
-  } catch (error) {
-    deps.logger.error(
-      { err: error, orderId: event.orderId },
-      'Could not send the order-ready notice',
-    );
+    result = await deps.send(orderId, noticeTextFor(order));
+  } catch {
+    await deps.release(orderId, isTest);
+    throw fail.unprocessable('sendFailed');
   }
+
+  if (result !== 'sent') {
+    await deps.release(orderId, isTest);
+    throw fail.unprocessable(result === 'outside_window' ? 'outsideWindow' : 'noConversation');
+  }
+  return { readyNotifiedAt: claimedAt.toISOString() };
 }
 
-/** Subscribes to order status changes and returns the unsubscribe function. */
-export function bindOrderStatusNotifications(deps: OrderStatusNotificationDeps): () => void {
-  const listener = (event: OrderStatusChangedEvent) => {
-    void notifyStatusChange(event, deps);
-  };
-  orderEvents.on(ORDER_EVENTS.statusChanged, listener);
-  return () => {
-    orderEvents.off(ORDER_EVENTS.statusChanged, listener);
-  };
+const paramsSchema = z.object({ id: z.uuid('El identificador del pedido no es válido.') });
+
+/** POST /order-notices/:id (orders:deliver): the operator tells the customer. */
+export function createOrderNoticeRouter(deps: OrderNoticeDeps): Router {
+  const router = Router();
+  router.post(
+    '/:id',
+    authenticate,
+    requirePermission(PERMISSIONS.ordersDeliver),
+    async (req: Request, res: Response) => {
+      const { id } = paramsSchema.parse(req.params);
+      const result = await notifyOrderCustomerManually(id, getDataScope().isTest, deps);
+      res.status(HTTP_STATUS.ok).json(result);
+    },
+  );
+  return router;
 }

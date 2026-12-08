@@ -7,6 +7,7 @@ import {
   isUrgentOrder,
   sortQueue,
   upsertQueueItem,
+  splitByDay,
 } from '../kitchen.utils';
 
 const baseOrder: KdsQueueItem = {
@@ -14,8 +15,10 @@ const baseOrder: KdsQueueItem = {
   orderNumber: 10,
   isTest: false,
   status: 'PENDING',
+  source: 'POS',
   deliveryMethod: 'PICKUP',
   scheduledFor: '2026-11-27T20:00:00.000Z',
+  readyNotifiedAt: null,
   preparationStartedAt: null,
   maxPrepTimeMinutes: 40,
   customerName: null,
@@ -66,5 +69,18 @@ describe('kitchen.utils', () => {
     const now = Date.parse('2026-11-27T20:25:00.000Z');
     expect(getElapsedMinutes('2026-11-27T20:00:00.000Z', now)).toBe(25);
     expect(getElapsedMinutes(null, now)).toBe(0);
+  });
+
+  it('keeps today and late orders in today, later days in upcoming (Bogota days)', () => {
+    // 2026-12-08 22:00 Bogota (2026-12-09 03:00 UTC): the UTC date already changed.
+    const now = Date.parse('2026-12-09T03:00:00.000Z');
+    const late = { ...baseOrder, id: 'late', scheduledFor: '2026-12-07T20:00:00.000Z' };
+    const tonight = { ...baseOrder, id: 'tonight', scheduledFor: '2026-12-09T04:30:00.000Z' };
+    const tomorrow = { ...baseOrder, id: 'tomorrow', scheduledFor: '2026-12-09T17:00:00.000Z' };
+
+    const { today, upcoming } = splitByDay([late, tonight, tomorrow], now);
+
+    expect(today.map((order) => order.id)).toEqual(['late', 'tonight']);
+    expect(upcoming.map((order) => order.id)).toEqual(['tomorrow']);
   });
 });

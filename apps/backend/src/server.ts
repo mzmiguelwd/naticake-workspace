@@ -74,7 +74,6 @@ const botRuntime = createBotRuntime({
   logger,
 });
 notifyOrderCustomer = botRuntime.notifyOrderCustomer;
-const unbindOrderNotifications = botRuntime.bindOrderEvents();
 const stopPaymentExpiration = onlinePayments?.startExpirationJob() ?? (() => undefined);
 
 if (onlinePayments) {
@@ -96,9 +95,12 @@ const app = createApp({
   allowedOrigins: env.ALLOWED_ORIGINS,
   whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },
   webhookRouters: onlinePayments?.routers ?? [],
-  extraRouters: whatsappCatalog
-    ? [{ path: 'whatsapp-catalog', router: whatsappCatalog.router }]
-    : [],
+  extraRouters: [
+    ...(whatsappCatalog ? [{ path: 'whatsapp-catalog', router: whatsappCatalog.router }] : []),
+    ...(botRuntime.orderNoticeRouter
+      ? [{ path: 'order-notices', router: botRuntime.orderNoticeRouter }]
+      : []),
+  ],
 });
 
 // Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing.
@@ -138,7 +140,6 @@ async function shutdown(signal: string): Promise<void> {
     botRuntime.stop();
     stopPaymentExpiration();
     unbindCatalogSync();
-    unbindOrderNotifications();
     await closeServer(server);
     await prisma.$disconnect();
     logger.info('Shutdown complete');

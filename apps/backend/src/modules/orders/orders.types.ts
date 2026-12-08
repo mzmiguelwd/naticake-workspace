@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type {
   DeliveryMethod,
   OrderAuditAction,
+  OrderSource,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -73,6 +74,8 @@ export type OrderListItemDto = {
   status: OrderStatus;
   isTest: boolean;
   isBulkEntry: boolean;
+  /** WHATSAPP orders can be told they are ready / on their way (POST /order-notices/:id). */
+  source: OrderSource;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
   deliveryNotes: string | null;

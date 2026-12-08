@@ -22,6 +22,8 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.ordersCancel,
   PERMISSIONS.ordersEdit,
   PERMISSIONS.ordersDeliver,
+  // Caja runs the whole cycle from its own view (start, ready, notify, deliver), without Cocina.
+  PERMISSIONS.ordersAdvanceKitchen,
   PERMISSIONS.ordersViewFinancials,
   PERMISSIONS.paymentsConfirm,
   PERMISSIONS.paymentsVoid,
@@ -32,9 +34,12 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.chatsHandoff,
 ];
 
+// Cocina also hands orders over and tells the customer: in a small shop roles overlap.
 const KITCHEN_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.ordersView,
+  PERMISSIONS.kdsView,
   PERMISSIONS.ordersAdvanceKitchen,
+  PERMISSIONS.ordersDeliver,
 ];
 
 /**

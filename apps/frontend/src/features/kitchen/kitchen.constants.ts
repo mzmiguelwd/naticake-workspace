@@ -1,6 +1,7 @@
 export const KDS_PATH = '/kds';
 export const KDS_STREAM_PATH = '/api/kds/stream';
 export const ORDERS_PATH = '/orders';
+export const ORDER_NOTICES_PATH = '/order-notices';
 
 export const KDS_ADVANCE_PERMISSION = 'orders:advance_kitchen';
 export const KDS_DELIVER_PERMISSION = 'orders:deliver';
@@ -24,6 +25,10 @@ export const KDS_MESSAGES = {
   emptyReady: 'Sin pedidos listos',
   orderReady: (orderNumber: string) => `Pedido ${orderNumber} listo`,
   orderDelivered: (orderNumber: string) => `Pedido ${orderNumber} entregado`,
+  customerNotified: (orderNumber: string) => `Avisamos al cliente del pedido ${orderNumber}`,
+  notifyError: 'No pudimos avisar al cliente.',
+  upcomingTitle: 'Próximos días',
+  emptyToday: 'No hay pedidos para hoy',
   emptyQueue: 'No hay pedidos por preparar',
   reconnecting: 'Sin conexión. Reintentando…',
   conflict: 'Este pedido ya fue tomado por otro usuario',

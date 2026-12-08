@@ -13,7 +13,7 @@ describe('visibleNavigation', () => {
   it('shows Cocina only the KDS in bottom nav and no drawer modules', () => {
     const state = {
       user: user('Kitchen'),
-      permissions: ['orders:view', 'orders:advance_kitchen'],
+      permissions: ['orders:view', 'kds:view', 'orders:advance_kitchen', 'orders:deliver'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Cocina']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([]);
@@ -22,7 +22,8 @@ describe('visibleNavigation', () => {
   it('shows the Cajero only the till in bottom nav and no drawer modules', () => {
     const state = {
       user: user('Cashier'),
-      permissions: ['orders:view', 'orders:create', 'payments:confirm'],
+      // Caja may advance kitchen states from its own view without seeing Cocina.
+      permissions: ['orders:view', 'orders:create', 'payments:confirm', 'orders:advance_kitchen'],
     };
     expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([]);

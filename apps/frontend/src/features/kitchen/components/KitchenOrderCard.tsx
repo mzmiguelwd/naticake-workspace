@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  BellRing,
+  Bike,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -8,6 +10,7 @@ import {
   CirclePlay,
   Clock,
   Flame,
+  MessageCircleCheck,
   Sparkles,
   StickyNote,
   Store,
@@ -33,6 +36,8 @@ interface KitchenOrderCardProps {
   canDeliver: boolean;
   busyTarget: KdsTransitionTarget | null;
   onTransition: (order: KdsQueueItem, to: KdsTransitionTarget) => void;
+  isNotifying: boolean;
+  onNotify: (order: KdsQueueItem) => void;
 }
 
 function getAccentClass(
@@ -73,6 +78,8 @@ export function KitchenOrderCard({
   canDeliver,
   busyTarget,
   onTransition,
+  isNotifying,
+  onNotify,
 }: Readonly<KitchenOrderCardProps>) {
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
   const isBusy = busyTarget !== null;
@@ -96,6 +103,10 @@ export function KitchenOrderCard({
   const countdownBadgeClass = getCountdownBadgeClass(countdown.urgency);
 
   const showActionArea = (isPending && canAdvance) || (isInPrep && canAdvance) || isReady;
+  // Telling the customer is up to the operator (e.g. when the driver leaves), not automatic.
+  const showNotice =
+    isReady && order.source === 'WHATSAPP' && (order.readyNotifiedAt !== null || canDeliver);
+  const isDelivery = order.deliveryMethod === 'DELIVERY';
 
   function toggleItem(itemId: string) {
     setCheckedItems((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
@@ -230,6 +241,38 @@ export function KitchenOrderCard({
           })}
         </ul>
 
+        {/* Aviso al cliente (WhatsApp) */}
+        {showNotice && (
+          <div className="mt-1 border-t border-surface-variant/20 pt-3">
+            {order.readyNotifiedAt ? (
+              <span
+                data-testid="customer-notified"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
+              >
+                <MessageCircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Cliente avisado ·{' '}
+                {new Intl.DateTimeFormat('es-CO', {
+                  timeZone: 'America/Bogota',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                }).format(new Date(order.readyNotifiedAt))}
+              </span>
+            ) : (
+              <Button
+                variant="soft"
+                icon={isDelivery ? Bike : BellRing}
+                isLoading={isNotifying}
+                loadingText="Avisando…"
+                disabled={isBusy || isNotifying}
+                onClick={() => onNotify(order)}
+                className="h-12 w-full"
+              >
+                {isDelivery ? 'Avisar que salió' : 'Avisar que está listo'}
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Acciones */}
         {showActionArea && (
           <div className="mt-1 flex items-center gap-2 border-t border-surface-variant/20 pt-3">
@@ -267,7 +310,7 @@ export function KitchenOrderCard({
                   onClick={() => onTransition(order, 'READY')}
                   className="h-12 flex-1"
                 >
-                  Listo
+                  Marcar como listo
                 </Button>
               </>
             )}

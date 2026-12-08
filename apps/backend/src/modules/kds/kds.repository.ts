@@ -9,10 +9,12 @@ const KDS_ORDER_SELECT = {
   orderNumber: true,
   isTest: true,
   status: true,
+  source: true,
   deliveryMethod: true,
   deliveryNotes: true,
   scheduledFor: true,
   preparationStartedAt: true,
+  readyNotifiedAt: true,
   customer: {
     select: { name: true },
   },
@@ -40,10 +42,12 @@ type RawKdsOrder = {
   orderNumber: number;
   isTest: boolean;
   status: KdsQueueItem['status'];
+  source: KdsQueueItem['source'];
   deliveryMethod: KdsQueueItem['deliveryMethod'];
   deliveryNotes: string | null;
   scheduledFor: Date;
   preparationStartedAt: Date | null;
+  readyNotifiedAt: Date | null;
   customer: { name: string | null } | null;
   event: { name: string } | null;
   items: Array<{
@@ -65,9 +69,11 @@ function toKdsQueueItem(order: RawKdsOrder): KdsQueueItem {
     orderNumber: order.orderNumber,
     isTest: order.isTest,
     status: order.status,
+    source: order.source,
     deliveryMethod: order.deliveryMethod,
     scheduledFor: order.scheduledFor.toISOString(),
     preparationStartedAt: order.preparationStartedAt?.toISOString() ?? null,
+    readyNotifiedAt: order.readyNotifiedAt?.toISOString() ?? null,
     maxPrepTimeMinutes,
     customerName: order.customer?.name ?? null,
     deliveryNotes: order.deliveryNotes,

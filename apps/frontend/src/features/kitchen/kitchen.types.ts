@@ -13,8 +13,12 @@ export interface KdsQueueItem {
   orderNumber: number;
   isTest: boolean;
   status: KdsOrderStatus;
+  /** WHATSAPP orders can be told they are ready / on their way. */
+  source: 'WHATSAPP' | 'POS';
   deliveryMethod: KdsDeliveryMethod;
   scheduledFor: string;
+  /** When the customer was told; null if not yet. */
+  readyNotifiedAt: string | null;
   preparationStartedAt: string | null;
   maxPrepTimeMinutes: number;
   customerName: string | null;
