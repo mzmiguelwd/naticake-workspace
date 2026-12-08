@@ -85,11 +85,11 @@ Built by students of the Software Development Technology program at Universidad 
 (Cali, Colombia), for a real client:
 
 - Miguel Zuluaga
-- Leonardo Ríos Saavedra
-- Emerson Albornoz Suárez
-- Laura Celeste Berrío Parra
+- Leonardo Ríos
+- Emerson Albornoz
+- Laura Berrío
 - Felipe García
-- Keyner ([@Keyner14](https://github.com/Keyner14))
+- Keyner Meneses
 
 ## License
 
