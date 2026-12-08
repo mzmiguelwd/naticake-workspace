@@ -1,6 +1,6 @@
 # UI Patterns
 
-- **Status:** Proposed (audit phase 3, 2026-12-08). Applied feature by feature in phase 5.
+- **Status:** Accepted (audit phase 3, 2026-12-08). Applied feature by feature in phase 5.
 
 How the web app chooses containers, loading indicators and feedback, so every screen behaves
 the same way. Mobile first: staff use phones and tablets at the counter and in the kitchen.
@@ -54,7 +54,19 @@ Rules:
 - Inputs, selects and textareas use **16px or more** on phones (`text-base`, optionally
   `lg:text-sm`): smaller text makes iOS zoom in on focus.
 
-## 5. Shared building blocks
+## 5. Forms
+
+- **Editing mirrors creating.** An edit form shows the same fields, in the same order, with the
+  same labels and the same components as the form that created the item (edit order = Caja
+  checkout; edit product = new product; and so on). Users find what they want to change where
+  they entered it. Fields that cannot change are shown read-only in their usual place, not
+  hidden.
+- One component per form, used for both modes (`mode: 'create' | 'edit'`), so the two cannot
+  drift apart.
+- Validation messages next to the field, in Spanish; the submit button stays enabled and shows
+  what is missing instead of failing silently.
+
+## 6. Shared building blocks
 
 Existing (`src/components/ui`): `Button`, `Dialog`, `ConfirmDialog`, `ImagePreviewDialog`,
 `FilterPills`, `FilterSelect`, `FormField`, `InlineAlert`, `PageHeader`, `Pagination`,
@@ -69,7 +81,7 @@ Missing, to extract in phase 5/6:
 - **`usePolling`** hook: duplicated in chats and orders.
 - **`StatusBadge`** for order/payment states and **`Avatar`** (initial in a circle).
 
-## 6. Screen decisions (proposed)
+## 7. Screen decisions
 
 | Screen                                                                                                       | Today                                                          | Proposed                                                                                   | Why                                                                        |
 | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
