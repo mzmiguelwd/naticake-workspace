@@ -78,3 +78,20 @@ naticake-workspace/
 - **RBAC & Financial Access:** Fine-grained permissions enforced at route and domain levels; monetary fields and payment logs are stripped when `orders:view_financials` is absent.
 - **Transactional Integrity:** Order state transitions, edits, and split payments run inside `Serializable` transactions with integer-cent monetary arithmetic.
 - **CI/CD Gate:** Merges to `main` run the full `check` suite, apply Prisma migrations (`prisma migrate deploy`), sync RBAC roles/permissions, and trigger the Render production deployment.
+
+## Team
+
+Built by students of the Software Development Technology program at Universidad del Valle
+(Cali, Colombia), for a real client:
+
+- Miguel Zuluaga
+- Leonardo Ríos Saavedra
+- Emerson Albornoz Suárez
+- Laura Celeste Berrío Parra
+- Felipe García
+- Keyner ([@Keyner14](https://github.com/Keyner14))
+
+## License
+
+All rights reserved. The code is public so it can be read and evaluated; using it requires
+written permission. See [`LICENSE`](LICENSE). Security issues: see [`SECURITY.md`](SECURITY.md).

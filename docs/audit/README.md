@@ -36,6 +36,15 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
   committed. Phone numbers in code are placeholders (`573001234567`). No customer photos in git.
 - **Authorship:** 10 contributors. Publishing needs the team's agreement.
 - **Brand:** Naticake is a real business. Publishing its name and flows needs the owner's consent.
+- **Already in place:** `helmet`, `x-powered-by` disabled, CORS allow-list, global and webhook
+  rate limits, CI with `contents: read` and secrets in GitHub Secrets, 5xx details masked.
+- **Added:** `LICENSE` (all rights reserved, source visible for evaluation), `SECURITY.md`
+  (private reporting through GitHub), `CONTRIBUTING.md`, team credits in the README,
+  `"license": "UNLICENSED"` in every `package.json`, Dependabot (weekly, grouped, to `develop`)
+  and a CodeQL workflow.
+- **Pending (repository settings, done by an admin):** contributor and client consents; protect
+  `main` and `develop`; enable secret scanning with push protection, private vulnerability
+  reporting and Dependabot alerts; then switch visibility to public.
 
 ## Module checklists
 
