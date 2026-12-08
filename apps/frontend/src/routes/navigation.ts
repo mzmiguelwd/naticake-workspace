@@ -7,6 +7,7 @@ import { can, type AuthState } from '../features/auth/auth.store';
 export const ROUTE_PERMISSIONS = {
   pos: 'orders:create',
   kds: 'kds:view',
+  chats: 'chats:view',
   metrics: 'reports:view',
   catalog: 'products:manage',
   combos: 'combos:manage',
@@ -23,6 +24,7 @@ export type NavSection = 'operation' | 'commercial' | 'admin';
 export type NavIcon =
   | 'pos'
   | 'kds'
+  | 'chats'
   | 'metrics'
   | 'catalog'
   | 'combos'
@@ -68,6 +70,14 @@ export const NAV_ITEMS: NavItem[] = [
     permission: ROUTE_PERMISSIONS.kds,
     placement: 'bottom',
     icon: 'kds',
+  },
+  {
+    // Shared by Caja and Cocina: whoever is free answers the customer.
+    to: '/chats',
+    label: 'Chats',
+    permission: ROUTE_PERMISSIONS.chats,
+    placement: 'bottom',
+    icon: 'chats',
   },
   {
     to: '/metrics',

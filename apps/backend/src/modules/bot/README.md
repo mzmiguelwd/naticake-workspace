@@ -33,6 +33,23 @@ works for WhatsApp orders that are `READY` and not notified yet; the claim on `r
 makes two simultaneous taps send one message, and it is released if the message cannot be sent
 (no conversation, outside Meta's 24 h window, Meta error) so the operator can retry or call.
 
+## Inbox (human handoff)
+
+`bot.inbox.ts` + `bot.inbox.repository.ts`, mounted at `/chats` (Chats view in the bottom navigation, shared by Caja and Cocina):
+
+- `GET /chats?status=HANDOFF|ACTIVE` (`chats:view`): open conversations waiting for a person
+  (oldest first) or with the bot (most recent first), plus the `waiting` count for the badge.
+- `GET /chats/:id` (`chats:view`): the conversation without tool messages; each message says
+  whether the customer, the bot or a staff member (by name) wrote it.
+- `POST /chats/:id/take` (`chats:handoff`): ACTIVE → HANDOFF, the bot stops answering.
+- `POST /chats/:id/messages` (`chats:handoff`): staff reply, prefixed with their first name and
+  stored with `sentById`. Writing to a chat still with the bot takes it first. Refused after
+  24 h without customer messages (Meta only accepts templates then).
+- `POST /chats/:id/release` (`chats:handoff`): HANDOFF → ACTIVE with the flow restarted (the
+  cart is kept) and a short "back to the assistant" message to the customer.
+
+Replies go through the same per-session queue as the bot, so they never interleave.
+
 ## Invariants
 
 - The message is always stored; the bot never answers when the session is in `HANDOFF` or when the Admin paused it (`business_settings.botEnabled`).

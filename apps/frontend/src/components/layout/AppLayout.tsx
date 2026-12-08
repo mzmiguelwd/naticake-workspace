@@ -10,6 +10,7 @@ import {
   LineChart,
   LogOut,
   Menu,
+  MessageCircle,
   Settings,
   Sparkles,
   Store,
@@ -18,14 +19,21 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { authStore, useAuthStore } from '../../features/auth/auth.store';
+import { authStore, can, useAuthStore } from '../../features/auth/auth.store';
+import { useWaitingChats } from '../../features/chats/chats.hooks';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import { groupDrawerNavigation, visibleNavigation, type NavIcon } from '../../routes/navigation';
+import {
+  groupDrawerNavigation,
+  ROUTE_PERMISSIONS,
+  visibleNavigation,
+  type NavIcon,
+} from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   pos: Calculator,
   kds: ChefHat,
+  chats: MessageCircle,
   metrics: LineChart,
   catalog: Store,
   dev: FlaskConical,
@@ -53,6 +61,8 @@ export function AppLayout() {
       .join('') || 'U';
 
   const bottomItems = visibleNavigation(auth, 'bottom');
+  // Badge on the Chats button: customers waiting for a person.
+  const waitingChats = useWaitingChats(can(auth, ROUTE_PERMISSIONS.chats));
   const drawerItems = visibleNavigation(auth, 'drawer');
   const showBottomNav = bottomItems.length > 1;
   const homePath = bottomItems[0]?.to ?? drawerItems[0]?.to ?? '/';
@@ -256,8 +266,20 @@ export function AppLayout() {
                     }`
                   }
                 >
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                  <span className="mt-1 text-[11px] font-medium">{item.label}</span>
+                  <span className="relative">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                    {item.icon === 'chats' && waitingChats > 0 && (
+                      <span className="absolute -right-2.5 -top-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-surface-container-lowest">
+                        {waitingChats}
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-1 text-[11px] font-medium">
+                    {item.label}
+                    {item.icon === 'chats' && waitingChats > 0 && (
+                      <span className="sr-only">: {waitingChats} esperando respuesta</span>
+                    )}
+                  </span>
                 </NavLink>
               );
             })}

@@ -100,6 +100,7 @@ const app = createApp({
     ...(botRuntime.orderNoticeRouter
       ? [{ path: 'order-notices', router: botRuntime.orderNoticeRouter }]
       : []),
+    ...(botRuntime.inboxRouter ? [{ path: 'chats', router: botRuntime.inboxRouter }] : []),
   ],
 });
 

@@ -40,6 +40,9 @@ const KITCHEN_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.kdsView,
   PERMISSIONS.ordersAdvanceKitchen,
   PERMISSIONS.ordersDeliver,
+  // Either view can answer a customer waiting for a person.
+  PERMISSIONS.chatsView,
+  PERMISSIONS.chatsHandoff,
 ];
 
 /**

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Router } from 'express';
 import type { Logger } from 'pino';
 
+import type { Prisma } from '../../generated/prisma/client.js';
 import { requestContextStore } from '../../shared/context/index.js';
 import { getMenu } from '../catalog/index.js';
 import type { OrderCustomerNotifier, OrderPaymentLink } from '../online-payments/index.js';
@@ -10,8 +11,10 @@ import { claimReadyNotice, orderCreationService, releaseReadyNotice } from '../o
 import { settingsService } from '../settings/index.js';
 import type { InboundHandler, WhatsAppMessenger } from '../whatsapp/index.js';
 import { BOT_TIMING } from './bot.constants.js';
-import { parseContext } from './bot.context.js';
+import { emptyContext, parseContext } from './bot.context.js';
 import { createInboundHandler } from './bot.inbound.js';
+import { createInboxRouter, createInboxService } from './bot.inbox.js';
+import { inboxRepository } from './bot.inbox.repository.js';
 import { createOrderNoticeRouter, type SendNoticeResult } from './bot.notifications.js';
 import { createLlmProcessor } from './bot.orchestrator.js';
 import { createBotOutbound } from './bot.outbound.js';
@@ -40,6 +43,8 @@ export interface BotRuntime {
   notifyOrderCustomer: OrderCustomerNotifier;
   /** POST /order-notices/:id: the operator tells the customer their order is ready / on its way. */
   orderNoticeRouter: Router | null;
+  /** /chats: WhatsApp inbox where staff answer conversations handed to a human. */
+  inboxRouter: Router | null;
   /** Cancels pending burst timers (graceful shutdown). */
   stop(): void;
 }
@@ -115,6 +120,7 @@ export function createBotRuntime({
       handleInbound: async () => undefined,
       notifyOrderCustomer: async () => undefined,
       orderNoticeRouter: null,
+      inboxRouter: null,
       stop: () => undefined,
     };
   }
@@ -244,5 +250,26 @@ export function createBotRuntime({
     send: sendToOrderConversation,
   });
 
-  return { handleInbound, notifyOrderCustomer, orderNoticeRouter, stop: () => debouncer.clear() };
+  const inboxService = createInboxService({
+    listSessions: (isTest, status, now) => inboxRepository.listSessions(isTest, status, now),
+    countWaiting: (isTest, now) => inboxRepository.countWaiting(isTest, now),
+    findConversation: (sessionId, isTest) => inboxRepository.findConversation(sessionId, isTest),
+    take: (sessionId, isTest, now) => inboxRepository.take(sessionId, isTest, now),
+    release: (sessionId, isTest, context) =>
+      inboxRepository.release(sessionId, isTest, context as Prisma.InputJsonValue),
+    // Same queue as the bot, so a staff reply never interleaves with a bot answer.
+    send: (session, text, sentById) =>
+      queue.run(`session:${session.id}`, () =>
+        outbound.reply(session, text, sentById ? { sentById } : { role: 'SYSTEM' }),
+      ),
+    resetFlow: (raw) => ({ ...parseContext(raw), flow: emptyContext().flow, needsHuman: false }),
+  });
+
+  return {
+    handleInbound,
+    notifyOrderCustomer,
+    orderNoticeRouter,
+    inboxRouter: createInboxRouter(inboxService),
+    stop: () => debouncer.clear(),
+  };
 }

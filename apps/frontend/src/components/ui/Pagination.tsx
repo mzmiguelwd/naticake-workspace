@@ -82,7 +82,7 @@ export function Pagination({
           aria-label="Ir a la página"
           value={page}
           onChange={(event) => handlePageChange(Number(event.target.value))}
-          className="rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3 py-2 text-sm font-semibold tabular-nums text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3 py-2 text-base font-semibold tabular-nums text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
             <option key={pageNumber} value={pageNumber}>

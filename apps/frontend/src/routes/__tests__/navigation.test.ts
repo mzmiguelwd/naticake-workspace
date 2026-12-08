@@ -29,9 +29,22 @@ describe('visibleNavigation', () => {
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([]);
   });
 
+  it('adds the shared Chats view next to Caja or Cocina when the role may read chats', () => {
+    const cashier = {
+      user: user('Cashier'),
+      permissions: ['orders:view', 'orders:create', 'chats:view', 'chats:handoff'],
+    };
+    const kitchen = {
+      user: user('Kitchen'),
+      permissions: ['orders:view', 'kds:view', 'chats:view', 'chats:handoff'],
+    };
+    expect(labels(visibleNavigation(cashier, 'bottom'))).toEqual(['Caja', 'Chats']);
+    expect(labels(visibleNavigation(kitchen, 'bottom'))).toEqual(['Cocina', 'Chats']);
+  });
+
   it('shows Admin everything without any permission rows', () => {
     const state = { user: user('Admin', 'ADMIN'), permissions: [] };
-    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Cocina']);
+    expect(labels(visibleNavigation(state, 'bottom'))).toEqual(['Caja', 'Cocina', 'Chats']);
     expect(labels(visibleNavigation(state, 'drawer'))).toEqual([
       'Métricas',
       'Pedidos',
