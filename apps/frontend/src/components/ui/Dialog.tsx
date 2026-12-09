@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
+import { lockBodyScroll } from '../../lib/scroll-lock';
+
 const SIZE_CLASSES = {
   md: 'max-w-md',
   lg: 'max-w-lg',
@@ -34,8 +36,7 @@ export function Dialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = lockBodyScroll();
 
     if (!dialog.open) {
       dialog.showModal();
@@ -50,7 +51,7 @@ export function Dialog({
     return () => {
       dialog.removeEventListener('click', handleBackdropClick);
       if (dialog.open) dialog.close();
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
     };
   }, []);
 

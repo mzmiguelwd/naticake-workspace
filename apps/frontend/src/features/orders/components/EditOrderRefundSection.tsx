@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react';
+import { Check, Undo2 } from 'lucide-react';
 
 import { formatCurrency } from '../../../utils/currency';
 import type { PaymentMethod } from '../orders.types';
@@ -27,53 +27,83 @@ export function EditOrderRefundSection({
   onMethodChange,
   onConfirmedChange,
 }: Readonly<EditOrderRefundSectionProps>) {
+  const amount = formatCurrency(refundAmount);
+
   return (
-    <section className="space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 text-sm text-amber-950">
-      <div className="flex items-start gap-2.5">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-        <div>
-          <p className="font-bold">
-            Devolución requerida:{' '}
-            <span className="tabular-nums">{formatCurrency(refundAmount)}</span>
+    <section className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800"
+        >
+          <Undo2 className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-900/80">
+            Devolución al cliente
           </p>
+          <p className="font-display text-2xl font-bold tabular-nums text-amber-950">{amount}</p>
           <p className="mt-0.5 text-xs text-amber-900/80">
-            El nuevo total es menor al monto ya abonado. Indica cómo devolviste la diferencia al
-            cliente.
+            El nuevo total es menor a lo que el cliente ya pagó.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        {REFUND_METHOD_OPTIONS.map(({ value, label }) => {
-          const isSelected = refundMethod === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              disabled={disabled}
-              onClick={() => onMethodChange(value)}
-              className={`rounded-lg border px-2.5 py-2 text-xs font-bold transition-colors ${
-                isSelected
-                  ? 'border-primary bg-primary text-on-primary'
-                  : 'border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:border-primary/40'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
+      <div className="space-y-2">
+        <p className="text-xs font-bold text-on-surface">¿Cómo le devolviste el dinero?</p>
+        {/* Segmented control, same pattern as Programación in the checkout */}
+        <div
+          role="radiogroup"
+          aria-label="Método de devolución"
+          className="grid grid-cols-3 gap-1 rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1"
+        >
+          {REFUND_METHOD_OPTIONS.map(({ value, label }) => {
+            const isSelected = refundMethod === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                disabled={disabled}
+                onClick={() => onMethodChange(value)}
+                className={`rounded-lg py-2 text-xs font-bold transition-all active:scale-[0.98] sm:text-sm ${
+                  isSelected
+                    ? 'bg-surface-container-lowest text-primary shadow-sm ring-1 ring-black/5'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold">
+      <label
+        className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ${
+          refundConfirmed
+            ? 'border-primary/50 bg-primary/5'
+            : 'border-surface-variant/40 bg-surface-container-lowest'
+        }`}
+      >
         <input
           type="checkbox"
           checked={refundConfirmed}
           disabled={disabled}
           onChange={(event) => onConfirmedChange(event.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-amber-400 accent-primary"
+          className="peer sr-only"
         />
-        <span>
-          Confirmo que entregué la devolución de {formatCurrency(refundAmount)} al cliente
+        <span
+          aria-hidden="true"
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 ${
+            refundConfirmed ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant'
+          }`}
+        >
+          {refundConfirmed && <Check className="h-4 w-4" />}
+        </span>
+        <span className="text-sm font-semibold text-on-surface">
+          Ya le entregué {amount} al cliente
         </span>
       </label>
     </section>

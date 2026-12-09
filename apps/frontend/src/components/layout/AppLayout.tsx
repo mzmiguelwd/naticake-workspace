@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Calculator,
@@ -29,6 +29,7 @@ import {
   type NavIcon,
 } from '../../routes/navigation';
 import { OfflineBanner } from './OfflineBanner';
+import { lockBodyScroll } from '../../lib/scroll-lock';
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   pos: Calculator,
@@ -72,8 +73,7 @@ export function AppLayout() {
   useEffect(() => {
     if (!isDrawerOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = lockBodyScroll();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsDrawerOpen(false);
@@ -82,7 +82,7 @@ export function AppLayout() {
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
     };
   }, [isDrawerOpen]);
 
@@ -97,7 +97,17 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-surface font-body text-on-surface selection:bg-primary/20 selection:text-primary">
+    <div
+      className="flex min-h-dvh flex-col overflow-x-hidden bg-surface font-body text-on-surface selection:bg-primary/20 selection:text-primary"
+      // Panels on phones sit between the top bar and the bottom navigation (when there is one).
+      style={
+        {
+          '--app-bottom-nav-height': showBottomNav
+            ? 'calc(4rem + env(safe-area-inset-bottom))'
+            : '0px',
+        } as CSSProperties
+      }
+    >
       <OfflineBanner />
 
       {/* Sidebar drawer backdrop */}

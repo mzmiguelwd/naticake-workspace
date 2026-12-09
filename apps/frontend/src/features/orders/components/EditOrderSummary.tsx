@@ -61,6 +61,12 @@ export function EditOrderSummary({
             <span>Abonado</span>
             <span className="font-semibold text-on-surface">{formatCurrency(confirmedPaid)}</span>
           </div>
+          {isBelowPaid && (
+            <div className="flex items-center justify-between text-xs font-bold text-amber-800">
+              <span>A devolver</span>
+              <span>{formatCurrency(confirmedPaid - nextTotal)}</span>
+            </div>
+          )}
           {!isBelowPaid && (
             <div className="flex items-center justify-between text-xs text-on-surface-variant">
               <span>Saldo pendiente</span>

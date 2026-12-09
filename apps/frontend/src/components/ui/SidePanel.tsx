@@ -1,5 +1,10 @@
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+
+import { lockBodyScroll } from '../../lib/scroll-lock';
+
+/** Same breakpoint as Tailwind's `sm`. */
+const WIDE_SCREEN_QUERY = '(min-width: 640px)';
 
 type SidePanelProps = {
   title: string;
@@ -8,13 +13,23 @@ type SidePanelProps = {
   children: ReactNode;
 };
 
+const PANEL_CLASSES = {
+  /** Side sheet over the page, with a backdrop. */
+  wide: 'fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(36rem,100%)] max-w-none rounded-l-2xl shadow-2xl backdrop:bg-black/30 backdrop:backdrop-blur-[2px] animate-in slide-in-from-right duration-200',
+  /** Like a page: between the top bar and the bottom navigation, which stay usable. */
+  phone:
+    'fixed inset-x-0 bottom-[var(--app-bottom-nav-height,0px)] top-[calc(4rem+env(safe-area-inset-top))] z-30 m-0 h-auto max-h-none w-full max-w-none animate-in fade-in duration-150',
+} as const;
+
 /**
- * Panel for long content with several actions (docs/architecture/ui-patterns.md): a side sheet
- * on desktop, full screen on phones. It may open a dialog; a dialog never opens a panel.
+ * Panel for long content with several actions (docs/architecture/ui-patterns.md). On desktop a
+ * side sheet; on phones it covers only the content area, like a detail page. It may open a
+ * dialog; a dialog never opens a panel.
  */
 export function SidePanel({ title, headerBadge, onClose, children }: Readonly<SidePanelProps>) {
   const panelRef = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
+  const [isWide] = useState(() => window.matchMedia(WIDE_SCREEN_QUERY).matches);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -24,9 +39,12 @@ export function SidePanel({ title, headerBadge, onClose, children }: Readonly<Si
     const panel = panelRef.current;
     if (!panel) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    if (!panel.open) panel.showModal();
+    const releaseScroll = lockBodyScroll();
+    // Modal (backdrop, focus trap) only on desktop: on phones the bars stay usable.
+    if (!panel.open) {
+      if (isWide) panel.showModal();
+      else panel.show();
+    }
 
     const handleBackdropClick = (event: MouseEvent) => {
       if (event.target === panel) onCloseRef.current();
@@ -36,9 +54,9 @@ export function SidePanel({ title, headerBadge, onClose, children }: Readonly<Si
     return () => {
       panel.removeEventListener('click', handleBackdropClick);
       if (panel.open) panel.close();
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
     };
-  }, []);
+  }, [isWide]);
 
   return (
     <dialog
@@ -48,9 +66,11 @@ export function SidePanel({ title, headerBadge, onClose, children }: Readonly<Si
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-surface p-0 shadow-2xl backdrop:bg-black/30 backdrop:backdrop-blur-[2px] open:flex sm:w-[min(36rem,100%)] sm:rounded-l-2xl animate-in slide-in-from-right duration-200"
+      className={`flex-col overflow-hidden border-0 bg-surface p-0 text-on-surface open:flex ${PANEL_CLASSES[isWide ? 'wide' : 'phone']}`}
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-surface-variant/20 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
+      <div
+        className={`flex shrink-0 items-center justify-between gap-3 border-b border-surface-variant/20 px-5 pb-4 sm:px-6 ${isWide ? 'pt-[max(1rem,env(safe-area-inset-top))]' : 'pt-4'}`}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           <h2 className="truncate font-display text-lg font-bold text-on-surface">{title}</h2>
           {headerBadge}
@@ -65,9 +85,7 @@ export function SidePanel({ title, headerBadge, onClose, children }: Readonly<Si
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
-        {children}
-      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">{children}</div>
     </dialog>
   );
 }
