@@ -6,9 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from '../../../shared/errors/error-handler.js';
 import { createLogger } from '../../../shared/logger/create-logger.js';
-import { createFakeGateway } from '../fake.gateway.js';
-import { createFakeCheckoutRouter, createWompiWebhookRouter } from '../online-payments.routes.js';
+import { createFakeCheckoutRouter } from '../fake-checkout.routes.js';
+import { createFakeGateway } from '../gateways/fake.gateway.js';
 import type { OnlinePaymentsService } from '../online-payments.service.js';
+import { createWompiWebhookRouter } from '../wompi-webhook.routes.js';
 
 const SECRET = 'test_events_secret';
 const logger = createLogger({ level: 'silent' });

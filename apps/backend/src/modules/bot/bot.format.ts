@@ -1,12 +1,5 @@
 import { BUSINESS_TIME_ZONE } from '../../shared/time/business-calendar.js';
 
-const copFormatter = new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: 'COP',
-  maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
-});
-
 const dateTimeFormatter = new Intl.DateTimeFormat('es-CO', {
   timeZone: BUSINESS_TIME_ZONE,
   weekday: 'long',
@@ -24,10 +17,8 @@ const dateFormatter = new Intl.DateTimeFormat('es-CO', {
   month: 'long',
 });
 
-/** `45000` → `$45.000` (RNF-G4). Non-breaking spaces are normalized for WhatsApp. */
-export function formatCop(amount: number): string {
-  return copFormatter.format(amount).replace(/\s/g, '');
-}
+/** `45000` → `$45.000` (RNF-G4). Shared with online payments. */
+export { formatCop } from '../../shared/money/index.js';
 
 /** Instant → `martes, 8 de diciembre, 3:00 p. m.` in Bogota time. */
 export function formatLocalDateTime(instant: Date): string {

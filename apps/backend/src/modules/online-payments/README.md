@@ -12,6 +12,17 @@ Online payment of WhatsApp orders through a payment gateway: Wompi in sandbox/pr
 6. The order is released to the kitchen (WhatsApp orders appear in the KDS only when `PAID`) and the customer gets a WhatsApp confirmation.
 7. Every minute, overdue `ACTIVE` links become `EXPIRED` and their unpaid orders are cancelled by the system with a reason; the customer is told.
 
+## Structure
+
+- `online-payments.module.ts`: Composition root. Picks the gateway from the config, mounts the webhook routers and starts the expiration job.
+- `online-payments.service.ts`: Link creation, confirmation and expiration. It talks to orders only through `OrdersPort` (`online-payments.types.ts`).
+- `online-payments.orders-port.ts`: The real port, built on the orders public API (record payment, release to the kitchen, cancel unpaid).
+- `gateways/`: `PaymentGateway` implementations: `wompi.gateway.ts` (links, transaction reads, event checksum) and `fake.gateway.ts` (development).
+- `wompi-webhook.routes.ts` and `fake-checkout.routes.ts`: The public endpoints under `/webhooks`.
+- `online-payments.constants.ts` / `online-payments.errors.ts`: Customer messages, the checkout page copy and error codes.
+
+Adding a gateway means implementing `PaymentGateway` and adding its webhook route; the service does not change.
+
 ## Invariants
 
 - One `ACTIVE` link per order (partial unique index); a new link cancels the previous one.

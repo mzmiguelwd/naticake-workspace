@@ -34,3 +34,17 @@ export interface OrderPaymentLink {
 
 /** Sends a WhatsApp message about an order to its customer (injected by the bot). */
 export type OrderCustomerNotifier = (orderId: string, text: string) => Promise<void>;
+
+/** Ports to the orders module (injected, so this service is testable without a database). */
+export interface OrdersPort {
+  recordGatewayPayment(input: {
+    orderId: string;
+    amount: number;
+    transactionId: string;
+    isTest: boolean;
+  }): Promise<'recorded' | 'already_paid' | 'cancelled' | 'rejected'>;
+  /** Puts the paid order on the kitchen screen (KDS). */
+  releaseToKitchen(orderId: string): Promise<void>;
+  /** Cancels an unpaid order whose link expired. Returns false if it could not be cancelled. */
+  cancelUnpaid(orderId: string, isTest: boolean, reason: string): Promise<boolean>;
+}

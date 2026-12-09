@@ -1,14 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createLogger } from '../../../shared/logger/create-logger.js';
+import { EXPIRED_CANCEL_REASON, PAYMENT_MESSAGES } from '../online-payments.constants.js';
 import type { OnlinePaymentsRepository, StoredPaymentLink } from '../online-payments.repository.js';
-import {
-  createOnlinePaymentsService,
-  EXPIRED_CANCEL_REASON,
-  type OrdersPort,
-  PAYMENT_MESSAGES,
-} from '../online-payments.service.js';
-import type { GatewayTransaction, PaymentGateway } from '../online-payments.types.js';
+import { createOnlinePaymentsService } from '../online-payments.service.js';
+import type { GatewayTransaction, OrdersPort, PaymentGateway } from '../online-payments.types.js';
 
 const NOW = new Date('2026-12-07T18:00:00Z');
 const logger = createLogger({ level: 'silent' });

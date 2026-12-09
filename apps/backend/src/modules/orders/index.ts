@@ -4,8 +4,14 @@ export {
   MAX_QUANTITY_PER_PRODUCT,
   MAX_SCHEDULE_DAYS,
   MIN_DELIVERY_ADDRESS_LENGTH,
+  ORDER_EVENTS,
 } from './orders.constants.js';
-export type { OrderRemovedEvent, OrderStatusChangedEvent } from './orders.events.js';
+export { ORDERS_ERROR_CODES } from './orders.errors.js';
+export type {
+  OrderCreatedEvent,
+  OrderRemovedEvent,
+  OrderStatusChangedEvent,
+} from './orders.events.js';
 export { orderEvents } from './orders.events.js';
 export { createOrdersModule, orderCreationService } from './orders.module.js';
 export { recordOrderPayments } from './payments/order-payments.service.js';

@@ -4,7 +4,7 @@ import type {
   CreateLinkInput,
   GatewayTransaction,
   PaymentGateway,
-} from './online-payments.types.js';
+} from '../online-payments.types.js';
 
 export const WOMPI_BASE_URLS = {
   sandbox: 'https://sandbox.wompi.co/v1',

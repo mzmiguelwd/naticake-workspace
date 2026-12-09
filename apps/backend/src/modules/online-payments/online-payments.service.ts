@@ -3,44 +3,17 @@ import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 
 import { requestContextStore } from '../../shared/context/index.js';
+import { toCents } from '../../shared/money/index.js';
 import { MINUTE_MS } from '../../shared/time/time.constants.js';
+import { EXPIRED_CANCEL_REASON, PAYMENT_MESSAGES } from './online-payments.constants.js';
 import type { OnlinePaymentsRepository } from './online-payments.repository.js';
 import type {
   GatewayTransaction,
   OrderCustomerNotifier,
   OrderPaymentLink,
+  OrdersPort,
   PaymentGateway,
 } from './online-payments.types.js';
-
-const toCents = (amount: number) => Math.round(amount * 100);
-const formatCop = (amount: number) =>
-  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
-    .format(amount)
-    .replace(/\s/g, '');
-
-export const EXPIRED_CANCEL_REASON = 'Pago en línea no recibido antes del vencimiento del link.';
-
-/** Customer-facing messages (Spanish). */
-export const PAYMENT_MESSAGES = {
-  approved: (orderNumber: number, total: number) =>
-    `✅ ¡Pago recibido! Tu pedido *#${orderNumber}* por *${formatCop(total)}* quedó confirmado y ya pasó a preparación 👩‍🍳. Te aviso cuando esté listo.`,
-  expired: (orderNumber: number) =>
-    `⌛ El link de pago del pedido *#${orderNumber}* venció y el pedido se canceló. Si todavía lo quieres, escríbeme y lo armamos de nuevo 🍪`,
-} as const;
-
-/** Ports to the orders module (injected, so this service is testable without a database). */
-export interface OrdersPort {
-  recordGatewayPayment(input: {
-    orderId: string;
-    amount: number;
-    transactionId: string;
-    isTest: boolean;
-  }): Promise<'recorded' | 'already_paid' | 'cancelled' | 'rejected'>;
-  /** Puts the paid order on the kitchen screen (KDS). */
-  releaseToKitchen(orderId: string): Promise<void>;
-  /** Cancels an unpaid order whose link expired. Returns false if it could not be cancelled. */
-  cancelUnpaid(orderId: string, isTest: boolean, reason: string): Promise<boolean>;
-}
 
 export interface OnlinePaymentsServiceDeps {
   gateway: PaymentGateway;

@@ -4,7 +4,7 @@ import type {
   CreateLinkInput,
   GatewayTransaction,
   PaymentGateway,
-} from './online-payments.types.js';
+} from '../online-payments.types.js';
 
 export interface FakeGateway extends PaymentGateway {
   /** Simulates the customer paying the link; returns the approved transaction. */
