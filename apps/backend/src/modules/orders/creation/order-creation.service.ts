@@ -7,6 +7,7 @@ import { orderEvents } from '../index.js';
 import {
   MAX_QUANTITY_PER_PRODUCT,
   MAX_SCHEDULE_DAYS,
+  MAX_TOTAL_QUANTITY,
   ORDER_EVENTS,
   ORDERS_LOG_MESSAGES,
 } from '../orders.constants.js';
@@ -21,7 +22,6 @@ import type {
 
 const MAX_BACKDATE_DAYS = 365;
 const DAY_MS = 24 * 60 * MINUTE_MS;
-const MAX_TOTAL_QUANTITY = 100;
 
 function fieldError(field: string, message: string) {
   return httpErrors.unprocessable('INVALID_ORDER', message, { field });
