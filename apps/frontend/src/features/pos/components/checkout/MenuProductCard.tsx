@@ -5,7 +5,8 @@ import { Button } from '../../../../components/ui/Button';
 import { Dialog } from '../../../../components/ui/Dialog';
 import type { MenuProduct } from '../../../catalog/catalog.types';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
-import { CURRENCY_SYMBOL, POS_MESSAGES } from '../../pos.constants';
+import { CURRENCY_SYMBOL } from '../../../../utils/currency';
+import { POS_MESSAGES, CHECKOUT_MESSAGES } from '../../pos.constants';
 
 type MenuProductCardProps = {
   product: MenuProduct;
@@ -56,7 +57,7 @@ function ProductDetailDialog({ product, onAdd, onClose }: Readonly<ProductDetail
 
         <div className="rounded-xl border border-surface-variant/20 bg-surface-container-lowest p-3.5">
           <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-            Descripción
+            {CHECKOUT_MESSAGES.product.description}
           </p>
           {product.description ? (
             <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-on-surface">
@@ -64,14 +65,14 @@ function ProductDetailDialog({ product, onAdd, onClose }: Readonly<ProductDetail
             </p>
           ) : (
             <p className="mt-1.5 text-sm italic text-on-surface-variant">
-              Este producto no tiene descripción registrada.
+              {CHECKOUT_MESSAGES.product.noDescription}
             </p>
           )}
         </div>
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button variant="secondary" onClick={onClose}>
-            Cerrar
+            {CHECKOUT_MESSAGES.product.close}
           </Button>
           <Button icon={Plus} onClick={handleAddAndClose}>
             {POS_MESSAGES.addProduct}
@@ -105,7 +106,7 @@ export function MenuProductCard({ product, onAdd }: Readonly<MenuProductCardProp
           <button
             type="button"
             onClick={() => setIsDetailOpen(true)}
-            aria-label={`Ver detalle de ${product.name}`}
+            aria-label={CHECKOUT_MESSAGES.product.viewDetail(product.name)}
             className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-surface/85 text-on-surface shadow-sm backdrop-blur-sm transition-colors hover:bg-surface hover:text-primary active:scale-95"
           >
             <Info className="h-4 w-4" aria-hidden="true" />
@@ -132,7 +133,7 @@ export function MenuProductCard({ product, onAdd }: Readonly<MenuProductCardProp
           size="sm"
           icon={Plus}
           onClick={() => onAdd(product)}
-          aria-label={`${POS_MESSAGES.addProduct}: ${product.name}`}
+          aria-label={CHECKOUT_MESSAGES.product.add(product.name)}
           className="mt-2.5 w-full"
         >
           {POS_MESSAGES.addProduct}

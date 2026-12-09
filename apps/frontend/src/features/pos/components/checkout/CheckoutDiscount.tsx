@@ -4,15 +4,11 @@ import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import { useCombos } from '../../../combos/combos.hooks';
 import type { ComboItem } from '../../../combos/combos.types';
 import type { OrderDiscountEntry } from '../../../orders/orders.types';
-import { CURRENCY_SYMBOL } from '../../pos.constants';
+import { CURRENCY_SYMBOL } from '../../../../utils/currency';
+import { CHECKOUT_MESSAGES } from '../../pos.constants';
 import { ManualDiscountsEditor } from '../../../orders/order-form/ManualDiscountsEditor';
 
-export interface SelectedCombo {
-  comboId: string;
-  name: string;
-  unitDiscount: number;
-  quantity: number;
-}
+import type { SelectedCombo } from './checkout.types';
 
 interface CheckoutDiscountProps {
   subtotal: number;
@@ -88,7 +84,7 @@ export function CheckoutDiscount({
           <div className="flex items-center justify-between gap-2">
             {activeCombos.length > 0 && (
               <span className="text-xs font-semibold text-on-surface-variant">
-                Combos disponibles
+                {CHECKOUT_MESSAGES.combos.available}
               </span>
             )}
             {hasAnyDiscount && (
@@ -98,7 +94,7 @@ export function CheckoutDiscount({
                 className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-error hover:bg-error/10"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Quitar todo</span>
+                <span>{CHECKOUT_MESSAGES.combos.clear}</span>
               </button>
             )}
           </div>
@@ -146,7 +142,7 @@ export function CheckoutDiscount({
                     <div className="flex shrink-0 items-center gap-1 rounded-lg bg-on-primary/15 p-0.5">
                       <button
                         type="button"
-                        aria-label={`Quitar un ${combo.name}`}
+                        aria-label={CHECKOUT_MESSAGES.combos.removeOne(combo.name)}
                         onClick={() => handleComboDelta(combo, -1)}
                         className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-on-primary/20 active:scale-95"
                       >
@@ -157,7 +153,7 @@ export function CheckoutDiscount({
                       </span>
                       <button
                         type="button"
-                        aria-label={`Agregar otro ${combo.name}`}
+                        aria-label={CHECKOUT_MESSAGES.combos.addOne(combo.name)}
                         disabled={!canIncrement}
                         onClick={() => handleComboDelta(combo, 1)}
                         className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-on-primary/20 active:scale-95 disabled:opacity-40"

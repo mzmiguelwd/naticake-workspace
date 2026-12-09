@@ -8,6 +8,8 @@ const WIDE_SCREEN_QUERY = '(min-width: 640px)';
 
 type SidePanelProps = {
   title: string;
+  /** Desktop width: `md` for details, `lg` for wide work like the checkout. */
+  size?: 'md' | 'lg';
   headerBadge?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -15,7 +17,7 @@ type SidePanelProps = {
 
 const PANEL_CLASSES = {
   /** Side sheet over the page, with a backdrop. */
-  wide: 'fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(36rem,100%)] max-w-none rounded-l-2xl shadow-2xl backdrop:bg-black/30 backdrop:backdrop-blur-[2px] animate-in slide-in-from-right duration-200',
+  wide: 'fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-none rounded-l-2xl shadow-2xl backdrop:bg-black/30 backdrop:backdrop-blur-[2px] animate-in slide-in-from-right duration-200',
   /** Like a page: between the top bar and the bottom navigation, which stay usable. */
   phone:
     'fixed inset-x-0 bottom-[var(--app-bottom-nav-height,0px)] top-[calc(4rem+env(safe-area-inset-top))] z-30 m-0 h-auto max-h-none w-full max-w-none animate-in fade-in duration-150',
@@ -26,7 +28,15 @@ const PANEL_CLASSES = {
  * side sheet; on phones it covers only the content area, like a detail page. It may open a
  * dialog; a dialog never opens a panel.
  */
-export function SidePanel({ title, headerBadge, onClose, children }: Readonly<SidePanelProps>) {
+const WIDE_WIDTH = { md: 'w-[min(36rem,100%)]', lg: 'w-[min(64rem,100%)]' } as const;
+
+export function SidePanel({
+  title,
+  size = 'md',
+  headerBadge,
+  onClose,
+  children,
+}: Readonly<SidePanelProps>) {
   const panelRef = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
   const [isWide] = useState(() => window.matchMedia(WIDE_SCREEN_QUERY).matches);
@@ -66,7 +76,7 @@ export function SidePanel({ title, headerBadge, onClose, children }: Readonly<Si
         event.preventDefault();
         onClose();
       }}
-      className={`flex-col overflow-hidden border-0 bg-surface p-0 text-on-surface open:flex ${PANEL_CLASSES[isWide ? 'wide' : 'phone']}`}
+      className={`flex-col overflow-hidden border-0 bg-surface p-0 text-on-surface open:flex ${isWide ? `${PANEL_CLASSES.wide} ${WIDE_WIDTH[size]}` : PANEL_CLASSES.phone}`}
     >
       <div
         className={`flex shrink-0 items-center justify-between gap-3 border-b border-surface-variant/20 px-5 pb-4 sm:px-6 ${isWide ? 'pt-[max(1rem,env(safe-area-inset-top))]' : 'pt-4'}`}

@@ -10,6 +10,7 @@ import {
   POS_TAB_IDS,
   POS_TAB_LABELS,
   POS_TAB_PARAM,
+  POS_VIEW_MESSAGES as M,
   type PosTab,
 } from './pos.constants';
 
@@ -53,10 +54,10 @@ export function PosView() {
   return (
     <div className="flex min-h-full w-full flex-col bg-surface">
       <div className="mx-auto w-full max-w-4xl px-4 pb-2 pt-4 sm:pb-4 sm:pt-6">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface">Caja</h1>
-        <p className="mt-1 hidden text-sm text-on-surface-variant sm:block">
-          Registra ventas en mostrador, cargas en bloque y gestiona los pedidos del día.
-        </p>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface">
+          {M.title}
+        </h1>
+        <p className="mt-1 hidden text-sm text-on-surface-variant sm:block">{M.subtitle}</p>
       </div>
 
       {/* Offset by the fixed global header height + iOS safe area */}
@@ -64,7 +65,7 @@ export function PosView() {
         <div className="mx-auto w-full max-w-4xl px-4">
           <div
             role="tablist"
-            aria-label="Secciones de caja"
+            aria-label={M.tabsLabel}
             className="relative flex rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1"
           >
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 p-1">

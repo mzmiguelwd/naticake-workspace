@@ -6,16 +6,13 @@ import type {
   PaymentMethod,
   UpdateOrderInput,
 } from '../orders.types';
-import { DISCOUNT_REASON_MAX_LENGTH } from './order-form.constants';
+import { DISCOUNT_REASON_MAX_LENGTH, ORDER_FORM_MESSAGES } from './order-form.constants';
 import {
   hasPhoneValue,
   type OrderFormErrors,
   validateDeliveryFields,
   validatePhone,
 } from './order-form.validation';
-
-/** Sections of the edit form, in the same order as the Caja checkout. */
-export type EditOrderSection = 'discount' | 'customer' | 'delivery' | 'schedule' | 'event';
 
 export interface EditOrderValues {
   customerPhone: string;
@@ -109,29 +106,19 @@ export function validateEditOrder(
 
   if (hasFinancials) {
     if (totals.discount > totals.subtotal) {
-      errors.discount = 'El descuento no puede superar el subtotal.';
+      errors.discount = ORDER_FORM_MESSAGES.validation.discountAboveSubtotal;
     } else if (totals.nextTotal <= 0) {
-      errors.discount = 'El total del pedido debe ser mayor a cero.';
+      errors.discount = ORDER_FORM_MESSAGES.validation.totalNotPositive;
     } else if (joinDiscountReasons(values.discounts).length > DISCOUNT_REASON_MAX_LENGTH) {
-      errors.discountReason = `Los motivos juntos no pueden superar ${DISCOUNT_REASON_MAX_LENGTH} caracteres.`;
+      errors.discountReason = ORDER_FORM_MESSAGES.validation.discountReasonsTooLong;
     }
   }
 
   if (!values.scheduledFor || Number.isNaN(new Date(values.scheduledFor).getTime())) {
-    errors.scheduledFor = 'Selecciona la fecha y hora.';
+    errors.scheduledFor = ORDER_FORM_MESSAGES.validation.scheduleRequired;
   }
 
   return errors;
-}
-
-/** The section to open so the first problem is visible. */
-export function sectionWithFirstError(errors: OrderFormErrors): EditOrderSection | null {
-  if (errors.discount || errors.discountReason) return 'discount';
-  if (errors.customerPhone || errors.customerName) return 'customer';
-  if (errors.deliveryAddress || errors.deliveryNotes || errors.deliveryFee) return 'delivery';
-  if (errors.scheduledFor) return 'schedule';
-  if (errors.eventId) return 'event';
-  return null;
 }
 
 export function buildUpdateOrderInput(params: {

@@ -6,7 +6,12 @@ import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
 import { formatCatalogPrice } from '../../catalog/catalog.utils';
 import type { OrderDiscountEntry } from '../orders.types';
 import { CURRENCY_SYMBOL } from '../../../utils/currency';
-import { DISCOUNT_REASON_OPTIONS, OTHER_DISCOUNT_REASON } from './order-form.constants';
+import {
+  DISCOUNT_REASON_MAX_LENGTH,
+  DISCOUNT_REASON_OPTIONS,
+  ORDER_FORM_MESSAGES,
+  OTHER_DISCOUNT_REASON,
+} from './order-form.constants';
 
 interface ManualDiscountsEditorProps {
   discounts: OrderDiscountEntry[];
@@ -56,20 +61,22 @@ export function ManualDiscountsEditor({
 
     const parsedAmount = Number(amountInput);
     if (!amountInput.trim() || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setLocalError('Ingresa un monto mayor a cero.');
+      setLocalError(ORDER_FORM_MESSAGES.discounts.amountRequired);
       return;
     }
 
     if (parsedAmount > remainingAvailable) {
       setLocalError(
-        `El monto supera el máximo disponible (${CURRENCY_SYMBOL}${formatCatalogPrice(remainingAvailable)}).`,
+        ORDER_FORM_MESSAGES.discounts.amountAboveMax(
+          `${CURRENCY_SYMBOL}${formatCatalogPrice(remainingAvailable)}`,
+        ),
       );
       return;
     }
 
     const resolvedReason = isOther ? customReason.trim() : selectedPreset;
     if (!resolvedReason) {
-      setLocalError('Especifica el motivo del descuento.');
+      setLocalError(ORDER_FORM_MESSAGES.discounts.reasonRequired);
       return;
     }
 
@@ -118,7 +125,7 @@ export function ManualDiscountsEditor({
                   type="button"
                   disabled={disabled}
                   onClick={() => handleRemove(index)}
-                  aria-label={`Quitar descuento ${item.reason}`}
+                  aria-label={ORDER_FORM_MESSAGES.discounts.remove(item.reason)}
                   className="flex h-6 w-6 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-error/10 hover:text-error active:scale-95 disabled:opacity-40"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -132,10 +139,13 @@ export function ManualDiscountsEditor({
       {/* Selector de motivo */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-on-surface-variant">Agregar descuento manual</p>
+          <p className="text-xs font-semibold text-on-surface-variant">
+            {ORDER_FORM_MESSAGES.discounts.addTitle}
+          </p>
           <span className="text-[11px] font-medium tabular-nums text-on-surface-variant">
-            Máx. {CURRENCY_SYMBOL}
-            {formatCatalogPrice(remainingAvailable)}
+            {ORDER_FORM_MESSAGES.discounts.max(
+              `${CURRENCY_SYMBOL}${formatCatalogPrice(remainingAvailable)}`,
+            )}
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -177,8 +187,8 @@ export function ManualDiscountsEditor({
         {isOther && (
           <input
             type="text"
-            aria-label="Especificar motivo del descuento"
-            maxLength={200}
+            aria-label={ORDER_FORM_MESSAGES.discounts.customReasonLabel}
+            maxLength={DISCOUNT_REASON_MAX_LENGTH}
             disabled={disabled}
             value={customReason}
             onChange={(e) => {
@@ -186,7 +196,7 @@ export function ManualDiscountsEditor({
               setLocalError(null);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Especifica el motivo del descuento"
+            placeholder={ORDER_FORM_MESSAGES.discounts.customReasonPlaceholder}
             className={`${FORM_CONTROL_CLASS} text-base`}
           />
         )}
@@ -209,7 +219,7 @@ export function ManualDiscountsEditor({
               disabled={disabled || remainingAvailable <= 0}
               value={amountInput}
               placeholder="0"
-              aria-label="Monto del descuento"
+              aria-label={ORDER_FORM_MESSAGES.discounts.amountLabel}
               onChange={(e) => {
                 setAmountInput(e.target.value);
                 setLocalError(null);
@@ -226,7 +236,7 @@ export function ManualDiscountsEditor({
             onClick={handleAdd}
             className="h-11 shrink-0 px-3.5"
           >
-            Agregar
+            {ORDER_FORM_MESSAGES.discounts.add}
           </Button>
         </div>
 

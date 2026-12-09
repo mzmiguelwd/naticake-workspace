@@ -1,13 +1,14 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
 
-import { Dialog } from '../../../../components/ui/Dialog';
+import { SidePanel } from '../../../../components/ui/SidePanel';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import type { CreatedOrder } from '../../../orders/orders.types';
-import { CURRENCY_SYMBOL, POS_MESSAGES } from '../../pos.constants';
-import type { CartLine } from './LiveCheckoutTab';
+import { CURRENCY_SYMBOL } from '../../../../utils/currency';
+import { CHECKOUT_MESSAGES, POS_MESSAGES } from '../../pos.constants';
+import type { CartLine } from './checkout.types';
 import { OrderCheckoutPanel } from './OrderCheckoutPanel';
 
-interface CheckoutDialogProps {
+interface CheckoutPanelProps {
   cart: CartLine[];
   subtotal: number;
   onChangeQuantity: (productId: string, amount: number) => void;
@@ -17,7 +18,11 @@ interface CheckoutDialogProps {
   onOrderCreated: (order: CreatedOrder) => void;
 }
 
-export function CheckoutDialog({
+/**
+ * Mostrador checkout: the cart and the order form. Long content with several sections, so a panel
+ * (docs/architecture/ui-patterns.md, rule 2): between the bars on phones, a wide sheet on desktop.
+ */
+export function CheckoutPanel({
   cart,
   subtotal,
   onChangeQuantity,
@@ -25,7 +30,7 @@ export function CheckoutDialog({
   onClearCart,
   onClose,
   onOrderCreated,
-}: Readonly<CheckoutDialogProps>) {
+}: Readonly<CheckoutPanelProps>) {
   const handleClearCart = () => {
     onClearCart();
     onClose();
@@ -41,13 +46,13 @@ export function CheckoutDialog({
   }));
 
   return (
-    <Dialog
-      title="Resumen del pedido"
-      size="4xl"
+    <SidePanel
+      title={CHECKOUT_MESSAGES.title}
+      size="lg"
       onClose={onClose}
       headerBadge={
         <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-primary">
-          {totalItems} {totalItems === 1 ? 'ítem' : 'ítems'}
+          {CHECKOUT_MESSAGES.itemCount(totalItems)}
         </span>
       }
     >
@@ -55,7 +60,9 @@ export function CheckoutDialog({
         {/* Left column: selected items */}
         <div className="flex flex-1 flex-col gap-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-on-surface">Productos seleccionados</h3>
+            <h3 className="text-sm font-bold text-on-surface">
+              {CHECKOUT_MESSAGES.selectedProducts}
+            </h3>
             <button
               type="button"
               onClick={handleClearCart}
@@ -83,20 +90,20 @@ export function CheckoutDialog({
                 <div className="flex shrink-0 items-center gap-1 rounded-lg border border-surface-variant/30 bg-surface-container p-0.5">
                   <button
                     type="button"
-                    aria-label={`Disminuir cantidad de ${product.name}`}
+                    aria-label={CHECKOUT_MESSAGES.decrease(product.name)}
                     onClick={() => onChangeQuantity(product.id, -1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-container-high/70 active:scale-95"
+                    className="flex h-9 w-9 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-container-high/70 active:scale-95"
                   >
                     <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
 
-                  <span className="w-7 text-center text-xs font-bold tabular-nums">{quantity}</span>
+                  <span className="w-8 text-center text-sm font-bold tabular-nums">{quantity}</span>
 
                   <button
                     type="button"
-                    aria-label={`Aumentar cantidad de ${product.name}`}
+                    aria-label={CHECKOUT_MESSAGES.increase(product.name)}
                     onClick={() => onChangeQuantity(product.id, 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-container-high/70 active:scale-95"
+                    className="flex h-9 w-9 items-center justify-center rounded-md bg-surface-container-lowest text-on-surface shadow-sm transition-all hover:bg-surface-container-high/70 active:scale-95"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -104,9 +111,9 @@ export function CheckoutDialog({
 
                 <button
                   type="button"
-                  aria-label={`Eliminar ${product.name}`}
+                  aria-label={CHECKOUT_MESSAGES.remove(product.name)}
                   onClick={() => onRemoveProduct(product.id)}
-                  className="ml-1 flex h-8 w-8 items-center justify-center rounded-lg text-error transition-colors hover:bg-error/10 active:scale-95"
+                  className="ml-1 flex h-9 w-9 items-center justify-center rounded-lg text-error transition-colors hover:bg-error/10 active:scale-95"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -132,6 +139,6 @@ export function CheckoutDialog({
           />
         </div>
       </div>
-    </Dialog>
+    </SidePanel>
   );
 }

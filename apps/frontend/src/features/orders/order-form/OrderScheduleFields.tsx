@@ -2,6 +2,7 @@ import { Calendar, Clock, History, Zap } from 'lucide-react';
 
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { formatLocalDateTimeInput } from '../../../utils/date';
+import { ORDER_FORM_MESSAGES } from './order-form.constants';
 
 export type ScheduleMode = 'now' | 'future' | 'past';
 
@@ -17,9 +18,9 @@ interface OrderScheduleFieldsProps {
 }
 
 const OPTIONS: readonly { value: ScheduleMode; label: string; icon: typeof Zap }[] = [
-  { value: 'now', label: 'Ahora', icon: Zap },
-  { value: 'future', label: 'Programar', icon: Clock },
-  { value: 'past', label: 'Pasado', icon: History },
+  { value: 'now', label: ORDER_FORM_MESSAGES.schedule.now, icon: Zap },
+  { value: 'future', label: ORDER_FORM_MESSAGES.schedule.future, icon: Clock },
+  { value: 'past', label: ORDER_FORM_MESSAGES.schedule.past, icon: History },
 ];
 
 export function OrderScheduleFields({
@@ -66,7 +67,11 @@ export function OrderScheduleFields({
         >
           <FormField
             id="scheduled-for"
-            label={isPast ? 'Fecha y hora de la venta' : 'Fecha y hora de entrega'}
+            label={
+              isPast
+                ? ORDER_FORM_MESSAGES.schedule.saleDateTime
+                : ORDER_FORM_MESSAGES.schedule.deliveryDateTime
+            }
             error={errors.scheduledFor}
           >
             {(aria) => (
@@ -92,14 +97,14 @@ export function OrderScheduleFields({
           {isFuture && maxPrepTime > 0 && (
             <p className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Preparación estimada: {maxPrepTime} min (referencial).</span>
+              <span>{ORDER_FORM_MESSAGES.schedule.prepEstimate(maxPrepTime)}</span>
             </p>
           )}
 
           {isPast && (
             <p className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
               <History className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>Se registrará como entregado en esa fecha para tus métricas.</span>
+              <span>{ORDER_FORM_MESSAGES.schedule.pastNote}</span>
             </p>
           )}
         </div>

@@ -16,13 +16,17 @@ import { formatOrderNumber } from '../orders.utils';
 import {
   buildUpdateOrderInput,
   computeEditTotals,
-  type EditOrderSection,
   type EditOrderValues,
   initialEditValues,
-  sectionWithFirstError,
   validateEditOrder,
 } from '../order-form/edit-order.utils';
 import { ManualDiscountsEditor } from '../order-form/ManualDiscountsEditor';
+import {
+  focusFirstErrorField,
+  type OrderFormSectionKey,
+  sectionWithFirstError,
+  toFieldErrorMap,
+} from '../order-form/order-form.sections';
 import { buildSectionSummaries } from '../order-form/order-form.summaries';
 import type { OrderFormErrors } from '../order-form/order-form.validation';
 import { OrderCustomerFields } from '../order-form/OrderCustomerFields';
@@ -98,7 +102,7 @@ export function EditOrderDialog({
     })),
   );
   const [selectedCustomerPhone, setSelectedCustomerPhone] = useState(order.customerPhone);
-  const [openSection, setOpenSection] = useState<EditOrderSection | null>(null);
+  const [openSection, setOpenSection] = useState<OrderFormSectionKey | null>(null);
   const [refundMethod, setRefundMethod] = useState<PaymentMethod>('CASH');
   const [refundConfirmed, setRefundConfirmed] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<OrderFormErrors>({});
@@ -118,7 +122,7 @@ export function EditOrderDialog({
     }
   };
 
-  const toggleSection = (key: EditOrderSection) =>
+  const toggleSection = (key: OrderFormSectionKey) =>
     setOpenSection((curr) => (curr === key ? null : key));
 
   const handleDeliveryMethodChange = (method: DeliveryMethod) => {
@@ -145,6 +149,7 @@ export function EditOrderDialog({
     setFieldErrors(errors);
     const section = sectionWithFirstError(errors);
     if (section) setOpenSection(section);
+    focusFirstErrorField(errors);
   };
 
   const handleClose = () => {
@@ -184,7 +189,7 @@ export function EditOrderDialog({
     } catch (err: unknown) {
       const apiError = toApiError(err, 'No se pudo actualizar el pedido.');
       setSubmitError(apiError.message);
-      showErrors(Object.fromEntries(apiError.fieldErrors.map((e) => [e.field, e.message])));
+      showErrors(toFieldErrorMap(apiError.fieldErrors));
     } finally {
       setIsSubmitting(false);
     }

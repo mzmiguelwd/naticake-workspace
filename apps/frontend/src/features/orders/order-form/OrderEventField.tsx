@@ -1,5 +1,6 @@
 import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
 import type { EventItem } from '../../events/events.types';
+import { ORDER_FORM_MESSAGES } from './order-form.constants';
 
 interface OrderEventFieldProps {
   events: EventItem[];
@@ -24,12 +25,12 @@ export function OrderEventField({
     <div>
       <select
         id="checkout-event"
-        aria-label="Evento o feria"
+        aria-label={ORDER_FORM_MESSAGES.event.label}
         value={selectedEventId}
         onChange={(event) => onChange(event.target.value)}
         className={FORM_CONTROL_CLASS}
       >
-        <option value="">Sin evento (venta general)</option>
+        <option value="">{ORDER_FORM_MESSAGES.event.none}</option>
         {showFallback && <option value={fallbackOption.id}>{fallbackOption.label}</option>}
         {events.map((item) => (
           <option key={item.id} value={item.id}>

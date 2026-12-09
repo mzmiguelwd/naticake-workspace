@@ -1,6 +1,11 @@
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import type { DeliveryMethod } from '../orders.types';
 import { CURRENCY_SYMBOL } from '../../../utils/currency';
+import {
+  DELIVERY_TEXT_MAX_LENGTH,
+  MIN_DELIVERY_ADDRESS_LENGTH,
+  ORDER_FORM_MESSAGES,
+} from './order-form.constants';
 
 interface OrderDeliveryFieldsProps {
   method: DeliveryMethod;
@@ -39,7 +44,9 @@ export function OrderDeliveryFields({
                 : 'border-surface-variant/40 text-on-surface hover:bg-surface-variant/10'
             }`}
           >
-            {opt === 'PICKUP' ? 'En tienda' : 'Domicilio'}
+            {opt === 'PICKUP'
+              ? ORDER_FORM_MESSAGES.delivery.pickup
+              : ORDER_FORM_MESSAGES.delivery.delivery}
           </button>
         ))}
       </div>
@@ -48,7 +55,7 @@ export function OrderDeliveryFields({
         <div className="mt-4 space-y-4 animate-in fade-in slide-in-from-top-2">
           <FormField
             id="delivery-address"
-            label="Dirección de entrega *"
+            label={ORDER_FORM_MESSAGES.delivery.address}
             error={errors.deliveryAddress}
           >
             {(aria) => (
@@ -56,34 +63,38 @@ export function OrderDeliveryFields({
                 id="delivery-address"
                 {...aria}
                 required
-                minLength={10}
-                maxLength={500}
+                minLength={MIN_DELIVERY_ADDRESS_LENGTH}
+                maxLength={DELIVERY_TEXT_MAX_LENGTH}
                 rows={2}
                 value={address}
                 onChange={(e) => onAddressChange(e.target.value)}
                 className={`${FORM_CONTROL_CLASS} resize-none`}
-                placeholder="Ej. Calle 123 #45-67, Barrio..."
+                placeholder={ORDER_FORM_MESSAGES.delivery.addressPlaceholder}
               />
             )}
           </FormField>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField id="delivery-notes" label="Indicaciones (opcional)">
+            <FormField id="delivery-notes" label={ORDER_FORM_MESSAGES.delivery.notes}>
               {(aria) => (
                 <input
                   id="delivery-notes"
                   type="text"
                   {...aria}
-                  maxLength={500}
+                  maxLength={DELIVERY_TEXT_MAX_LENGTH}
                   value={notes}
                   onChange={(e) => onNotesChange(e.target.value)}
                   className={FORM_CONTROL_CLASS}
-                  placeholder="Apto, conjunto, timbre..."
+                  placeholder={ORDER_FORM_MESSAGES.delivery.notesPlaceholder}
                 />
               )}
             </FormField>
 
-            <FormField id="delivery-fee" label="Costo del domicilio *" error={errors.deliveryFee}>
+            <FormField
+              id="delivery-fee"
+              label={ORDER_FORM_MESSAGES.delivery.fee}
+              error={errors.deliveryFee}
+            >
               {(aria) => (
                 <div className="relative">
                   <span

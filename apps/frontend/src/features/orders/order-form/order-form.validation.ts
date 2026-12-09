@@ -1,5 +1,5 @@
 import type { DeliveryMethod } from '../orders.types';
-import { MIN_DELIVERY_ADDRESS_LENGTH } from './order-form.constants';
+import { MIN_DELIVERY_ADDRESS_LENGTH, ORDER_FORM_MESSAGES } from './order-form.constants';
 
 const COLOMBIA_DIAL_CODE = '+57';
 const COLOMBIA_LOCAL_DIGITS = 10;
@@ -23,7 +23,7 @@ export function validatePhone(phone: string, isRequired: boolean): string | null
   const trimmed = phone.trim();
 
   if (!hasPhoneValue(trimmed)) {
-    return isRequired ? 'El teléfono es obligatorio para envíos a domicilio.' : null;
+    return isRequired ? ORDER_FORM_MESSAGES.validation.phoneRequired : null;
   }
 
   const digits = extractDigits(trimmed);
@@ -31,13 +31,13 @@ export function validatePhone(phone: string, isRequired: boolean): string | null
   if (trimmed.startsWith(COLOMBIA_DIAL_CODE)) {
     const localDigits = digits.slice(2);
     if (localDigits.length !== COLOMBIA_LOCAL_DIGITS) {
-      return 'Ingresa un número celular colombiano de 10 dígitos.';
+      return ORDER_FORM_MESSAGES.validation.colombianPhone;
     }
     return null;
   }
 
   if (digits.length < MIN_E164_DIGITS || digits.length > MAX_E164_DIGITS) {
-    return `Ingresa un número internacional válido (${MIN_E164_DIGITS} a ${MAX_E164_DIGITS} dígitos en total).`;
+    return ORDER_FORM_MESSAGES.validation.internationalPhone(MIN_E164_DIGITS, MAX_E164_DIGITS);
   }
 
   return null;
@@ -51,11 +51,11 @@ export function validateDeliveryFields(
   if (values.deliveryMethod !== 'DELIVERY') return;
 
   if (values.deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
-    errors.deliveryAddress = `Debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`;
+    errors.deliveryAddress = ORDER_FORM_MESSAGES.validation.addressTooShort;
   }
 
   const fee = Number(values.deliveryFee);
   if (values.deliveryFee.trim() === '' || !Number.isFinite(fee) || fee < 0) {
-    errors.deliveryFee = 'Tarifa inválida.';
+    errors.deliveryFee = ORDER_FORM_MESSAGES.validation.invalidFee;
   }
 }

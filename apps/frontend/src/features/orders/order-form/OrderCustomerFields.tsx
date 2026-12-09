@@ -4,12 +4,12 @@ import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField'
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { CustomerCard } from '../../customers/components/CustomerCard';
 import type { CustomerListItem } from '../../customers/customers.types';
+import { CUSTOMER_NAME_MAX_LENGTH, ORDER_FORM_MESSAGES } from './order-form.constants';
 
 const DEFAULT_DIAL_CODE = '57';
 const MAX_DIAL_CODE_DIGITS = 4;
 const MAX_LOCAL_DIGITS = 14;
 const MIN_SEARCH_LENGTH = 3;
-const MAX_CUSTOMER_NAME_LENGTH = 120;
 
 interface CustomerSearchState {
   search: string;
@@ -78,8 +78,8 @@ export function OrderCustomerFields({
     <div className="space-y-4">
       <p className="text-xs text-on-surface-variant">
         {isPhoneRequired
-          ? 'Busca un cliente registrado o ingresa uno nuevo.'
-          : 'Busca un cliente, ingresa uno nuevo o déjalo vacío para cliente mostrador.'}
+          ? ORDER_FORM_MESSAGES.customer.hintRequired
+          : ORDER_FORM_MESSAGES.customer.hintOptional}
       </p>
 
       <SearchInput
@@ -96,8 +96,8 @@ export function OrderCustomerFields({
 
           searchHook.setSearch(trimmed);
         }}
-        placeholder="Buscar por nombre o teléfono..."
-        ariaLabel="Buscar cliente por teléfono o nombre"
+        placeholder={ORDER_FORM_MESSAGES.customer.searchPlaceholder}
+        ariaLabel={ORDER_FORM_MESSAGES.customer.searchLabel}
       />
 
       {searchHook.search.trim().length >= MIN_SEARCH_LENGTH && (
@@ -113,7 +113,7 @@ export function OrderCustomerFields({
           ))}
           {!searchHook.isSearching && !searchHook.error && searchHook.data?.data.length === 0 && (
             <p className="rounded-xl border border-surface-variant/20 bg-surface-container-high/50 p-3 text-center text-xs font-medium text-on-surface-variant">
-              Cliente no encontrado. Se registrará como nuevo.
+              {ORDER_FORM_MESSAGES.customer.notFound}
             </p>
           )}
         </div>
@@ -122,7 +122,11 @@ export function OrderCustomerFields({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
           id="order-phone"
-          label={isPhoneRequired ? 'Teléfono *' : 'Teléfono (opcional)'}
+          label={
+            isPhoneRequired
+              ? ORDER_FORM_MESSAGES.customer.phoneRequired
+              : ORDER_FORM_MESSAGES.customer.phoneOptional
+          }
           error={errors.customerPhone}
         >
           {(aria) => (
@@ -137,7 +141,7 @@ export function OrderCustomerFields({
                 <input
                   type="tel"
                   inputMode="numeric"
-                  aria-label="Indicativo de país"
+                  aria-label={ORDER_FORM_MESSAGES.customer.dialCodeLabel}
                   maxLength={MAX_DIAL_CODE_DIGITS}
                   value={dialCode}
                   onChange={(e) => handleDialCodeChange(e.target.value)}
@@ -154,23 +158,27 @@ export function OrderCustomerFields({
                 required={isPhoneRequired}
                 value={localNumber}
                 onChange={(e) => handleLocalNumberChange(e.target.value)}
-                placeholder={dialCode === DEFAULT_DIAL_CODE ? '300 123 4567' : 'Número local'}
+                placeholder={
+                  dialCode === DEFAULT_DIAL_CODE
+                    ? ORDER_FORM_MESSAGES.customer.localPhonePlaceholder
+                    : ORDER_FORM_MESSAGES.customer.localNumberPlaceholder
+                }
                 className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base text-on-surface focus:outline-none"
               />
             </div>
           )}
         </FormField>
 
-        <FormField id="order-name" label="Nombre">
+        <FormField id="order-name" label={ORDER_FORM_MESSAGES.customer.name}>
           {(aria) => (
             <input
               id="order-name"
               type="text"
               {...aria}
-              maxLength={MAX_CUSTOMER_NAME_LENGTH}
+              maxLength={CUSTOMER_NAME_MAX_LENGTH}
               value={name}
               onChange={(e) => onNameChange(e.target.value)}
-              placeholder="Ej. Juan Pérez"
+              placeholder={ORDER_FORM_MESSAGES.customer.namePlaceholder}
               className={FORM_CONTROL_CLASS}
             />
           )}
