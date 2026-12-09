@@ -1,21 +1,26 @@
-import { useState } from 'react';
 import { Users } from 'lucide-react';
 
+import { MasterDetailLayout } from '../../components/layout/MasterDetailLayout';
 import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
+import { usePanelParam } from '../../hooks/usePanelParam';
 import { CustomerCard } from './components/CustomerCard';
 import { CustomerDetailPanel } from './components/CustomerDetailPanel';
 import { CustomerListSkeleton } from './components/CustomerListSkeleton';
-import { CUSTOMERS_MESSAGES, LIST_SKELETON_ROWS } from './customers.constants';
+import {
+  CUSTOMER_PANEL_PARAM,
+  CUSTOMERS_MESSAGES,
+  LIST_SKELETON_ROWS,
+} from './customers.constants';
 import { useCustomerSearch } from './customers.hooks';
 
 export function CustomersView() {
   const { data, isLoading, error, retry, search, setSearch, page, setPage } = useCustomerSearch();
-  const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
+  const [selectedPhone, setSelectedPhone] = usePanelParam(CUSTOMER_PANEL_PARAM);
 
   const customers = data?.data ?? [];
   const total = data?.pagination.total ?? 0;
@@ -29,34 +34,33 @@ export function CustomersView() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-24">
-      <div className={hasSelection ? 'hidden lg:block' : 'block'}>
-        <PageHeader
-          title={CUSTOMERS_MESSAGES.title}
-          description={CUSTOMERS_MESSAGES.subtitle}
-          actions={
-            data && (
-              <span className="inline-flex self-start items-center rounded-xl bg-surface-variant/20 px-3 py-1.5 text-xs font-semibold tabular-nums text-on-surface-variant sm:self-auto">
-                {total} cliente{total === 1 ? '' : 's'}
-              </span>
-            )
-          }
-        />
-
-        <div className="mb-4">
-          <SearchInput
-            value={search}
-            onChange={handleSearchChange}
-            placeholder={CUSTOMERS_MESSAGES.searchPlaceholder}
-            ariaLabel="Buscar clientes"
+    <MasterDetailLayout
+      hasSelection={hasSelection}
+      header={
+        <>
+          <PageHeader
+            title={CUSTOMERS_MESSAGES.title}
+            description={CUSTOMERS_MESSAGES.subtitle}
+            actions={
+              data && (
+                <span className="inline-flex self-start items-center rounded-xl bg-surface-variant/20 px-3 py-1.5 text-xs font-semibold tabular-nums text-on-surface-variant sm:self-auto">
+                  {total} cliente{total === 1 ? '' : 's'}
+                </span>
+              )
+            }
           />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div
-          className={`flex-col gap-3 lg:col-span-6 xl:col-span-5 ${hasSelection ? 'hidden lg:flex' : 'flex'}`}
-        >
+          <div className="mb-4">
+            <SearchInput
+              value={search}
+              onChange={handleSearchChange}
+              placeholder={CUSTOMERS_MESSAGES.searchPlaceholder}
+              ariaLabel="Buscar clientes"
+            />
+          </div>
+        </>
+      }
+      list={
+        <>
           {isLoading && !data && <CustomerListSkeleton rows={LIST_SKELETON_ROWS} />}
 
           {!isLoading && error && <ErrorState message={error.message} onRetry={retry} />}
@@ -95,21 +99,18 @@ export function CustomersView() {
           {!error && customers.length > 0 && (
             <Pagination page={page} totalPages={totalPages} onChange={setPage} />
           )}
-        </div>
-
-        <div
-          className={`lg:sticky lg:top-24 lg:col-span-6 xl:col-span-7 ${hasSelection ? 'flex' : 'hidden lg:flex'}`}
-        >
-          <CustomerDetailPanel
-            phone={selectedPhone}
-            onClose={() => setSelectedPhone(null)}
-            onCustomerUpdated={(nextPhone) => {
-              setSelectedPhone(nextPhone);
-              retry();
-            }}
-          />
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      detail={
+        <CustomerDetailPanel
+          phone={selectedPhone}
+          onClose={() => setSelectedPhone(null)}
+          onCustomerUpdated={(nextPhone) => {
+            setSelectedPhone(nextPhone);
+            retry();
+          }}
+        />
+      }
+    />
   );
 }

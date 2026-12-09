@@ -17,6 +17,7 @@ export function usePanelParam(name: string): [string | null, (value: string | nu
 
   const setValue = useCallback(
     (next: string | null) => {
+      if (next === value) return;
       if (next === null && openedHere) {
         navigate(-1);
         return;

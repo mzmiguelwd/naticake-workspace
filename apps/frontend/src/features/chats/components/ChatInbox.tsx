@@ -11,11 +11,13 @@ import type { InboxFilter } from '../chats.types';
 import { ChatListItem } from './ChatListItem';
 
 interface ChatInboxProps {
+  /** The open conversation, highlighted in the list on desktop. */
+  selectedId?: string | null;
   onOpen: (sessionId: string) => void;
 }
 
 /** The list: conversations waiting for a person, or the ones with the assistant. */
-export function ChatInbox({ onOpen }: Readonly<ChatInboxProps>) {
+export function ChatInbox({ selectedId = null, onOpen }: Readonly<ChatInboxProps>) {
   const [filter, setFilter] = useState<InboxFilter>('HANDOFF');
   const { sessions, waiting, error, isLoading, refresh } = useChatInbox(filter);
   const isWaitingFilter = filter === 'HANDOFF';
@@ -41,7 +43,12 @@ export function ChatInbox({ onOpen }: Readonly<ChatInboxProps>) {
     return (
       <div className="flex flex-col gap-2.5">
         {sessions.map((session) => (
-          <ChatListItem key={session.id} session={session} onOpen={onOpen} />
+          <ChatListItem
+            key={session.id}
+            session={session}
+            isSelected={session.id === selectedId}
+            onOpen={onOpen}
+          />
         ))}
       </div>
     );

@@ -12,10 +12,11 @@ import {
 
 interface ChatListItemProps {
   session: ChatSession;
+  isSelected?: boolean;
   onOpen: (sessionId: string) => void;
 }
 
-export function ChatListItem({ session, onOpen }: Readonly<ChatListItemProps>) {
+export function ChatListItem({ session, isSelected = false, onOpen }: Readonly<ChatListItemProps>) {
   const isWaiting = session.status === 'HANDOFF';
   const last = session.lastMessage;
   const StatusIcon = isWaiting ? Headset : Bot;
@@ -24,7 +25,10 @@ export function ChatListItem({ session, onOpen }: Readonly<ChatListItemProps>) {
     <button
       type="button"
       onClick={() => onOpen(session.id)}
-      className="flex w-full items-center gap-3 rounded-2xl border border-surface-variant/20 bg-surface-container-lowest p-4 text-left shadow-sm transition-all hover:shadow-md active:scale-[0.99]"
+      aria-current={isSelected ? 'true' : undefined}
+      className={`flex w-full items-center gap-3 rounded-2xl border bg-surface-container-lowest p-4 text-left shadow-sm transition-all hover:shadow-md active:scale-[0.99] ${
+        isSelected ? 'border-primary/50 ring-1 ring-primary/40' : 'border-surface-variant/20'
+      }`}
     >
       <span
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${

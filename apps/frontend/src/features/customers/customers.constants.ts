@@ -45,3 +45,6 @@ export const CUSTOMERS_MESSAGES = {
   historyEmpty: 'Este cliente no tiene pedidos registrados en el historial.',
   closeDetail: 'Cerrar detalle',
 } as const;
+
+/** URL param with the phone of the open customer (`?id=…`). */
+export const CUSTOMER_PANEL_PARAM = 'id';

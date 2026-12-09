@@ -9,6 +9,9 @@ export const REPLY_MAX_LENGTH = 1000;
 /** Messages shown to the end user (Spanish). */
 export const CHATS_MESSAGES = {
   title: 'Chats',
+  selectConversationTitle: 'Elige una conversación',
+  selectConversationHint: 'Abre un chat de la lista para leerlo y responder.',
+
   description: 'Atiende a los clientes que escriben al WhatsApp de Naticake.',
   howItWorks:
     'Abre una conversación para leerla y responder. Puedes responder hasta 24 h después del último mensaje del cliente; WhatsApp no permite iniciar conversaciones desde aquí.',
@@ -49,3 +52,6 @@ export const CHATS_MESSAGES = {
   customer: 'Cliente',
   attachment: (type: string) => (type === 'image' ? '📷 Imagen' : '📎 Archivo adjunto'),
 } as const;
+
+/** URL param with the open conversation (`?id=…`). */
+export const CHAT_PANEL_PARAM = 'id';
