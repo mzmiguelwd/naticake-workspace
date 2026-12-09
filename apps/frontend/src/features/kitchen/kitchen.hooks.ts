@@ -19,14 +19,11 @@ import type {
   KdsTransitionTarget,
 } from './kitchen.types';
 import { formatOrderNumber, removeQueueItem, sortQueue, upsertQueueItem } from './kitchen.utils';
+import { useInterval } from '../../hooks/useInterval';
 
 export function useLiveClock(intervalMs = KDS_TIMER_TICK_MS): number {
   const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
+  useInterval(() => setNowMs(Date.now()), intervalMs);
 
   return nowMs;
 }

@@ -1,3 +1,29 @@
+/** The business runs on Bogota time, whatever the device's time zone is. */
+export const BOGOTA_TIME_ZONE = 'America/Bogota';
+
+const BOGOTA_DATE_KEY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: BOGOTA_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const BOGOTA_TIME = new Intl.DateTimeFormat('es-CO', {
+  timeZone: BOGOTA_TIME_ZONE,
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** The Bogota calendar day of an instant, as `YYYY-MM-DD` (to compare days or send to the API). */
+export function bogotaDateKey(date: Date): string {
+  return BOGOTA_DATE_KEY.format(date);
+}
+
+/** `3:41 p. m.` in Bogota time. */
+export function formatBogotaTime(date: Date | string): string {
+  return BOGOTA_TIME.format(typeof date === 'string' ? new Date(date) : date);
+}
+
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   day: '2-digit',
   month: 'short',

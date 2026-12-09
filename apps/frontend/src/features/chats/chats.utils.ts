@@ -1,25 +1,19 @@
+import { BOGOTA_TIME_ZONE, bogotaDateKey, formatBogotaTime } from '../../utils/date';
 import { parseMessage } from './chats.format';
 import { CHATS_MESSAGES } from './chats.constants';
 import type { ChatMessage, ChatSession } from './chats.types';
 
-const BOGOTA_TZ = 'America/Bogota';
-const timeFormat = new Intl.DateTimeFormat('es-CO', {
-  timeZone: BOGOTA_TZ,
-  hour: 'numeric',
-  minute: '2-digit',
-});
 const dayFormat = new Intl.DateTimeFormat('es-CO', {
-  timeZone: BOGOTA_TZ,
+  timeZone: BOGOTA_TIME_ZONE,
   day: 'numeric',
   month: 'short',
 });
-const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: BOGOTA_TZ });
 
 /** "3:41 p. m." today, "7 dic, 3:41 p. m." on another day. */
 export function formatChatTime(iso: string, nowMs = Date.now()): string {
   const date = new Date(iso);
-  const time = timeFormat.format(date);
-  return dayKey.format(date) === dayKey.format(new Date(nowMs))
+  const time = formatBogotaTime(date);
+  return bogotaDateKey(date) === bogotaDateKey(new Date(nowMs))
     ? time
     : `${dayFormat.format(date)}, ${time}`;
 }
@@ -43,7 +37,7 @@ export function messageText(message: Pick<ChatMessage, 'text' | 'mediaType'>): s
 }
 
 const dayLabelFormat = new Intl.DateTimeFormat('es-CO', {
-  timeZone: BOGOTA_TZ,
+  timeZone: BOGOTA_TIME_ZONE,
   weekday: 'long',
   day: 'numeric',
   month: 'short',
@@ -51,20 +45,20 @@ const dayLabelFormat = new Intl.DateTimeFormat('es-CO', {
 
 /** Bogota calendar day, to group messages under "Hoy", "Ayer" or the date. */
 export function chatDayKey(iso: string): string {
-  return dayKey.format(new Date(iso));
+  return bogotaDateKey(new Date(iso));
 }
 
 export function formatDayLabel(iso: string, nowMs = Date.now()): string {
   const key = chatDayKey(iso);
-  if (key === dayKey.format(new Date(nowMs))) return 'Hoy';
-  if (key === dayKey.format(new Date(nowMs - 24 * 60 * 60_000))) return 'Ayer';
+  if (key === bogotaDateKey(new Date(nowMs))) return 'Hoy';
+  if (key === bogotaDateKey(new Date(nowMs - 24 * 60 * 60_000))) return 'Ayer';
   const label = dayLabelFormat.format(new Date(iso));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 /** Bubble time only ("3:41 p. m."): the day is in the separator above. */
 export function formatBubbleTime(iso: string): string {
-  return timeFormat.format(new Date(iso));
+  return formatBogotaTime(new Date(iso));
 }
 
 /** Who wrote it, as shown above a bubble and in the list preview. */

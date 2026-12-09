@@ -1,10 +1,10 @@
 import { KDS_URGENT_THRESHOLD_MINUTES } from './kitchen.constants';
 import type { KdsQueueItem } from './kitchen.types';
+import { BOGOTA_TIME_ZONE, bogotaDateKey } from '../../utils/date';
 
 const ACTIVE_KDS_STATUSES = new Set(['PENDING', 'IN_PREPARATION', 'READY']);
 const MINUTE_MS = 60_000;
 const DAY_MINUTES = 24 * 60;
-const BOGOTA_TZ = 'America/Bogota';
 
 export type ScheduleUrgency = 'overdue' | 'urgent' | 'normal';
 
@@ -87,33 +87,24 @@ export function getScheduleCountdown(
   return { label: `En ${formatDuration(diffMinutes)}`, urgency: 'normal' };
 }
 
-function getBogotaDayKey(date: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: BOGOTA_TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
-}
-
 export function formatScheduledDateTime(isoDate: string, nowMs: number): string {
   const target = new Date(isoDate);
   const now = new Date(nowMs);
   const tomorrow = new Date(nowMs + DAY_MINUTES * MINUTE_MS);
 
   const time = new Intl.DateTimeFormat('es-CO', {
-    timeZone: BOGOTA_TZ,
+    timeZone: BOGOTA_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
   }).format(target);
 
-  const targetKey = getBogotaDayKey(target);
-  if (targetKey === getBogotaDayKey(now)) return `Hoy, ${time}`;
-  if (targetKey === getBogotaDayKey(tomorrow)) return `Mañana, ${time}`;
+  const targetKey = bogotaDateKey(target);
+  if (targetKey === bogotaDateKey(now)) return `Hoy, ${time}`;
+  if (targetKey === bogotaDateKey(tomorrow)) return `Mañana, ${time}`;
 
   const dateLabel = new Intl.DateTimeFormat('es-CO', {
-    timeZone: BOGOTA_TZ,
+    timeZone: BOGOTA_TIME_ZONE,
     day: 'numeric',
     month: 'short',
   }).format(target);
@@ -129,12 +120,12 @@ export function splitByDay(
   orders: KdsQueueItem[],
   nowMs: number,
 ): { today: KdsQueueItem[]; upcoming: KdsQueueItem[] } {
-  const todayKey = getBogotaDayKey(new Date(nowMs));
+  const todayKey = bogotaDateKey(new Date(nowMs));
   const today: KdsQueueItem[] = [];
   const upcoming: KdsQueueItem[] = [];
 
   for (const order of orders) {
-    const key = getBogotaDayKey(new Date(order.scheduledFor));
+    const key = bogotaDateKey(new Date(order.scheduledFor));
     (key <= todayKey ? today : upcoming).push(order);
   }
   return { today, upcoming };

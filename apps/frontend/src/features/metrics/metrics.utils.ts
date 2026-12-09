@@ -1,16 +1,10 @@
 import type { DateRange, MetricsPreset, SalesGroupBy } from './metrics.types';
+import { BOGOTA_TIME_ZONE, bogotaDateKey } from '../../utils/date';
 
-const BOGOTA_TZ = 'America/Bogota';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function formatBogotaDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: BOGOTA_TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
-}
+/** Kept under this name for the metrics code; the shared helper is bogotaDateKey. */
+export const formatBogotaDate = bogotaDateKey;
 
 export function shiftBogotaDate(dateStr: string, deltaDays: number): string {
   const date = new Date(`${dateStr}T12:00:00-05:00`);
@@ -80,7 +74,7 @@ export function formatRangeLabel(range: DateRange): string {
     const date = new Date(`${value}T12:00:00-05:00`);
     if (Number.isNaN(date.getTime())) return value;
     return new Intl.DateTimeFormat('es-CO', {
-      timeZone: BOGOTA_TZ,
+      timeZone: BOGOTA_TIME_ZONE,
       day: 'numeric',
       month: 'short',
     }).format(date);
@@ -107,14 +101,14 @@ export function formatShortBucket(bucket: string, groupBy: SalesGroupBy): string
 
   if (groupBy === 'month') {
     return new Intl.DateTimeFormat('es-CO', {
-      timeZone: BOGOTA_TZ,
+      timeZone: BOGOTA_TIME_ZONE,
       month: 'short',
       year: '2-digit',
     }).format(date);
   }
 
   return new Intl.DateTimeFormat('es-CO', {
-    timeZone: BOGOTA_TZ,
+    timeZone: BOGOTA_TIME_ZONE,
     day: 'numeric',
     month: 'short',
   }).format(date);
@@ -125,7 +119,7 @@ export function formatShortDate(isoDate: string): string {
   if (Number.isNaN(date.getTime())) return isoDate;
 
   return new Intl.DateTimeFormat('es-CO', {
-    timeZone: BOGOTA_TZ,
+    timeZone: BOGOTA_TIME_ZONE,
     day: 'numeric',
     month: 'short',
     year: 'numeric',

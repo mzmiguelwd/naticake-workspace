@@ -38,17 +38,12 @@ import {
 import { useCan } from '../../../auth/auth.store';
 import { usePanelParam } from '../../../../hooks/usePanelParam';
 import { ORDER_PANEL_PARAM } from '../../../orders/orders.constants';
+import { formatBogotaTime } from '../../../../utils/date';
 
 type TodayFilterKey = 'ALL' | 'PENDING' | 'UNPAID' | 'UNDELIVERED' | 'COMPLETED';
 
 /** The one action in flight, so the other buttons of that order wait for it. */
 type BusyAction = { orderId: string; kind: 'start' | 'ready' | 'notify' | 'deliver' };
-
-const noticeTimeFormat = new Intl.DateTimeFormat('es-CO', {
-  timeZone: 'America/Bogota',
-  hour: 'numeric',
-  minute: '2-digit',
-});
 
 interface CancelTarget {
   id: string;
@@ -257,7 +252,7 @@ export function TodayOrdersTab() {
         {wasNotified && order.readyNotifiedAt && (
           <span className="inline-flex items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
             <MessageCircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Cliente avisado · {noticeTimeFormat.format(new Date(order.readyNotifiedAt))}
+            Cliente avisado · {formatBogotaTime(order.readyNotifiedAt)}
           </span>
         )}
         {canStart && (

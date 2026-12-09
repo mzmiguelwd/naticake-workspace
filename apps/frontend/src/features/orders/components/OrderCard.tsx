@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ChevronRight, Clock, Phone, User } from 'lucide-react';
 
 import { formatCurrency } from '../../../utils/currency';
 import type { OrderListItem } from '../orders.types';
 import { formatOrderNumber, formatScheduled, isOverdueNotification } from '../orders.utils';
 import { OrderBulkBadge, OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
+import { useInterval } from '../../../hooks/useInterval';
 
 const DELAY_CHECK_INTERVAL_MS = 60_000;
 
@@ -35,14 +36,10 @@ export function OrderCard({
     Boolean(order.readyAt);
   const [isDelayed, setIsDelayed] = useState(() => needsDelayWatch && isOverdueNotification(order));
 
-  useEffect(() => {
-    if (!needsDelayWatch) return;
-
-    const checkDelay = () => setIsDelayed(isOverdueNotification(order));
-    const intervalId = setInterval(checkDelay, DELAY_CHECK_INTERVAL_MS);
-
-    return () => clearInterval(intervalId);
-  }, [needsDelayWatch, order]);
+  useInterval(
+    () => setIsDelayed(isOverdueNotification(order)),
+    needsDelayWatch ? DELAY_CHECK_INTERVAL_MS : null,
+  );
 
   const isCancelled = order.status === 'CANCELLED';
   const showDelayedBadge = needsDelayWatch && isDelayed;

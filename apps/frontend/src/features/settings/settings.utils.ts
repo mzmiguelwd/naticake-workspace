@@ -1,3 +1,5 @@
+import { bogotaDateKey } from '../../utils/date';
+
 /** Spanish weekday names indexed like Date.getDay() (0 = Sunday). */
 export const WEEKDAY_NAMES = [
   'Domingo',
@@ -12,8 +14,6 @@ export const WEEKDAY_NAMES = [
 /** Display order of the week: Monday first, Sunday last. */
 export const WEEK_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
-const BUSINESS_TIME_ZONE = 'America/Bogota';
-
 const LONG_DATE_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   weekday: 'long',
   day: 'numeric',
@@ -26,13 +26,6 @@ const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
-});
-
-const TODAY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
-  timeZone: BUSINESS_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
 });
 
 /** Local dates are parsed at UTC midnight and formatted in UTC so the day never shifts. */
@@ -52,7 +45,7 @@ export function formatShortDate(date: string): string {
 
 /** Today's date in the business time zone (`YYYY-MM-DD`). */
 export function todayInBusinessZone(now: Date = new Date()): string {
-  return TODAY_FORMATTER.format(now);
+  return bogotaDateKey(now);
 }
 
 /** `12:00` → `12:00 m.`, `18:30` → `6:30 p. m.` (Colombian 12-hour style). */

@@ -5,6 +5,7 @@ import { ErrorState } from '../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { useProfile } from './profile.hooks';
 import type { ProfileRole } from './profile.types';
+import { BOGOTA_TIME_ZONE } from '../../utils/date';
 
 const ROLE_NAME_LABELS: Record<string, string> = {
   admin: 'Administrador',
@@ -21,7 +22,7 @@ const SYSTEM_ROLE_LABELS: Record<NonNullable<ProfileRole['systemRole']>, string>
 const dateTimeFormat = new Intl.DateTimeFormat('es-CO', {
   dateStyle: 'long',
   timeStyle: 'short',
-  timeZone: 'America/Bogota',
+  timeZone: BOGOTA_TIME_ZONE,
 });
 
 function formatDate(date: string | null): string {
