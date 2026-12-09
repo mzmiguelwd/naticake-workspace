@@ -5,9 +5,17 @@ vi.mock('../../../shared/context/index.js', () => ({
 }));
 
 import { getDataScope } from '../../../shared/context/index.js';
+import type { ImageLifecycle } from '../../catalog/index.js';
 import type { EventsRepository } from '../events.repository.js';
 import { createEventsService } from '../events.service.js';
 
+/** No upload in these tests: URLs pass through and nothing is stored. */
+const images: ImageLifecycle = {
+  store: (image) =>
+    Promise.resolve({ url: image?.type === 'url' ? image.url : null, isNew: false }),
+  remove: () => Promise.resolve(),
+  discard: () => Promise.resolve(),
+};
 const EVENT_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 
 const sampleEvent = {
@@ -50,7 +58,7 @@ describe('events service', () => {
       vi.mocked(getDataScope).mockReturnValue({ isTest: true });
       vi.mocked(repository.findMany).mockResolvedValue([sampleEvent]);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.list({ status: 'CLOSED' })).resolves.toEqual([sampleEvent]);
 
       expect(repository.findMany).toHaveBeenCalledWith({ status: 'CLOSED' }, { isTest: true });
@@ -60,7 +68,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.findMany).mockResolvedValue([sampleEvent]);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await service.list({ status: 'CLOSED', onlyActive: true });
 
       expect(repository.findMany).toHaveBeenCalledWith({ status: 'ACTIVE' }, { isTest: false });
@@ -72,7 +80,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.findById).mockResolvedValue(sampleEvent);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.getById(EVENT_ID)).resolves.toEqual(sampleEvent);
       expect(repository.findById).toHaveBeenCalledWith(EVENT_ID, { isTest: false });
     });
@@ -81,7 +89,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.findById).mockResolvedValue(null);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.getById(EVENT_ID)).rejects.toMatchObject({
         status: 404,
         code: 'EVENT_NOT_FOUND',
@@ -104,7 +112,7 @@ describe('events service', () => {
         status: 'ACTIVE' as const,
       };
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.create(input)).resolves.toEqual(sampleEvent);
       expect(repository.create).toHaveBeenCalledWith(
         {
@@ -128,7 +136,7 @@ describe('events service', () => {
       vi.mocked(repository.findById).mockResolvedValue(sampleEvent);
       vi.mocked(repository.update).mockResolvedValue(updated);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.update(EVENT_ID, { name: 'Feria Actualizada' })).resolves.toEqual(
         updated,
       );
@@ -143,7 +151,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.findById).mockResolvedValue(sampleEvent);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(
         service.update(EVENT_ID, { endsAt: new Date('2030-05-01T10:00:00.000Z') }),
       ).rejects.toMatchObject({
@@ -157,7 +165,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.findById).mockResolvedValue(null);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.update(EVENT_ID, { name: 'Nuevo' })).rejects.toMatchObject({
         status: 404,
         code: 'EVENT_NOT_FOUND',
@@ -172,7 +180,7 @@ describe('events service', () => {
       const closed = { ...sampleEvent, status: 'CLOSED' as const };
       vi.mocked(repository.updateStatus).mockResolvedValue(closed);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.updateStatus(EVENT_ID, 'CLOSED')).resolves.toEqual(closed);
       expect(repository.updateStatus).toHaveBeenCalledWith(EVENT_ID, 'CLOSED', { isTest: false });
     });
@@ -181,7 +189,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.updateStatus).mockResolvedValue(null);
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.updateStatus(EVENT_ID, 'CLOSED')).rejects.toMatchObject({
         status: 404,
         code: 'EVENT_NOT_FOUND',
@@ -194,7 +202,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.remove).mockResolvedValue({ status: 'deleted', imageUrl: null });
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.remove(EVENT_ID)).resolves.toBeUndefined();
     });
 
@@ -202,7 +210,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.remove).mockResolvedValue({ status: 'not_found' });
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.remove(EVENT_ID)).rejects.toMatchObject({
         status: 404,
         code: 'EVENT_NOT_FOUND',
@@ -213,7 +221,7 @@ describe('events service', () => {
       const repository = createRepository();
       vi.mocked(repository.remove).mockResolvedValue({ status: 'has_orders' });
 
-      const service = createEventsService(repository);
+      const service = createEventsService(repository, images);
       await expect(service.remove(EVENT_ID)).rejects.toMatchObject({
         status: 409,
         code: 'EVENT_HAS_ORDERS',

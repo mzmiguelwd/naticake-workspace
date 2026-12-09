@@ -1,9 +1,5 @@
 import { getDataScope } from '../../shared/context/index.js';
-import {
-  createImageLifecycle,
-  type ImageStorage,
-  unconfiguredImageStorage,
-} from '../catalog/index.js';
+import type { ImageLifecycle } from '../catalog/index.js';
 import { eventsErrors } from './events.errors.js';
 import type { EventsRepository } from './events.repository.js';
 import type {
@@ -13,18 +9,8 @@ import type {
   UpdateEventInput,
 } from './events.schemas.js';
 
-const EVENTS_STORAGE_FOLDER = 'events';
-const IMAGE_CLEANUP_FAILED = 'Could not remove an event image';
-
-export function createEventsService(
-  repository: EventsRepository,
-  storage: ImageStorage = unconfiguredImageStorage,
-) {
-  const images = createImageLifecycle(storage, {
-    folder: EVENTS_STORAGE_FOLDER,
-    cleanupFailedMessage: IMAGE_CLEANUP_FAILED,
-  });
-
+/** `images` stores event pictures (built in events.module.ts, so the service stays I/O free). */
+export function createEventsService(repository: EventsRepository, images: ImageLifecycle) {
   return {
     list(query: ListEventsQuery) {
       const status = query.onlyActive ? 'ACTIVE' : query.status;
