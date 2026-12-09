@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 
 import type { BusinessSchedule } from '../../../shared/time/business-calendar.js';
-import type { ConversationContext } from '../bot.context.js';
-import type { ChatSessionSnapshot } from '../bot.types.js';
+import type { ConversationContext } from '../conversation/conversation.context.js';
+import type { ChatSessionSnapshot } from '../conversation/conversation.types.js';
 import type { LlmToolDeclaration } from '../llm/llm.types.js';
 
 export interface MenuProduct {

@@ -1,4 +1,4 @@
-import type { ChatSessionStatus } from '../../generated/prisma/enums.js';
+import type { ChatSessionStatus } from '../../../generated/prisma/enums.js';
 
 export interface InboundRecordInput {
   phone: string;

@@ -5,9 +5,9 @@ import type {
   ProductListSection,
   ReplyButton,
   WhatsAppMessenger,
-} from '../whatsapp/index.js';
-import { splitOutboundText } from './bot.messages.js';
-import type { BotRepository } from './bot.repository.js';
+} from '../../whatsapp/index.js';
+import type { BotRepository } from './conversation.repository.js';
+import { splitOutboundText } from './conversation.split.js';
 
 export interface BotOutboundDependencies {
   repository: Pick<BotRepository, 'recordOutbound'>;

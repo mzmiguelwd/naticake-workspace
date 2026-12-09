@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createLogger } from '../../../shared/logger/create-logger.js';
-import type { InboundMessage } from '../../whatsapp/index.js';
-import { BOT_MESSAGES } from '../bot.constants.js';
-import { createInboundHandler } from '../bot.inbound.js';
-import type { BotOutbound } from '../bot.outbound.js';
-import { PhoneQueue } from '../bot.queue.js';
-import type { InboundRecordResult } from '../bot.types.js';
+import { createLogger } from '../../../../shared/logger/create-logger.js';
+import type { InboundMessage } from '../../../whatsapp/index.js';
+import { BOT_MESSAGES } from '../../bot.constants.js';
+import { createInboundHandler } from '../conversation.inbound.js';
+import type { BotOutbound } from '../conversation.outbound.js';
+import { PhoneQueue } from '../conversation.queue.js';
+import type { InboundRecordResult } from '../conversation.types.js';
 
 const logger = createLogger({ level: 'silent' });
 

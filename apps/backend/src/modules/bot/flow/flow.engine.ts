@@ -9,15 +9,15 @@ import {
 } from '../../../shared/time/business-calendar.js';
 import type { CatalogOrder, ListSection, ProductListSection } from '../../whatsapp/index.js';
 import { BOT_MESSAGES } from '../bot.constants.js';
-import type { ConversationContext, FlowState } from '../bot.context.js';
 import {
   formatCop,
   formatLocalDateTime,
   formatMinute12h,
   formatShortLocalDate,
 } from '../bot.format.js';
-import type { BotOutbound } from '../bot.outbound.js';
-import type { ChatSessionSnapshot } from '../bot.types.js';
+import type { ConversationContext, FlowState } from '../conversation/conversation.context.js';
+import type { BotOutbound } from '../conversation/conversation.outbound.js';
+import type { ChatSessionSnapshot } from '../conversation/conversation.types.js';
 import { BOT_TOOLS } from '../tools/bot.tools.js';
 import { priceCart } from '../tools/cart.js';
 import type { ToolContext, ToolDependencies, ToolResult } from '../tools/tools.types.js';

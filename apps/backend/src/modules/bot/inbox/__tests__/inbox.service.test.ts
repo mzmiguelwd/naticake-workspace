@@ -1,14 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AppError } from '../../../shared/errors/app-error.js';
-import {
-  createInboxService,
-  FREE_TEXT_WINDOW_MS,
-  INBOX_ERRORS,
-  INBOX_MESSAGES,
-  type InboxDeps,
-} from '../bot.inbox.js';
-import type { InboxMessageRow } from '../bot.inbox.repository.js';
+import { AppError } from '../../../../shared/errors/app-error.js';
+import { BOT_TIMING } from '../../bot.constants.js';
+import { INBOX_MESSAGES } from '../inbox.constants.js';
+import { INBOX_ERRORS } from '../inbox.errors.js';
+import type { InboxMessageRow } from '../inbox.repository.js';
+import { createInboxService } from '../inbox.service.js';
+import type { InboxDeps } from '../inbox.types.js';
 
 const NOW = new Date('2026-12-08T17:00:00.000Z');
 
@@ -113,7 +111,7 @@ describe('inbox service', () => {
 
   it('refuses to write outside the 24 h window, and to missing or closed chats', async () => {
     const stale = deps(
-      session({ lastCustomerMessageAt: new Date(NOW.getTime() - FREE_TEXT_WINDOW_MS - 1) }),
+      session({ lastCustomerMessageAt: new Date(NOW.getTime() - BOT_TIMING.freeTextWindowMs - 1) }),
     );
     await expectCode(
       createInboxService(stale).reply('s-1', true, 'Hola', staff),

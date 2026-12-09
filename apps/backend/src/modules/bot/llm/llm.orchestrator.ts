@@ -3,20 +3,24 @@ import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 import { ZodError } from 'zod';
 
-import { requestContextStore } from '../../shared/context/index.js';
-import { AppError } from '../../shared/errors/app-error.js';
-import type { BusinessSchedule } from '../../shared/time/business-calendar.js';
-import { BOT_LIMITS, BOT_MESSAGES } from './bot.constants.js';
-import { type ConversationContext, parseContext } from './bot.context.js';
-import { formatLocalDateTime } from './bot.format.js';
-import type { BotOutbound } from './bot.outbound.js';
-import { buildSystemPrompt } from './bot.prompt.js';
-import type { BotRepository } from './bot.repository.js';
-import type { ChatHistoryMessage, ChatSessionSnapshot, SessionProcessor } from './bot.types.js';
-import type { LlmFunctionCall, LlmProvider, LlmTurn } from './llm/llm.types.js';
-import { BOT_TOOLS, HANDOFF_TOOL_NAME } from './tools/bot.tools.js';
-import { priceCart } from './tools/cart.js';
-import type { ToolContext, ToolDependencies, ToolResult } from './tools/tools.types.js';
+import { requestContextStore } from '../../../shared/context/index.js';
+import { AppError } from '../../../shared/errors/app-error.js';
+import type { BusinessSchedule } from '../../../shared/time/business-calendar.js';
+import { BOT_LIMITS, BOT_MESSAGES } from '../bot.constants.js';
+import { formatLocalDateTime } from '../bot.format.js';
+import { type ConversationContext, parseContext } from '../conversation/conversation.context.js';
+import type { BotOutbound } from '../conversation/conversation.outbound.js';
+import type { BotRepository } from '../conversation/conversation.repository.js';
+import type {
+  ChatHistoryMessage,
+  ChatSessionSnapshot,
+  SessionProcessor,
+} from '../conversation/conversation.types.js';
+import { BOT_TOOLS, HANDOFF_TOOL_NAME } from '../tools/bot.tools.js';
+import { priceCart } from '../tools/cart.js';
+import type { ToolContext, ToolDependencies, ToolResult } from '../tools/tools.types.js';
+import { buildSystemPrompt } from './llm.prompt.js';
+import type { LlmFunctionCall, LlmProvider, LlmTurn } from './llm.types.js';
 
 /** RF-HT15-9: at most 5 tool executions per customer turn. */
 const MAX_TOOL_CALLS = 5;

@@ -1,15 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AppError } from '../../../shared/errors/app-error.js';
-import {
-  type NoticeOrder,
-  noticeTextFor,
-  notifyOrderCustomerManually,
-  ORDER_NOTICE_ERRORS,
-  ORDER_NOTICE_MESSAGES,
-  type OrderNoticeDeps,
-  type SendNoticeResult,
-} from '../bot.notifications.js';
+import { AppError } from '../../../../shared/errors/app-error.js';
+import { ORDER_NOTICE_MESSAGES } from '../notices.constants.js';
+import { ORDER_NOTICE_ERRORS } from '../notices.errors.js';
+import { noticeTextFor, notifyOrderCustomerManually } from '../notices.service.js';
+import type { NoticeOrder, OrderNoticeDeps, SendNoticeResult } from '../notices.types.js';
 
 const CLAIMED_AT = new Date('2026-12-08T19:40:00.000Z');
 

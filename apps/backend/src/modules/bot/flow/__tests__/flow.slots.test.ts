@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   type BusinessSchedule,
   localDateTimeToInstant,
-} from '../../../shared/time/business-calendar.js';
-import { availableDays, availableSlots } from '../flow/slots.js';
+} from '../../../../shared/time/business-calendar.js';
+import { availableDays, availableSlots } from '../slots.js';
 
 // Monday-Saturday 12:00-18:00, Sunday closed, Wednesday 2026-12-09 closed by exception.
 const schedule: BusinessSchedule = {

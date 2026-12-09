@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createLogger } from '../../../shared/logger/create-logger.js';
-import { BOT_MESSAGES } from '../bot.constants.js';
-import { createLlmProcessor, historyToTurns } from '../bot.orchestrator.js';
-import type { BotOutbound } from '../bot.outbound.js';
-import type { ChatHistoryMessage, ChatSessionSnapshot } from '../bot.types.js';
-import type { LlmProvider, LlmResponse } from '../llm/llm.types.js';
-import { LlmUnavailableError } from '../llm/llm.types.js';
-import type { ToolDependencies } from '../tools/tools.types.js';
+import { createLogger } from '../../../../shared/logger/create-logger.js';
+import { BOT_MESSAGES } from '../../bot.constants.js';
+import type { BotOutbound } from '../../conversation/conversation.outbound.js';
+import type {
+  ChatHistoryMessage,
+  ChatSessionSnapshot,
+} from '../../conversation/conversation.types.js';
+import type { ToolDependencies } from '../../tools/tools.types.js';
+import { createLlmProcessor, historyToTurns } from '../llm.orchestrator.js';
+import type { LlmProvider, LlmResponse } from '../llm.types.js';
+import { LlmUnavailableError } from '../llm.types.js';
 
 const logger = createLogger({ level: 'silent' });
 const NOW = new Date('2026-12-07T18:00:00Z');

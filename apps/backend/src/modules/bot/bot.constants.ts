@@ -5,6 +5,8 @@ const HOUR_MS = 60 * MINUTE_MS;
 export const BOT_TIMING = {
   /** Meta's free-text window: a session expires 24 h after the customer's last message. */
   sessionTtlMs: 24 * HOUR_MS,
+  /** After this long without customer messages, Meta only accepts pre-approved templates. */
+  freeTextWindowMs: 24 * HOUR_MS,
   /** Wait this long after the last message to answer a burst at once (RF-HT15-2). */
   burstDebounceMs: 2_000,
 } as const;

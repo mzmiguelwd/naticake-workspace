@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BurstDebouncer, PhoneQueue } from '../bot.queue.js';
+import { BurstDebouncer, PhoneQueue } from '../conversation.queue.js';
 
 afterEach(() => {
   vi.useRealTimers();

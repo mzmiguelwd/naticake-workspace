@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { splitOutboundText } from '../bot.messages.js';
+import { splitOutboundText } from '../conversation.split.js';
 
 describe('splitOutboundText', () => {
   it('keeps short replies in a single message', () => {

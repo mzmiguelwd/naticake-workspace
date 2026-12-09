@@ -1,11 +1,11 @@
 import type { Logger } from 'pino';
 
-import { normalizePhone } from '../../shared/phone/normalize-phone.js';
-import type { InboundMessage } from '../whatsapp/index.js';
-import { BOT_MESSAGES } from './bot.constants.js';
-import type { BotOutbound } from './bot.outbound.js';
-import type { BurstDebouncer, PhoneQueue } from './bot.queue.js';
-import type { BotRepository } from './bot.repository.js';
+import { normalizePhone } from '../../../shared/phone/normalize-phone.js';
+import type { InboundMessage } from '../../whatsapp/index.js';
+import { BOT_MESSAGES } from '../bot.constants.js';
+import type { BotOutbound } from './conversation.outbound.js';
+import type { BurstDebouncer, PhoneQueue } from './conversation.queue.js';
+import type { BotRepository } from './conversation.repository.js';
 
 export interface InboundHandlerDependencies {
   repository: Pick<BotRepository, 'recordInbound'>;

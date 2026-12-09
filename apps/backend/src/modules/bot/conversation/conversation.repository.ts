@@ -1,15 +1,15 @@
-import type { Prisma } from '../../generated/prisma/client.js';
-import { prisma } from '../../shared/db/prisma.js';
-import { isUniqueViolation } from '../../shared/db/prisma-errors.js';
-import { withPhoneIdentity } from '../customers/customers.repository.js';
-import { BOT_TIMING } from './bot.constants.js';
+import type { Prisma } from '../../../generated/prisma/client.js';
+import { prisma } from '../../../shared/db/prisma.js';
+import { isUniqueViolation } from '../../../shared/db/prisma-errors.js';
+import { withPhoneIdentity } from '../../customers/customers.repository.js';
+import { BOT_TIMING } from '../bot.constants.js';
 import type {
   ChatHistoryMessage,
   ChatSessionSnapshot,
   InboundRecordInput,
   InboundRecordResult,
   OutboundRecordInput,
-} from './bot.types.js';
+} from './conversation.types.js';
 
 const OPEN_STATUSES = ['ACTIVE', 'HANDOFF'] as const;
 const MAX_SESSION_RETRIES = 2;

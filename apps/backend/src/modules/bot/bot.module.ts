@@ -5,24 +5,28 @@ import type { Logger } from 'pino';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 import { requestContextStore } from '../../shared/context/index.js';
-import { getMenu } from '../catalog/index.js';
 import type { OrderCustomerNotifier, OrderPaymentLink } from '../online-payments/index.js';
-import { claimReadyNotice, orderCreationService, releaseReadyNotice } from '../orders/index.js';
+import { claimReadyNotice, releaseReadyNotice } from '../orders/index.js';
 import { settingsService } from '../settings/index.js';
 import type { InboundHandler, WhatsAppMessenger } from '../whatsapp/index.js';
 import { BOT_TIMING } from './bot.constants.js';
-import { emptyContext, parseContext } from './bot.context.js';
-import { createInboundHandler } from './bot.inbound.js';
-import { createInboxRouter, createInboxService } from './bot.inbox.js';
-import { inboxRepository } from './bot.inbox.repository.js';
-import { createOrderNoticeRouter, type SendNoticeResult } from './bot.notifications.js';
-import { createLlmProcessor } from './bot.orchestrator.js';
-import { createBotOutbound } from './bot.outbound.js';
-import { BurstDebouncer, PhoneQueue } from './bot.queue.js';
-import { botRepository } from './bot.repository.js';
-import type { SessionProcessor } from './bot.types.js';
+import { emptyContext, parseContext } from './conversation/conversation.context.js';
+import { createInboundHandler } from './conversation/conversation.inbound.js';
+import { createBotOutbound } from './conversation/conversation.outbound.js';
+import { BurstDebouncer, PhoneQueue } from './conversation/conversation.queue.js';
+import { botRepository } from './conversation/conversation.repository.js';
+import type { SessionProcessor } from './conversation/conversation.types.js';
 import { createFlowEngine, type FlowInput, INTERNAL_FLOW_IDS } from './flow/flow.engine.js';
+import { createInboxController } from './inbox/inbox.controller.js';
+import { inboxRepository } from './inbox/inbox.repository.js';
+import { createInboxRouter } from './inbox/inbox.routes.js';
+import { createInboxService } from './inbox/inbox.service.js';
+import { createLlmProcessor } from './llm/llm.orchestrator.js';
 import type { LlmProvider } from './llm/llm.types.js';
+import { createNoticesController } from './notices/notices.controller.js';
+import { createOrderNoticeRouter } from './notices/notices.routes.js';
+import { createOrderConversationSender } from './notices/notices.sender.js';
+import { baseToolDependencies } from './tools/tool-dependencies.js';
 import type { ToolDependencies } from './tools/tools.types.js';
 
 export interface BotRuntimeOptions {
@@ -48,64 +52,6 @@ export interface BotRuntime {
   /** Cancels pending burst timers (graceful shutdown). */
   stop(): void;
 }
-
-/** Meta's free-text window: outside it a pre-approved template is required. */
-const FREE_TEXT_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-/** Real implementations of what the bot tools need. */
-const baseToolDependencies: Omit<ToolDependencies, 'afterOrderCreated'> = {
-  async getMenu() {
-    const products = await getMenu();
-    return products.map((product) => ({
-      id: product.id,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      prepTimeMinutes: product.prepTimeMinutes,
-      category: product.category.name,
-    }));
-  },
-
-  getSchedule: () => settingsService.getSchedule(),
-
-  async createOrder(input, session) {
-    // Same service and rules as the POS; only the source and the actor differ (RF-HU23-2).
-    const order = await orderCreationService.create(
-      {
-        customerPhone: session.customerPhone,
-        customerName: session.customerName ?? undefined,
-        items: input.items,
-        deliveryMethod: input.delivery.method,
-        deliveryAddress: input.delivery.address ?? undefined,
-        deliveryNotes: input.delivery.notes ?? undefined,
-        // Delivery is paid to the driver on arrival (third-party apps), never charged here.
-        deliveryFee: input.delivery.method === 'DELIVERY' ? 0 : undefined,
-        scheduledFor: input.scheduledFor.toISOString(),
-      },
-      { createdById: null, source: 'WHATSAPP', chatSessionId: session.id },
-      { isTest: session.isTest },
-    );
-
-    return {
-      id: order.id,
-      orderNumber: order.orderNumber,
-      total: order.total,
-      scheduledFor: order.scheduledFor,
-      deliveryMethod: order.deliveryMethod,
-      deliveryAddress: order.deliveryAddress,
-      items: order.items.map((item) => ({
-        name: item.name,
-        quantity: item.quantity,
-        lineTotal: item.lineTotal,
-      })),
-    };
-  },
-
-  findCustomerOrder: (phone, isTest, orderNumber) =>
-    botRepository.findCustomerOrder(phone, isTest, orderNumber),
-
-  requestHuman: (sessionId) => botRepository.setHandoff(sessionId),
-};
 
 /** Composition root of the WhatsApp bot. */
 export function createBotRuntime({
@@ -143,19 +89,12 @@ export function createBotRuntime({
     },
   };
 
-  /** Writes to the order's chat. Outside Meta's 24 h window only a template could be sent. */
-  async function sendToOrderConversation(orderId: string, text: string): Promise<SendNoticeResult> {
-    const session = await botRepository.findOrderConversation(orderId);
-    if (!session) return 'no_conversation';
-    if (Date.now() - session.lastCustomerMessageAt.getTime() > FREE_TEXT_WINDOW_MS) {
-      return 'outside_window';
-    }
-
-    await queue.run(`session:${session.id}`, () =>
-      outbound.reply(session, text, { role: 'SYSTEM' }),
-    );
-    return 'sent';
-  }
+  const sendToOrderConversation = createOrderConversationSender({
+    findOrderConversation: (orderId) => botRepository.findOrderConversation(orderId),
+    // Same queue as the bot, so a notice never interleaves with a bot answer.
+    send: (session, text) =>
+      queue.run(`session:${session.id}`, () => outbound.reply(session, text, { role: 'SYSTEM' })),
+  });
 
   const notifyOrderCustomer: OrderCustomerNotifier = async (orderId, text) => {
     if ((await sendToOrderConversation(orderId, text)) === 'outside_window') {
@@ -243,12 +182,14 @@ export function createBotRuntime({
     logger: botLogger,
   });
 
-  const orderNoticeRouter = createOrderNoticeRouter({
-    findOrder: (orderId, isTest) => botRepository.findNoticeOrder(orderId, isTest),
-    claim: (orderId, isTest) => claimReadyNotice(orderId, { isTest }),
-    release: (orderId, isTest) => releaseReadyNotice(orderId, { isTest }),
-    send: sendToOrderConversation,
-  });
+  const orderNoticeRouter = createOrderNoticeRouter(
+    createNoticesController({
+      findOrder: (orderId, isTest) => botRepository.findNoticeOrder(orderId, isTest),
+      claim: (orderId, isTest) => claimReadyNotice(orderId, { isTest }),
+      release: (orderId, isTest) => releaseReadyNotice(orderId, { isTest }),
+      send: sendToOrderConversation,
+    }),
+  );
 
   const inboxService = createInboxService({
     listSessions: (isTest, status, now) => inboxRepository.listSessions(isTest, status, now),
@@ -269,7 +210,7 @@ export function createBotRuntime({
     handleInbound,
     notifyOrderCustomer,
     orderNoticeRouter,
-    inboxRouter: createInboxRouter(inboxService),
+    inboxRouter: createInboxRouter(createInboxController(inboxService)),
     stop: () => debouncer.clear(),
   };
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { localDateTimeToInstant } from '../../../shared/time/business-calendar.js';
-import { emptyContext } from '../bot.context.js';
-import type { ChatSessionSnapshot } from '../bot.types.js';
-import { BOT_TOOLS } from '../tools/bot.tools.js';
-import type { CreateBotOrderInput, ToolContext, ToolDependencies } from '../tools/tools.types.js';
+import { localDateTimeToInstant } from '../../../../shared/time/business-calendar.js';
+import { emptyContext } from '../../conversation/conversation.context.js';
+import type { ChatSessionSnapshot } from '../../conversation/conversation.types.js';
+import { BOT_TOOLS } from '../bot.tools.js';
+import type { CreateBotOrderInput, ToolContext, ToolDependencies } from '../tools.types.js';
 
 const COOKIE = '11111111-1111-4111-8111-111111111111';
 const BROWNIE = '22222222-2222-4222-8222-222222222222';

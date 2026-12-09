@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createGeminiProvider } from '../llm/gemini.provider.js';
-import { LlmUnavailableError } from '../llm/llm.types.js';
+import { createGeminiProvider } from '../gemini.provider.js';
+import { LlmUnavailableError } from '../llm.types.js';
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

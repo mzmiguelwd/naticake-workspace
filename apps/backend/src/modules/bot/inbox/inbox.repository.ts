@@ -1,5 +1,5 @@
-import type { Prisma } from '../../generated/prisma/client.js';
-import { prisma } from '../../shared/db/prisma.js';
+import type { Prisma } from '../../../generated/prisma/client.js';
+import { prisma } from '../../../shared/db/prisma.js';
 
 /** Messages staff can read: tool results are the bot's internal working, never shown. */
 const VISIBLE_MESSAGE = { role: { not: 'TOOL' } } satisfies Prisma.ChatMessageWhereInput;

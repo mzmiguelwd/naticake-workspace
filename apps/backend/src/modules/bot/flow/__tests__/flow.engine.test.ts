@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createLogger } from '../../../shared/logger/create-logger.js';
-import { localDateTimeToInstant } from '../../../shared/time/business-calendar.js';
-import { BOT_MESSAGES } from '../bot.constants.js';
-import { type ConversationContext, emptyContext } from '../bot.context.js';
-import type { ChatSessionSnapshot } from '../bot.types.js';
-import { createFlowEngine, FLOW_IDS, type FlowInput } from '../flow/flow.engine.js';
-import type { CreateBotOrderInput, ToolDependencies } from '../tools/tools.types.js';
+import { createLogger } from '../../../../shared/logger/create-logger.js';
+import { localDateTimeToInstant } from '../../../../shared/time/business-calendar.js';
+import { BOT_MESSAGES } from '../../bot.constants.js';
+import { type ConversationContext, emptyContext } from '../../conversation/conversation.context.js';
+import type { ChatSessionSnapshot } from '../../conversation/conversation.types.js';
+import type { CreateBotOrderInput, ToolDependencies } from '../../tools/tools.types.js';
+import { createFlowEngine, FLOW_IDS, type FlowInput } from '../flow.engine.js';
 
 const logger = createLogger({ level: 'silent' });
 const KINDER = '11111111-1111-4111-8111-111111111111';

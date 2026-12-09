@@ -1,5 +1,5 @@
-import type { CartLine } from '../bot.context.js';
 import { formatCop } from '../bot.format.js';
+import type { CartLine } from '../conversation/conversation.context.js';
 import type { MenuProduct } from './tools.types.js';
 
 export interface PricedCart {

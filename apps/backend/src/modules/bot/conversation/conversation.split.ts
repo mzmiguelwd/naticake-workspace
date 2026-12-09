@@ -1,4 +1,4 @@
-import { BOT_LIMITS } from './bot.constants.js';
+import { BOT_LIMITS } from '../bot.constants.js';
 
 /**
  * Splits a long reply into WhatsApp-sized chunks (RF-HU20-3), preferring paragraph breaks,

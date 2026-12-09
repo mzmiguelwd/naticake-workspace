@@ -1,0 +1,21 @@
+import { Router } from 'express';
+
+import { PERMISSIONS } from '../../../shared/permissions/permissions.js';
+import { authenticate, requirePermission } from '../../auth/index.js';
+import { INBOX_PATHS } from './inbox.constants.js';
+import type { InboxController } from './inbox.controller.js';
+
+/** /chats: the WhatsApp inbox shared by Caja and Cocina (chats:view to read, chats:handoff to act). */
+export function createInboxRouter(controller: InboxController): Router {
+  const router = Router();
+  const view = [authenticate, requirePermission(PERMISSIONS.chatsView)];
+  const act = [authenticate, requirePermission(PERMISSIONS.chatsHandoff)];
+
+  router.get(INBOX_PATHS.list, ...view, controller.list);
+  router.get(INBOX_PATHS.detail, ...view, controller.detail);
+  router.post(INBOX_PATHS.take, ...act, controller.take);
+  router.post(INBOX_PATHS.reply, ...act, controller.reply);
+  router.post(INBOX_PATHS.release, ...act, controller.release);
+
+  return router;
+}
