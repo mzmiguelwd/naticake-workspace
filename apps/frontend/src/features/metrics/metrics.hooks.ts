@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError } from '../../lib/api-error';
+import { ApiError, apiErrorSummary } from '../../lib/api-error';
 import { metricsApi } from './metrics.api';
 import type { DateRange, SalesGroupBy, SalesReportData } from './metrics.types';
 
@@ -42,7 +42,9 @@ export function useMetricsReports(range: DateRange, groupBy: SalesGroupBy) {
         if (cancelled) return;
 
         const message =
-          err instanceof ApiError ? err.message : 'No pudimos cargar las métricas en este momento.';
+          err instanceof ApiError
+            ? apiErrorSummary(err)
+            : 'No pudimos cargar las métricas en este momento.';
 
         setState((prev) => ({
           ...prev,

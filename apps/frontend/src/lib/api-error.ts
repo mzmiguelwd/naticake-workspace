@@ -30,3 +30,8 @@ export class ApiError extends Error {
     this.fieldErrors = parseFieldErrors(details);
   }
 }
+
+/** For a form without per-field errors: the first field problem, or the general message. */
+export function apiErrorSummary(error: ApiError): string {
+  return error.fieldErrors[0]?.message ?? error.message;
+}
