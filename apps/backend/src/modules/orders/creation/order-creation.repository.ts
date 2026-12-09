@@ -1,6 +1,7 @@
 import type { OrderPaymentStatus, Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../../shared/db/prisma.js';
 import { isTransactionConflict, isUniqueViolation } from '../../../shared/db/prisma-errors.js';
+import { toCents } from '../../../shared/money/index.js';
 import { findOrCreateCustomerInTransaction } from '../../customers/index.js';
 import { ordersErrors } from '../orders.errors.js';
 import type {
@@ -25,8 +26,6 @@ type OrderWithItems = Prisma.OrderGetPayload<{
     combos: true;
   };
 }>;
-
-const toCents = (value: number): number => Math.round(value * 100);
 
 function resolveInitialPaymentStatus(order: NewOrder): OrderPaymentStatus {
   const totalPaidCents =

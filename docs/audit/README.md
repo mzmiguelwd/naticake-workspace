@@ -99,7 +99,7 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 
 | Backend module   | Status | Frontend feature | Status |
 | ---------------- | ------ | ---------------- | ------ |
-| orders           | ⬜     | orders           | ⬜     |
+| orders           | ✅     | orders           | ⬜     |
 | bot              | ⬜     | pos              | ⬜     |
 | catalog          | ⬜     | chats            | ⬜     |
 | customers        | ⬜     | customers        | ⬜     |

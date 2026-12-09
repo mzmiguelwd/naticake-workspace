@@ -1,11 +1,8 @@
 import type { OrderPaymentStatus, Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../../shared/db/prisma.js';
 import { isTransactionConflict } from '../../../shared/db/prisma-errors.js';
-import { updateOrderPaymentStateInTx } from '../orders.repository.js';
+import { fromCents, toCents } from '../../../shared/money/index.js';
 import type { RecordOrderPaymentsInput, RecordPaymentsResult } from './order-payments.types.js';
-
-const toCents = (value: number): number => Math.round(value * 100);
-const fromCents = (cents: number): number => cents / 100;
 
 async function applyPayments(
   tx: Prisma.TransactionClient,
@@ -58,12 +55,14 @@ async function applyPayments(
     })),
   });
 
-  await updateOrderPaymentStateInTx(
-    tx,
-    order.id,
-    nextPaymentStatus,
-    isNowFullyPaid && !order.paidAt ? now : null,
-  );
+  // Payment state only: Order.status changes through the transitions repository.
+  await tx.order.update({
+    where: { id: order.id },
+    data: {
+      paymentStatus: nextPaymentStatus,
+      ...(isNowFullyPaid && !order.paidAt ? { paidAt: now } : {}),
+    },
+  });
 
   return {
     status: 'recorded',

@@ -79,17 +79,24 @@ export default [
     rules: { 'no-restricted-properties': ['error', ...RAW_SQL_RESTRICTIONS] },
   },
   {
-    // Order.status changes only through the state machine, whose single writer is
-    // orders.repository.ts. Cancelling payments and writing the history live there too.
+    // Order rows are written only by the orders module's repositories. Order.status changes
+    // only through the state machine, whose single writer is order-transitions.repository.ts;
+    // the editing and payments repositories write other fields and never status.
     files: ['src/**/*.ts'],
-    ignores: ['src/modules/orders/orders.repository.ts', 'src/**/__tests__/**'],
+    ignores: [
+      'src/modules/orders/transitions/order-transitions.repository.ts',
+      'src/modules/orders/editing/order-editing.repository.ts',
+      'src/modules/orders/payments/order-payments.repository.ts',
+      'src/**/__tests__/**',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
           selector:
             "CallExpression[callee.object.property.name='order'][callee.property.name=/^(update|updateMany|upsert)$/]",
-          message: 'Order.status is written only by orders.repository.ts. Use transitionOrder.',
+          message:
+            'Orders are written only by the orders repositories. Use transitionOrder to change status.',
         },
       ],
     },

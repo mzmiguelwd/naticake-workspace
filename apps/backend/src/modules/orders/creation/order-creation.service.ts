@@ -1,6 +1,7 @@
 import type { DataScope } from '../../../shared/context/index.js';
 import { httpErrors } from '../../../shared/errors/app-error.js';
 import { logger } from '../../../shared/logger/index.js';
+import { fromCents, toCents } from '../../../shared/money/index.js';
 import { MINUTE_MS } from '../../../shared/time/time.constants.js';
 import { orderEvents } from '../index.js';
 import {
@@ -24,14 +25,6 @@ const MAX_TOTAL_QUANTITY = 100;
 
 function fieldError(field: string, message: string) {
   return httpErrors.unprocessable('INVALID_ORDER', message, { field });
-}
-
-function toCents(amount: number): number {
-  return Math.round(amount * 100);
-}
-
-function fromCents(amount: number): number {
-  return amount / 100;
 }
 
 function mergeItems(items: { productId: string; quantity: number }[]) {

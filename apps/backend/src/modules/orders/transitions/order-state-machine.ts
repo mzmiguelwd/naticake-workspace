@@ -1,8 +1,8 @@
-import type { OrderStatus } from '../../generated/prisma/client.js';
-import { PERMISSIONS } from '../../shared/permissions/permissions.js';
-import { CANCEL_REASON_MAX_LENGTH, CANCEL_REASON_MIN_LENGTH } from './orders.constants.js';
-import { ordersErrors } from './orders.errors.js';
-import type { OrderTransitionActor, TransitionRule } from './orders.types.js';
+import type { OrderStatus } from '../../../generated/prisma/client.js';
+import { PERMISSIONS } from '../../../shared/permissions/permissions.js';
+import { CANCEL_REASON_MAX_LENGTH, CANCEL_REASON_MIN_LENGTH } from '../orders.constants.js';
+import { ordersErrors } from '../orders.errors.js';
+import type { OrderTransitionActor, TransitionRule } from './order-transitions.types.js';
 
 const CANCELLABLE_FROM = [
   'PENDING',

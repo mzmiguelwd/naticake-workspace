@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { PERMISSIONS } from '../../../shared/permissions/permissions.js';
+import { PERMISSIONS } from '../../../../shared/permissions/permissions.js';
 import { resolveTransition } from '../order-state-machine.js';
-import type { OrderTransitionActor } from '../orders.types.js';
+import type { OrderTransitionActor } from '../order-transitions.types.js';
 
 const userWith = (...allowed: string[]): OrderTransitionActor => ({
   type: 'user',

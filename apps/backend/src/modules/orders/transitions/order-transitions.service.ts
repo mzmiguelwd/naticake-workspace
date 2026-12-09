@@ -1,23 +1,15 @@
-import type { OrderStatus } from '../../generated/prisma/client.js';
-import { getDataScope } from '../../shared/context/index.js';
-import { logger } from '../../shared/logger/index.js';
+import { type DataScope,getDataScope } from '../../../shared/context/index.js';
+import { logger } from '../../../shared/logger/index.js';
+import { ORDER_EVENTS, ORDERS_LOG_MESSAGES } from '../orders.constants.js';
+import { ordersErrors } from '../orders.errors.js';
+import { orderEvents } from '../orders.events.js';
 import { resolveTransition } from './order-state-machine.js';
-import {
-  ORDER_EVENTS,
-  ORDERS_LOG_MESSAGES,
-  STATUSES_WITHOUT_FINANCIALS,
-} from './orders.constants.js';
-import { ordersErrors } from './orders.errors.js';
-import { orderEvents } from './orders.events.js';
-import * as ordersRepository from './orders.repository.js';
+import * as transitionsRepository from './order-transitions.repository.js';
 import type {
-  ListOrdersQuery,
   OrderSnapshot,
   OrderTransitionDto,
   TransitionOrderInput,
-} from './orders.types.js';
-import * as ordersDetailRepository from './queries/order-detail.repository.js';
-import * as ordersListRepository from './queries/order-list.repository.js';
+} from './order-transitions.types.js';
 
 /** Runs after the commit. A failing listener must never undo or fail a saved transition. */
 function publishEvents(
@@ -51,13 +43,13 @@ function publishEvents(
 
 /** The single entry point to change an order's status. */
 export async function transitionOrder(input: TransitionOrderInput): Promise<OrderTransitionDto> {
-  const current = await ordersRepository.findOrderForTransition(input.orderId, input.scope);
+  const current = await transitionsRepository.findOrderForTransition(input.orderId, input.scope);
   if (!current) throw ordersErrors.orderNotFound();
 
   const rule = resolveTransition(current.status, input.to, input.actor, input.reason);
   const reason = input.reason?.trim() || null;
 
-  const result = await ordersRepository.transitionOrder({
+  const result = await transitionsRepository.transitionOrder({
     id: input.orderId,
     scope: input.scope,
     from: current.status,
@@ -77,43 +69,23 @@ export async function transitionOrder(input: TransitionOrderInput): Promise<Orde
   return result.order;
 }
 
-/** Without financial access only the statuses of adjustment can be requested. */
-function visibleStatuses(
-  requested: OrderStatus[] | undefined,
-  includeFinancials: boolean,
-): OrderStatus[] | undefined {
-  if (includeFinancials) return requested;
-  if (requested === undefined) return [...STATUSES_WITHOUT_FINANCIALS];
-
-  return requested.filter((status) => STATUSES_WITHOUT_FINANCIALS.includes(status));
-}
-
-export function listOrders({ status, ...filters }: ListOrdersQuery, includeFinancials: boolean) {
-  return ordersListRepository.findOrders(
-    { ...filters, statuses: visibleStatuses(status, includeFinancials) },
-    getDataScope(),
-    includeFinancials,
-  );
-}
-
-/** 404 also for an order of the other mode or one the caller may not see. */
-export async function getOrderDetail(id: string, includeFinancials: boolean) {
-  const order = await ordersDetailRepository.findOrderDetail(
-    id,
-    getDataScope(),
-    includeFinancials,
-    visibleStatuses(undefined, includeFinancials),
-  );
-
-  if (!order) throw ordersErrors.orderNotFound();
-
-  return order;
-}
-
 export async function getCancellationContext(orderNumber: number) {
-  const context = await ordersRepository.findCancellationContext(orderNumber, getDataScope());
+  const context = await transitionsRepository.findCancellationContext(orderNumber, getDataScope());
 
   if (!context) throw ordersErrors.orderNotFound();
 
   return context;
+}
+
+/**
+ * Claims the one "order ready" notice for the customer. Returns the claim time, or null when
+ * the notice was already sent (or is being sent) by someone else.
+ */
+export function claimReadyNotice(orderId: string, scope: DataScope): Promise<Date | null> {
+  return transitionsRepository.claimReadyNotice(orderId, scope);
+}
+
+/** Gives the claim back when sending the notice failed, so it can be retried. */
+export function releaseReadyNotice(orderId: string, scope: DataScope): Promise<void> {
+  return transitionsRepository.releaseReadyNotice(orderId, scope);
 }
