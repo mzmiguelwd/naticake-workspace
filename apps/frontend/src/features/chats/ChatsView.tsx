@@ -19,7 +19,6 @@ export function ChatsView() {
   return (
     <MasterDetailLayout
       hasSelection={openId !== null}
-      fullHeightDetail
       header={<PageHeader title={CHATS_MESSAGES.title} description={CHATS_MESSAGES.description} />}
       list={
         <>

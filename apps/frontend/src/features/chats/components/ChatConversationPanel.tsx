@@ -18,6 +18,13 @@ import {
 } from '../chats.utils';
 import { MessageContent } from './MessageContent';
 
+/**
+ * Phones: a panel over the content area, between the top bar and the bottom navigation (like the
+ * order detail), edge to edge. Desktop: a card next to the list.
+ */
+const CONVERSATION_FRAME =
+  'fixed inset-x-0 bottom-[var(--app-bottom-nav-height,0px)] top-[calc(4rem+env(safe-area-inset-top))] z-30 flex flex-col overflow-hidden bg-surface-container-low lg:static lg:h-[calc(100dvh-8rem)] lg:min-h-[24rem] lg:rounded-3xl lg:border lg:border-surface-variant/25 lg:shadow-sm';
+
 /** Grows with the text up to about five lines, then scrolls. */
 const COMPOSER_MAX_HEIGHT_PX = 128;
 
@@ -116,10 +123,7 @@ export function ChatConversationPanel({ sessionId, onBack }: Readonly<ChatConver
   }
 
   return (
-    <section
-      aria-label={name}
-      className="flex h-[calc(100dvh-9.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[24rem] flex-col lg:h-[calc(100dvh-8rem)] overflow-hidden rounded-3xl border border-surface-variant/25 bg-surface-container-low shadow-sm"
-    >
+    <section aria-label={name} className={CONVERSATION_FRAME}>
       {/* Header: who, how to call, who is answering and the one action that matters */}
       <header className="flex items-center gap-2.5 border-b border-surface-variant/20 bg-surface-container-lowest px-2.5 py-2.5">
         <button

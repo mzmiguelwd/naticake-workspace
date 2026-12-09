@@ -8,11 +8,6 @@ interface MasterDetailLayoutProps {
   list: ReactNode;
   /** The selected item, or a hint to pick one (seen on desktop only). */
   detail: ReactNode;
-  /**
-   * The detail sizes itself to the screen (a chat): on phones it drops the page padding so it
-   * fits between the top bar and the bottom navigation.
-   */
-  fullHeightDetail?: boolean;
 }
 
 /**
@@ -26,13 +21,9 @@ export function MasterDetailLayout({
   header,
   list,
   detail,
-  fullHeightDetail = false,
 }: Readonly<MasterDetailLayoutProps>) {
-  const padding =
-    fullHeightDetail && hasSelection ? 'px-3 pt-3 lg:px-4 lg:pb-24 lg:pt-6' : 'px-4 py-6 pb-24';
-
   return (
-    <div className={`mx-auto w-full max-w-5xl ${padding}`}>
+    <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-24">
       {header && <div className={hasSelection ? 'hidden lg:block' : 'block'}>{header}</div>}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
