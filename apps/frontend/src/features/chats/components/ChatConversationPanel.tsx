@@ -154,7 +154,7 @@ export function ChatConversationPanel({ sessionId, onBack }: Readonly<ChatConver
         </div>
         <a
           href={`tel:+${session.customerPhone}`}
-          aria-label={`Llamar a ${formatPhone(session.customerPhone)}`}
+          aria-label={CHATS_MESSAGES.call(formatPhone(session.customerPhone))}
           title={formatPhone(session.customerPhone)}
           className="rounded-full p-2.5 text-primary transition-colors hover:bg-primary/10 active:scale-95"
         >

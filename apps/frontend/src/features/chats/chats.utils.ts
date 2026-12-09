@@ -32,7 +32,7 @@ export function formatPhone(phone: string): string {
 export function messageText(message: Pick<ChatMessage, 'text' | 'mediaType'>): string {
   if (message.mediaType) return CHATS_MESSAGES.attachment(message.mediaType);
   const { body, extra } = parseMessage(message.text);
-  if (!body && extra?.kind === 'cart') return '🛒 Envió su carrito';
+  if (!body && extra?.kind === 'cart') return CHATS_MESSAGES.sentCart;
   return body.replace(/[*_~]/g, '').replace(/\s+/g, ' ').trim();
 }
 
@@ -50,8 +50,8 @@ export function chatDayKey(iso: string): string {
 
 export function formatDayLabel(iso: string, nowMs = Date.now()): string {
   const key = chatDayKey(iso);
-  if (key === bogotaDateKey(new Date(nowMs))) return 'Hoy';
-  if (key === bogotaDateKey(new Date(nowMs - 24 * 60 * 60_000))) return 'Ayer';
+  if (key === bogotaDateKey(new Date(nowMs))) return CHATS_MESSAGES.today;
+  if (key === bogotaDateKey(new Date(nowMs - 24 * 60 * 60_000))) return CHATS_MESSAGES.yesterday;
   const label = dayLabelFormat.format(new Date(iso));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }

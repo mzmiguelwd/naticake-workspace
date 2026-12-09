@@ -1,7 +1,9 @@
-﻿export function CustomerDetailSkeleton() {
+import { CUSTOMERS_MESSAGES } from '../../customers.constants';
+
+export function CustomerDetailSkeleton() {
   return (
     <output
-      aria-label="Cargando detalle del cliente"
+      aria-label={CUSTOMERS_MESSAGES.loadingDetail}
       data-testid="customer-detail-skeleton"
       className="flex flex-col gap-4 w-full animate-pulse"
     >
@@ -46,7 +48,7 @@
           </div>
         ))}
       </div>
-      <span className="sr-only">Cargando información del cliente...</span>
+      <span className="sr-only">{CUSTOMERS_MESSAGES.loadingDetailHint}</span>
     </output>
   );
 }

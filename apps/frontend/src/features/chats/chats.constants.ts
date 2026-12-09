@@ -50,6 +50,10 @@ export const CHATS_MESSAGES = {
   you: 'Tú',
   bot: 'Asistente',
   customer: 'Cliente',
+  call: (phone: string) => `Llamar a ${phone}`,
+  sentCart: '🛒 Envió su carrito',
+  today: 'Hoy',
+  yesterday: 'Ayer',
   attachment: (type: string) => (type === 'image' ? '📷 Imagen' : '📎 Archivo adjunto'),
 } as const;
 

@@ -11,7 +11,7 @@ export const OTHER_DISCOUNT_REASON = 'Otro';
 export const MIN_DELIVERY_ADDRESS_LENGTH = 10;
 export const DISCOUNT_REASON_MAX_LENGTH = 200;
 export const DELIVERY_TEXT_MAX_LENGTH = 500;
-export const CUSTOMER_NAME_MAX_LENGTH = 120;
+export const CUSTOMER_NAME_MAX_LENGTH = 100;
 
 /** Sections of the order form, in the order the checkout shows them. */
 export const ORDER_FORM_SECTIONS = {

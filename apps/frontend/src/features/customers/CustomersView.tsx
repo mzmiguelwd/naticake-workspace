@@ -9,7 +9,7 @@ import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { usePanelParam } from '../../hooks/usePanelParam';
 import { CustomerCard } from './components/CustomerCard';
-import { CustomerDetailPanel } from './components/CustomerDetailPanel';
+import { CustomerDetailPanel } from './components/customer-detail/CustomerDetailPanel';
 import { CustomerListSkeleton } from './components/CustomerListSkeleton';
 import {
   CUSTOMER_PANEL_PARAM,
@@ -54,7 +54,7 @@ export function CustomersView() {
               value={search}
               onChange={handleSearchChange}
               placeholder={CUSTOMERS_MESSAGES.searchPlaceholder}
-              ariaLabel="Buscar clientes"
+              ariaLabel={CUSTOMERS_MESSAGES.searchLabel}
             />
           </div>
         </>
@@ -79,7 +79,7 @@ export function CustomersView() {
               action={
                 hasSearch && (
                   <Button size="sm" variant="secondary" onClick={() => handleSearchChange('')}>
-                    Limpiar búsqueda
+                    {CUSTOMERS_MESSAGES.clearSearch}
                   </Button>
                 )
               }
