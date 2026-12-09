@@ -7,7 +7,7 @@ export const FLOW_MESSAGES = {
   menuButtons: {
     order: '🍪 Hacer pedido',
     status: '📦 Mi pedido',
-    human: '💬 Hablar con alguien',
+    human: '💬 Hablar con asesor',
   },
   reprompt: 'No te entendí 🙈 Usa las opciones, por favor 👇',
 

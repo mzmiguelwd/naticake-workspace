@@ -24,10 +24,10 @@ free-form messages. This app replaces that with:
 The app is used mostly on a phone, so that is how it is shown. Taken with test data.
 
 <p align="center">
-  <img src="docs/screenshots/caja-checkout.png" alt="Caja: checkout on a phone" width="240" />
-  <img src="docs/screenshots/pedidos-del-dia.png" alt="Pedidos del día with the next action per order" width="240" />
-  <img src="docs/screenshots/whatsapp-bot.png" alt="WhatsApp bot with the native cart" width="240" />
-  <img src="docs/screenshots/chats.png" alt="Chats: staff answering a customer" width="240" />
+  <img src="docs/screenshots/caja-checkout.jpeg" alt="Caja: checkout on a phone" width="240" />
+  <img src="docs/screenshots/pedidos-del-dia.jpeg" alt="Pedidos del día with the next action per order" width="240" />
+  <img src="docs/screenshots/whatsapp-bot.jpeg" alt="WhatsApp bot with the native cart" width="240" />
+  <img src="docs/screenshots/chats.jpeg" alt="Chats: staff answering a customer" width="240" />
 </p>
 
 ## How it is built
