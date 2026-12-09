@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { imageField } from '../catalog/catalog.schemas.js';
+import { imageField } from '../catalog/index.js';
 import { EVENT_LIMITS } from './events.constants.js';
 
 /** Messages shown to the end user (Spanish). */

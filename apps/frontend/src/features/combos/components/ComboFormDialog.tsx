@@ -5,6 +5,7 @@ import { Dialog } from '../../../components/ui/Dialog';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
+import { apiErrorSummary } from '../../../lib/api-error';
 import { combosApi } from '../combos.api';
 import type { ComboItem } from '../combos.types';
 
@@ -59,7 +60,7 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
       onSaved();
       onClose();
     } catch (err: unknown) {
-      setError(toApiError(err, 'No se pudo guardar el combo.').message);
+      setError(apiErrorSummary(toApiError(err, 'No se pudo guardar el combo.')));
     } finally {
       setIsSubmitting(false);
     }

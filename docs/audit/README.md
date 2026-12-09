@@ -107,11 +107,11 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 | online-payments  | ✅     | catalog          | ⬜     |
 | whatsapp         | ✅     | events           | ⬜     |
 | whatsapp-catalog | ✅     | combos           | ⬜     |
-| settings         | ⬜     | settings         | ⬜     |
-| events           | ⬜     | metrics          | ⬜     |
-| combos           | ⬜     | users            | ⬜     |
-| users            | ⬜     | auth             | ⬜     |
-| auth             | ⬜     | profile          | ⬜     |
-| reports          | ⬜     | dev              | ⬜     |
-| test-phones      | ⬜     | error            | ⬜     |
-| health           | ⬜     |                  |        |
+| settings         | ✅     | settings         | ⬜     |
+| events           | ✅     | metrics          | ⬜     |
+| combos           | ✅     | users            | ⬜     |
+| users            | ✅     | auth             | ⬜     |
+| auth             | ✅     | profile          | ⬜     |
+| reports          | ✅     | dev              | ⬜     |
+| test-phones      | ✅     | error            | ⬜     |
+| health           | ✅     |                  |        |

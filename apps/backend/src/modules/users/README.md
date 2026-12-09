@@ -10,6 +10,7 @@ Manages staff user profiles, role assignments, and account activation status.
 - `POST /api/users`: Creates a new staff user with an Argon2id password hash. Requires `users:manage`.
 - `PATCH /api/users/:id`: Updates a user's `name`, `email`, `roleId`, and/or `password`. Requires `users:manage`.
 - `PATCH /api/users/:id/status`: Activates or deactivates a user. Requires `users:manage`.
+- `DELETE /api/users/:id`: Permanently deletes a user with no business records (orders, payments, audit entries); otherwise it must be deactivated. A user cannot delete themselves, `DEV` users are protected and the last active `ADMIN` cannot be deleted. Requires `users:manage`.
 
 ## Invariants
 

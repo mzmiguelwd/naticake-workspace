@@ -5,6 +5,8 @@ export { createImageLifecycle, type ImageLifecycle } from './catalog.images.js';
 export type { CatalogModuleOptions } from './catalog.module.js';
 export { createCatalogModule } from './catalog.module.js';
 export { isProductMutation } from './catalog.routes.js';
+/** Image input (upload as data URL, or a URL to keep), reused by the events module. */
+export { imageField } from './catalog.schemas.js';
 export { getMenu, listProducts } from './catalog.service.js';
 export {
   createImageStorage,
