@@ -1,4 +1,5 @@
-const GRAPH_BASE_URL = 'https://graph.facebook.com';
+import { createGraphRequester } from '../../shared/meta/graph.client.js';
+
 const DEFAULT_TIMEOUT_MS = 15_000;
 const PAGE_LIMIT = 250;
 const MAX_PAGES = 20;
@@ -58,29 +59,27 @@ export function createMetaCatalogClient({
   fetchFn = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: MetaCatalogClientConfig): MetaCatalogClient {
-  const base = `${GRAPH_BASE_URL}/${graphApiVersion}`;
+  const graph = createGraphRequester({
+    accessToken,
+    graphApiVersion,
+    timeoutMs,
+    fetchFn,
+    toError: (failure) =>
+      new MetaCatalogError(
+        failure.status,
+        failure.userMessage ?? failure.message ?? `HTTP ${failure.status}`,
+      ),
+  });
 
-  async function call(url: string, init: RequestInit = {}) {
-    const response = await fetchFn(url, {
-      ...init,
-      headers: { Authorization: `Bearer ${accessToken}`, ...init.headers },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!response.ok) {
-      const error = body?.error as { message?: string; error_user_msg?: string } | undefined;
-      throw new MetaCatalogError(
-        response.status,
-        error?.error_user_msg ?? error?.message ?? `HTTP ${response.status}`,
-      );
-    }
-    return body ?? {};
+  async function call(url: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
+    const response = await graph.call(url, init);
+    return ((await response.json().catch(() => null)) as Record<string, unknown> | null) ?? {};
   }
 
   return {
     async batch(requests) {
       if (requests.length === 0) return { handles: [] };
-      const body = await call(`${base}/${catalogId}/items_batch`, {
+      const body = await call(graph.url(`${catalogId}/items_batch`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // allow_upsert: UPDATE creates the item when it does not exist yet.
@@ -91,8 +90,9 @@ export function createMetaCatalogClient({
 
     async listRetailerIds() {
       const ids: string[] = [];
-      let url: string | null =
-        `${base}/${catalogId}/products?fields=retailer_id&limit=${PAGE_LIMIT}`;
+      let url: string | null = graph.url(
+        `${catalogId}/products?fields=retailer_id&limit=${PAGE_LIMIT}`,
+      );
 
       for (let page = 0; url && page < MAX_PAGES; page += 1) {
         const body = await call(url);

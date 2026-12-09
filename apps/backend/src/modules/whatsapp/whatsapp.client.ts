@@ -1,4 +1,5 @@
-import { WHATSAPP_GRAPH_BASE_URL, WHATSAPP_LIMITS } from './whatsapp.constants.js';
+import { createGraphRequester } from '../../shared/meta/graph.client.js';
+import { WHATSAPP_LIMITS } from './whatsapp.constants.js';
 import { WhatsAppApiError } from './whatsapp.errors.js';
 import type { WhatsAppMessenger } from './whatsapp.types.js';
 
@@ -18,10 +19,6 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 const clip = (value: string, max: number) =>
   value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 
-interface GraphErrorBody {
-  error?: { message?: string; code?: number; error_data?: { details?: string } };
-}
-
 interface SendResponse {
   messages?: { id?: string }[];
 }
@@ -39,35 +36,24 @@ export function createWhatsAppClient({
   fetchFn = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: WhatsAppClientConfig): WhatsAppMessenger {
-  const baseUrl = `${WHATSAPP_GRAPH_BASE_URL}/${graphApiVersion}`;
-  const authHeader = { Authorization: `Bearer ${accessToken}` };
-
-  async function call(url: string, init: RequestInit = {}): Promise<Response> {
-    const response = await fetchFn(url, {
-      ...init,
-      headers: { ...authHeader, ...init.headers },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-
-    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as GraphErrorBody | null;
-      throw new WhatsAppApiError(
-        response.status,
-        body?.error?.code,
-        [
-          body?.error?.message ?? `WhatsApp API responded ${response.status}`,
-          body?.error?.error_data?.details,
-        ]
+  const graph = createGraphRequester({
+    accessToken,
+    graphApiVersion,
+    timeoutMs,
+    fetchFn,
+    toError: (failure) =>
+      new WhatsAppApiError(
+        failure.status,
+        failure.code,
+        [failure.message ?? `WhatsApp API responded ${failure.status}`, failure.details]
           .filter(Boolean)
           .join(' | '),
-      );
-    }
-
-    return response;
-  }
+      ),
+  });
+  const call = graph.call;
 
   async function sendMessage(payload: Record<string, unknown>) {
-    const response = await call(`${baseUrl}/${phoneNumberId}/messages`, {
+    const response = await call(graph.url(`${phoneNumberId}/messages`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -193,7 +179,7 @@ export function createWhatsAppClient({
 
     async downloadMedia(mediaId) {
       // Two steps: the media id resolves to a short-lived URL that also needs the token.
-      const infoResponse = await call(`${baseUrl}/${encodeURIComponent(mediaId)}`);
+      const infoResponse = await call(graph.url(encodeURIComponent(mediaId)));
       const info = (await infoResponse.json()) as MediaInfo;
       if (!info.url) throw new WhatsAppApiError(502, undefined, 'Media URL missing in response');
 

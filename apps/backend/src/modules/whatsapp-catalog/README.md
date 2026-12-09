@@ -11,6 +11,14 @@ Keeps the Meta commerce catalog linked to the WhatsApp number in sync with the a
 
 The retailer id of each Meta item **is the app product id**, so orders map straight back to products.
 
+## Structure
+
+- `whatsapp-catalog.module.ts`: Composition root (null when `WHATSAPP_CATALOG_ID` is not set).
+- `whatsapp-catalog.client.ts`: Catalog Batch API and product listing, on the shared Graph requester (`shared/meta/graph.client.ts`).
+- `whatsapp-catalog.service.ts`: Maps app products to Meta items and runs single or full syncs.
+- `whatsapp-catalog.routes.ts` -> `whatsapp-catalog.controller.ts`: the full sync endpoint; Meta rejections become `CATALOG_SYNC_FAILED` (`whatsapp-catalog.errors.ts`).
+- `whatsapp-catalog.events.ts`: Subscribes to `productSaved` / `productDeleted` from the catalog module.
+
 ## Invariants
 
 - The app is the source of truth. Sync runs detached after the change is saved: a Meta failure is logged and never fails or slows the request; the full sync repairs any drift.

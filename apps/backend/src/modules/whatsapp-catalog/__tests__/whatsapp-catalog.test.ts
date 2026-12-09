@@ -6,12 +6,12 @@ import {
   createMetaCatalogClient,
   type MetaCatalogClient,
   MetaCatalogError,
-} from '../catalog-sync.client.js';
+} from '../whatsapp-catalog.client.js';
 import {
   createCatalogSyncService,
   type SyncableProduct,
   toCatalogItem,
-} from '../catalog-sync.service.js';
+} from '../whatsapp-catalog.service.js';
 
 const logger = createLogger({ level: 'silent' });
 

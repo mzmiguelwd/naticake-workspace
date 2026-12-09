@@ -16,4 +16,5 @@ Both answer `503` when the WhatsApp credentials are missing (`WHATSAPP_NOT_CONFI
 - The raw body is read with `express.raw` (app.ts skips the global JSON parser for `/webhooks`), because the signature covers the exact bytes.
 - A validly signed but unrecognized payload still gets `200`, so Meta does not retry it for hours.
 - Delivery statuses are acknowledged and counted in logs, never sent to the bot.
-- `createWhatsAppClient` exposes `sendText`, `sendTemplate` and `downloadMedia` (two-step: media id → short-lived URL, both authenticated).
+- `createWhatsAppClient` exposes `sendText`, `sendButtons`, `sendList`, `sendProductList`, `sendTemplate` and `downloadMedia` (two-step: media id → short-lived URL, both authenticated). Interactive texts are clipped to Meta's limits (`WHATSAPP_LIMITS`) instead of being rejected.
+- Graph calls (base URL, token, timeout, error parsing) go through `shared/meta/graph.client.ts`, shared with `modules/whatsapp-catalog`; Meta errors become `WhatsAppApiError` with `metaStatus`, never `status`.

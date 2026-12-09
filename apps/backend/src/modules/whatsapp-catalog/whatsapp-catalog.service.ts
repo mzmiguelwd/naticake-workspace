@@ -1,7 +1,11 @@
 import type { Logger } from 'pino';
 
 import { UPLOADS_PUBLIC_PREFIX, UPLOADS_ROUTE } from '../catalog/index.js';
-import type { CatalogBatchRequest, CatalogItem, MetaCatalogClient } from './catalog-sync.client.js';
+import type {
+  CatalogBatchRequest,
+  CatalogItem,
+  MetaCatalogClient,
+} from './whatsapp-catalog.client.js';
 
 /** The product fields the sync needs (a subset of the catalog module's ProductDto). */
 export interface SyncableProduct {

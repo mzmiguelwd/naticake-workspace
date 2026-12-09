@@ -26,8 +26,6 @@ export const WHATSAPP_LIMITS = {
 /** Dedicated limiter for Meta's webhook calls (RF-HT14-10). */
 export const WHATSAPP_WEBHOOK_RATE_LIMIT = { windowMs: MINUTE_MS, limit: 300 } as const;
 
-export const WHATSAPP_GRAPH_BASE_URL = 'https://graph.facebook.com';
-
 /** Inbound message types the bot can read. Everything else gets a polite fallback. */
 export const SUPPORTED_INBOUND_TYPES = [
   'text',
