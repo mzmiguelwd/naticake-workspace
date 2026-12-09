@@ -1,5 +1,10 @@
 /** Public API of the orders module: what app.ts and other modules may import. */
 export type { CreatedOrder } from './creation/order-creation.types.js';
+export {
+  MAX_QUANTITY_PER_PRODUCT,
+  MAX_SCHEDULE_DAYS,
+  MIN_DELIVERY_ADDRESS_LENGTH,
+} from './orders.constants.js';
 export type { OrderRemovedEvent, OrderStatusChangedEvent } from './orders.events.js';
 export { orderEvents } from './orders.events.js';
 export { createOrdersModule, orderCreationService } from './orders.module.js';

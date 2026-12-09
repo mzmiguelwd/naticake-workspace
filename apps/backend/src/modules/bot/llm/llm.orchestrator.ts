@@ -18,6 +18,7 @@ import type {
 } from '../conversation/conversation.types.js';
 import { BOT_TOOLS, HANDOFF_TOOL_NAME } from '../tools/bot.tools.js';
 import { priceCart } from '../tools/cart.js';
+import { TOOL_ERRORS } from '../tools/tools.messages.js';
 import type { ToolContext, ToolDependencies, ToolResult } from '../tools/tools.types.js';
 import { buildSystemPrompt } from './llm.prompt.js';
 import type { LlmFunctionCall, LlmProvider, LlmTurn } from './llm.types.js';
@@ -74,7 +75,7 @@ function describeToolError(error: unknown): string {
   }
   // Business rule violations (e.g. order validation) are safe, user-facing Spanish messages.
   if (error instanceof AppError && error.status < 500) return error.message;
-  return 'Error interno al ejecutar la herramienta.';
+  return TOOL_ERRORS.internalError;
 }
 
 /** The LLM-backed session processor (HT-15). */
@@ -166,7 +167,7 @@ export function createLlmProcessor(deps: LlmProcessorDependencies): SessionProce
           const result =
             toolCalls < MAX_TOOL_CALLS
               ? await runTool(call, ctx)
-              : { ok: false, error: 'Límite de acciones alcanzado. Responde al cliente.' };
+              : { ok: false, error: TOOL_ERRORS.toolLimitReached };
           toolCalls += 1;
           handedOff ||= call.name === HANDOFF_TOOL_NAME && result.ok;
 

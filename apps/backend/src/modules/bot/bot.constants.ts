@@ -11,6 +11,11 @@ export const BOT_TIMING = {
   burstDebounceMs: 2_000,
 } as const;
 
+/** Used when the products in the cart carry no preparation time. */
+export const BOT_DEFAULTS = {
+  prepMinutes: 40,
+} as const;
+
 export const BOT_LIMITS = {
   /** Long replies are split into several WhatsApp messages (RF-HU20-3). */
   outboundChunkMax: 1_500,

@@ -12,6 +12,12 @@ import {
 } from '../../../shared/time/business-calendar.js';
 import { MINUTE_MS } from '../../../shared/time/time.constants.js';
 import {
+  MAX_QUANTITY_PER_PRODUCT,
+  MAX_SCHEDULE_DAYS,
+  MIN_DELIVERY_ADDRESS_LENGTH,
+} from '../../orders/index.js';
+import { BOT_DEFAULTS } from '../bot.constants.js';
+import {
   formatCop,
   formatLocalDate,
   formatLocalDateTime,
@@ -19,11 +25,9 @@ import {
   PAYMENT_STATUS_LABELS,
 } from '../bot.format.js';
 import { priceCart } from './cart.js';
+import { DELIVERY_METHOD_LABELS, TOOL_ERRORS, TOOL_MESSAGES } from './tools.messages.js';
 import type { BotTool, ToolContext, ToolResult } from './tools.types.js';
 
-const DEFAULT_PREP_MINUTES = 40;
-const MAX_SCHEDULE_DAYS = 30;
-const MIN_ADDRESS_LENGTH = 10;
 const AVAILABILITY_DAYS = 7;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
@@ -66,7 +70,7 @@ const getMenuTool: BotTool<EmptyArgs> = {
       return {
         ok: true,
         products: [],
-        note: 'Hoy no hay productos disponibles. Díselo al cliente con amabilidad e invítalo a escribir más tarde. No pases la conversación a un asesor por esto.',
+        note: TOOL_MESSAGES.emptyMenuNote,
       };
     }
     return {
@@ -98,7 +102,10 @@ const updateCartTool: BotTool<z.infer<typeof updateCartArgs>> = {
       properties: {
         action: { type: 'string', enum: ['add', 'remove', 'set', 'clear'] },
         productId: { type: 'string', description: 'id del producto según get_menu' },
-        quantity: { type: 'integer', description: 'Unidades (1 a 50). Requerido para add y set.' },
+        quantity: {
+          type: 'integer',
+          description: `Unidades (1 a ${MAX_QUANTITY_PER_PRODUCT}). Requerido para add y set.`,
+        },
       },
       required: ['action'],
     },
@@ -107,14 +114,14 @@ const updateCartTool: BotTool<z.infer<typeof updateCartArgs>> = {
   async execute(args, ctx) {
     if (args.action === 'clear') {
       ctx.context.cart = [];
-      return { ok: true, formattedSummary: 'El carrito está vacío.' };
+      return { ok: true, formattedSummary: TOOL_MESSAGES.emptyCart };
     }
 
-    if (!args.productId) return fail('Falta productId.');
+    if (!args.productId) return fail(TOOL_ERRORS.missingProductId);
     const menu = await ctx.deps.getMenu();
     const product = menu.find((item) => item.id === args.productId);
     if (!product) {
-      return fail('Ese producto no existe o no está disponible. Consulta get_menu.');
+      return fail(TOOL_ERRORS.productUnavailable);
     }
 
     const existing = ctx.context.cart.find((line) => line.productId === product.id);
@@ -122,10 +129,10 @@ const updateCartTool: BotTool<z.infer<typeof updateCartArgs>> = {
     if (args.action === 'remove') {
       ctx.context.cart = ctx.context.cart.filter((line) => line.productId !== product.id);
     } else {
-      if (!args.quantity) return fail('Falta quantity (entero de 1 a 50).');
+      if (!args.quantity) return fail(TOOL_ERRORS.missingQuantity);
       const quantity =
         args.action === 'add' ? (existing?.quantity ?? 0) + args.quantity : args.quantity;
-      if (quantity > 50) return fail('La cantidad máxima por producto es 50.');
+      if (quantity > MAX_QUANTITY_PER_PRODUCT) return fail(TOOL_ERRORS.quantityTooHigh);
 
       ctx.context.cart = existing
         ? ctx.context.cart.map((line) =>
@@ -157,7 +164,7 @@ const getAvailableTimesTool: BotTool<EmptyArgs> = {
     const earliest = earliestSlotFor(
       schedule,
       ctx.now,
-      priced.maxPrepMinutes || DEFAULT_PREP_MINUTES,
+      priced.maxPrepMinutes || BOT_DEFAULTS.prepMinutes,
     );
 
     return {
@@ -179,8 +186,8 @@ const setDeliveryArgs = z.object({
   method: z.enum(['PICKUP', 'DELIVERY']),
   address: z.string().trim().max(500).optional(),
   notes: z.string().trim().max(500).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date debe ser YYYY-MM-DD'),
-  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time debe ser HH:mm (24 h)'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, TOOL_ERRORS.invalidDate),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, TOOL_ERRORS.invalidTime),
 });
 
 const setDeliveryTool: BotTool<z.infer<typeof setDeliveryArgs>> = {
@@ -211,30 +218,31 @@ const setDeliveryTool: BotTool<z.infer<typeof setDeliveryArgs>> = {
   },
   argsSchema: setDeliveryArgs,
   async execute(args, ctx) {
-    if (args.method === 'DELIVERY' && (!args.address || args.address.length < MIN_ADDRESS_LENGTH)) {
-      return fail(
-        'Para domicilio necesito la dirección completa (mínimo 10 caracteres, con barrio).',
-      );
+    if (
+      args.method === 'DELIVERY' &&
+      (!args.address || args.address.length < MIN_DELIVERY_ADDRESS_LENGTH)
+    ) {
+      return fail(TOOL_ERRORS.addressRequired);
     }
 
     const [schedule, { priced }] = await Promise.all([ctx.deps.getSchedule(), currentCart(ctx)]);
-    const prepMinutes = priced.maxPrepMinutes || DEFAULT_PREP_MINUTES;
+    const prepMinutes = priced.maxPrepMinutes || BOT_DEFAULTS.prepMinutes;
     const requested = localDateTimeToInstant(args.date, timeToMinute(args.time));
     const earliest = earliestSlotFor(schedule, ctx.now, prepMinutes);
     const suggestion = earliest ? formatLocalDateTime(earliest) : null;
 
     if (requested.getTime() < ctx.now.getTime() + prepMinutes * MINUTE_MS) {
-      return fail(`Necesitamos al menos ${prepMinutes} minutos de preparación.`, {
+      return fail(TOOL_ERRORS.prepTimeTooShort(prepMinutes), {
         earliestAvailable: suggestion,
       });
     }
     if (requested.getTime() > ctx.now.getTime() + MAX_SCHEDULE_DAYS * DAY_MS) {
-      return fail(`Solo tomamos pedidos hasta ${MAX_SCHEDULE_DAYS} días adelante.`, {
+      return fail(TOOL_ERRORS.tooFarAhead(MAX_SCHEDULE_DAYS), {
         earliestAvailable: suggestion,
       });
     }
     if (!isOpenAt(requested, schedule)) {
-      return fail('A esa hora el negocio está cerrado.', { earliestAvailable: suggestion });
+      return fail(TOOL_ERRORS.closedAtThatTime, { earliestAvailable: suggestion });
     }
 
     ctx.context.delivery = {
@@ -246,7 +254,7 @@ const setDeliveryTool: BotTool<z.infer<typeof setDeliveryArgs>> = {
 
     return {
       ok: true,
-      method: args.method === 'DELIVERY' ? 'Domicilio' : 'Recoge en el local',
+      method: DELIVERY_METHOD_LABELS[args.method],
       address: ctx.context.delivery.address,
       scheduledFor: formatLocalDateTime(requested),
     };
@@ -279,21 +287,20 @@ const createOrderTool: BotTool<z.infer<typeof createOrderArgs>> = {
         ok: true,
         alreadyCreated: true,
         orderNumber: ctx.context.pendingOrderNumber,
-        message: 'El pedido ya fue creado; no se creó uno nuevo.',
+        message: TOOL_MESSAGES.orderAlreadyCreated,
       };
     }
 
     const { priced } = await currentCart(ctx);
     if (priced.removed.length > 0) {
-      return fail('Algunos productos ya no están disponibles y se quitaron del carrito.', {
+      return fail(TOOL_ERRORS.productsRemoved, {
         formattedSummary: priced.formattedSummary,
       });
     }
-    if (priced.lines.length === 0) return fail('El carrito está vacío.');
+    if (priced.lines.length === 0) return fail(TOOL_ERRORS.emptyCart);
 
     const delivery = ctx.context.delivery;
-    if (!delivery)
-      return fail('Falta definir el método de entrega, la fecha y la hora (set_delivery).');
+    if (!delivery) return fail(TOOL_ERRORS.deliveryMissing);
 
     const scheduledFor = new Date(delivery.scheduledFor);
     const schedule = await ctx.deps.getSchedule();
@@ -303,7 +310,7 @@ const createOrderTool: BotTool<z.infer<typeof createOrderArgs>> = {
     ) {
       ctx.context.delivery = null;
       const earliest = earliestSlotFor(schedule, ctx.now, priced.maxPrepMinutes);
-      return fail('La hora elegida ya no está disponible. Pide una nueva hora con set_delivery.', {
+      return fail(TOOL_ERRORS.timeNoLongerAvailable, {
         earliestAvailable: earliest ? formatLocalDateTime(earliest) : null,
       });
     }
@@ -329,7 +336,7 @@ const createOrderTool: BotTool<z.infer<typeof createOrderArgs>> = {
       orderNumber: order.orderNumber,
       total: formatCop(order.total),
       scheduledFor: formatLocalDateTime(order.scheduledFor),
-      deliveryMethod: order.deliveryMethod === 'DELIVERY' ? 'Domicilio' : 'Recoge en el local',
+      deliveryMethod: DELIVERY_METHOD_LABELS[order.deliveryMethod],
       deliveryAddress: order.deliveryAddress,
       paymentUrl: payment.paymentUrl,
       paymentExpiresAt: payment.expiresAt ? formatLocalDateTime(payment.expiresAt) : null,
@@ -356,7 +363,7 @@ const getOrderStatusTool: BotTool<z.infer<typeof orderStatusArgs>> = {
       ctx.session.isTest,
       args.orderNumber ?? null,
     );
-    if (!order) return fail('No encontré ese pedido para este número de WhatsApp.');
+    if (!order) return fail(TOOL_ERRORS.orderNotFound);
 
     return {
       ok: true,
@@ -364,7 +371,7 @@ const getOrderStatusTool: BotTool<z.infer<typeof orderStatusArgs>> = {
       status: ORDER_STATUS_LABELS[order.status],
       payment: PAYMENT_STATUS_LABELS[order.paymentStatus],
       scheduledFor: formatLocalDateTime(order.scheduledFor),
-      deliveryMethod: order.deliveryMethod === 'DELIVERY' ? 'Domicilio' : 'Recoge en el local',
+      deliveryMethod: DELIVERY_METHOD_LABELS[order.deliveryMethod],
       total: formatCop(order.total),
     };
   },

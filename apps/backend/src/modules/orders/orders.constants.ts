@@ -71,4 +71,6 @@ export const ORDERS_LOG_MESSAGES = {
 
 export const MAX_QUANTITY_PER_PRODUCT = 50;
 export const MIN_DELIVERY_ADDRESS_LENGTH = 10;
+/** How far ahead an order can be scheduled. */
+export const MAX_SCHEDULE_DAYS = 30;
 export const MAX_TOTAL_QUANTITY = 99;

@@ -1,3 +1,4 @@
+import { fromCents, toCents } from '../../../shared/money/index.js';
 import { formatCop } from '../bot.format.js';
 import type { CartLine } from '../conversation/conversation.context.js';
 import type { MenuProduct } from './tools.types.js';
@@ -16,8 +17,6 @@ export interface PricedCart {
   maxPrepMinutes: number;
   formattedSummary: string;
 }
-
-const toCents = (amount: number) => Math.round(amount * 100);
 
 /**
  * Prices the cart with CURRENT catalog prices, in integer cents (RF-HU21-3). The LLM never
@@ -49,11 +48,11 @@ export function priceCart(
       name: product.name,
       quantity: line.quantity,
       unitPrice: product.price,
-      lineTotal: lineCents / 100,
+      lineTotal: fromCents(lineCents),
     });
   }
 
-  const subtotal = subtotalCents / 100;
+  const subtotal = fromCents(subtotalCents);
   const formattedSummary = lines.length
     ? [
         ...lines.map((line) => `• ${line.quantity} × ${line.name} — ${formatCop(line.lineTotal)}`),

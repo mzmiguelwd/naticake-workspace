@@ -6,6 +6,7 @@ import { MINUTE_MS } from '../../../shared/time/time.constants.js';
 import { orderEvents } from '../index.js';
 import {
   MAX_QUANTITY_PER_PRODUCT,
+  MAX_SCHEDULE_DAYS,
   ORDER_EVENTS,
   ORDERS_LOG_MESSAGES,
 } from '../orders.constants.js';
@@ -18,7 +19,6 @@ import type {
   OrderCreationRepository,
 } from './order-creation.types.js';
 
-const MAX_SCHEDULE_DAYS = 30;
 const MAX_BACKDATE_DAYS = 365;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const MAX_TOTAL_QUANTITY = 100;

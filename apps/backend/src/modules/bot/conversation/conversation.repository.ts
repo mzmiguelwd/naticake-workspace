@@ -1,7 +1,7 @@
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../../shared/db/prisma.js';
 import { isUniqueViolation } from '../../../shared/db/prisma-errors.js';
-import { withPhoneIdentity } from '../../customers/customers.repository.js';
+import { withPhoneIdentity } from '../../customers/index.js';
 import { BOT_TIMING } from '../bot.constants.js';
 import type {
   ChatHistoryMessage,
