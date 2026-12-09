@@ -4,7 +4,7 @@ import { Bot, Headset } from 'lucide-react';
 import { FilterPills } from '../../../components/ui/FilterPills';
 import { EmptyState } from '../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
-import { LoadingState } from '../../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../../components/ui/states/ListSkeleton';
 import { CHATS_MESSAGES } from '../chats.constants';
 import { useChatInbox } from '../chats.hooks';
 import type { InboxFilter } from '../chats.types';
@@ -23,7 +23,8 @@ export function ChatInbox({ selectedId = null, onOpen }: Readonly<ChatInboxProps
   const isWaitingFilter = filter === 'HANDOFF';
 
   function renderList() {
-    if (isLoading && sessions.length === 0) return <LoadingState rows={3} />;
+    if (isLoading && sessions.length === 0)
+      return <ListSkeleton variant="row" rows={4} label="Cargando chats" />;
     if (error && sessions.length === 0) {
       return <ErrorState message={error} onRetry={() => void refresh()} />;
     }

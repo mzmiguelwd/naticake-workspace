@@ -16,7 +16,7 @@ import { toast } from '../../../../lib/toast.store';
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { EmptyState } from '../../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../../components/ui/states/ErrorState';
-import { LoadingState } from '../../../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../../../components/ui/states/ListSkeleton';
 import { toApiError } from '../../../../hooks/useRequest';
 import { EditOrderDialog } from '../../../orders/components/EditOrderDialog';
 import { OrderCard } from '../../../orders/components/OrderCard';
@@ -331,7 +331,7 @@ export function TodayOrdersTab() {
     if (isLoading && !data) {
       return (
         <div className="mt-4 px-4">
-          <LoadingState rows={4} />
+          <ListSkeleton variant="card" rows={4} label="Cargando pedidos del día" />
         </div>
       );
     }

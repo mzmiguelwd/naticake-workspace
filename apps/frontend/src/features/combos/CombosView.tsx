@@ -8,7 +8,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { toApiError } from '../../hooks/useRequest';
 import { toast } from '../../lib/toast.store';
 import { can, useAuthStore } from '../auth/auth.store';
@@ -118,7 +118,9 @@ export function CombosView() {
         }
       />
 
-      {isLoading && combos.length === 0 && <LoadingState rows={4} />}
+      {isLoading && combos.length === 0 && (
+        <ListSkeleton variant="card" rows={3} label="Cargando combos" />
+      )}
 
       {!isLoading && error && <ErrorState message={error} onRetry={refetch} />}
 

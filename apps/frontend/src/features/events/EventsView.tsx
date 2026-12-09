@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { toApiError } from '../../hooks/useRequest';
 import { toast } from '../../lib/toast.store';
 import { can, useAuthStore } from '../auth/auth.store';
@@ -105,7 +105,7 @@ export function EventsView() {
         }
       />
 
-      {loading && <LoadingState rows={4} />}
+      {loading && <ListSkeleton variant="card" rows={3} label="Cargando eventos" />}
 
       {!loading && error && <ErrorState message={error} onRetry={() => void reload()} />}
 

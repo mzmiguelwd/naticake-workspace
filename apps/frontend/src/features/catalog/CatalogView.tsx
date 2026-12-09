@@ -7,7 +7,7 @@ import { InlineAlert } from '../../components/ui/InlineAlert';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { useAuthStore } from '../auth/auth.store';
 import { useCatalog } from './catalog.hooks';
 import type { Category, Product } from './catalog.types';
@@ -110,7 +110,7 @@ export function CatalogView() {
         }
       />
 
-      {catalog.loading && <LoadingState rows={4} />}
+      {catalog.loading && <ListSkeleton variant="media" rows={5} label="Cargando catálogo" />}
 
       {!catalog.loading && catalog.error && isEmpty && (
         <ErrorState message={catalog.error} onRetry={catalog.reload} />

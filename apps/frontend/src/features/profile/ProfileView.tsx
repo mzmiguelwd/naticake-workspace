@@ -2,7 +2,7 @@ import { BriefcaseBusiness, CalendarDays, Clock3 } from 'lucide-react';
 
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { useProfile } from './profile.hooks';
 import type { ProfileRole } from './profile.types';
 
@@ -52,7 +52,7 @@ export function ProfileView() {
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader title="Mi perfil" description="Información de tu cuenta en Naticake." />
 
-      {isLoading && <LoadingState rows={3} />}
+      {isLoading && <ListSkeleton variant="section" rows={1} label="Cargando perfil" />}
 
       {!isLoading && (error || !profile) && (
         <ErrorState message={error ?? 'No fue posible cargar tu perfil.'} onRetry={retry} />

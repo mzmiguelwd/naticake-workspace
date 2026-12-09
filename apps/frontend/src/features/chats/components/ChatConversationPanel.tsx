@@ -3,7 +3,7 @@ import { ArrowLeft, Bot, Headset, Paperclip, Phone, SendHorizontal } from 'lucid
 
 import { Button } from '../../../components/ui/Button';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
-import { LoadingState } from '../../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../../components/ui/states/ListSkeleton';
 import { useCan } from '../../auth/auth.store';
 import { CHATS_ACT_PERMISSION, CHATS_MESSAGES, REPLY_MAX_LENGTH } from '../chats.constants';
 import { useConversation } from '../chats.hooks';
@@ -94,7 +94,8 @@ export function ChatConversationPanel({ sessionId, onBack }: Readonly<ChatConver
     textarea.style.height = `${Math.min(textarea.scrollHeight, COMPOSER_MAX_HEIGHT_PX)}px`;
   }
 
-  if (isLoading && !conversation) return <LoadingState rows={4} />;
+  if (isLoading && !conversation)
+    return <ListSkeleton variant="chat" label="Cargando conversación" />;
   if (!conversation) {
     return <ErrorState message={error ?? CHATS_MESSAGES.conversationFailed} onRetry={onBack} />;
   }

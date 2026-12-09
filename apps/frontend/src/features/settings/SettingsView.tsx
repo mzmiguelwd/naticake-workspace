@@ -1,6 +1,6 @@
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { BotSettingsCard } from './components/BotSettingsCard';
 import { ExceptionsCard } from './components/ExceptionsCard';
 import { UpcomingDaysCard } from './components/UpcomingDaysCard';
@@ -27,7 +27,9 @@ export function SettingsView() {
       />
 
       {/* The skeleton only shows on the first load: reloads after saving keep the forms visible. */}
-      {!config && isLoading && <LoadingState rows={6} />}
+      {!config && isLoading && (
+        <ListSkeleton variant="section" rows={3} label="Cargando configuración" />
+      )}
 
       {!config && !isLoading && error && <ErrorState message={error.message} onRetry={retry} />}
 

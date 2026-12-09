@@ -7,7 +7,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { toApiError } from '../../hooks/useRequest';
 import { toast } from '../../lib/toast.store';
 import { useAuthStore } from '../auth/auth.store';
@@ -138,7 +138,7 @@ export function UsersView() {
       )}
 
       <div className="flex flex-col gap-3">
-        {isLoading && <LoadingState rows={6} />}
+        {isLoading && <ListSkeleton variant="row" rows={6} label="Cargando usuarios" />}
 
         {!isLoading && error && <ErrorState message={error} onRetry={reload} />}
 

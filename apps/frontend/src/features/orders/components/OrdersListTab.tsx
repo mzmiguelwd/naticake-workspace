@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { Pagination } from '../../../components/ui/Pagination';
 import { EmptyState } from '../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
-import { LoadingState } from '../../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../../components/ui/states/ListSkeleton';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { toApiError } from '../../../hooks/useRequest';
 import { toast } from '../../../lib/toast.store';
@@ -280,7 +280,9 @@ export function OrdersListTab() {
           <ErrorState message={error.message} onRetry={() => void refresh()} />
         )}
 
-        {!error && isLoading && !data && <LoadingState rows={4} />}
+        {!error && isLoading && !data && (
+          <ListSkeleton variant="card" rows={4} label="Cargando pedidos" />
+        )}
 
         {!error && !isLoading && data?.data.length === 0 && (
           <EmptyState

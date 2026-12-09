@@ -18,7 +18,7 @@ import { InlineAlert } from '../../components/ui/InlineAlert';
 import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { toApiError } from '../../hooks/useRequest';
 import { toast } from '../../lib/toast.store';
 import { formatCurrency } from '../../utils/currency';
@@ -198,7 +198,9 @@ export function EventDetailView() {
         </Link>
       </div>
 
-      {eventLoading && !event && <LoadingState rows={3} />}
+      {eventLoading && !event && (
+        <ListSkeleton variant="section" rows={2} label="Cargando evento" />
+      )}
 
       {!eventLoading && eventError && !event && (
         <ErrorState message={eventError} onRetry={() => void loadEvent()} />
@@ -344,7 +346,7 @@ export function EventDetailView() {
               </p>
             )}
 
-            {ordersLoading && <LoadingState rows={3} />}
+            {ordersLoading && <ListSkeleton variant="card" rows={3} label="Cargando pedidos" />}
 
             {!ordersLoading && ordersError && (
               <InlineAlert message={ordersError.message} onRetry={() => void refreshOrders()} />
