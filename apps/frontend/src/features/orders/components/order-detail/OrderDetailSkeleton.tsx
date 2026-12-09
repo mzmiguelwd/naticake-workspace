@@ -1,8 +1,10 @@
+import { ORDER_DETAIL_MESSAGES } from '../../orders.constants';
+
 /** Same blocks as the order detail (badges, customer, products, payments), so nothing jumps. */
 export function OrderDetailSkeleton() {
   return (
     <output
-      aria-label="Cargando detalle del pedido"
+      aria-label={ORDER_DETAIL_MESSAGES.loading}
       className="flex w-full flex-col gap-5 animate-pulse"
     >
       <div className="flex gap-2">

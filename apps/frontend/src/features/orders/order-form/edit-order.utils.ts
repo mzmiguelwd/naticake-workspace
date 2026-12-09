@@ -6,6 +6,7 @@ import type {
   PaymentMethod,
   UpdateOrderInput,
 } from '../orders.types';
+import { confirmedPaidOf } from '../orders.utils';
 import { DISCOUNT_REASON_MAX_LENGTH, ORDER_FORM_MESSAGES } from './order-form.constants';
 import {
   hasPhoneValue,
@@ -51,7 +52,12 @@ export function initialEditValues(order: OrderDetail): EditOrderValues {
     deliveryFee: order.deliveryMethod === 'DELIVERY' ? String(order.deliveryFee ?? 0) : '',
     discounts:
       discount > 0
-        ? [{ reason: order.discountReason?.trim() || 'Descuento', amount: discount }]
+        ? [
+            {
+              reason: order.discountReason?.trim() || ORDER_FORM_MESSAGES.discounts.fallbackReason,
+              amount: discount,
+            },
+          ]
         : [],
     scheduledFor: formatLocalDateTimeInput(new Date(order.scheduledFor)),
     eventId: order.eventId ?? '',
@@ -68,10 +74,7 @@ export function computeEditTotals(
   const deliveryFee = Number.isFinite(feeInput) && feeInput > 0 ? feeInput : 0;
   const discount = round2(values.discounts.reduce((sum, item) => sum + item.amount, 0));
   const nextTotal = Math.max(0, round2(subtotal - discount + deliveryFee));
-  const confirmedPaid =
-    order.payments
-      ?.filter((payment) => payment.status === 'CONFIRMED')
-      .reduce((sum, payment) => sum + payment.amount, 0) ?? 0;
+  const confirmedPaid = confirmedPaidOf(order.payments);
   const isBelowPaid = order.total !== undefined && nextTotal < confirmedPaid;
 
   return {

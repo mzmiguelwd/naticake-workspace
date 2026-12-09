@@ -5,7 +5,8 @@ import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { formatCurrency } from '../../../utils/currency';
-import type { PaymentEntry } from '../../orders/orders.types';
+import { ORDER_CARD_MESSAGES, RECORD_PAYMENT_MESSAGES as M } from '../orders.constants';
+import type { PaymentEntry } from '../orders.types';
 import { CheckoutPayment } from '../../pos/components/checkout/CheckoutPayment';
 
 interface RecordPaymentDialogProps {
@@ -70,13 +71,13 @@ export function RecordPaymentDialog({
           <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                Total
+                {ORDER_CARD_MESSAGES.total}
               </p>
               <p className="mt-0.5 text-sm font-black text-on-surface">{formatCurrency(total)}</p>
             </div>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                Abonado
+                {ORDER_CARD_MESSAGES.paid}
               </p>
               <p className="mt-0.5 text-sm font-semibold text-on-surface-variant">
                 {formatCurrency(paidAmount)}
@@ -84,7 +85,7 @@ export function RecordPaymentDialog({
             </div>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                Saldo
+                {ORDER_CARD_MESSAGES.balance}
               </p>
               <p className="mt-0.5 text-sm font-black text-primary">
                 {formatCurrency(remainingBalance)}
@@ -93,7 +94,7 @@ export function RecordPaymentDialog({
           </div>
         </div>
 
-        {/* Selector de pagos sin encabezado duplicado */}
+        {/* Payment split, without a second header */}
         <CheckoutPayment
           total={remainingBalance}
           payments={payments}
@@ -105,15 +106,15 @@ export function RecordPaymentDialog({
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>
-            Cancelar
+            {M.cancel}
           </Button>
           <Button
             type="submit"
             disabled={isDisabled}
             isLoading={isSubmitting}
-            loadingText="Registrando…"
+            loadingText={M.submitting}
           >
-            {payingNow > 0 ? `Registrar ${formatCurrency(payingNow)}` : 'Registrar pago'}
+            {payingNow > 0 ? M.submitAmount(formatCurrency(payingNow)) : M.submit}
           </Button>
         </div>
       </form>

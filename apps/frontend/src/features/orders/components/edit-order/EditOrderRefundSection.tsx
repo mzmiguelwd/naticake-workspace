@@ -1,13 +1,10 @@
 import { Check, Undo2 } from 'lucide-react';
 
-import { formatCurrency } from '../../../utils/currency';
-import type { PaymentMethod } from '../orders.types';
+import { formatCurrency } from '../../../../utils/currency';
+import type { PaymentMethod } from '../../orders.types';
+import { EDIT_ORDER_MESSAGES, REFUND_METHOD_OPTIONS } from './edit-order.constants';
 
-const REFUND_METHOD_OPTIONS: readonly { value: PaymentMethod; label: string }[] = [
-  { value: 'CASH', label: 'Efectivo' },
-  { value: 'BANK_TRANSFER', label: 'Transferencia' },
-  { value: 'CARD', label: 'Tarjeta' },
-];
+const M = EDIT_ORDER_MESSAGES.refund;
 
 interface EditOrderRefundSectionProps {
   refundAmount: number;
@@ -40,21 +37,19 @@ export function EditOrderRefundSection({
         </span>
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-900/80">
-            Devolución al cliente
+            {M.title}
           </p>
           <p className="font-display text-2xl font-bold tabular-nums text-amber-950">{amount}</p>
-          <p className="mt-0.5 text-xs text-amber-900/80">
-            El nuevo total es menor a lo que el cliente ya pagó.
-          </p>
+          <p className="mt-0.5 text-xs text-amber-900/80">{M.description}</p>
         </div>
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-bold text-on-surface">¿Cómo le devolviste el dinero?</p>
+        <p className="text-xs font-bold text-on-surface">{M.question}</p>
         {/* Segmented control, same pattern as Programación in the checkout */}
         <div
           role="radiogroup"
-          aria-label="Método de devolución"
+          aria-label={M.methodLabel}
           className="grid grid-cols-3 gap-1 rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1"
         >
           {REFUND_METHOD_OPTIONS.map(({ value, label }) => {
@@ -102,9 +97,7 @@ export function EditOrderRefundSection({
         >
           {refundConfirmed && <Check className="h-4 w-4" />}
         </span>
-        <span className="text-sm font-semibold text-on-surface">
-          Ya le entregué {amount} al cliente
-        </span>
+        <span className="text-sm font-semibold text-on-surface">{M.confirm(amount)}</span>
       </label>
     </section>
   );

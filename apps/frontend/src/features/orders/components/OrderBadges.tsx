@@ -8,7 +8,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { ORDER_PAYMENT_STATUS_LABELS, ORDER_STATUS_LABELS } from '../orders.constants';
+import {
+  ORDER_CARD_MESSAGES,
+  ORDER_PAYMENT_STATUS_LABELS,
+  ORDER_STATUS_LABELS,
+} from '../orders.constants';
 import type { OrderPaymentStatus, OrderStatus } from '../orders.types';
 
 const NEUTRAL_PILL = 'border-surface-variant/35 bg-surface-container-lowest text-on-surface';
@@ -82,7 +86,7 @@ export function OrderBulkBadge() {
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-surface-variant/35 bg-surface-container-low/70 px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
       <Layers className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-      <span>En bloque</span>
+      <span>{ORDER_CARD_MESSAGES.bulkBadge}</span>
     </span>
   );
 }

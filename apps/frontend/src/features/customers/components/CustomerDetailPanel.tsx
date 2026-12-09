@@ -27,7 +27,7 @@ import { toast } from '../../../lib/toast.store';
 import { formatCurrency } from '../../../utils/currency';
 import { can, useAuthStore } from '../../auth/auth.store';
 import { OrderCard } from '../../orders/components/OrderCard';
-import { OrderDetailPanel } from '../../orders/components/OrderDetailPanel';
+import { OrderDetailPanel } from '../../orders/components/order-detail/OrderDetailPanel';
 import { RecordPaymentDialog } from '../../orders/components/RecordPaymentDialog';
 import { ordersApi } from '../../orders/orders.api';
 import { useOrders } from '../../orders/orders.hooks';

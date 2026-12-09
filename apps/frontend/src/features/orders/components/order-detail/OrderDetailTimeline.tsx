@@ -1,72 +1,20 @@
 import { Clock, History } from 'lucide-react';
 
-import { formatCurrency } from '../../../utils/currency';
-import { formatDateTime } from '../../../utils/date';
-import { ORDER_STATUS_LABELS } from '../orders.constants';
-import type { OrderAuditAction, OrderAuditLog, OrderStatusChange } from '../orders.types';
-
-const AUDIT_ACTION_LABELS: Record<OrderAuditAction, string> = {
-  DETAILS_UPDATED: 'Datos del pedido editados',
-  ITEMS_UPDATED: 'Productos o tarifa modificados',
-  PAYMENT_VOIDED: 'Pago reversado',
-};
-
-const AUDIT_FIELD_LABELS: Record<string, string> = {
-  customerPhone: 'Teléfono',
-  deliveryMethod: 'Modalidad',
-  deliveryAddress: 'Dirección',
-  deliveryNotes: 'Notas',
-  deliveryFee: 'Domicilio',
-  scheduledFor: 'Fecha programada',
-  eventId: 'Evento',
-  items: 'Productos',
-  total: 'Total',
-};
-
-type TimelineEntry =
-  | { kind: 'status'; id: string; createdAt: string; data: OrderStatusChange }
-  | { kind: 'audit'; id: string; createdAt: string; data: OrderAuditLog };
-
-function buildTimeline(
-  statusHistory: OrderStatusChange[],
-  auditLogs: OrderAuditLog[],
-): TimelineEntry[] {
-  const entries: TimelineEntry[] = [
-    ...statusHistory.map((item) => ({
-      kind: 'status' as const,
-      id: `status-${item.id}`,
-      createdAt: item.createdAt,
-      data: item,
-    })),
-    ...auditLogs.map((item) => ({
-      kind: 'audit' as const,
-      id: `audit-${item.id}`,
-      createdAt: item.createdAt,
-      data: item,
-    })),
-  ];
-
-  return entries.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-}
-
-function summarizeAuditChanges(changes: Record<string, { from: unknown; to: unknown }>): string[] {
-  return Object.entries(changes).map(([key, diff]) => {
-    const label = AUDIT_FIELD_LABELS[key] ?? key;
-
-    if ((key === 'total' || key === 'deliveryFee') && typeof diff.to === 'number') {
-      const fromText = typeof diff.from === 'number' ? formatCurrency(diff.from) : '—';
-      return `${label}: ${fromText} → ${formatCurrency(diff.to)}`;
-    }
-
-    return `${label} actualizado`;
-  });
-}
+import { formatDateTime } from '../../../../utils/date';
+import {
+  AUDIT_ACTION_LABELS,
+  ORDER_DETAIL_MESSAGES as M,
+  ORDER_STATUS_LABELS,
+} from '../../orders.constants';
+import type { OrderAuditLog, OrderStatusChange } from '../../orders.types';
+import { buildTimeline, summarizeAuditChanges } from './order-detail.utils';
 
 interface OrderDetailTimelineProps {
   statusHistory: OrderStatusChange[];
   auditLogs: OrderAuditLog[];
 }
 
+/** Status changes and edits of an order, oldest first; the latest is highlighted. */
 export function OrderDetailTimeline({
   statusHistory,
   auditLogs,
@@ -76,7 +24,7 @@ export function OrderDetailTimeline({
   return (
     <section>
       <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-on-surface">
-        <History className="h-4 w-4 text-primary" aria-hidden="true" /> Historial de cambios
+        <History className="h-4 w-4 text-primary" aria-hidden="true" /> {M.history}
       </h3>
       <div className="relative ml-2.5 flex flex-col gap-4 border-l-2 border-surface-variant/30 pb-1 pl-4 text-sm">
         {timeline.map((entry, index) => {

@@ -98,5 +98,7 @@ export const ORDER_FORM_MESSAGES = {
     customReasonPlaceholder: 'Especifica el motivo del descuento',
     amountLabel: 'Monto del descuento',
     add: 'Agregar',
+    /** Reason of a saved discount that has none. */
+    fallbackReason: 'Descuento',
   },
 } as const;

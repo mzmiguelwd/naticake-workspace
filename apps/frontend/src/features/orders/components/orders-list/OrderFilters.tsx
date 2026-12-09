@@ -1,48 +1,36 @@
 import { Calendar, ChevronDown, Filter, Truck, X } from 'lucide-react';
 
-import { FilterPills } from '../../../components/ui/FilterPills';
-import { FilterSelect } from '../../../components/ui/FilterSelect';
-import { SearchInput } from '../../../components/ui/SearchInput';
-import type { DeliveryMethod, OrderFilters as IOrderFilters, OrderStatus } from '../orders.types';
+import { FilterPills } from '../../../../components/ui/FilterPills';
+import { FilterSelect } from '../../../../components/ui/FilterSelect';
+import { SearchInput } from '../../../../components/ui/SearchInput';
+import { ORDER_STATUS_LABELS } from '../../orders.constants';
+import type {
+  DeliveryMethod,
+  OrderFilters as IOrderFilters,
+  OrderStatus,
+} from '../../orders.types';
+import {
+  DELIVERY_FILTER_OPTIONS,
+  ORDERS_LIST_MESSAGES,
+  type OrderQuickView,
+  QUICK_VIEW_OPTIONS,
+} from './orders-list.constants';
+import { formatSelectedDateLabel } from './orders-list.utils';
 
-export type OrderQuickView = 'all' | 'to_collect' | 'to_deliver' | 'paid' | 'delivered';
+const F = ORDERS_LIST_MESSAGES.filters;
 
-const QUICK_VIEW_OPTIONS: { value: OrderQuickView; label: string }[] = [
-  { value: 'all', label: 'Todos' },
-  { value: 'to_collect', label: 'Por cobrar' },
-  { value: 'to_deliver', label: 'Por entregar' },
-  { value: 'paid', label: 'Pagados' },
-  { value: 'delivered', label: 'Entregados' },
-];
-
-const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
-  { value: 'PENDING', label: 'Pendiente' },
-  { value: 'IN_PREPARATION', label: 'En preparación' },
-  { value: 'READY', label: 'Listo' },
-  { value: 'DELIVERED', label: 'Entregado' },
-  { value: 'CANCELLED', label: 'Cancelado' },
-];
-
-const DELIVERY_OPTIONS: { value: DeliveryMethod; label: string }[] = [
-  { value: 'DELIVERY', label: 'Domicilio' },
-  { value: 'PICKUP', label: 'Recogida en tienda' },
-];
+/** Same names as the status badges. */
+const STATUS_OPTIONS = (Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((value) => ({
+  value,
+  label: ORDER_STATUS_LABELS[value],
+}));
 
 function toOrderStatus(value: string): OrderStatus | undefined {
   return STATUS_OPTIONS.find((option) => option.value === value)?.value;
 }
 
 function toDeliveryMethod(value: string): DeliveryMethod | undefined {
-  return DELIVERY_OPTIONS.find((option) => option.value === value)?.value;
-}
-
-function formatSelectedDateLabel(dateStr: string): string {
-  const [year, month, day] = dateStr.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('es-CO', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return DELIVERY_FILTER_OPTIONS.find((option) => option.value === value)?.value;
 }
 
 interface OrderFiltersProps {
@@ -58,6 +46,7 @@ interface OrderFiltersProps {
   isLoading: boolean;
 }
 
+/** Search, day, status, delivery method and quick views above the order list. */
 export function OrderFilters({
   searchValue,
   onSearchChange,
@@ -78,8 +67,8 @@ export function OrderFilters({
         <SearchInput
           value={searchValue}
           onChange={onSearchChange}
-          placeholder="Buscar por #pedido o teléfono…"
-          ariaLabel="Buscar pedidos"
+          placeholder={F.searchPlaceholder}
+          ariaLabel={F.searchLabel}
         />
 
         <div className="relative sm:w-48 sm:shrink-0">
@@ -98,20 +87,20 @@ export function OrderFilters({
             }`}
           >
             <span className="block truncate tabular-nums">
-              {selectedDate ? formatSelectedDateLabel(selectedDate) : 'Cualquier fecha'}
+              {selectedDate ? formatSelectedDateLabel(selectedDate) : F.anyDate}
             </span>
           </div>
 
           <input
             type="date"
-            aria-label="Filtrar pedidos por día"
+            aria-label={F.dateLabel}
             value={selectedDate}
             onChange={(e) => onDateChange(e.target.value)}
             onClick={(e) => {
               try {
                 e.currentTarget.showPicker?.();
               } catch {
-                // Fallback nativo en navegadores que no soportan showPicker
+                // Browsers without showPicker open the native picker on their own.
               }
             }}
             className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
@@ -121,7 +110,7 @@ export function OrderFilters({
             <button
               type="button"
               onClick={() => onDateChange('')}
-              aria-label="Quitar filtro de fecha"
+              aria-label={F.clearDate}
               className="absolute right-2 top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant/70 transition-colors hover:bg-surface-container-high hover:text-on-surface active:scale-95"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -141,8 +130,8 @@ export function OrderFilters({
           value={singleStatus}
           onChange={(value) => onStatusSelect(toOrderStatus(value))}
           options={STATUS_OPTIONS}
-          placeholder="Todos los estados"
-          ariaLabel="Filtrar por estado"
+          placeholder={F.allStatuses}
+          ariaLabel={F.statusLabel}
           className="sm:w-48"
         />
 
@@ -150,9 +139,9 @@ export function OrderFilters({
           icon={Truck}
           value={filters.deliveryMethod ?? ''}
           onChange={(value) => onDeliveryChange(toDeliveryMethod(value))}
-          options={DELIVERY_OPTIONS}
-          placeholder="Cualquier entrega"
-          ariaLabel="Filtrar por tipo de entrega"
+          options={DELIVERY_FILTER_OPTIONS}
+          placeholder={F.anyDelivery}
+          ariaLabel={F.deliveryLabel}
           className="sm:w-48"
         />
       </div>
@@ -161,12 +150,12 @@ export function OrderFilters({
         options={QUICK_VIEW_OPTIONS}
         value={quickView}
         onChange={onQuickViewChange}
-        ariaLabel="Vistas rápidas de pedidos"
+        ariaLabel={F.quickViewsLabel}
       />
 
       {isLoading && (
         <span className="sr-only" aria-live="polite">
-          Actualizando lista de pedidos…
+          {F.updating}
         </span>
       )}
     </div>

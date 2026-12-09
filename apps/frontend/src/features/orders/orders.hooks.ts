@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError } from '../../lib/api-error';
 import { toApiError } from '../../hooks/useRequest';
 import { ordersApi } from './orders.api';
-import { FIRST_PAGE } from './orders.constants';
+import { FIRST_PAGE, ORDER_CARD_MESSAGES } from './orders.constants';
 import type { OrderDetail, OrderFilters, PaginatedOrders } from './orders.types';
 
 const DEFAULT_ORDER_FILTERS: OrderFilters = { page: FIRST_PAGE };
@@ -46,7 +46,7 @@ export function useOrders(initialFilters: OrderFilters = DEFAULT_ORDER_FILTERS) 
         setIsOffline(true);
         setData(previousData.current); // EC-07: Keep previous data
       } else {
-        setError(toApiError(err, 'No fue posible cargar los pedidos.'));
+        setError(toApiError(err, ORDER_CARD_MESSAGES.loadListFailed));
       }
     } finally {
       if (requestId === latestRequest.current) {
@@ -113,7 +113,7 @@ export function useOrderDetail(orderId: string) {
       setOrder(data);
     } catch (err) {
       if (requestId !== latestRequest.current) return;
-      setError(toApiError(err, 'No fue posible cargar el detalle del pedido.'));
+      setError(toApiError(err, ORDER_CARD_MESSAGES.loadDetailFailed));
     } finally {
       if (requestId === latestRequest.current) {
         setIsLoading(false);
