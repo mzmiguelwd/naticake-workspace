@@ -6,10 +6,9 @@ import { createCustomersController } from './customers.controller.js';
 import { createCustomersRouter } from './customers.routes.js';
 
 export function createCustomersModule(): Router {
-  return createCustomersRouter(
-    createCustomersController(),
+  return createCustomersRouter(createCustomersController(), {
     authenticate,
-    requirePermission(PERMISSIONS.customersView),
-    requirePermission(PERMISSIONS.customersManage),
-  );
+    requireView: requirePermission(PERMISSIONS.customersView),
+    requireEdit: requirePermission(PERMISSIONS.customersManage),
+  });
 }
