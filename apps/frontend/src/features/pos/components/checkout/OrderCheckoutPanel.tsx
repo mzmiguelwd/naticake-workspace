@@ -16,21 +16,25 @@ import type {
   OrderDiscountEntry,
   PaymentEntry,
 } from '../../../orders/orders.types';
+import { buildSectionSummaries } from '../../../orders/order-form/order-form.summaries';
+import {
+  hasPhoneValue,
+  validateDeliveryFields,
+  validatePhone,
+} from '../../../orders/order-form/order-form.validation';
+import { OrderCustomerFields } from '../../../orders/order-form/OrderCustomerFields';
+import { OrderDeliveryFields } from '../../../orders/order-form/OrderDeliveryFields';
+import { OrderEventField } from '../../../orders/order-form/OrderEventField';
+import { OrderFormSection } from '../../../orders/order-form/OrderFormSection';
+import {
+  OrderScheduleFields,
+  type ScheduleMode,
+} from '../../../orders/order-form/OrderScheduleFields';
+import { formatLocalDateTimeInput } from '../../../../utils/date';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
-import { CheckoutCustomer } from './CheckoutCustomer';
-import { CheckoutDelivery } from './CheckoutDelivery';
 import { CheckoutDiscount, type SelectedCombo } from './CheckoutDiscount';
-import { CheckoutEvent } from './CheckoutEvent';
 import { CheckoutPayment } from './CheckoutPayment';
-import { CheckoutSchedule, type ScheduleMode } from './CheckoutSchedule';
-import { formatLocalDateTimeInput } from '../../pos.utils';
-import { CheckoutSection } from './CheckoutSection';
 
-const COLOMBIA_DIAL_CODE = '+57';
-const COLOMBIA_LOCAL_DIGITS = 10;
-const MIN_E164_DIGITS = 8;
-const MAX_E164_DIGITS = 15;
-const MIN_DELIVERY_ADDRESS_LENGTH = 10;
 const MAX_SCHEDULE_DAYS = 30;
 const MAX_BACKDATE_DAYS = 365;
 const MS_PER_MINUTE = 60_000;
@@ -64,53 +68,6 @@ type CheckoutFormValues = {
   scheduledFor: string;
   maxPrepTime: number;
 };
-
-function extractDigits(value: string): string {
-  return value.replace(/\D/g, '');
-}
-
-function hasPhoneValue(phone: string): boolean {
-  const digits = extractDigits(phone);
-  return digits.length > 0 && phone.trim() !== COLOMBIA_DIAL_CODE;
-}
-
-function validatePhone(phone: string, isRequired: boolean): string | null {
-  const trimmed = phone.trim();
-  const phoneProvided = hasPhoneValue(trimmed);
-
-  if (!phoneProvided) {
-    return isRequired ? 'El teléfono es obligatorio para envíos a domicilio.' : null;
-  }
-
-  const digits = extractDigits(trimmed);
-
-  if (trimmed.startsWith(COLOMBIA_DIAL_CODE)) {
-    const localDigits = digits.slice(2);
-    if (localDigits.length !== COLOMBIA_LOCAL_DIGITS) {
-      return 'Ingresa un número celular colombiano de 10 dígitos.';
-    }
-    return null;
-  }
-
-  if (digits.length < MIN_E164_DIGITS || digits.length > MAX_E164_DIGITS) {
-    return `Ingresa un número internacional válido (${MIN_E164_DIGITS} a ${MAX_E164_DIGITS} dígitos en total).`;
-  }
-
-  return null;
-}
-
-function validateDelivery(values: CheckoutFormValues, errors: Record<string, string>) {
-  if (values.deliveryMethod !== 'DELIVERY') return;
-
-  if (values.deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
-    errors.deliveryAddress = `Debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`;
-  }
-
-  const fee = Number(values.deliveryFee);
-  if (values.deliveryFee.trim() === '' || !Number.isFinite(fee) || fee < 0) {
-    errors.deliveryFee = 'Tarifa inválida.';
-  }
-}
 
 function validateDiscount(values: CheckoutFormValues, errors: Record<string, string>) {
   const totalDiscount = values.combosDiscount + values.discount;
@@ -159,7 +116,7 @@ function validateCheckoutForm(values: CheckoutFormValues): Record<string, string
   const phoneError = validatePhone(values.customerPhone, values.deliveryMethod === 'DELIVERY');
   if (phoneError) errors.customerPhone = phoneError;
 
-  validateDelivery(values, errors);
+  validateDeliveryFields(values, errors);
   validateDiscount(values, errors);
   validateSchedule(values, errors);
 
@@ -199,68 +156,6 @@ function focusFirstErrorField(errors: Record<string, string>) {
     element.scrollIntoView({ behavior: 'smooth', block: 'center' });
     element.focus({ preventScroll: true });
   });
-}
-
-function buildSectionSummaries(params: {
-  selectedCombos: SelectedCombo[];
-  totalDiscount: number;
-  discountReason: string;
-  customerName: string;
-  customerPhone: string;
-  deliveryMethod: DeliveryMethod;
-  deliveryFeeAmount: number;
-  scheduleMode: ScheduleMode;
-  scheduledFor: string;
-}) {
-  const {
-    selectedCombos,
-    totalDiscount,
-    discountReason,
-    customerName,
-    customerPhone,
-    deliveryMethod,
-    deliveryFeeAmount,
-    scheduleMode,
-    scheduledFor,
-  } = params;
-
-  let discountSummary = 'Sin descuento';
-  if (totalDiscount > 0) {
-    const combosLabel = selectedCombos.map((c) => `${c.quantity}× ${c.name}`).join(', ');
-    const details = [combosLabel, discountReason.trim()].filter(Boolean).join(' + ');
-    const reasonSuffix = details ? ` · ${details}` : '';
-    discountSummary = `-${CURRENCY_SYMBOL}${formatCatalogPrice(totalDiscount)}${reasonSuffix}`;
-  }
-
-  const hasCustomer = Boolean(customerName.trim() || hasPhoneValue(customerPhone));
-  let customerSummary =
-    deliveryMethod === 'DELIVERY' ? 'Requerido para domicilio' : 'Cliente mostrador (opcional)';
-  if (hasCustomer) {
-    const phonePart = hasPhoneValue(customerPhone) ? customerPhone.trim() : '';
-    customerSummary = [customerName.trim(), phonePart].filter(Boolean).join(' · ');
-  }
-
-  let deliverySummary = 'Recoger en tienda';
-  if (deliveryMethod === 'DELIVERY') {
-    const feeSuffix =
-      deliveryFeeAmount > 0 ? ` · +${CURRENCY_SYMBOL}${formatCatalogPrice(deliveryFeeAmount)}` : '';
-    deliverySummary = `Domicilio${feeSuffix}`;
-  }
-
-  let scheduleSummary = 'Ahora (inmediato)';
-  if (scheduleMode !== 'now') {
-    const formatted = scheduledFor
-      ? new Date(scheduledFor).toLocaleString('es-CO', {
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
-      : 'Seleccionar fecha y hora';
-    scheduleSummary = scheduleMode === 'past' ? `Pasado · ${formatted}` : formatted;
-  }
-
-  return { discountSummary, customerSummary, deliverySummary, scheduleSummary, hasCustomer };
 }
 
 function buildCreateOrderInput(params: {
@@ -556,7 +451,7 @@ export function OrderCheckoutPanel({
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
       <div className="space-y-2">
-        <CheckoutSection
+        <OrderFormSection
           title="Combo o descuento"
           summary={discountSummary}
           icon={<Tag className="h-4 w-4" />}
@@ -575,9 +470,9 @@ export function OrderCheckoutPanel({
             onDiscountsChange={handleDiscountsChange}
             errors={fieldErrors}
           />
-        </CheckoutSection>
+        </OrderFormSection>
 
-        <CheckoutSection
+        <OrderFormSection
           title="Cliente"
           summary={customerSummary}
           icon={<User className="h-4 w-4" />}
@@ -586,7 +481,7 @@ export function OrderCheckoutPanel({
           hasError={Boolean(fieldErrors.customerPhone || fieldErrors.customerName)}
           isHighlighted={hasCustomer}
         >
-          <CheckoutCustomer
+          <OrderCustomerFields
             searchHook={customerSearch}
             phone={customerPhone}
             onPhoneChange={handlePhoneChange}
@@ -597,9 +492,9 @@ export function OrderCheckoutPanel({
             isPhoneRequired={deliveryMethod === 'DELIVERY'}
             errors={fieldErrors}
           />
-        </CheckoutSection>
+        </OrderFormSection>
 
-        <CheckoutSection
+        <OrderFormSection
           title="Entrega"
           summary={deliverySummary}
           icon={<Truck className="h-4 w-4" />}
@@ -608,7 +503,7 @@ export function OrderCheckoutPanel({
           hasError={Boolean(fieldErrors.deliveryAddress || fieldErrors.deliveryFee)}
           isHighlighted={deliveryMethod === 'DELIVERY'}
         >
-          <CheckoutDelivery
+          <OrderDeliveryFields
             method={deliveryMethod}
             onMethodChange={handleDeliveryMethodChange}
             address={deliveryAddress}
@@ -619,9 +514,9 @@ export function OrderCheckoutPanel({
             onFeeChange={setDeliveryFee}
             errors={fieldErrors}
           />
-        </CheckoutSection>
+        </OrderFormSection>
 
-        <CheckoutSection
+        <OrderFormSection
           title="Programación"
           summary={scheduleSummary}
           icon={<CalendarClock className="h-4 w-4" />}
@@ -630,7 +525,7 @@ export function OrderCheckoutPanel({
           hasError={Boolean(fieldErrors.scheduledFor)}
           isHighlighted={scheduleMode !== 'now'}
         >
-          <CheckoutSchedule
+          <OrderScheduleFields
             mode={scheduleMode}
             onModeChange={handleScheduleModeChange}
             scheduledFor={scheduledFor}
@@ -638,10 +533,10 @@ export function OrderCheckoutPanel({
             maxPrepTime={maxPrepTime}
             errors={fieldErrors}
           />
-        </CheckoutSection>
+        </OrderFormSection>
 
         {activeEvents.length > 0 && (
-          <CheckoutSection
+          <OrderFormSection
             title="Evento o feria"
             summary={selectedEventName ?? 'Sin evento asociado'}
             icon={<Sparkles className="h-4 w-4" />}
@@ -650,7 +545,7 @@ export function OrderCheckoutPanel({
             hasError={Boolean(fieldErrors.eventId)}
             isHighlighted={Boolean(effectiveEventId)}
           >
-            <CheckoutEvent
+            <OrderEventField
               events={activeEvents}
               selectedEventId={effectiveEventId}
               onChange={(value) => {
@@ -659,7 +554,7 @@ export function OrderCheckoutPanel({
               }}
               error={fieldErrors.eventId}
             />
-          </CheckoutSection>
+          </OrderFormSection>
         )}
       </div>
 

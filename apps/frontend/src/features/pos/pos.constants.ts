@@ -1,5 +1,5 @@
 export const MENU_SKELETON_CARDS = 4;
-export const CURRENCY_SYMBOL = '$';
+export { CURRENCY_SYMBOL } from '../../utils/currency';
 
 /** Messages shown to the end user (Spanish). */
 export const POS_MESSAGES = {
@@ -31,11 +31,3 @@ export const POS_TAB_LABELS: Record<PosTab, string> = {
 
 export const DEFAULT_POS_TAB: PosTab = 'live';
 export const POS_TAB_PARAM = 'tab';
-
-export const DISCOUNT_REASON_OPTIONS = [
-  'Cliente frecuente',
-  'Cortesía',
-  'Ajuste especial',
-] as const;
-
-export const OTHER_DISCOUNT_REASON = 'Otro';

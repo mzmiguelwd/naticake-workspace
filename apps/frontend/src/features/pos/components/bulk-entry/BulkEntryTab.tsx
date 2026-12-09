@@ -22,7 +22,7 @@ import { CURRENCY_SYMBOL, POS_TAB_PARAM } from '../../pos.constants';
 import { useMenu, useMenuSections } from '../../pos.hooks';
 import { formatLocalDateTimeInput } from '../../pos.utils';
 import { CheckoutPayment } from '../checkout/CheckoutPayment';
-import { ManualDiscountsEditor } from '../checkout/ManualDiscountsEditor';
+import { ManualDiscountsEditor } from '../../../orders/order-form/ManualDiscountsEditor';
 import { useBulkEntryStore } from './bulk-entry.store';
 import { buildEventOptions, validateBulkSubmission } from './bulk-entry.utils';
 import { BulkProductRow } from './BulkProductRow';

@@ -46,7 +46,7 @@ export function EditOrderItemsSection({
   };
 
   return (
-    <section className="space-y-3 border-t border-surface-variant/20 pt-5">
+    <section className="space-y-3">
       <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
         <Package className="h-4 w-4 text-primary" aria-hidden="true" />
         Productos

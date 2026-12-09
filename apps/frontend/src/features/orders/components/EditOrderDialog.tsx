@@ -1,5 +1,5 @@
+import { CalendarClock, Sparkles, Tag, Truck, User } from 'lucide-react';
 import { useEffect, useState, type SubmitEvent } from 'react';
-import { AlertTriangle, MapPin, ReceiptText, Tag, User } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
@@ -7,26 +7,38 @@ import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField'
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
 import { toast } from '../../../lib/toast.store';
-import { formatCurrency } from '../../../utils/currency';
 import { catalogApi } from '../../catalog/catalog.api';
+import { useCustomerSearch } from '../../customers/customers.hooks';
+import { useEvents } from '../../events/events.hooks';
 import { ordersApi } from '../orders.api';
-import type { DeliveryMethod, OrderDetail, PaymentMethod, UpdateOrderInput } from '../orders.types';
+import type { DeliveryMethod, OrderDetail, PaymentMethod } from '../orders.types';
 import { formatOrderNumber } from '../orders.utils';
+import {
+  buildUpdateOrderInput,
+  computeEditTotals,
+  type EditOrderSection,
+  type EditOrderValues,
+  initialEditValues,
+  sectionWithFirstError,
+  validateEditOrder,
+} from '../order-form/edit-order.utils';
+import { ManualDiscountsEditor } from '../order-form/ManualDiscountsEditor';
+import { buildSectionSummaries } from '../order-form/order-form.summaries';
+import type { OrderFormErrors } from '../order-form/order-form.validation';
+import { OrderCustomerFields } from '../order-form/OrderCustomerFields';
+import { OrderDeliveryFields } from '../order-form/OrderDeliveryFields';
+import { OrderEventField } from '../order-form/OrderEventField';
+import { OrderFormSection } from '../order-form/OrderFormSection';
+import { OrderScheduleFields } from '../order-form/OrderScheduleFields';
 import {
   EditOrderItemsSection,
   type EditableCatalogProduct,
   type EditableOrderItem,
 } from './EditOrderItemsSection';
+import { EditOrderRefundSection } from './EditOrderRefundSection';
+import { EditOrderSummary } from './EditOrderSummary';
 
 export type { EditableCatalogProduct };
-
-const MIN_DELIVERY_ADDRESS_LENGTH = 10;
-
-const REFUND_METHOD_OPTIONS: readonly { value: PaymentMethod; label: string }[] = [
-  { value: 'CASH', label: 'Efectivo' },
-  { value: 'BANK_TRANSFER', label: 'Transferencia' },
-  { value: 'CARD', label: 'Tarjeta' },
-];
 
 interface EditOrderDialogProps {
   order: OrderDetail;
@@ -36,154 +48,35 @@ interface EditOrderDialogProps {
   onUpdated: () => Promise<void> | void;
 }
 
-interface EditOrderRefundSectionProps {
-  refundAmount: number;
-  refundMethod: PaymentMethod;
-  refundConfirmed: boolean;
-  disabled: boolean;
-  onMethodChange: (method: PaymentMethod) => void;
-  onConfirmedChange: (confirmed: boolean) => void;
+/** Loads the menu once when the caller did not pass the products. */
+function useCatalogProducts(provided: EditableCatalogProduct[]) {
+  const [loaded, setLoaded] = useState<EditableCatalogProduct[]>([]);
+  const hasProvided = provided.length > 0;
+
+  useEffect(() => {
+    if (hasProvided) return;
+    let active = true;
+    void catalogApi
+      .getMenu()
+      .then((menu) => {
+        if (active) setLoaded(menu.map(({ id, name, price }) => ({ id, name, price })));
+      })
+      .catch(() => {
+        // Existing items stay editable if the menu fails to load.
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasProvided]);
+
+  return hasProvided ? provided : loaded;
 }
 
-function EditOrderRefundSection({
-  refundAmount,
-  refundMethod,
-  refundConfirmed,
-  disabled,
-  onMethodChange,
-  onConfirmedChange,
-}: Readonly<EditOrderRefundSectionProps>) {
-  return (
-    <section className="space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 text-sm text-amber-950">
-      <div className="flex items-start gap-2.5">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-        <div>
-          <p className="font-bold">
-            Devolución requerida:{' '}
-            <span className="tabular-nums">{formatCurrency(refundAmount)}</span>
-          </p>
-          <p className="mt-0.5 text-xs text-amber-900/80">
-            El nuevo total es menor al monto ya abonado. Indica cómo devolviste la diferencia al
-            cliente.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2">
-        {REFUND_METHOD_OPTIONS.map(({ value, label }) => {
-          const isSelected = refundMethod === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              disabled={disabled}
-              onClick={() => onMethodChange(value)}
-              className={`rounded-lg border px-2.5 py-2 text-xs font-bold transition-colors ${
-                isSelected
-                  ? 'border-primary bg-primary text-on-primary'
-                  : 'border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:border-primary/40'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold">
-        <input
-          type="checkbox"
-          checked={refundConfirmed}
-          disabled={disabled}
-          onChange={(event) => onConfirmedChange(event.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-amber-400 accent-primary"
-        />
-        <span>
-          Confirmo que entregué la devolución de {formatCurrency(refundAmount)} al cliente
-        </span>
-      </label>
-    </section>
-  );
-}
-
-function toDatetimeLocalValue(isoDate: string): string {
-  const date = new Date(isoDate);
-  const offsetMs = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
-}
-
-function validateEditDelivery(params: {
-  deliveryMethod: DeliveryMethod;
-  customerPhone: string;
-  deliveryAddress: string;
-  numericFee: number;
-}): string | null {
-  if (params.deliveryMethod !== 'DELIVERY') return null;
-
-  if (!params.customerPhone.trim()) {
-    return 'El teléfono del cliente es obligatorio para envíos a domicilio.';
-  }
-  if (params.deliveryAddress.trim().length < MIN_DELIVERY_ADDRESS_LENGTH) {
-    return `La dirección debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`;
-  }
-  if (!Number.isFinite(params.numericFee) || params.numericFee < 0) {
-    return 'La tarifa de domicilio no es válida.';
-  }
-
-  return null;
-}
-
-function validateEditFinancials(params: {
-  hasFinancials: boolean;
-  numericDiscount: number;
-  discountReason: string;
-  subtotal: number;
-  nextTotal: number;
-  isBelowPaid: boolean;
-  refundConfirmed: boolean;
-}): string | null {
-  if (params.hasFinancials) {
-    if (!Number.isFinite(params.numericDiscount) || params.numericDiscount < 0) {
-      return 'El descuento no es válido.';
-    }
-    if (params.numericDiscount > params.subtotal) {
-      return 'El descuento no puede superar el subtotal del pedido.';
-    }
-    if (params.numericDiscount > 0 && !params.discountReason.trim()) {
-      return 'Debes indicar el motivo del descuento.';
-    }
-    if (params.nextTotal <= 0) {
-      return 'El total del pedido debe ser mayor a cero.';
-    }
-  }
-
-  if (params.isBelowPaid && !params.refundConfirmed) {
-    return 'Debes confirmar la devolución del excedente antes de guardar.';
-  }
-
-  return null;
-}
-
-function validateEditOrder(params: {
-  scheduledFor: string;
-  deliveryMethod: DeliveryMethod;
-  customerPhone: string;
-  deliveryAddress: string;
-  numericFee: number;
-  hasFinancials: boolean;
-  numericDiscount: number;
-  discountReason: string;
-  subtotal: number;
-  nextTotal: number;
-  isBelowPaid: boolean;
-  refundConfirmed: boolean;
-}): string | null {
-  if (!params.scheduledFor || Number.isNaN(new Date(params.scheduledFor).getTime())) {
-    return 'Debes indicar una fecha y hora programada válida.';
-  }
-  return validateEditDelivery(params) ?? validateEditFinancials(params);
-}
-
+/**
+ * Edit order: the same sections, order, labels and components as the Caja checkout
+ * (docs/architecture/ui-patterns.md, section 5). The payment block becomes the new total
+ * against what was paid; payments are recorded from "Cobrar".
+ */
 export function EditOrderDialog({
   order,
   availableProducts = [],
@@ -191,43 +84,11 @@ export function EditOrderDialog({
   onUpdated,
 }: Readonly<EditOrderDialogProps>) {
   const hasFinancials = order.total !== undefined;
+  const customerSearch = useCustomerSearch();
+  const { events: activeEvents } = useEvents(true);
+  const catalogProducts = useCatalogProducts(availableProducts);
 
-  const [customerPhone, setCustomerPhone] = useState(order.customerPhone ?? '');
-  const [customerName, setCustomerName] = useState(order.customerName ?? '');
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>(order.deliveryMethod);
-  const [deliveryAddress, setDeliveryAddress] = useState(order.deliveryAddress ?? '');
-  const [deliveryNotes, setDeliveryNotes] = useState(order.deliveryNotes ?? '');
-  const [deliveryFee, setDeliveryFee] = useState(String(order.deliveryFee ?? 0));
-  const [discount, setDiscount] = useState(String(order.discount ?? 0));
-  const [discountReason, setDiscountReason] = useState(order.discountReason ?? '');
-  const [scheduledFor, setScheduledFor] = useState(toDatetimeLocalValue(order.scheduledFor));
-  const [reason, setReason] = useState('');
-  const [refundMethod, setRefundMethod] = useState<PaymentMethod>('CASH');
-  const [refundConfirmed, setRefundConfirmed] = useState(false);
-  const [loadedCatalogProducts, setLoadedCatalogProducts] = useState<EditableCatalogProduct[]>([]);
-
-  const hasProvidedProducts = availableProducts.length > 0;
-  const catalogProducts = hasProvidedProducts ? availableProducts : loadedCatalogProducts;
-
-  useEffect(() => {
-    if (hasProvidedProducts) return;
-
-    let active = true;
-    void catalogApi
-      .getMenu()
-      .then((menu) => {
-        if (!active) return;
-        setLoadedCatalogProducts(menu.map(({ id, name, price }) => ({ id, name, price })));
-      })
-      .catch(() => {
-        // Keep existing items editable if the menu fails to load.
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [hasProvidedProducts]);
-
+  const [values, setValues] = useState<EditOrderValues>(() => initialEditValues(order));
   const [items, setItems] = useState<EditableOrderItem[]>(() =>
     order.items.map((item) => ({
       productId: item.productId,
@@ -236,390 +97,287 @@ export function EditOrderDialog({
       unitPrice: item.unitPrice ?? 0,
     })),
   );
-
+  const [selectedCustomerPhone, setSelectedCustomerPhone] = useState(order.customerPhone);
+  const [openSection, setOpenSection] = useState<EditOrderSection | null>(null);
+  const [refundMethod, setRefundMethod] = useState<PaymentMethod>('CASH');
+  const [refundConfirmed, setRefundConfirmed] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<OrderFormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const confirmedPaid =
-    order.payments?.filter((p) => p.status === 'CONFIRMED').reduce((sum, p) => sum + p.amount, 0) ??
-    0;
-
-  const numericFee = deliveryMethod === 'DELIVERY' ? Number(deliveryFee || 0) : 0;
-  const safeFee = Number.isFinite(numericFee) && numericFee > 0 ? numericFee : 0;
-  const numericDiscount = hasFinancials ? Number(discount || 0) : 0;
-  const safeDiscount =
-    Number.isFinite(numericDiscount) && numericDiscount > 0 ? numericDiscount : 0;
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const nextTotal = Math.max(0, subtotal - safeDiscount + safeFee);
-  const isBelowPaid = hasFinancials && nextTotal < confirmedPaid;
-  const refundAmount = isBelowPaid ? Math.round((confirmedPaid - nextTotal) * 100) / 100 : 0;
-  const nextBalance = Math.max(0, Math.round((nextTotal - confirmedPaid) * 100) / 100);
-  const isSaveDisabled = isSubmitting || (isBelowPaid && !refundConfirmed);
-
+  const totals = computeEditTotals(order, values, subtotal);
   const addableProducts = catalogProducts.filter(
     (product) => !items.some((item) => item.productId === product.id),
   );
+
+  const update = (patch: Partial<EditOrderValues>, clear: string[] = []) => {
+    setValues((curr) => ({ ...curr, ...patch }));
+    if (clear.length > 0) {
+      setFieldErrors((curr) => ({ ...curr, ...Object.fromEntries(clear.map((key) => [key, ''])) }));
+    }
+  };
+
+  const toggleSection = (key: EditOrderSection) =>
+    setOpenSection((curr) => (curr === key ? null : key));
+
+  const handleDeliveryMethodChange = (method: DeliveryMethod) => {
+    // Same as the checkout: pickup clears the delivery fields.
+    update(
+      method === 'PICKUP'
+        ? { deliveryMethod: method, deliveryAddress: '', deliveryNotes: '', deliveryFee: '' }
+        : { deliveryMethod: method },
+      ['customerPhone', 'deliveryAddress', 'deliveryFee'],
+    );
+  };
+
+  const handleSelectCustomer = (phone: string) => {
+    const customer = customerSearch.data?.data.find((item) => item.phone === phone);
+    if (!customer) return;
+    update({ customerPhone: customer.phone, customerName: customer.name ?? '' }, [
+      'customerPhone',
+      'customerName',
+    ]);
+    setSelectedCustomerPhone(customer.phone);
+  };
+
+  const showErrors = (errors: OrderFormErrors) => {
+    setFieldErrors(errors);
+    const section = sectionWithFirstError(errors);
+    if (section) setOpenSection(section);
+  };
 
   const handleClose = () => {
     if (!isSubmitting) onClose();
   };
 
-  const handleQuantityChange = (productId: string, delta: number) => {
-    setItems((curr) =>
-      curr.map((item) =>
-        item.productId === productId
-          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
-          : item,
-      ),
-    );
-  };
-
-  const handleRemoveItem = (productId: string) => {
-    if (items.length <= 1) return;
-    setItems((curr) => curr.filter((item) => item.productId !== productId));
-  };
-
-  const handleAddProduct = (productId: string) => {
-    const selected = catalogProducts.find((p) => p.id === productId);
-    if (!selected) return;
-
-    setItems((curr) => [
-      ...curr,
-      {
-        productId: selected.id,
-        name: selected.name,
-        quantity: 1,
-        unitPrice: selected.price,
-      },
-    ]);
-  };
-
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
+    setSubmitError(null);
 
-    const validationError = validateEditOrder({
-      deliveryMethod,
-      customerPhone,
-      deliveryAddress,
-      numericFee,
-      hasFinancials,
-      numericDiscount,
-      discountReason,
-      subtotal,
-      nextTotal,
-      isBelowPaid,
-      refundConfirmed,
-      scheduledFor,
-    });
-
-    if (validationError) {
-      setError(validationError);
+    const errors = validateEditOrder(values, totals, hasFinancials);
+    if (Object.keys(errors).length > 0) {
+      showErrors(errors);
+      return;
+    }
+    if (totals.isBelowPaid && !refundConfirmed) {
+      setSubmitError('Debes confirmar la devolución del excedente antes de guardar.');
       return;
     }
 
-    const input: UpdateOrderInput = {
-      customerPhone: customerPhone.trim() || null,
-      customerName: customerName.trim() || null,
-      deliveryMethod,
-      deliveryAddress: deliveryMethod === 'DELIVERY' ? deliveryAddress.trim() : null,
-      deliveryNotes: deliveryMethod === 'DELIVERY' ? deliveryNotes.trim() || null : null,
-      deliveryFee: safeFee,
-      ...(hasFinancials
-        ? {
-            discount: safeDiscount,
-            discountReason: safeDiscount > 0 ? discountReason.trim() : null,
-          }
-        : {}),
-      ...(isBelowPaid ? { refundConfirmed: true, refundMethod } : {}),
-      scheduledFor: new Date(scheduledFor).toISOString(),
-      items: items.map(({ productId, quantity }) => ({ productId, quantity })),
-      reason: reason.trim() || null,
-    };
-
     setIsSubmitting(true);
     try {
-      await ordersApi.update(order.id, input);
+      await ordersApi.update(
+        order.id,
+        buildUpdateOrderInput({
+          values,
+          totals,
+          items: items.map(({ productId, quantity }) => ({ productId, quantity })),
+          hasFinancials,
+          eventChanged: values.eventId !== (order.eventId ?? ''),
+          refundMethod,
+        }),
+      );
       await onUpdated();
       toast.success(`Pedido ${formatOrderNumber(order)} actualizado.`);
       onClose();
     } catch (err: unknown) {
-      setError(toApiError(err, 'No se pudo actualizar el pedido.').message);
+      const apiError = toApiError(err, 'No se pudo actualizar el pedido.');
+      setSubmitError(apiError.message);
+      showErrors(Object.fromEntries(apiError.fieldErrors.map((e) => [e.field, e.message])));
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const { discountSummary, customerSummary, deliverySummary, scheduleSummary, hasCustomer } =
+    buildSectionSummaries({
+      selectedCombos: [],
+      totalDiscount: totals.discount,
+      discountReason: values.discounts.map((d) => d.reason).join(' · '),
+      customerName: values.customerName,
+      customerPhone: values.customerPhone,
+      deliveryMethod: values.deliveryMethod,
+      deliveryFeeAmount: totals.deliveryFee,
+      scheduleMode: 'future',
+      scheduledFor: values.scheduledFor,
+    });
+
+  const currentEventMissing =
+    Boolean(order.eventId) && !activeEvents.some((item) => item.id === order.eventId);
+  const eventFallback =
+    currentEventMissing && order.eventId
+      ? { id: order.eventId, label: 'Evento actual (ya no está activo)' }
+      : undefined;
+  const selectedEventName = values.eventId
+    ? (activeEvents.find((item) => item.id === values.eventId)?.name ?? eventFallback?.label)
+    : undefined;
+
   return (
     <Dialog title={`Editar pedido ${formatOrderNumber(order)}`} size="lg" onClose={handleClose}>
-      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-5">
-        {/* Cliente y programación */}
-        <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
-            <User className="h-4 w-4 text-primary" aria-hidden="true" />
-            Cliente y fecha
-          </h3>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <FormField id="edit-customer-name" label="Nombre del cliente">
-              {(aria) => (
-                <input
-                  id="edit-customer-name"
-                  type="text"
-                  {...aria}
-                  disabled={isSubmitting}
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Cliente mostrador"
-                  className={FORM_CONTROL_CLASS}
-                />
-              )}
-            </FormField>
-
-            <FormField
-              id="edit-customer-phone"
-              label={deliveryMethod === 'DELIVERY' ? 'Teléfono *' : 'Teléfono'}
-            >
-              {(aria) => (
-                <input
-                  id="edit-customer-phone"
-                  type="tel"
-                  {...aria}
-                  disabled={isSubmitting}
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="+573001234567"
-                  className={FORM_CONTROL_CLASS}
-                />
-              )}
-            </FormField>
-
-            <div className="sm:col-span-2">
-              <FormField id="edit-scheduled-for" label="Fecha y hora programada">
-                {(aria) => (
-                  <input
-                    id="edit-scheduled-for"
-                    type="datetime-local"
-                    {...aria}
-                    disabled={isSubmitting}
-                    value={scheduledFor}
-                    onChange={(e) => setScheduledFor(e.target.value)}
-                    required
-                    className={FORM_CONTROL_CLASS}
-                  />
-                )}
-              </FormField>
-            </div>
-          </div>
-        </section>
-
-        {/* Modalidad de entrega */}
-        <section className="space-y-3 border-t border-surface-variant/20 pt-5">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
-            <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
-            Modalidad de entrega
-          </h3>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {(['PICKUP', 'DELIVERY'] as const).map((method) => {
-              const isSelected = deliveryMethod === method;
-              return (
-                <button
-                  key={method}
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => setDeliveryMethod(method)}
-                  className={`rounded-xl border px-3 py-2.5 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 ${
-                    isSelected
-                      ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary'
-                      : 'border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:bg-surface-variant/10'
-                  }`}
-                >
-                  {method === 'PICKUP' ? 'Recoge en tienda' : 'Envío a domicilio'}
-                </button>
-              );
-            })}
-          </div>
-
-          {deliveryMethod === 'DELIVERY' && (
-            <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
-              <div className="sm:col-span-2">
-                <FormField id="edit-delivery-address" label="Dirección *">
-                  {(aria) => (
-                    <input
-                      id="edit-delivery-address"
-                      type="text"
-                      {...aria}
-                      disabled={isSubmitting}
-                      value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                      placeholder="Calle, número, barrio…"
-                      className={FORM_CONTROL_CLASS}
-                    />
-                  )}
-                </FormField>
-              </div>
-
-              <FormField id="edit-delivery-fee" label="Tarifa domicilio">
-                {(aria) => (
-                  <input
-                    id="edit-delivery-fee"
-                    type="number"
-                    min={0}
-                    step={500}
-                    {...aria}
-                    disabled={isSubmitting}
-                    value={deliveryFee}
-                    onChange={(e) => setDeliveryFee(e.target.value)}
-                    className={FORM_CONTROL_CLASS}
-                  />
-                )}
-              </FormField>
-
-              <div className="sm:col-span-3">
-                <FormField id="edit-delivery-notes" label="Notas de entrega">
-                  {(aria) => (
-                    <input
-                      id="edit-delivery-notes"
-                      type="text"
-                      {...aria}
-                      disabled={isSubmitting}
-                      value={deliveryNotes}
-                      onChange={(e) => setDeliveryNotes(e.target.value)}
-                      placeholder="Apto, portería, indicaciones…"
-                      className={FORM_CONTROL_CLASS}
-                    />
-                  )}
-                </FormField>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* Productos */}
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
         <EditOrderItemsSection
           items={items}
           addableProducts={addableProducts}
           showPrices={hasFinancials}
           disabled={isSubmitting}
-          onQuantityChange={handleQuantityChange}
-          onRemoveItem={handleRemoveItem}
-          onAddProduct={handleAddProduct}
+          onQuantityChange={(productId, delta) =>
+            setItems((curr) =>
+              curr.map((item) =>
+                item.productId === productId
+                  ? { ...item, quantity: Math.max(1, item.quantity + delta) }
+                  : item,
+              ),
+            )
+          }
+          onRemoveItem={(productId) =>
+            setItems((curr) =>
+              curr.length <= 1 ? curr : curr.filter((item) => item.productId !== productId),
+            )
+          }
+          onAddProduct={(productId) => {
+            const selected = catalogProducts.find((product) => product.id === productId);
+            if (!selected) return;
+            setItems((curr) => [
+              ...curr,
+              {
+                productId: selected.id,
+                name: selected.name,
+                quantity: 1,
+                unitPrice: selected.price,
+              },
+            ]);
+          }}
         />
 
-        {/* Descuento */}
+        <div className="space-y-2">
+          {hasFinancials && (
+            <OrderFormSection
+              title="Combo o descuento"
+              summary={discountSummary}
+              icon={<Tag className="h-4 w-4" />}
+              isOpen={openSection === 'discount'}
+              onToggle={() => toggleSection('discount')}
+              hasError={Boolean(fieldErrors.discount || fieldErrors.discountReason)}
+              isHighlighted={totals.discount > 0}
+            >
+              <p className="mb-3 text-xs text-on-surface-variant">
+                Los combos del pedido ya están incluidos en el descuento.
+              </p>
+              <ManualDiscountsEditor
+                discounts={values.discounts}
+                maxTotalDiscount={subtotal}
+                onChange={(discounts) => update({ discounts }, ['discount', 'discountReason'])}
+                disabled={isSubmitting}
+                error={fieldErrors.discount || fieldErrors.discountReason}
+              />
+            </OrderFormSection>
+          )}
+
+          <OrderFormSection
+            title="Cliente"
+            summary={customerSummary}
+            icon={<User className="h-4 w-4" />}
+            isOpen={openSection === 'customer'}
+            onToggle={() => toggleSection('customer')}
+            hasError={Boolean(fieldErrors.customerPhone || fieldErrors.customerName)}
+            isHighlighted={hasCustomer}
+          >
+            <OrderCustomerFields
+              searchHook={customerSearch}
+              phone={values.customerPhone}
+              onPhoneChange={(customerPhone) => {
+                update({ customerPhone }, ['customerPhone']);
+                setSelectedCustomerPhone(null);
+              }}
+              name={values.customerName}
+              onNameChange={(customerName) => update({ customerName })}
+              selectedPhone={selectedCustomerPhone}
+              onSelect={handleSelectCustomer}
+              isPhoneRequired={values.deliveryMethod === 'DELIVERY'}
+              errors={fieldErrors}
+            />
+          </OrderFormSection>
+
+          <OrderFormSection
+            title="Entrega"
+            summary={deliverySummary}
+            icon={<Truck className="h-4 w-4" />}
+            isOpen={openSection === 'delivery'}
+            onToggle={() => toggleSection('delivery')}
+            hasError={Boolean(fieldErrors.deliveryAddress || fieldErrors.deliveryFee)}
+            isHighlighted={values.deliveryMethod === 'DELIVERY'}
+          >
+            <OrderDeliveryFields
+              method={values.deliveryMethod}
+              onMethodChange={handleDeliveryMethodChange}
+              address={values.deliveryAddress}
+              onAddressChange={(deliveryAddress) =>
+                update({ deliveryAddress }, ['deliveryAddress'])
+              }
+              notes={values.deliveryNotes}
+              onNotesChange={(deliveryNotes) => update({ deliveryNotes })}
+              fee={values.deliveryFee}
+              onFeeChange={(deliveryFee) => update({ deliveryFee }, ['deliveryFee'])}
+              errors={fieldErrors}
+            />
+          </OrderFormSection>
+
+          <OrderFormSection
+            title="Programación"
+            summary={scheduleSummary}
+            icon={<CalendarClock className="h-4 w-4" />}
+            isOpen={openSection === 'schedule'}
+            onToggle={() => toggleSection('schedule')}
+            hasError={Boolean(fieldErrors.scheduledFor)}
+            isHighlighted
+          >
+            <OrderScheduleFields
+              mode="future"
+              onModeChange={() => undefined}
+              scheduledFor={values.scheduledFor}
+              onScheduledForChange={(scheduledFor) => update({ scheduledFor }, ['scheduledFor'])}
+              maxPrepTime={0}
+              errors={fieldErrors}
+              showModeSelector={false}
+            />
+          </OrderFormSection>
+
+          {(activeEvents.length > 0 || eventFallback) && (
+            <OrderFormSection
+              title="Evento o feria"
+              summary={selectedEventName ?? 'Sin evento asociado'}
+              icon={<Sparkles className="h-4 w-4" />}
+              isOpen={openSection === 'event'}
+              onToggle={() => toggleSection('event')}
+              hasError={Boolean(fieldErrors.eventId)}
+              isHighlighted={Boolean(values.eventId)}
+            >
+              <OrderEventField
+                events={activeEvents}
+                selectedEventId={values.eventId}
+                onChange={(eventId) => update({ eventId }, ['eventId'])}
+                error={fieldErrors.eventId}
+                fallbackOption={eventFallback}
+              />
+            </OrderFormSection>
+          )}
+        </div>
+
         {hasFinancials && (
-          <section className="space-y-3 border-t border-surface-variant/20 pt-5">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
-              <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
-              Descuento
-            </h3>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <FormField id="edit-order-discount" label="Monto">
-                {(aria) => (
-                  <input
-                    id="edit-order-discount"
-                    type="number"
-                    min={0}
-                    max={subtotal}
-                    step={500}
-                    {...aria}
-                    disabled={isSubmitting}
-                    value={discount}
-                    onChange={(e) => setDiscount(e.target.value)}
-                    className={FORM_CONTROL_CLASS}
-                  />
-                )}
-              </FormField>
-
-              <div className="sm:col-span-2">
-                <FormField
-                  id="edit-order-discount-reason"
-                  label={safeDiscount > 0 ? 'Motivo del descuento *' : 'Motivo del descuento'}
-                >
-                  {(aria) => (
-                    <input
-                      id="edit-order-discount-reason"
-                      type="text"
-                      maxLength={200}
-                      {...aria}
-                      value={discountReason}
-                      onChange={(e) => setDiscountReason(e.target.value)}
-                      placeholder="Ej. Combo galleta + granizado"
-                      disabled={isSubmitting || safeDiscount <= 0}
-                      className={FORM_CONTROL_CLASS}
-                    />
-                  )}
-                </FormField>
-              </div>
-            </div>
-          </section>
+          <EditOrderSummary
+            subtotal={totals.subtotal}
+            discount={totals.discount}
+            deliveryFee={totals.deliveryFee}
+            nextTotal={totals.nextTotal}
+            confirmedPaid={totals.confirmedPaid}
+            isBelowPaid={totals.isBelowPaid}
+          />
         )}
 
-        {/* Resumen financiero */}
-        {hasFinancials && (
-          <section className="space-y-2 rounded-xl border border-surface-variant/25 bg-surface-container-low/60 p-4 text-sm tabular-nums">
-            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-              <ReceiptText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              Resumen del pedido
-            </h3>
-
-            {(safeDiscount > 0 || safeFee > 0) && (
-              <div className="flex items-center justify-between text-xs text-on-surface-variant">
-                <span>Subtotal</span>
-                <span className="font-semibold text-on-surface">{formatCurrency(subtotal)}</span>
-              </div>
-            )}
-
-            {safeDiscount > 0 && (
-              <div className="flex items-center justify-between gap-2 text-xs text-primary">
-                <span className="truncate font-semibold">Descuento</span>
-                <span className="shrink-0 font-bold">-{formatCurrency(safeDiscount)}</span>
-              </div>
-            )}
-
-            {safeFee > 0 && (
-              <div className="flex items-center justify-between text-xs text-on-surface-variant">
-                <span>Domicilio</span>
-                <span className="font-semibold text-on-surface">{formatCurrency(safeFee)}</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between border-t border-surface-variant/20 pt-2 text-base font-black text-on-surface">
-              <span>Nuevo total</span>
-              <span>{formatCurrency(nextTotal)}</span>
-            </div>
-
-            {confirmedPaid > 0 && (
-              <>
-                <div className="flex items-center justify-between text-xs text-on-surface-variant">
-                  <span>Abonado</span>
-                  <span className="font-semibold text-on-surface">
-                    {formatCurrency(confirmedPaid)}
-                  </span>
-                </div>
-                {!isBelowPaid && (
-                  <div className="flex items-center justify-between text-xs text-on-surface-variant">
-                    <span>Saldo pendiente</span>
-                    <span
-                      className={`font-bold ${
-                        nextBalance > 0 ? 'text-primary' : 'text-on-surface-variant'
-                      }`}
-                    >
-                      {formatCurrency(nextBalance)}
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-        )}
-
-        {/* Devolución parcial si el nuevo total queda por debajo de lo abonado */}
-        {isBelowPaid && (
+        {totals.isBelowPaid && (
           <EditOrderRefundSection
-            refundAmount={refundAmount}
+            refundAmount={totals.refundAmount}
             refundMethod={refundMethod}
             refundConfirmed={refundConfirmed}
             disabled={isSubmitting}
@@ -628,25 +386,22 @@ export function EditOrderDialog({
           />
         )}
 
-        {/* Motivo de auditoría */}
-        <section className="border-t border-surface-variant/20 pt-5">
-          <FormField id="edit-order-reason" label="Motivo del cambio (opcional)">
-            {(aria) => (
-              <input
-                id="edit-order-reason"
-                type="text"
-                {...aria}
-                disabled={isSubmitting}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Ej. El cliente agregó un producto o cambió la dirección"
-                className={FORM_CONTROL_CLASS}
-              />
-            )}
-          </FormField>
-        </section>
+        <FormField id="edit-order-reason" label="Motivo del cambio (opcional)">
+          {(aria) => (
+            <input
+              id="edit-order-reason"
+              type="text"
+              {...aria}
+              disabled={isSubmitting}
+              value={values.reason}
+              onChange={(e) => update({ reason: e.target.value })}
+              placeholder="Ej. El cliente agregó un producto o cambió la dirección"
+              className={FORM_CONTROL_CLASS}
+            />
+          )}
+        </FormField>
 
-        {error && <InlineAlert message={error} />}
+        {submitError && <InlineAlert message={submitError} />}
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>
@@ -654,7 +409,7 @@ export function EditOrderDialog({
           </Button>
           <Button
             type="submit"
-            disabled={isSaveDisabled}
+            disabled={isSubmitting}
             isLoading={isSubmitting}
             loadingText="Guardando…"
           >

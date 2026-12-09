@@ -1,8 +1,8 @@
-import { FORM_CONTROL_CLASS, FormField } from '../../../../components/ui/FormField';
-import type { DeliveryMethod } from '../../../orders/orders.types';
-import { CURRENCY_SYMBOL } from '../../pos.constants';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import type { DeliveryMethod } from '../orders.types';
+import { CURRENCY_SYMBOL } from '../../../utils/currency';
 
-interface CheckoutDeliveryProps {
+interface OrderDeliveryFieldsProps {
   method: DeliveryMethod;
   onMethodChange: (method: DeliveryMethod) => void;
   address: string;
@@ -14,7 +14,7 @@ interface CheckoutDeliveryProps {
   errors: Record<string, string>;
 }
 
-export function CheckoutDelivery({
+export function OrderDeliveryFields({
   method,
   onMethodChange,
   address,
@@ -24,7 +24,7 @@ export function CheckoutDelivery({
   fee,
   onFeeChange,
   errors,
-}: Readonly<CheckoutDeliveryProps>) {
+}: Readonly<OrderDeliveryFieldsProps>) {
   return (
     <div>
       <div className="grid grid-cols-2 gap-3">

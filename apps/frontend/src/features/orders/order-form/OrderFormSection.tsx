@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-interface CheckoutSectionProps {
+interface OrderFormSectionProps {
   title: string;
   summary: string;
   icon: ReactNode;
@@ -12,7 +12,7 @@ interface CheckoutSectionProps {
   children: ReactNode;
 }
 
-export function CheckoutSection({
+export function OrderFormSection({
   title,
   summary,
   icon,
@@ -21,7 +21,7 @@ export function CheckoutSection({
   hasError = false,
   isHighlighted = false,
   children,
-}: Readonly<CheckoutSectionProps>) {
+}: Readonly<OrderFormSectionProps>) {
   let borderClass = 'border-surface-variant/30 bg-surface-container-lowest';
   if (hasError) {
     borderClass = 'border-error/60 bg-error/5';

@@ -5,7 +5,7 @@ import { useCombos } from '../../../combos/combos.hooks';
 import type { ComboItem } from '../../../combos/combos.types';
 import type { OrderDiscountEntry } from '../../../orders/orders.types';
 import { CURRENCY_SYMBOL } from '../../pos.constants';
-import { ManualDiscountsEditor } from './ManualDiscountsEditor';
+import { ManualDiscountsEditor } from '../../../orders/order-form/ManualDiscountsEditor';
 
 export interface SelectedCombo {
   comboId: string;

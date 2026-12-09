@@ -1,17 +1,19 @@
 import { Calendar, Clock, History, Zap } from 'lucide-react';
 
-import { FORM_CONTROL_CLASS, FormField } from '../../../../components/ui/FormField';
-import { formatLocalDateTimeInput } from '../../pos.utils';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { formatLocalDateTimeInput } from '../../../utils/date';
 
 export type ScheduleMode = 'now' | 'future' | 'past';
 
-interface CheckoutScheduleProps {
+interface OrderScheduleFieldsProps {
   mode: ScheduleMode;
   onModeChange: (mode: ScheduleMode) => void;
   scheduledFor: string;
   onScheduledForChange: (val: string) => void;
   maxPrepTime: number;
   errors: Record<string, string>;
+  /** False when editing: only the date and time can change (no now/scheduled/past choice). */
+  showModeSelector?: boolean;
 }
 
 const OPTIONS: readonly { value: ScheduleMode; label: string; icon: typeof Zap }[] = [
@@ -20,43 +22,48 @@ const OPTIONS: readonly { value: ScheduleMode; label: string; icon: typeof Zap }
   { value: 'past', label: 'Pasado', icon: History },
 ];
 
-export function CheckoutSchedule({
+export function OrderScheduleFields({
   mode,
   onModeChange,
   scheduledFor,
   onScheduledForChange,
   maxPrepTime,
   errors,
-}: Readonly<CheckoutScheduleProps>) {
+  showModeSelector = true,
+}: Readonly<OrderScheduleFieldsProps>) {
   const isPast = mode === 'past';
   const isFuture = mode === 'future';
 
   return (
     <div className="space-y-3">
       {/* Control segmentado (mismo patrón que Caja y Descuentos) */}
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1">
-        {OPTIONS.map(({ value, label, icon: Icon }) => {
-          const isActive = mode === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onModeChange(value)}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all active:scale-[0.98] sm:text-sm ${
-                isActive
-                  ? 'bg-surface-container-lowest text-primary shadow-sm ring-1 ring-black/5'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {showModeSelector && (
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1">
+          {OPTIONS.map(({ value, label, icon: Icon }) => {
+            const isActive = mode === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onModeChange(value)}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all active:scale-[0.98] sm:text-sm ${
+                  isActive
+                    ? 'bg-surface-container-lowest text-primary shadow-sm ring-1 ring-black/5'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {mode !== 'now' && (
-        <div className="space-y-2 border-t border-surface-variant/20 pt-3 animate-in fade-in slide-in-from-top-1">
+        <div
+          className={`space-y-2 ${showModeSelector ? 'border-t border-surface-variant/20 pt-3' : ''} animate-in fade-in slide-in-from-top-1`}
+        >
           <FormField
             id="scheduled-for"
             label={isPast ? 'Fecha y hora de la venta' : 'Fecha y hora de entrega'}

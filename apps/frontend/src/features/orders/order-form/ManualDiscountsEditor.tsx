@@ -1,15 +1,12 @@
 import { Plus, X } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 
-import { Button } from '../../../../components/ui/Button';
-import { FORM_CONTROL_CLASS } from '../../../../components/ui/FormField';
-import { formatCatalogPrice } from '../../../catalog/catalog.utils';
-import type { OrderDiscountEntry } from '../../../orders/orders.types';
-import {
-  CURRENCY_SYMBOL,
-  DISCOUNT_REASON_OPTIONS,
-  OTHER_DISCOUNT_REASON,
-} from '../../pos.constants';
+import { Button } from '../../../components/ui/Button';
+import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
+import { formatCatalogPrice } from '../../catalog/catalog.utils';
+import type { OrderDiscountEntry } from '../orders.types';
+import { CURRENCY_SYMBOL } from '../../../utils/currency';
+import { DISCOUNT_REASON_OPTIONS, OTHER_DISCOUNT_REASON } from './order-form.constants';
 
 interface ManualDiscountsEditorProps {
   discounts: OrderDiscountEntry[];

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
-import { FORM_CONTROL_CLASS, FormField } from '../../../../components/ui/FormField';
-import { SearchInput } from '../../../../components/ui/SearchInput';
-import { CustomerCard } from '../../../customers/components/CustomerCard';
-import type { CustomerListItem } from '../../../customers/customers.types';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { SearchInput } from '../../../components/ui/SearchInput';
+import { CustomerCard } from '../../customers/components/CustomerCard';
+import type { CustomerListItem } from '../../customers/customers.types';
 
 const DEFAULT_DIAL_CODE = '57';
 const MAX_DIAL_CODE_DIGITS = 4;
@@ -21,7 +21,7 @@ interface CustomerSearchState {
   } | null;
 }
 
-interface CheckoutCustomerProps {
+interface OrderCustomerFieldsProps {
   searchHook: CustomerSearchState;
   phone: string;
   onPhoneChange: (val: string) => void;
@@ -33,7 +33,7 @@ interface CheckoutCustomerProps {
   errors: Record<string, string>;
 }
 
-export function CheckoutCustomer({
+export function OrderCustomerFields({
   searchHook,
   phone,
   onPhoneChange,
@@ -43,7 +43,7 @@ export function CheckoutCustomer({
   onSelect,
   isPhoneRequired,
   errors,
-}: Readonly<CheckoutCustomerProps>) {
+}: Readonly<OrderCustomerFieldsProps>) {
   const [dialCode, setDialCode] = useState(DEFAULT_DIAL_CODE);
 
   // Strip the active dial code (with or without leading "+") to display only the local digits
