@@ -3,13 +3,15 @@
 Central documentation index for the **Naticake** monorepo (`v1.0.0`).
 All technical documentation is maintained in English; end-user UI copy and API error messages are in Spanish.
 
-## Current Baseline (`v1.0.0`)
+## Current baseline (EP-09, December 2026)
 
-- **Monorepo:** Node.js 24 (`.nvmrc`), npm workspaces (`@naticake/backend`, `@naticake/frontend`), strict TypeScript, ESLint, Prettier.
-- **Test Suite:** 568 automated tests passing (518 backend + 50 frontend) via Vitest + Supertest.
-- **Backend Modules Deployed:** `health`, `auth`, `users`, `test-phones`, `customers`, `catalog`, `events`, `orders` (`creation`, `editing`, `payments`, `queries`).
-- **Frontend PWA Deployed:** React 19, Vite, Tailwind CSS v4, Zustand, route-level lazy loading (`React.lazy` + `Suspense`), `vite-plugin-pwa`.
-- **CI/CD:** GitHub Actions (`v5`) with disposable Postgres 17 migration + `verify_init.sql` checks on PRs, and automated `prisma migrate deploy` + `db:sync-rbac` + Render deploy hook (`&ref=${GITHUB_SHA}`) + `/health` SHA polling on `main`.
+- **Monorepo:** Node.js 24 (`.nvmrc`), npm workspaces (`@naticake/backend`, `@naticake/frontend`), strict TypeScript, ESLint (with module boundaries), Prettier.
+- **Tests:** 650+ automated tests (Vitest + Supertest, Testing Library on the frontend).
+- **Backend modules:** `auth`, `users`, `test-phones`, `health`, `customers`, `catalog`, `combos`, `events`, `settings`, `orders` (`creation`, `editing`, `transitions`, `payments`, `queries`), `kds`, `reports`, `bot`, `whatsapp`, `whatsapp-catalog`, `online-payments`. Each has a `README.md`.
+- **Frontend:** React 19 PWA, mobile first, one folder per feature with its `README.md`.
+- **CI/CD:** GitHub Actions (actions pinned to SHAs) with a disposable Postgres for migration checks on pull requests, and `prisma migrate deploy` + RBAC sync + Render deploy on `main`; CodeQL and Dependabot.
+
+Start with the [case study](case-study.md) for the context and the main decisions.
 
 ## Directory Map
 

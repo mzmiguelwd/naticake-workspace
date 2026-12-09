@@ -25,7 +25,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending
 | 4   | Backend audit, module by module                                                              | ✅     |
 | 5   | Frontend audit, feature by feature                                                           | 🟡     |
 | 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ✅     |
-| 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | ⬜     |
+| 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | 🟡     |
 
 After the audit: production deployment (new environment matrix) and the Wompi payment gateway.
 
