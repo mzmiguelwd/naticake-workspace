@@ -15,7 +15,7 @@ const mockUser = vi.hoisted(() => ({
     name: 'Cocina',
     isActive: true,
     role: { id: 'role-k', name: 'Kitchen', systemRole: null },
-    permissions: new Set<string>(['orders:view']),
+    permissions: new Set<string>(['kds:view']),
   },
 }));
 
@@ -74,7 +74,7 @@ function buildTestApp(queueItems: KdsQueueItem[] = []) {
 
 describe('KDS routes', () => {
   it('returns active queue without financial fields or customer phones', async () => {
-    mockUser.current.permissions = new Set(['orders:view']);
+    mockUser.current.permissions = new Set(['kds:view']);
     const { app } = buildTestApp([
       {
         id: 'o-1',
@@ -102,7 +102,7 @@ describe('KDS routes', () => {
     expect(res.body.data[0]).not.toHaveProperty('customerPhone');
   });
 
-  it('returns 403 on GET /kds/queue without orders:view', async () => {
+  it('returns 403 on GET /kds/queue without kds:view', async () => {
     mockUser.current.permissions = new Set([]);
     const { app } = buildTestApp();
 
@@ -110,7 +110,7 @@ describe('KDS routes', () => {
   });
 
   it('issues a stream ticket with POST /kds/stream-ticket', async () => {
-    mockUser.current.permissions = new Set(['orders:view']);
+    mockUser.current.permissions = new Set(['kds:view']);
     const { app } = buildTestApp();
 
     const res = await request(app).post('/kds/stream-ticket').expect(201);

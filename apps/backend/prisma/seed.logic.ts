@@ -35,8 +35,8 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
 ];
 
 // Cocina also hands orders over and tells the customer: in a small shop roles overlap.
+// No orders:view: the kitchen screen has its own API (kds:view) and the order list is admin only.
 const KITCHEN_PERMISSIONS: PermissionKey[] = [
-  PERMISSIONS.ordersView,
   PERMISSIONS.kdsView,
   PERMISSIONS.ordersAdvanceKitchen,
   PERMISSIONS.ordersDeliver,

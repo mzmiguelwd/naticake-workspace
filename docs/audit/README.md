@@ -101,9 +101,9 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 | ---------------- | ------ | ---------------- | ------ |
 | orders           | ✅     | orders           | ⬜     |
 | bot              | ✅     | pos              | ⬜     |
-| catalog          | ⬜     | chats            | ⬜     |
-| customers        | ⬜     | customers        | ⬜     |
-| kds              | ⬜     | kitchen          | ⬜     |
+| catalog          | ✅     | chats            | ⬜     |
+| customers        | ✅     | customers        | ⬜     |
+| kds              | ✅     | kitchen          | ⬜     |
 | online-payments  | ⬜     | catalog          | ⬜     |
 | whatsapp         | ⬜     | events           | ⬜     |
 | whatsapp-catalog | ⬜     | combos           | ⬜     |
