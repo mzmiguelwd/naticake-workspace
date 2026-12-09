@@ -1,4 +1,4 @@
-import { type DataScope,getDataScope } from '../../../shared/context/index.js';
+import { type DataScope, getDataScope } from '../../../shared/context/index.js';
 import { logger } from '../../../shared/logger/index.js';
 import { ORDER_EVENTS, ORDERS_LOG_MESSAGES } from '../orders.constants.js';
 import { ordersErrors } from '../orders.errors.js';
