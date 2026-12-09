@@ -24,7 +24,7 @@ import { toast } from '../../lib/toast.store';
 import { formatCurrency } from '../../utils/currency';
 import { can, useAuthStore } from '../auth/auth.store';
 import { OrderCard } from '../orders/components/OrderCard';
-import { OrderDetailDialog } from '../orders/components/OrderDetailDialog';
+import { OrderDetailPanel } from '../orders/components/OrderDetailPanel';
 import { ordersApi } from '../orders/orders.api';
 import { useOrders } from '../orders/orders.hooks';
 import type {
@@ -38,6 +38,8 @@ import { RecordPaymentDialog } from '../orders/components/RecordPaymentDialog';
 import { eventsApi } from './events.api';
 import type { EventItem } from './events.types';
 import { formatEventDate } from './events.utils';
+import { usePanelParam } from '../../hooks/usePanelParam';
+import { ORDER_PANEL_PARAM } from '../orders/orders.constants';
 
 type EventOrderFilter = 'ALL' | 'TO_COLLECT' | 'TO_DELIVER' | 'PAID' | 'DELIVERED';
 
@@ -83,7 +85,7 @@ export function EventDetailView() {
   const [isDelivering, setIsDelivering] = useState(false);
   const [deliverError, setDeliverError] = useState<string | null>(null);
 
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = usePanelParam(ORDER_PANEL_PARAM);
 
   const {
     data: ordersData,
@@ -509,7 +511,7 @@ export function EventDetailView() {
       )}
 
       {selectedOrderId && (
-        <OrderDetailDialog
+        <OrderDetailPanel
           orderId={selectedOrderId}
           allowEditDelivered
           onClose={() => setSelectedOrderId(null)}

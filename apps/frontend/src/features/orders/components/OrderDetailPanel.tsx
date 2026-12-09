@@ -16,16 +16,15 @@ import {
 
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { Dialog } from '../../../components/ui/Dialog';
+import { SidePanel } from '../../../components/ui/SidePanel';
 import { EmptyState } from '../../../components/ui/states/EmptyState';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
-import { LoadingState } from '../../../components/ui/states/LoadingState';
 import { toApiError } from '../../../hooks/useRequest';
 import { toast } from '../../../lib/toast.store';
 import { formatCurrency } from '../../../utils/currency';
 import { formatDateTime } from '../../../utils/date';
 import { can, useAuthStore } from '../../auth/auth.store';
-import { CancelOrderDialog } from '../../orders/components/CancelOrderDialog';
+import { CancelOrderDialog } from './CancelOrderDialog';
 import { ordersApi } from '../orders.api';
 import { useOrderDetail } from '../orders.hooks';
 import type { OrderDetail, PaymentEntry, PaymentMethod, PaymentStatus } from '../orders.types';
@@ -33,6 +32,7 @@ import { formatOrderNumber } from '../orders.utils';
 import { EditOrderDialog } from './EditOrderDialog';
 import { OrderBulkBadge, OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
 import { OrderDetailTimeline } from './OrderDetailTimeline';
+import { OrderDetailSkeleton } from './OrderDetailSkeleton';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -49,7 +49,7 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   REFUNDED: 'Reembolsado',
 };
 
-interface OrderDetailDialogProps {
+interface OrderDetailPanelProps {
   orderId: string;
   onClose: () => void;
   onOrderUpdated?: () => void | Promise<void>;
@@ -58,14 +58,18 @@ interface OrderDetailDialogProps {
   allowEditDelivered?: boolean;
 }
 
-export function OrderDetailDialog({
+/**
+ * Order detail as a panel (side sheet on desktop, full screen on phones). Edit, cancel, pay
+ * and deliver open as dialogs over it; the panel itself never opens another panel.
+ */
+export function OrderDetailPanel({
   orderId,
   onClose,
   onOrderUpdated,
   onEdit,
   onCancel,
   allowEditDelivered = false,
-}: Readonly<OrderDetailDialogProps>) {
+}: Readonly<OrderDetailPanelProps>) {
   const auth = useAuthStore();
   const canViewFinancials = can(auth, 'orders:view_financials');
   const canConfirmPayments = can(auth, 'payments:confirm');
@@ -179,7 +183,7 @@ export function OrderDetailDialog({
   const hasAnyAction = hasOperationalActions || hasAdminActions;
 
   const renderBody = () => {
-    if (isLoading && !order) return <LoadingState rows={3} />;
+    if (isLoading && !order) return <OrderDetailSkeleton />;
 
     if (error && !order) {
       return <ErrorState message={error.message} onRetry={() => void refresh()} />;
@@ -508,9 +512,9 @@ export function OrderDetailDialog({
 
   return (
     <>
-      <Dialog title={title} size="lg" onClose={onClose}>
+      <SidePanel title={title} onClose={onClose}>
         {renderBody()}
-      </Dialog>
+      </SidePanel>
 
       {order && isEditing && (
         <EditOrderDialog

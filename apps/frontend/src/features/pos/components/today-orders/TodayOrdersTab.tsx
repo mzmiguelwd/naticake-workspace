@@ -20,7 +20,7 @@ import { LoadingState } from '../../../../components/ui/states/LoadingState';
 import { toApiError } from '../../../../hooks/useRequest';
 import { EditOrderDialog } from '../../../orders/components/EditOrderDialog';
 import { OrderCard } from '../../../orders/components/OrderCard';
-import { OrderDetailDialog } from '../../../orders/components/OrderDetailDialog';
+import { OrderDetailPanel } from '../../../orders/components/OrderDetailPanel';
 import { ordersApi } from '../../../orders/orders.api';
 import { FIRST_PAGE } from '../../../orders/orders.constants';
 import { formatOrderNumber } from '../../../orders/orders.utils';
@@ -36,6 +36,8 @@ import {
   isOrderFinalStatus,
 } from './today-orders.utils';
 import { useCan } from '../../../auth/auth.store';
+import { usePanelParam } from '../../../../hooks/usePanelParam';
+import { ORDER_PANEL_PARAM } from '../../../orders/orders.constants';
 
 type TodayFilterKey = 'ALL' | 'PENDING' | 'UNPAID' | 'UNDELIVERED' | 'COMPLETED';
 
@@ -102,7 +104,7 @@ function buildFilterOptions(orders: OrderListItem[]): FilterPillOption<TodayFilt
 export function TodayOrdersTab() {
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<TodayFilterKey>('ALL');
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = usePanelParam(ORDER_PANEL_PARAM);
   const [orderToEdit, setOrderToEdit] = useState<OrderDetail | null>(null);
 
   const [orderToCancel, setOrderToCancel] = useState<CancelTarget | null>(null);
@@ -396,7 +398,7 @@ export function TodayOrdersTab() {
       {renderOrdersContent()}
 
       {selectedOrderId && (
-        <OrderDetailDialog
+        <OrderDetailPanel
           orderId={selectedOrderId}
           allowEditDelivered
           onOrderUpdated={refresh}

@@ -2,6 +2,8 @@ import type { DeliveryMethod, OrderPaymentStatus, OrderStatus } from './orders.t
 
 export const ORDERS_PATH = '/orders';
 export const ORDER_NOTICES_PATH = '/order-notices';
+/** URL param with the id of the open order panel (`?order=…`). */
+export const ORDER_PANEL_PARAM = 'order';
 
 /** Mirror the backend limits (apps/backend/src/modules/orders/orders.constants.ts). */
 export const CANCEL_REASON_MIN_LENGTH = 5;

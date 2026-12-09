@@ -22,9 +22,11 @@ import type {
 } from '../orders.types';
 import { formatOrderNumber } from '../orders.utils';
 import { OrderCard } from './OrderCard';
-import { OrderDetailDialog } from './OrderDetailDialog';
+import { OrderDetailPanel } from './OrderDetailPanel';
 import { OrderFilters, type OrderQuickView } from './OrderFilters';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
+import { usePanelParam } from '../../../hooks/usePanelParam';
+import { ORDER_PANEL_PARAM } from '../orders.constants';
 
 function buildDayDateRange(dateStr: string): { scheduledFrom: string; scheduledTo: string } {
   const [year, month, day] = dateStr.split('-').map(Number);
@@ -95,7 +97,7 @@ export function OrdersListTab() {
   const [searchValue, setSearchValue] = useState(filters.search ?? '');
   const debouncedSearch = useDebounce(searchValue.trim(), 300);
 
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = usePanelParam(ORDER_PANEL_PARAM);
 
   const [orderToPay, setOrderToPay] = useState<OrderListItem | null>(null);
   const [isPaying, setIsPaying] = useState(false);
@@ -374,7 +376,7 @@ export function OrdersListTab() {
       )}
 
       {selectedOrderId && (
-        <OrderDetailDialog
+        <OrderDetailPanel
           orderId={selectedOrderId}
           allowEditDelivered
           onClose={() => setSelectedOrderId(null)}

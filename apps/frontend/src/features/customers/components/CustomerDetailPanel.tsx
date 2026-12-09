@@ -27,7 +27,7 @@ import { toast } from '../../../lib/toast.store';
 import { formatCurrency } from '../../../utils/currency';
 import { can, useAuthStore } from '../../auth/auth.store';
 import { OrderCard } from '../../orders/components/OrderCard';
-import { OrderDetailDialog } from '../../orders/components/OrderDetailDialog';
+import { OrderDetailPanel } from '../../orders/components/OrderDetailPanel';
 import { RecordPaymentDialog } from '../../orders/components/RecordPaymentDialog';
 import { ordersApi } from '../../orders/orders.api';
 import { useOrders } from '../../orders/orders.hooks';
@@ -45,6 +45,8 @@ import type { UpdateCustomerInput } from '../customers.types';
 import { formatDate, formatDateTime, formatPhone } from '../customers.utils';
 import { CustomerDetailSkeleton } from './CustomerDetailSkeleton';
 import { EditCustomerDialog } from './EditCustomerDialog';
+import { usePanelParam } from '../../../hooks/usePanelParam';
+import { ORDER_PANEL_PARAM } from '../../orders/orders.constants';
 
 type CustomerDetailPanelProps = {
   phone: string | null;
@@ -130,7 +132,7 @@ function CustomerDetailContent({
   const [isUpdatingCustomer, setIsUpdatingCustomer] = useState(false);
   const [updateCustomerError, setUpdateCustomerError] = useState<string | null>(null);
 
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = usePanelParam(ORDER_PANEL_PARAM);
 
   const {
     data: ordersData,
@@ -511,7 +513,7 @@ function CustomerDetailContent({
       )}
 
       {selectedOrderId && (
-        <OrderDetailDialog
+        <OrderDetailPanel
           orderId={selectedOrderId}
           allowEditDelivered
           onClose={() => setSelectedOrderId(null)}
