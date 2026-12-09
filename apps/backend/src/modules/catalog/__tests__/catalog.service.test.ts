@@ -9,17 +9,17 @@ vi.mock('../catalog.repository.js', () => ({
   deleteCategory: vi.fn(),
 }));
 
-vi.mock('../catalog.storage.js', () => ({
-  imageStorage: {
-    save: vi.fn().mockResolvedValue('/api/uploads/new-image.jpg'),
-    remove: vi.fn().mockResolvedValue(undefined),
-  },
-}));
-
 import * as repository from '../catalog.repository.js';
-import * as service from '../catalog.service.js';
-import { imageStorage } from '../catalog.storage.js';
+import * as catalogService from '../catalog.service.js';
+import type { ImageStorage } from '../catalog.storage.js';
 import type { CategoryDto, ProductDto } from '../catalog.types.js';
+
+const imageStorage = {
+  save: vi.fn().mockResolvedValue('/api/uploads/new-image.jpg'),
+  remove: vi.fn().mockResolvedValue(undefined),
+} satisfies ImageStorage;
+
+const service = { ...catalogService, ...catalogService.createProductService(imageStorage) };
 
 afterEach(() => {
   vi.clearAllMocks();

@@ -1,7 +1,9 @@
 import { getDataScope } from '../../shared/context/index.js';
-import { logger } from '../../shared/logger/index.js';
-import { imageStorage } from '../catalog/catalog.storage.js';
-import type { ProductImageInput } from '../catalog/catalog.types.js';
+import {
+  createImageLifecycle,
+  type ImageStorage,
+  unconfiguredImageStorage,
+} from '../catalog/index.js';
 import { eventsErrors } from './events.errors.js';
 import type { EventsRepository } from './events.repository.js';
 import type {
@@ -14,29 +16,15 @@ import type {
 const EVENTS_STORAGE_FOLDER = 'events';
 const IMAGE_CLEANUP_FAILED = 'Could not remove an event image';
 
-type StoredImage = { url: string | null; isNew: boolean };
+export function createEventsService(
+  repository: EventsRepository,
+  storage: ImageStorage = unconfiguredImageStorage,
+) {
+  const images = createImageLifecycle(storage, {
+    folder: EVENTS_STORAGE_FOLDER,
+    cleanupFailedMessage: IMAGE_CLEANUP_FAILED,
+  });
 
-async function storeEventImage(image: ProductImageInput | null | undefined): Promise<StoredImage> {
-  if (!image) return { url: null, isNew: false };
-  if (image.type === 'url') return { url: image.url, isNew: false };
-
-  return { url: await imageStorage.save(image, EVENTS_STORAGE_FOLDER), isNew: true };
-}
-
-async function removeEventImage(url: string | null): Promise<void> {
-  if (!url) return;
-
-  try {
-    await imageStorage.remove(url);
-  } catch (error) {
-    logger.warn({ err: error, imageUrl: url }, IMAGE_CLEANUP_FAILED);
-  }
-}
-
-const discardEventImage = (stored: StoredImage): Promise<void> =>
-  stored.isNew ? removeEventImage(stored.url) : Promise.resolve();
-
-export function createEventsService(repository: EventsRepository) {
   return {
     list(query: ListEventsQuery) {
       const status = query.onlyActive ? 'ACTIVE' : query.status;
@@ -50,12 +38,12 @@ export function createEventsService(repository: EventsRepository) {
     },
 
     async create({ image, ...data }: CreateEventInput) {
-      const stored = await storeEventImage(image);
+      const stored = await images.store(image ?? null);
 
       try {
         return await repository.create({ ...data, imageUrl: stored.url }, getDataScope());
       } catch (error) {
-        await discardEventImage(stored);
+        await images.discard(stored);
         throw error;
       }
     },
@@ -72,7 +60,7 @@ export function createEventsService(repository: EventsRepository) {
         throw eventsErrors.invalidDateRange();
       }
 
-      const stored = image === undefined ? undefined : await storeEventImage(image);
+      const stored = image === undefined ? undefined : await images.store(image);
 
       try {
         const updated = await repository.update(
@@ -83,12 +71,12 @@ export function createEventsService(repository: EventsRepository) {
         if (!updated) throw eventsErrors.notFound();
 
         if (stored && existing.imageUrl !== stored.url) {
-          await removeEventImage(existing.imageUrl);
+          await images.remove(existing.imageUrl);
         }
 
         return updated;
       } catch (error) {
-        if (stored) await discardEventImage(stored);
+        if (stored) await images.discard(stored);
         throw error;
       }
     },
@@ -104,7 +92,7 @@ export function createEventsService(repository: EventsRepository) {
       if (result.status === 'not_found') throw eventsErrors.notFound();
       if (result.status === 'has_orders') throw eventsErrors.hasOrders();
 
-      await removeEventImage(result.imageUrl);
+      await images.remove(result.imageUrl);
     },
   };
 }

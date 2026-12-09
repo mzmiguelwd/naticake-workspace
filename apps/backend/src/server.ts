@@ -6,6 +6,7 @@
  */
 
 import type { Server } from 'node:http';
+import path from 'node:path';
 
 import { createApp } from './app.js';
 import {
@@ -17,6 +18,7 @@ import {
   whatsappConfig,
 } from './config/index.js';
 import { createBotRuntime, createGeminiProvider } from './modules/bot/index.js';
+import { createImageStorage, resolveImageStorageConfig } from './modules/catalog/index.js';
 import { kdsStreamHub } from './modules/kds/index.js';
 import {
   createOnlinePayments,
@@ -87,8 +89,13 @@ if (!whatsappConfig) {
   logger.warn('GEMINI_API_KEY not configured: the bot answers a fixed greeting');
 }
 
+const imageStorage = createImageStorage(resolveImageStorageConfig(env));
+
 const app = createApp({
   logger,
+  imageStorage,
+  // Served even with the Supabase driver, so images saved locally before keep working.
+  localImageDirectory: path.resolve(process.cwd(), env.IMAGE_STORAGE_LOCAL_DIR),
   version: appVersion,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   allowedOrigins: env.ALLOWED_ORIGINS,

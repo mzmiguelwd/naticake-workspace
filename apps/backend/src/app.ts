@@ -11,7 +11,11 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 
 import { createAuthModule } from './modules/auth/index.js';
-import { createCatalogModule, isProductMutation } from './modules/catalog/index.js';
+import {
+  createCatalogModule,
+  type ImageStorage,
+  isProductMutation,
+} from './modules/catalog/index.js';
 import { createCombosModule } from './modules/combos/index.js';
 import { createCustomersModule } from './modules/customers/index.js';
 import { createEventsModule } from './modules/events/index.js';
@@ -71,7 +75,9 @@ export interface AppDependencies {
   trustProxyHops?: number;
   /** Browser origins allowed to call cookie routes such as POST /auth/refresh. */
   allowedOrigins?: string[];
-  /** Override local image directory for tests and nonstandard deployments. */
+  /** Where product and event images are saved. Without it uploads fail (tests). */
+  imageStorage?: ImageStorage;
+  /** Directory served at /uploads for the local image driver. */
   localImageDirectory?: string;
   /** Optional feature routers built from configuration (e.g. WhatsApp catalog sync). */
   extraRouters?: { path: string; router: Router }[];
@@ -132,11 +138,16 @@ export function createApp(deps: AppDependencies): Express {
   );
   app.use(`/${ROUTE_SEGMENTS.users}`, createUsersModule());
   // Mounted at the root: the catalog router declares its own paths.
-  app.use(createCatalogModule({ localImageDirectory: deps.localImageDirectory }));
+  app.use(
+    createCatalogModule({
+      imageStorage: deps.imageStorage,
+      localImageDirectory: deps.localImageDirectory,
+    }),
+  );
   app.use(`/${ROUTE_SEGMENTS.testPhones}`, createTestPhonesModule(deps.testPhones));
   app.use(`/${ROUTE_SEGMENTS.customers}`, createCustomersModule());
   app.use(`/${ROUTE_SEGMENTS.orders}`, createOrdersModule());
-  app.use(`/${ROUTE_SEGMENTS.events}`, createEventsModule());
+  app.use(`/${ROUTE_SEGMENTS.events}`, createEventsModule({ imageStorage: deps.imageStorage }));
   app.use(`/${ROUTE_SEGMENTS.combos}`, createCombosModule());
   app.use(`/${ROUTE_SEGMENTS.kds}`, createKdsModule({ logger: deps.logger }));
   app.use(`/${ROUTE_SEGMENTS.reports}`, createReportsModule());
