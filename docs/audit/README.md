@@ -22,9 +22,9 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending
 | 1   | Public repository readiness: secrets, licensing, security policy, GitHub settings            | ✅     |
 | 2   | Environment variables: naming, local/CI/production matrix, where each one lives              | ✅     |
 | 3   | UI patterns guide: page vs panel vs dialog, skeletons, empty/error states, shared components | ✅     |
-| 4   | Backend audit, module by module                                                              | 🟡     |
-| 5   | Frontend audit, feature by feature                                                           | ⬜     |
-| 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ⬜     |
+| 4   | Backend audit, module by module                                                              | ✅     |
+| 5   | Frontend audit, feature by feature                                                           | 🟡     |
+| 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ✅     |
 | 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | ⬜     |
 
 After the audit: production deployment (new environment matrix) and the Wompi payment gateway.
@@ -70,6 +70,24 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
   host's variable name.
 - `INITIAL_ADMIN_EMAIL` documented; `render.yaml` lists every production variable.
 - Renames apply in Render with the EP-09 release (`docs/operations/deployment.md`, section 7).
+
+## Phase 4–6 changes worth knowing
+
+- **Bug fixes found by the review:** the reports API returned validation errors with code and
+  message swapped; order creation allowed 100 units while every other path capped at 99; the
+  page could stay unable to scroll after a panel closed under an open dialog.
+- **Boundaries enforced:** a local ESLint rule (`apps/backend/eslint-rules/module-boundaries.js`)
+  rejects any import of another module's internals; modules talk through their `index.ts`.
+  Order rows can only be written by the three orders repositories (existing rule, updated).
+- **Shared code:** `shared/money` (cents, rounding, COP format), `shared/meta/graph.client.ts`
+  (Meta Graph calls), the image lifecycle in catalog; on the frontend, the order form sections,
+  `SidePanel`, `MasterDetailLayout`, `ListSkeleton`, `usePanelParam`, `usePolling`,
+  `useInterval`, the scroll lock and the Bogota date helpers.
+- **Supply chain:** GitHub Actions pinned to commit SHAs (Dependabot keeps them updated).
+- **Performance, accepted:** the Métricas chunk is about 424 KB (≈120 KB gzip) because of the
+  chart library. It is already loaded only on that route and only admins open it, so it stays
+  as is; the main bundle is about 337 KB.
+- **Docs:** broken links in the documentation index fixed.
 
 ## Module checklists
 

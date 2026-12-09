@@ -1,6 +1,7 @@
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 
 import base from '../../eslint.config.base.js';
+import naticake from './eslint-rules/module-boundaries.js';
 
 // Backend ESLint config: shared base + backend-specific architecture rules.
 
@@ -37,6 +38,13 @@ export default [
       'simple-import-sort/imports': 'error',
       'simple-import-sort/exports': 'error',
     },
+  },
+  {
+    // Modules depend on each other only through their index.ts (tests may reach inside).
+    files: ['src/modules/**/*.ts'],
+    ignores: ['src/**/__tests__/**'],
+    plugins: { naticake },
+    rules: { 'naticake/module-boundaries': 'error' },
   },
   {
     files: ['src/**/*.ts'],
