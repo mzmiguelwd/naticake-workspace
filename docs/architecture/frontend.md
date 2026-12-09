@@ -21,27 +21,34 @@
 ```text
 apps/frontend/src/
 ├── App.tsx, main.tsx, index.css
-├── components/              # Shared UI primitives reused across multiple features
-│   ├── layout/              # AppLayout, PublicLayout, OfflineBanner
-│   └── ui/states/           # Reusable loading, empty, error, success, conflict states (EC-01..09)
-├── features/                # Domain-isolated feature folders
-│   ├── auth/                # LoginView, auth.store, auth.api, auth.utils + __tests__/
-│   ├── pos/                 # PosView (point of sale)
-│   ├── kitchen/             # KitchenView (KDS)
-│   ├── orders/              # OrdersView (list, detail, partial edits, payments, cancel)
-│   ├── events/              # EventsView, EventDetailView
-│   ├── catalog/             # CatalogView (categories, products, images) + __tests__/
-│   ├── customers/           # CustomersView (search & order history)
-│   ├── users/               # UsersView (staff management)
-│   ├── metrics/             # MetricsView (reports & analytics)
-│   ├── dev/                 # DevView (sandbox / TestPhone registry) + __tests__/
-│   ├── profile/             # ProfileView (current session info)
-│   └── error/               # NotFoundView (404)
-├── hooks/                   # Shared React hooks (e.g. useDebounce) + __tests__/
-├── lib/                     # Cross-cutting transport (apiFetch, http) + __tests__/
-├── routes/                  # router.tsx, navigation.ts, route guards + __tests__/
-└── types/                   # Global TypeScript declarations
+├── components/
+│   ├── layout/              # AppLayout, MasterDetailLayout, PublicLayout, OfflineBanner
+│   └── ui/                  # Button, Dialog, SidePanel, FormField, … and states/ (ListSkeleton, EmptyState, ErrorState…)
+├── features/                # One folder per screen or domain, each with its README.md
+│   ├── auth/                # Login and the in-memory session store
+│   ├── pos/                 # Caja: checkout, manual entry, today's orders
+│   ├── kitchen/             # Cocina (KDS) with live updates over SSE
+│   ├── chats/               # WhatsApp inbox (human handoff)
+│   ├── orders/              # Order history, detail panel, dialogs, order-form/ shared with the checkout
+│   ├── customers/           # Customer directory and history
+│   ├── catalog/             # Categories, products, images
+│   ├── combos/              # POS combos
+│   ├── events/              # Fairs and events
+│   ├── metrics/             # Sales analytics
+│   ├── settings/            # Opening hours, exceptions, bot settings
+│   ├── users/               # Staff accounts
+│   ├── dev/                 # Test phones and API status (developer role)
+│   ├── profile/             # The signed-in user
+│   └── error/               # Not found, access denied
+├── hooks/                   # useRequest, usePolling, useInterval, usePanelParam, useDebounce…
+├── lib/                     # HTTP client, ApiError, toasts, scroll lock
+├── routes/                  # router.tsx, navigation.ts (route permissions), guards
+└── utils/                   # currency and Bogota date helpers
 ```
+
+Every feature folder has a `README.md` with its route and permission, screens, API calls and the
+rules worth knowing. Shared UI decisions (page, panel or dialog; skeletons; copy) are in
+[ui-patterns.md](ui-patterns.md).
 
 ---
 

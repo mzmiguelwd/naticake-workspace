@@ -99,19 +99,22 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 
 | Backend module   | Status | Frontend feature | Status |
 | ---------------- | ------ | ---------------- | ------ |
-| orders           | ✅     | orders           | ⬜     |
-| bot              | ✅     | pos              | ⬜     |
-| catalog          | ✅     | chats            | ⬜     |
-| customers        | ✅     | customers        | ⬜     |
-| kds              | ✅     | kitchen          | ⬜     |
-| online-payments  | ✅     | catalog          | ⬜     |
-| whatsapp         | ✅     | events           | ⬜     |
-| whatsapp-catalog | ✅     | combos           | ⬜     |
-| settings         | ✅     | settings         | ⬜     |
-| events           | ✅     | metrics          | ⬜     |
-| combos           | ✅     | users            | ⬜     |
-| users            | ✅     | auth             | ⬜     |
-| auth             | ✅     | profile          | ⬜     |
-| reports          | ✅     | dev              | ⬜     |
-| test-phones      | ✅     | error            | ⬜     |
+| orders           | ✅     | orders           | ✅     |
+| bot              | ✅     | pos              | ✅     |
+| catalog          | ✅     | chats            | ✅     |
+| customers        | ✅     | customers        | ✅     |
+| kds              | ✅     | kitchen          | 🟡     |
+| online-payments  | ✅     | catalog          | 🟡     |
+| whatsapp         | ✅     | events           | 🟡     |
+| whatsapp-catalog | ✅     | combos           | 🟡     |
+| settings         | ✅     | settings         | 🟡     |
+| events           | ✅     | metrics          | 🟡     |
+| combos           | ✅     | users            | 🟡     |
+| users            | ✅     | auth             | 🟡     |
+| auth             | ✅     | profile          | 🟡     |
+| reports          | ✅     | dev              | 🟡     |
+| test-phones      | ✅     | error            | 🟡     |
 | health           | ✅     |                  |        |
+
+🟡 Frontend: README, skeletons and shared helpers done; the per-feature checklist (copy in
+constants, accessible names, tests for utils) is still pending for these features.

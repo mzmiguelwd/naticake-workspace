@@ -1,6 +1,6 @@
 # UI Patterns
 
-- **Status:** Accepted (audit phase 3, 2026-12-08). Applied feature by feature in phase 5.
+- **Status:** Accepted (audit phase 3, 2026-12-08). Applied in phase 5 (2026-12-09).
 
 How the web app chooses containers, loading indicators and feedback, so every screen behaves
 the same way. Mobile first: staff use phones and tablets at the counter and in the kitchen.
@@ -68,18 +68,19 @@ Rules:
 
 ## 6. Shared building blocks
 
-Existing (`src/components/ui`): `Button`, `Dialog`, `ConfirmDialog`, `ImagePreviewDialog`,
+UI (`src/components/ui`): `Button`, `Dialog`, `SidePanel`, `ConfirmDialog`, `ImagePreviewDialog`,
 `FilterPills`, `FilterSelect`, `FormField`, `InlineAlert`, `PageHeader`, `Pagination`,
-`SearchInput`, `Toaster`, and the states (`EmptyState`, `ErrorState`, `LoadingState`,
-`ConflictState`, `SuccessState`).
+`SearchInput`, `Toaster`, and the states (`ListSkeleton`, `EmptyState`, `ErrorState`,
+`ConflictState`, `SuccessState`; `LoadingState` only for development tools).
 
-Missing, to extract in phase 5/6:
+Layout (`src/components/layout`): `AppLayout`, `MasterDetailLayout`.
 
-- **`MasterDetailLayout`** (list + sticky panel, mobile switch, `?id=` in the URL), from Clientes.
-- **Bogota date/time formatting** (`src/utils/datetime.ts`): duplicated today in kitchen,
-  orders, chats and settings.
-- **`usePolling`** hook: duplicated in chats and orders.
-- **`StatusBadge`** for order/payment states and **`Avatar`** (initial in a circle).
+Hooks and helpers: `usePanelParam` (open panel or selection in the URL), `usePolling`,
+`useInterval`, `useRequest`; `lockBodyScroll` (counted, for every overlay);
+`utils/date.ts` (`BOGOTA_TIME_ZONE`, `bogotaDateKey`, `formatBogotaTime`); `utils/currency.ts`.
+
+Order badges live in `features/orders/components/OrderBadges.tsx`. An `Avatar` component is still
+pending (initials circles are drawn inline in chats, users and customers).
 
 ## 7. Screen decisions
 
