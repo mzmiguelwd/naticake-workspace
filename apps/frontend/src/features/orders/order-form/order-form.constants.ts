@@ -30,6 +30,7 @@ export const ORDER_FORM_MESSAGES = {
     internationalPhone: (min: number, max: number) =>
       `Ingresa un número internacional válido (${min} a ${max} dígitos en total).`,
     addressTooShort: `Debe tener al menos ${MIN_DELIVERY_ADDRESS_LENGTH} caracteres.`,
+    feeRequired: 'Escribe el costo del domicilio. Si no se cobra, escribe 0.',
     invalidFee: 'Tarifa inválida.',
     discountAboveSubtotal: 'El descuento no puede superar el subtotal.',
     totalNotPositive: 'El total del pedido debe ser mayor a cero.',

@@ -27,7 +27,7 @@ export const TODAY_ORDERS_MESSAGES = {
     notifyReady: 'Avisar que está listo',
     notifying: 'Avisando…',
     pay: 'Cobrar',
-    deliver: 'Marcar entregado',
+    deliver: 'Entregar',
     delivering: 'Entregando…',
   },
   toasts: {
@@ -41,6 +41,6 @@ export const TODAY_ORDERS_MESSAGES = {
     cancelled: (orderNumber: number) => `Pedido #${orderNumber} anulado.`,
     cancelFailed: 'No se pudo anular el pedido.',
     paid: (orderNumber: number) => `Pago registrado en el pedido #${orderNumber}.`,
-    payFailed: 'No se pudo registrar el pago.',
+    payFailed: 'No fue posible registrar el pago.',
   },
 } as const;

@@ -69,7 +69,7 @@ describe('validateEditOrder', () => {
     expect(errors).toMatchObject({
       customerPhone: V.phoneRequired,
       deliveryAddress: V.addressTooShort,
-      deliveryFee: V.invalidFee,
+      deliveryFee: V.feeRequired,
     });
   });
 

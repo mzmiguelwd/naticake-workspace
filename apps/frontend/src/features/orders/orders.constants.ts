@@ -71,7 +71,7 @@ export const BACKDATED_THRESHOLD_MS = 5 * 60_000;
 export const ORDER_ACTION_MESSAGES = {
   collect: 'Cobrar',
   deliver: 'Entregar',
-  delivered: (orderNumber: string) => `Pedido ${orderNumber} marcado como entregado.`,
+  delivered: (orderNumber: string) => `Pedido ${orderNumber} entregado.`,
   deliverFailed: 'No se pudo marcar el pedido como entregado.',
   paymentRecorded: (orderNumber: string) => `Pago registrado en el pedido ${orderNumber}.`,
   paymentFailed: 'No fue posible registrar el pago.',

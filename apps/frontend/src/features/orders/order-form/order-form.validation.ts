@@ -54,8 +54,11 @@ export function validateDeliveryFields(
     errors.deliveryAddress = ORDER_FORM_MESSAGES.validation.addressTooShort;
   }
 
+  // 0 is valid: someone from the team may take it without charging the customer.
   const fee = Number(values.deliveryFee);
-  if (values.deliveryFee.trim() === '' || !Number.isFinite(fee) || fee < 0) {
+  if (values.deliveryFee.trim() === '') {
+    errors.deliveryFee = ORDER_FORM_MESSAGES.validation.feeRequired;
+  } else if (!Number.isFinite(fee) || fee < 0) {
     errors.deliveryFee = ORDER_FORM_MESSAGES.validation.invalidFee;
   }
 }

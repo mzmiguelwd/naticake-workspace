@@ -93,6 +93,50 @@ describe('OrderCheckoutPanel', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('focuses the delivery fee when it is the only thing missing', async () => {
+    const create = vi.spyOn(ordersApi, 'create');
+    renderPanel();
+
+    fireEvent.click(sectionButton(ORDER_FORM_SECTIONS.customer));
+    fireEvent.change(document.getElementById('order-phone') as HTMLInputElement, {
+      target: { value: '3001234567' },
+    });
+    fireEvent.click(sectionButton(ORDER_FORM_SECTIONS.delivery));
+    fireEvent.click(screen.getByRole('button', { name: ORDER_FORM_MESSAGES.delivery.delivery }));
+    fireEvent.change(document.getElementById('delivery-address') as HTMLTextAreaElement, {
+      target: { value: 'Calle 5 # 38-25, San Fernando' },
+    });
+    fireEvent.click(submitButton());
+
+    expect(await screen.findByText(ORDER_FORM_MESSAGES.validation.feeRequired)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.id).toBe('delivery-fee'));
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a free delivery (fee 0)', async () => {
+    const create = vi
+      .spyOn(ordersApi, 'create')
+      .mockResolvedValue({ id: 'o-2', orderNumber: 106 } as CreatedOrder);
+    renderPanel();
+
+    fireEvent.click(sectionButton(ORDER_FORM_SECTIONS.customer));
+    fireEvent.change(document.getElementById('order-phone') as HTMLInputElement, {
+      target: { value: '3001234567' },
+    });
+    fireEvent.click(sectionButton(ORDER_FORM_SECTIONS.delivery));
+    fireEvent.click(screen.getByRole('button', { name: ORDER_FORM_MESSAGES.delivery.delivery }));
+    fireEvent.change(document.getElementById('delivery-address') as HTMLTextAreaElement, {
+      target: { value: 'Calle 5 # 38-25, San Fernando' },
+    });
+    fireEvent.change(document.getElementById('delivery-fee') as HTMLInputElement, {
+      target: { value: '0' },
+    });
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0][0]).toMatchObject({ deliveryMethod: 'DELIVERY', deliveryFee: 0 });
+  });
+
   it('shows the API message when the order cannot be created', async () => {
     vi.spyOn(ordersApi, 'create').mockRejectedValue(
       new ApiError('Un producto ya no está disponible.', 409),

@@ -39,6 +39,15 @@ describe('validateDeliveryFields', () => {
     expect(errors).toEqual({});
   });
 
+  it('asks for the fee when it is empty', () => {
+    const errors: OrderFormErrors = {};
+    validateDeliveryFields(
+      { deliveryMethod: 'DELIVERY', deliveryAddress: 'Calle 5 # 38-25', deliveryFee: ' ' },
+      errors,
+    );
+    expect(errors.deliveryFee).toBe(V.feeRequired);
+  });
+
   it('accepts a free delivery but not a negative fee', () => {
     const ok: OrderFormErrors = {};
     validateDeliveryFields(
