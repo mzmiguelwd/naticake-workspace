@@ -1,4 +1,8 @@
-import type { OrderPaymentStatus, OrderStatus } from '../orders/orders.types';
+import {
+  OPEN_STATUSES,
+  type OrderHistoryFilter,
+  UNPAID_STATUSES,
+} from '../orders/components/order-history/order-history.constants';
 
 /** Mirrors the backend page size (apps/backend/src/modules/customers/customers.constants.ts). */
 export const CUSTOMERS_PAGE_SIZE = 20;
@@ -62,12 +66,8 @@ export const CUSTOMERS_MESSAGES = {
     delivered: 'Entregados',
   },
   ordersFilterLabel: 'Filtrar pedidos del cliente',
-  loadingOrders: 'Cargando pedidos',
-  ordersCount: (total: number, filtered: boolean) =>
-    `${total} ${filtered ? 'resultado' : 'pedido'}${total === 1 ? '' : 's'}`,
   historyEmptyHint: 'Cuando registres pedidos asociados a este cliente, aparecerán aquí.',
   historyFilteredHint: 'Prueba cambiando el filtro para ver el resto de pedidos del cliente.',
-  viewAll: 'Ver todos',
   updated: 'Cliente actualizado correctamente.',
   updateFailed: 'No fue posible actualizar el cliente.',
 } as const;
@@ -116,24 +116,18 @@ export type CustomerOrderFilter =
   'ALL' | 'TO_COLLECT' | 'TO_DELIVER' | 'PAID' | 'DELIVERED' | 'CANCELLED';
 
 /** Filters of the customer's order history, with the empty message of each. */
-export const CUSTOMER_ORDER_FILTERS: {
-  value: CustomerOrderFilter;
-  label: string;
-  statuses?: OrderStatus[];
-  paymentStatuses?: OrderPaymentStatus[];
-  empty: string;
-}[] = [
+export const CUSTOMER_ORDER_FILTERS: OrderHistoryFilter<CustomerOrderFilter>[] = [
   { value: 'ALL', label: 'Todos', empty: CUSTOMERS_MESSAGES.historyEmpty },
   {
     value: 'TO_COLLECT',
     label: 'Por cobrar',
-    paymentStatuses: ['UNPAID', 'PARTIALLY_PAID'],
+    paymentStatuses: UNPAID_STATUSES,
     empty: 'No hay pedidos pendientes por cobrar de este cliente.',
   },
   {
     value: 'TO_DELIVER',
     label: 'Por entregar',
-    statuses: ['PENDING', 'IN_PREPARATION', 'READY'],
+    statuses: OPEN_STATUSES,
     empty: 'No hay pedidos pendientes por entregar de este cliente.',
   },
   {

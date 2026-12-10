@@ -2,7 +2,11 @@ import { useState, type ReactNode } from 'react';
 
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { toApiError } from '../../../hooks/useRequest';
+import { EVENTS_MESSAGES } from '../events.constants';
 import type { EventItem } from '../events.types';
+
+const M = EVENTS_MESSAGES.delete;
+const CONFLICT_STATUS = 409;
 
 interface DeleteEventDialogProps {
   event: EventItem;
@@ -15,26 +19,29 @@ function getDescription(event: EventItem, blocked: boolean): ReactNode {
   if (!blocked) {
     return (
       <>
-        ¿Eliminar permanentemente{' '}
-        <strong className="font-bold text-on-surface">{event.name}</strong>? Esta acción solo es
-        posible si no tiene pedidos asociados y no se puede deshacer.
+        {M.question.before} <strong className="font-bold text-on-surface">{event.name}</strong>
+        {M.question.after}
       </>
     );
   }
 
   return event.status === 'ACTIVE' ? (
     <>
-      <strong className="font-bold text-on-surface">{event.name}</strong> ya tiene pedidos asociados
-      y no se puede eliminar. ¿Deseas cerrarlo para que deje de aparecer en caja?
+      <strong className="font-bold text-on-surface">{event.name}</strong>
+      {M.blockedActive}
     </>
   ) : (
     <>
-      <strong className="font-bold text-on-surface">{event.name}</strong> ya tiene pedidos asociados
-      y debe conservarse en el historial. El evento ya se encuentra cerrado.
+      <strong className="font-bold text-on-surface">{event.name}</strong>
+      {M.blockedClosed}
     </>
   );
 }
 
+/**
+ * Deletes an event without orders. One with orders is kept for the history: if it is active, the
+ * dialog offers to close it instead.
+ */
 export function DeleteEventDialog({
   event,
   onDelete,
@@ -48,9 +55,9 @@ export function DeleteEventDialog({
   const isBlockedActive = blocked && event.status === 'ACTIVE';
   const isInfoOnly = blocked && !isBlockedActive;
 
-  let confirmLabel = 'Eliminar';
-  if (isBlockedActive) confirmLabel = 'Cerrar evento';
-  if (isInfoOnly) confirmLabel = 'Entendido';
+  let confirmLabel: string = M.confirm;
+  if (isBlockedActive) confirmLabel = M.closeEvent;
+  if (isInfoOnly) confirmLabel = M.understood;
 
   async function handleConfirm() {
     if (isInfoOnly) {
@@ -69,12 +76,9 @@ export function DeleteEventDialog({
       }
       onClose();
     } catch (err) {
-      const apiError = toApiError(
-        err,
-        isBlockedActive ? 'No se pudo cerrar el evento.' : 'No se pudo eliminar el evento.',
-      );
+      const apiError = toApiError(err, isBlockedActive ? M.closeFailed : M.deleteFailed);
 
-      if (!blocked && apiError.status === 409) {
+      if (!blocked && apiError.status === CONFLICT_STATUS) {
         setBlocked(true);
         return;
       }
@@ -87,7 +91,7 @@ export function DeleteEventDialog({
 
   return (
     <ConfirmDialog
-      title={blocked ? 'No se puede eliminar' : 'Eliminar evento'}
+      title={blocked ? M.blockedTitle : M.title}
       description={getDescription(event, blocked)}
       confirmLabel={confirmLabel}
       variant={isInfoOnly ? 'primary' : 'danger'}

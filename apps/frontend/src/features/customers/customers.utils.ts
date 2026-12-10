@@ -1,7 +1,5 @@
 import {
-  CUSTOMER_ORDER_FILTERS,
   CUSTOMER_PHONE_RULES as R,
-  type CustomerOrderFilter,
   CUSTOMERS_MESSAGES,
   DISPLAY_LOCALE,
   EDIT_CUSTOMER_MESSAGES,
@@ -38,12 +36,6 @@ export const formatDateTime = (iso: string | null) =>
 
 export function formatPhone(phone: string): string {
   return phone.startsWith('+') ? phone : `+${phone}`;
-}
-
-/** Status and payment filters of one history filter. */
-export function customerOrderFilterQuery(filter: CustomerOrderFilter) {
-  const option = CUSTOMER_ORDER_FILTERS.find((item) => item.value === filter);
-  return { status: option?.statuses, paymentStatus: option?.paymentStatuses };
 }
 
 const onlyDigits = (value: string) => value.replace(/\D/g, '');

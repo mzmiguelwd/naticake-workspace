@@ -8,32 +8,51 @@ import { Pagination } from '../../../../components/ui/Pagination';
 import { EmptyState } from '../../../../components/ui/states/EmptyState';
 import { ListSkeleton } from '../../../../components/ui/states/ListSkeleton';
 import { can, useAuthStore } from '../../../auth/auth.store';
-import { OrderCard } from '../../../orders/components/OrderCard';
-import { OrderCardActions } from '../../../orders/components/OrderCardActions';
-import { OrderQuickActionDialogs } from '../../../orders/components/OrderQuickActionDialogs';
-import { useOrderQuickActions } from '../../../orders/components/useOrderQuickActions';
-import type { useOrders } from '../../../orders/orders.hooks';
-import type { OrderListItem } from '../../../orders/orders.types';
-import { orderBalance, orderDetailActions } from '../../../orders/orders.utils';
+import type { useOrders } from '../../orders.hooks';
+import type { OrderListItem } from '../../orders.types';
+import { orderBalance, orderDetailActions } from '../../orders.utils';
+import { OrderCard } from '../OrderCard';
+import { OrderCardActions } from '../OrderCardActions';
+import { OrderQuickActionDialogs } from '../OrderQuickActionDialogs';
+import { useOrderQuickActions } from '../useOrderQuickActions';
 import {
-  CUSTOMER_ORDER_FILTERS,
-  type CustomerOrderFilter,
-  CUSTOMERS_MESSAGES as M,
-} from '../../customers.constants';
-import { customerOrderFilterQuery, formatDateTime } from '../../customers.utils';
+  historyFilterQuery,
+  ORDER_HISTORY_MESSAGES as M,
+  type OrderHistoryFilter,
+} from './order-history.constants';
 
-interface CustomerOrderHistoryProps {
+interface OrderHistorySectionProps<Key extends string> {
+  title: string;
+  /** h3 when the history sits under the page's own h2. */
+  headingLevel?: 'h2' | 'h3';
   orders: ReturnType<typeof useOrders>;
+  filters: OrderHistoryFilter<Key>[];
+  allKey: Key;
+  filterLabel: string;
+  emptyHint: string;
+  filteredHint: string;
+  timestampOf: (order: OrderListItem) => string;
+  /** Hide the customer on each card when the page is already about one customer. */
+  hideCustomer?: boolean;
   onOpenOrder: (orderId: string) => void;
   onChanged: () => Promise<void>;
 }
 
-/** The customer's orders, filtered and paginated; collect and deliver from each card. */
-export function CustomerOrderHistory({
+/** Orders of a customer or an event: filters, count, cards with collect and deliver, pages. */
+export function OrderHistorySection<Key extends string>({
+  title,
+  headingLevel: Heading = 'h2',
   orders,
+  filters,
+  allKey,
+  filterLabel,
+  emptyHint,
+  filteredHint,
+  timestampOf,
+  hideCustomer = false,
   onOpenOrder,
   onChanged,
-}: Readonly<CustomerOrderHistoryProps>) {
+}: Readonly<OrderHistorySectionProps<Key>>) {
   const auth = useAuthStore();
   const perms = {
     viewFinancials: can(auth, 'orders:view_financials'),
@@ -42,17 +61,18 @@ export function CustomerOrderHistory({
     edit: false,
     cancel: false,
   };
-  const [filter, setFilter] = useState<CustomerOrderFilter>('ALL');
+  const [filter, setFilter] = useState<Key>(allKey);
   const quickActions = useOrderQuickActions(onChanged);
 
   const { data, isLoading, error, updateFilters, refresh } = orders;
   const list = data?.data ?? [];
   const pagination = data?.pagination;
   const isReady = !isLoading && !error;
+  const isFiltered = filter !== allKey;
 
-  const changeFilter = (next: CustomerOrderFilter) => {
+  const changeFilter = (next: Key) => {
     setFilter(next);
-    updateFilters({ ...customerOrderFilterQuery(next), page: 1 });
+    updateFilters({ ...historyFilterQuery(filters, next), page: 1 });
   };
 
   const renderActions = (order: OrderListItem) => {
@@ -71,22 +91,22 @@ export function CustomerOrderHistory({
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-base font-bold text-on-surface">{M.historyTitle}</h3>
+        <Heading className="text-base font-bold text-on-surface">{title}</Heading>
         <FilterPills
-          options={CUSTOMER_ORDER_FILTERS}
+          options={filters}
           value={filter}
           onChange={changeFilter}
-          ariaLabel={M.ordersFilterLabel}
+          ariaLabel={filterLabel}
         />
       </div>
 
       {isReady && (
         <p className="text-xs font-semibold tabular-nums text-on-surface-variant">
-          {M.ordersCount(pagination?.total ?? list.length, filter !== 'ALL')}
+          {M.count(pagination?.total ?? list.length, isFiltered)}
         </p>
       )}
 
-      {isLoading && <ListSkeleton variant="card" rows={3} label={M.loadingOrders} />}
+      {isLoading && <ListSkeleton variant="card" rows={3} label={M.loading} />}
 
       {!isLoading && error && (
         <InlineAlert message={error.message} onRetry={() => void refresh()} />
@@ -95,13 +115,11 @@ export function CustomerOrderHistory({
       {isReady && list.length === 0 && (
         <EmptyState
           icon={ShoppingBag}
-          title={
-            CUSTOMER_ORDER_FILTERS.find((item) => item.value === filter)?.empty ?? M.historyEmpty
-          }
-          description={filter === 'ALL' ? M.historyEmptyHint : M.historyFilteredHint}
+          title={filters.find((item) => item.value === filter)?.empty ?? ''}
+          description={isFiltered ? filteredHint : emptyHint}
           action={
-            filter !== 'ALL' && (
-              <Button size="sm" variant="secondary" onClick={() => changeFilter('ALL')}>
+            isFiltered && (
+              <Button size="sm" variant="secondary" onClick={() => changeFilter(allKey)}>
                 {M.viewAll}
               </Button>
             )
@@ -117,8 +135,8 @@ export function CustomerOrderHistory({
               order={order}
               onClick={onOpenOrder}
               showFinancials={perms.viewFinancials}
-              hideCustomer
-              timestampLabel={formatDateTime(order.createdAt)}
+              hideCustomer={hideCustomer}
+              timestampLabel={timestampOf(order)}
               actions={renderActions(order)}
             />
           ))}

@@ -6,13 +6,14 @@ import { ErrorState } from '../../../../components/ui/states/ErrorState';
 import { usePanelParam } from '../../../../hooks/usePanelParam';
 import { can, useAuthStore } from '../../../auth/auth.store';
 import { OrderDetailPanel } from '../../../orders/components/order-detail/OrderDetailPanel';
+import { OrderHistorySection } from '../../../orders/components/order-history/OrderHistorySection';
 import { ORDER_PANEL_PARAM } from '../../../orders/orders.constants';
 import { useOrders } from '../../../orders/orders.hooks';
-import { CUSTOMERS_MESSAGES as M } from '../../customers.constants';
+import { CUSTOMER_ORDER_FILTERS, CUSTOMERS_MESSAGES as M } from '../../customers.constants';
 import { useCustomerDetail } from '../../customers.hooks';
+import { formatDateTime } from '../../customers.utils';
 import { CustomerDetailSkeleton } from './CustomerDetailSkeleton';
 import { CustomerMetrics } from './CustomerMetrics';
-import { CustomerOrderHistory } from './CustomerOrderHistory';
 import { CustomerProfileCard } from './CustomerProfileCard';
 import { EditCustomerDialog } from './EditCustomerDialog';
 import { useCustomerEdit } from './useCustomerEdit';
@@ -70,8 +71,17 @@ function CustomerDetailContent({
         onClose={onClose}
       />
       <CustomerMetrics customer={customer} />
-      <CustomerOrderHistory
+      <OrderHistorySection
+        title={M.historyTitle}
+        headingLevel="h3"
         orders={orders}
+        filters={CUSTOMER_ORDER_FILTERS}
+        allKey="ALL"
+        filterLabel={M.ordersFilterLabel}
+        emptyHint={M.historyEmptyHint}
+        filteredHint={M.historyFilteredHint}
+        timestampOf={(order) => formatDateTime(order.createdAt)}
+        hideCustomer
         onOpenOrder={setSelectedOrderId}
         onChanged={refreshAll}
       />

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { CUSTOMERS_MESSAGES, EDIT_CUSTOMER_MESSAGES } from '../customers.constants';
 import {
   buildCustomerUpdate,
-  customerOrderFilterQuery,
   formatDate,
   formatPhone,
   parseCustomerPhone,
@@ -18,20 +17,6 @@ describe('formatters', () => {
     expect(formatPhone('+573001234567')).toBe('+573001234567');
     expect(formatDate(null)).toBe(CUSTOMERS_MESSAGES.noDate);
     expect(formatDate('not a date')).toBe(CUSTOMERS_MESSAGES.noDate);
-  });
-});
-
-describe('customerOrderFilterQuery', () => {
-  it('maps each history filter to status and payment filters', () => {
-    expect(customerOrderFilterQuery('ALL')).toEqual({
-      status: undefined,
-      paymentStatus: undefined,
-    });
-    expect(customerOrderFilterQuery('TO_COLLECT').paymentStatus).toEqual([
-      'UNPAID',
-      'PARTIALLY_PAID',
-    ]);
-    expect(customerOrderFilterQuery('CANCELLED').status).toEqual(['CANCELLED']);
   });
 });
 
