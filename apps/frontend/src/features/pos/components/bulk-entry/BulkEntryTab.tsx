@@ -55,6 +55,7 @@ export function BulkEntryTab() {
   return (
     <>
       <form
+        noValidate
         onSubmit={(event) => void form.submit(event)}
         className="flex flex-col gap-5 pb-20 animate-in fade-in slide-in-from-right-2 duration-300"
       >

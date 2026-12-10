@@ -65,7 +65,8 @@ export function OrderCheckoutPanel({
   const selectedEventName = activeEvents.find((item) => item.id === values.eventId)?.name;
 
   return (
-    <form onSubmit={(event) => void actions.submit(event)} className="space-y-4">
+    // noValidate: our validation opens the section with the error and explains it in Spanish.
+    <form noValidate onSubmit={(event) => void actions.submit(event)} className="space-y-4">
       <div className="space-y-2">
         <OrderFormSection
           title={ORDER_FORM_SECTIONS.discount}

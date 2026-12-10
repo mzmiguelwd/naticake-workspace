@@ -37,7 +37,12 @@ export function EditOrderDialog({
 
   return (
     <Dialog title={M.title(formatOrderNumber(order))} size="lg" onClose={form.close}>
-      <form onSubmit={(event) => void form.submit(event)} className="flex flex-col gap-4">
+      {/* noValidate: our validation opens the section with the error, as in the checkout. */}
+      <form
+        noValidate
+        onSubmit={(event) => void form.submit(event)}
+        className="flex flex-col gap-4"
+      >
         <EditOrderItemsSection
           items={form.items}
           addableProducts={form.addableProducts}
