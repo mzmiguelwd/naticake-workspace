@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatBogotaDate, formatCop, formatMinutes, getPresetRange } from '../metrics.utils';
+import {
+  canStepForward,
+  formatBogotaDate,
+  formatCop,
+  formatMinutes,
+  getPresetRange,
+  percentOf,
+  sortProducts,
+  stepPeriod,
+} from '../metrics.utils';
 
 describe('metrics.utils', () => {
   it('formats dates in America/Bogota timezone', () => {
@@ -36,5 +45,49 @@ describe('metrics.utils', () => {
   it('formats preparation minutes and null values', () => {
     expect(formatMinutes(32.45)).toBe('32.5 min');
     expect(formatMinutes(null)).toBe('—');
+  });
+});
+
+describe('period steps', () => {
+  const today = '2026-12-10';
+
+  it('steps days, weeks and months, never past today', () => {
+    expect(stepPeriod('day', { from: '2026-12-09', to: '2026-12-09' }, 1, today)).toEqual({
+      from: '2026-12-10',
+      to: '2026-12-10',
+    });
+    expect(stepPeriod('day', { from: today, to: today }, 1, today)).toBeNull();
+    expect(stepPeriod('week', { from: '2026-12-07', to: today }, -1, today)).toEqual({
+      from: '2026-11-30',
+      to: '2026-12-06',
+    });
+    expect(stepPeriod('month', { from: '2026-11-01', to: '2026-11-30' }, 1, today)).toEqual({
+      from: '2026-12-01',
+      to: today,
+    });
+    expect(stepPeriod('custom', { from: today, to: today }, -1, today)).toBeNull();
+  });
+
+  it('knows when "next" can move', () => {
+    expect(canStepForward('day', { from: '2026-12-09', to: '2026-12-09' }, today)).toBe(true);
+    expect(canStepForward('week', { from: '2026-12-07', to: today }, today)).toBe(false);
+    expect(canStepForward('month', { from: '2026-11-01', to: '2026-11-30' }, today)).toBe(true);
+  });
+});
+
+describe('breakdown helpers', () => {
+  const products = [
+    { productId: 'a', productName: 'A', categoryName: 'C', unitsSold: 3, grossAmount: '9000' },
+    { productId: 'b', productName: 'B', categoryName: 'C', unitsSold: 5, grossAmount: '5000' },
+  ];
+
+  it('sorts products by units or revenue', () => {
+    expect(sortProducts(products, 'units').map((p) => p.productId)).toEqual(['b', 'a']);
+    expect(sortProducts(products, 'revenue').map((p) => p.productId)).toEqual(['a', 'b']);
+  });
+
+  it('rounds shares and avoids dividing by zero', () => {
+    expect(percentOf(1, 3)).toBe(33);
+    expect(percentOf(5, 0)).toBe(0);
   });
 });

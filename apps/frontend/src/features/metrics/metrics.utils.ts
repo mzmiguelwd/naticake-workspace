@@ -1,4 +1,5 @@
-import type { DateRange, MetricsPreset, SalesGroupBy } from './metrics.types';
+import type { ProductSortMode } from './metrics.constants';
+import type { DateRange, MetricsPreset, SalesGroupBy, TopProductMetric } from './metrics.types';
 import { BOGOTA_TIME_ZONE, bogotaDateKey } from '../../utils/date';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -129,4 +130,54 @@ export function formatShortDate(isoDate: string): string {
 export function formatMinutes(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return '—';
   return `${value.toFixed(1)} min`;
+}
+
+/**
+ * The previous or next day, week or month. Null when the step would start after today (metrics
+ * never show the future); a custom range has no steps.
+ */
+export function stepPeriod(
+  preset: MetricsPreset,
+  range: DateRange,
+  delta: -1 | 1,
+  today: string,
+): DateRange | null {
+  if (preset === 'day') {
+    const day = shiftBogotaDate(range.from, delta);
+    return day > today ? null : { from: day, to: day };
+  }
+  if (preset === 'week') {
+    const monday = shiftBogotaDate(range.from, delta * 7);
+    return monday > today ? null : getWeekRange(monday, today);
+  }
+  if (preset === 'month') {
+    const month = shiftYearMonth(range.from.slice(0, 7), delta);
+    return month > today.slice(0, 7) ? null : getMonthRange(month, today);
+  }
+  return null;
+}
+
+/** Whether "next" has somewhere to go (the period does not reach today yet). */
+export function canStepForward(preset: MetricsPreset, range: DateRange, today: string): boolean {
+  if (preset === 'day') return range.from < today;
+  if (preset === 'week') return range.to < today;
+  if (preset === 'month') return range.from.slice(0, 7) < today.slice(0, 7);
+  return false;
+}
+
+/** Whole percentage of part over total, 0 when there is no total. */
+export function percentOf(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
+/** Best sellers first, by units or by revenue. */
+export function sortProducts(products: TopProductMetric[], mode: ProductSortMode) {
+  const value = (product: TopProductMetric) =>
+    mode === 'revenue' ? Number(product.grossAmount) || 0 : product.unitsSold;
+  return [...products].sort((a, b) => value(b) - value(a));
+}
+
+/** The value a product bar is drawn with, for the current sort. */
+export function productBarValue(product: TopProductMetric, mode: ProductSortMode): number {
+  return mode === 'revenue' ? Number(product.grossAmount) || 0 : product.unitsSold;
 }
