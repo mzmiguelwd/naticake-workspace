@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { API_BASE_PATH } from '../../lib/http';
+import { DEV_MESSAGES, HEALTH_TIMEOUT_MS } from './dev.constants';
+
+const M = DEV_MESSAGES.health;
 
 const STATE_STYLES: Record<State['kind'], { card: string; indicator: string }> = {
   ok: { card: 'border-green-500 text-green-700', indicator: 'bg-green-500' },
@@ -14,12 +17,12 @@ type State =
   | { kind: 'error'; message: string };
 
 function getErrorMessage(error: unknown, timedOut: boolean): string {
-  if (timedOut) return 'El backend tardó demasiado en responder';
+  if (timedOut) return M.timeout;
   if (error instanceof Error) return error.message;
-  return 'Error desconocido';
+  return M.unknown;
 }
 
-// Componente de diagnóstico: verifica la conexión con el backend (GET /health).
+/** Checks the connection to the backend (GET /health) and shows its answer and latency. */
 export function ApiStatus() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -32,13 +35,13 @@ export function ApiStatus() {
     const timeout = setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 60_000);
+    }, HEALTH_TIMEOUT_MS);
 
     const start = performance.now();
 
     fetch(`${API_BASE_PATH}/health`, { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error(`El backend respondió ${res.status}`);
+        if (!res.ok) throw new Error(M.status(res.status));
         return res.json() as Promise<unknown>;
       })
       .then((data) => {
@@ -63,7 +66,6 @@ export function ApiStatus() {
     setAttempt((n) => n + 1);
   };
 
-  // Clases dinámicas de Tailwind según el estado
   const { card: colorClass, indicator: bgIndicator } = STATE_STYLES[state.kind];
 
   return (
@@ -73,14 +75,14 @@ export function ApiStatus() {
           className={`w-3 h-3 rounded-full ${bgIndicator} ${state.kind === 'loading' ? 'animate-pulse' : ''}`}
         />
         <strong className="font-semibold text-on-surface text-sm">
-          {state.kind === 'loading' && 'Conectando con el backend…'}
-          {state.kind === 'ok' && `Conectado (${state.ms} ms)`}
-          {state.kind === 'error' && 'Sin conexión'}
+          {state.kind === 'loading' && M.connecting}
+          {state.kind === 'ok' && M.connected(state.ms)}
+          {state.kind === 'error' && M.offline}
         </strong>
       </div>
 
       <p className="font-label-sm text-[11px] text-on-surface-variant mt-2 mb-3">
-        API: {API_BASE_PATH}
+        {M.api(API_BASE_PATH)}
       </p>
 
       {state.kind === 'ok' && (
@@ -94,7 +96,7 @@ export function ApiStatus() {
       )}
 
       <Button size="sm" variant="secondary" onClick={retry}>
-        Reintentar
+        {M.retry}
       </Button>
     </div>
   );
