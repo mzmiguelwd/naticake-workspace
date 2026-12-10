@@ -59,7 +59,7 @@ export function CustomerCard({ customer, isSelected, onSelect }: Readonly<Custom
         </span>
       </div>
 
-      {/* Fila inferior: pagados, entregados + último pedido */}
+      {/* Bottom row: paid, delivered and the last order */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-variant/15 pt-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <span

@@ -37,7 +37,7 @@ export function OrderScheduleFields({
 
   return (
     <div className="space-y-3">
-      {/* Control segmentado (mismo patrón que Caja y Descuentos) */}
+      {/* Segmented control, same pattern as Caja and Descuentos */}
       {showModeSelector && (
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-outline-variant/40 bg-surface-container-high/80 p-1">
           {OPTIONS.map(({ value, label, icon: Icon }) => {

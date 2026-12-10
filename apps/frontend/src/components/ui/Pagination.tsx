@@ -76,7 +76,7 @@ export function Pagination({
         <span className="hidden xs:inline sm:inline">Anterior</span>
       </button>
 
-      {/* Selector directo en móvil */}
+      {/* Phones: pick the page from a list */}
       <div className="flex items-center sm:hidden">
         <select
           aria-label="Ir a la página"
@@ -92,7 +92,7 @@ export function Pagination({
         </select>
       </div>
 
-      {/* Números con elipsis en escritorio */}
+      {/* Desktop: page numbers with ellipses */}
       <div className="hidden items-center gap-1 sm:flex">
         {visiblePages.map((token) => {
           if (typeof token !== 'number') {
