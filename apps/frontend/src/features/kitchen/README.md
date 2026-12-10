@@ -3,6 +3,14 @@
 Kitchen display (`/kitchen`, `kds:view`). Shows today's orders (pending, in preparation and ready,
 until delivered) and, collapsed, the upcoming days (`splitByDay`).
 
+## Screens
+
+`KitchenView`: filter pills, three columns and the upcoming days. Each order is a
+`components/order-card/KitchenOrderCard` built from `KitchenCardHeader` (number, event, time
+badge), `KitchenOrderItems` (a checklist while in preparation) and `KitchenCardActions` (next
+step, step back, WhatsApp notice). The card tone comes from `kitchenCardTone` in `kitchen.utils.ts`;
+Spanish copy is in `kitchen.constants.ts`.
+
 ## Data
 
 - `GET /api/kds/queue` on load, then live updates over SSE: `POST /api/kds/stream-ticket` gives a

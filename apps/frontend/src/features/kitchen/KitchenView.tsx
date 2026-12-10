@@ -6,7 +6,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { ConflictState } from '../../components/ui/states/ConflictState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { useCan } from '../auth/auth.store';
-import { KitchenOrderCard } from './components/KitchenOrderCard';
+import { KitchenOrderCard } from './components/order-card/KitchenOrderCard';
 import { KitchenSkeleton } from './components/KitchenSkeleton';
 import { KDS_ADVANCE_PERMISSION, KDS_DELIVER_PERMISSION, KDS_MESSAGES } from './kitchen.constants';
 import { useKitchenQueue, useLiveClock } from './kitchen.hooks';
@@ -50,10 +50,13 @@ export function KitchenView() {
 
   const filterOptions = useMemo(
     () => [
-      { value: 'ALL' as const, label: `Todos (${todayOrders.length})` },
-      { value: 'PENDING' as const, label: `Por preparar (${pendingOrders.length})` },
-      { value: 'IN_PREPARATION' as const, label: `En preparación (${inPrepOrders.length})` },
-      { value: 'READY' as const, label: `Listos (${readyOrders.length})` },
+      { value: 'ALL' as const, label: KDS_MESSAGES.filters.ALL(todayOrders.length) },
+      { value: 'PENDING' as const, label: KDS_MESSAGES.filters.PENDING(pendingOrders.length) },
+      {
+        value: 'IN_PREPARATION' as const,
+        label: KDS_MESSAGES.filters.IN_PREPARATION(inPrepOrders.length),
+      },
+      { value: 'READY' as const, label: KDS_MESSAGES.filters.READY(readyOrders.length) },
     ],
     [todayOrders.length, pendingOrders.length, inPrepOrders.length, readyOrders.length],
   );
@@ -150,7 +153,7 @@ export function KitchenView() {
         status: 'PENDING' as const,
         node: renderColumn(
           'kds-pending-heading',
-          'Por preparar',
+          KDS_MESSAGES.columns.PENDING,
           'bg-surface-variant/30 text-on-surface',
           KDS_MESSAGES.emptyPending,
           pendingOrders,
@@ -161,7 +164,7 @@ export function KitchenView() {
         status: 'IN_PREPARATION' as const,
         node: renderColumn(
           'kds-in-prep-heading',
-          'En preparación',
+          KDS_MESSAGES.columns.IN_PREPARATION,
           'bg-primary/15 text-primary',
           KDS_MESSAGES.emptyInPreparation,
           inPrepOrders,
@@ -172,7 +175,7 @@ export function KitchenView() {
         status: 'READY' as const,
         node: renderColumn(
           'kds-ready-heading',
-          'Listos',
+          KDS_MESSAGES.columns.READY,
           'bg-tertiary/15 text-tertiary',
           KDS_MESSAGES.emptyReady,
           readyOrders,
@@ -198,8 +201,8 @@ export function KitchenView() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 pb-24">
       <PageHeader
-        title="Cocina"
-        description="Cola en vivo ordenada por hora de entrega."
+        title={KDS_MESSAGES.title}
+        description={KDS_MESSAGES.description}
         actions={
           <div className="inline-flex items-center gap-2 rounded-xl border border-surface-variant/20 bg-surface-container-lowest px-3 py-1.5 shadow-sm">
             {isConnected ? (
@@ -208,7 +211,7 @@ export function KitchenView() {
               <WifiOff className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
             )}
             <span className="text-[11px] font-bold uppercase tracking-wide text-on-surface">
-              {isConnected ? 'En vivo' : 'Reconectando'}
+              {isConnected ? KDS_MESSAGES.live : KDS_MESSAGES.reconnectingBadge}
             </span>
           </div>
         }
@@ -236,7 +239,7 @@ export function KitchenView() {
           options={filterOptions}
           value={activeFilter}
           onChange={setActiveFilter}
-          ariaLabel="Filtrar pedidos por estado en cocina"
+          ariaLabel={KDS_MESSAGES.filterLabel}
         />
       )}
 

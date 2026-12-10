@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api-error';
 import { toast } from '../../../lib/toast.store';
 import { kitchenApi } from '../kitchen.api';
+import { KDS_MESSAGES } from '../kitchen.constants';
 import type { KdsQueueItem } from '../kitchen.types';
 import { KitchenView } from '../KitchenView';
 
@@ -90,7 +91,7 @@ describe('KitchenView', () => {
     });
     expect(toastSpy).toHaveBeenCalledWith('Pedido #102 listo');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Marcar entregado' }));
+    fireEvent.click(screen.getByRole('button', { name: KDS_MESSAGES.card.deliver }));
 
     await waitFor(() => {
       expect(transitionSpy).toHaveBeenCalledWith('o-3', 'DELIVERED');
