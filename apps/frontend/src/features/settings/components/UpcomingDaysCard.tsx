@@ -19,26 +19,30 @@ export function UpcomingDaysCard({ days }: Readonly<UpcomingDaysCardProps>) {
         {days.map((day, index) => (
           <li
             key={day.date}
-            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${
+            className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
               day.isOpen
                 ? 'border-surface-variant/25 bg-surface-container-lowest'
                 : 'border-dashed border-surface-variant/40 bg-surface-container-low/60'
             }`}
           >
-            <span className="font-semibold capitalize text-on-surface">
-              {index === 0 ? M.today : formatShortDate(day.date)}
-            </span>
-            <span className="flex items-center gap-2">
+            {/* The badge stays with the date and wraps under it when space runs out; the hours
+                never break across lines. */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold text-on-surface">
+                {index === 0 ? M.today : formatShortDate(day.date)}
+              </span>
               {day.source === 'exception' && (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                   {M.special}
                 </span>
               )}
-              <span
-                className={`tabular-nums ${day.isOpen ? 'text-on-surface' : 'text-on-surface-variant'}`}
-              >
-                {formatWindow(day.isOpen, day.opensAt, day.closesAt)}
-              </span>
+            </span>
+            <span
+              className={`shrink-0 whitespace-nowrap tabular-nums ${
+                day.isOpen ? 'text-on-surface' : 'text-on-surface-variant'
+              }`}
+            >
+              {formatWindow(day.isOpen, day.opensAt, day.closesAt)}
             </span>
           </li>
         ))}

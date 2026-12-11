@@ -28,7 +28,8 @@ describe('settings utils', () => {
 
   it('formats local dates without shifting the day', () => {
     expect(formatLongDate('2026-12-24')).toMatch(/^Jueves,? 24 de diciembre$/);
-    expect(formatShortDate('2026-12-24')).toContain('24');
+    // Only the weekday is capitalized: never "De Dic.".
+    expect(formatShortDate('2026-12-24')).toMatch(/^Jue\.?,? 24 de dic\.?$/);
   });
 
   it('computes today in Bogota even when UTC is already the next day', () => {

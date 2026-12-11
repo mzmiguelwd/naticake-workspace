@@ -30,9 +30,9 @@ export function formatLongDate(date: string): string {
   return capitalize(LONG_DATE_FORMATTER.format(toUtcDate(date)));
 }
 
-/** `2026-12-24` → `jue, 24 dic`. */
+/** `2026-12-24` → `Jue, 24 de dic.` (only the first letter is capitalized). */
 export function formatShortDate(date: string): string {
-  return SHORT_DATE_FORMATTER.format(toUtcDate(date));
+  return capitalize(SHORT_DATE_FORMATTER.format(toUtcDate(date)));
 }
 
 /** Today's date in the business time zone (`YYYY-MM-DD`). */
