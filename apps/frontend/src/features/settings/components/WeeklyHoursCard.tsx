@@ -4,7 +4,7 @@ import { Clock, Save } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
-import { toApiError } from '../../../hooks/useRequest';
+import { toApiError } from '../../../lib/api-error';
 import type { WeeklyHours } from '../settings.types';
 import {
   SETTINGS_MESSAGES,

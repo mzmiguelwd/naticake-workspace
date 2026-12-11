@@ -11,6 +11,7 @@ export const UI_MESSAGES = {
   closeNotification: 'Cerrar notificación',
   showPassword: 'Ver contraseña',
   hidePassword: 'Ocultar contraseña',
+  loading: 'Cargando…',
   loadingContent: 'Cargando contenido',
   pagination: {
     label: 'Paginación',

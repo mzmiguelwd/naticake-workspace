@@ -1,11 +1,7 @@
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import type { AuthApiError } from '../auth.api';
-import {
-  AUTH_MESSAGES,
-  HTTP_TOO_MANY_REQUESTS,
-  NETWORK_ERROR_STATUS,
-  retryMinutes,
-} from '../auth.constants';
+import { AUTH_MESSAGES, retryMinutes } from '../auth.constants';
+import { HTTP_STATUS } from '../../../lib/http-status';
 
 type LoginErrorProps = {
   error: AuthApiError;
@@ -13,10 +9,10 @@ type LoginErrorProps = {
 };
 
 function messageFor(error: AuthApiError): string {
-  if (error.status === HTTP_TOO_MANY_REQUESTS) {
+  if (error.status === HTTP_STATUS.tooManyRequests) {
     return AUTH_MESSAGES.tooManyAttempts(retryMinutes(error.retryAfterSeconds));
   }
-  if (error.status === NETWORK_ERROR_STATUS) return AUTH_MESSAGES.network;
+  if (error.status === HTTP_STATUS.noResponse) return AUTH_MESSAGES.network;
 
   return error.message;
 }
@@ -26,7 +22,7 @@ export function LoginError({ error, onRetry }: Readonly<LoginErrorProps>) {
   return (
     <InlineAlert
       message={messageFor(error)}
-      onRetry={error.status === NETWORK_ERROR_STATUS ? onRetry : undefined}
+      onRetry={error.status === HTTP_STATUS.noResponse ? onRetry : undefined}
       className="mt-1 animate-in fade-in slide-in-from-top-1"
     />
   );

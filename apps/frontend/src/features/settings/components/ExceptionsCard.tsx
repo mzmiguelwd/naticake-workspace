@@ -4,7 +4,7 @@ import { CalendarClock, CalendarX2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
-import { toApiError } from '../../../hooks/useRequest';
+import { toApiError } from '../../../lib/api-error';
 import { SETTINGS_LIMITS, SETTINGS_MESSAGES, TIME_STEP_SECONDS } from '../settings.constants';
 import type { HoursException, UpsertExceptionInput } from '../settings.types';
 import {

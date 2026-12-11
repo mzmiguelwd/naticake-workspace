@@ -7,10 +7,11 @@ import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField'
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { AuthApiError } from '../auth.api';
-import { HTTP_UNAUTHORIZED, LOGIN_MESSAGES as M } from '../auth.constants';
+import { LOGIN_MESSAGES as M } from '../auth.constants';
 import { authStore, getLandingRoute, useAuthStore } from '../auth.store';
 import { resolveDestination } from '../auth.utils';
 import { LoginError } from './LoginError';
+import { HTTP_STATUS } from '../../../lib/http-status';
 
 const FIELD_ICON_CLASS = 'pointer-events-none absolute left-3.5 h-5 w-5 text-outline';
 
@@ -38,7 +39,7 @@ export function LoginForm() {
       void navigate(resolveDestination(location.state, getLandingRoute(user)), { replace: true });
     } catch (loginError) {
       // The store already exposes the error; only a wrong password clears the field.
-      if (loginError instanceof AuthApiError && loginError.status === HTTP_UNAUTHORIZED) {
+      if (loginError instanceof AuthApiError && loginError.status === HTTP_STATUS.unauthorized) {
         setPassword('');
         passwordInputRef.current?.focus();
       }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { toApiError } from './useRequest';
+import { toApiError } from '../lib/api-error';
 
 /**
  * Data that refreshes on its own (inbox, conversation). Refreshes keep the current data, so a

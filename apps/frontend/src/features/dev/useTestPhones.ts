@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { DEV_MESSAGES as M, HTTP_FORBIDDEN } from './dev.constants';
+import { DEV_MESSAGES as M } from './dev.constants';
 import { testPhonesApi, TestPhonesApiError } from './test-phones.api';
 import type { TestPhone } from './test-phones.types';
+import { HTTP_STATUS } from '../../lib/http-status';
 
 /** The API message plus each field message, as one line. */
 export function testPhonesErrorMessage(cause: unknown): string {
@@ -21,7 +22,7 @@ export function useTestPhones() {
   const [denied, setDenied] = useState(false);
 
   const showError = (cause: unknown) => {
-    if (cause instanceof TestPhonesApiError) setDenied(cause.status === HTTP_FORBIDDEN);
+    if (cause instanceof TestPhonesApiError) setDenied(cause.status === HTTP_STATUS.forbidden);
     setError(testPhonesErrorMessage(cause));
   };
 

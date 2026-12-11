@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError } from '../lib/api-error';
-
-/** Status used when the failure did not come from the API (for example, no network). */
-const UNKNOWN_ERROR_STATUS = 0;
+import { type ApiError, toApiError } from '../lib/api-error';
 
 type RequestState<T> = { data: T | null; isLoading: boolean; error: ApiError | null };
-
-export function toApiError(error: unknown, fallbackMessage: string): ApiError {
-  return error instanceof ApiError ? error : new ApiError(fallbackMessage, UNKNOWN_ERROR_STATUS);
-}
 
 /**
  * Runs `load` whenever `deps` change, ignoring answers that arrive after a newer request.

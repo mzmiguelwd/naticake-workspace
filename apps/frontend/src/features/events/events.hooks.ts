@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError } from '../../lib/http';
-import { toApiError } from '../../hooks/useRequest';
+import { apiErrorMessage, toApiError } from '../../lib/api-error';
 import { toast } from '../../lib/toast.store';
 import { eventsApi } from './events.api';
 import { EVENTS_MESSAGES } from './events.constants';
 import type { CreateEventInput, EventItem, EventStatus, UpdateEventInput } from './events.types';
-
-function toErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiError) return err.message;
-  if (err instanceof Error) return err.message;
-  return fallback;
-}
 
 export function useEvents(onlyActive = false) {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -30,7 +23,7 @@ export function useEvents(onlyActive = false) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(toErrorMessage(err, EVENTS_MESSAGES.loadFailed));
+          setError(apiErrorMessage(err, EVENTS_MESSAGES.loadFailed));
         }
       } finally {
         if (!cancelled) {
@@ -53,7 +46,7 @@ export function useEvents(onlyActive = false) {
       const data = await eventsApi.list(onlyActive ? { onlyActive: true } : undefined);
       setEvents(data);
     } catch (err) {
-      setError(toErrorMessage(err, EVENTS_MESSAGES.loadFailed));
+      setError(apiErrorMessage(err, EVENTS_MESSAGES.loadFailed));
     } finally {
       setLoading(false);
     }

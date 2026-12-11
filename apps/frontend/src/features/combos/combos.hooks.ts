@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { toApiError } from '../../hooks/useRequest';
+import { toApiError } from '../../lib/api-error';
 import { combosApi } from './combos.api';
 import type { ComboItem } from './combos.types';
 import { COMBOS_MESSAGES } from './combos.constants';

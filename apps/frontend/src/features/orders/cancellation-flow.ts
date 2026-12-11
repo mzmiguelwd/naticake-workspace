@@ -7,10 +7,10 @@ import {
   ORDER_NUMBER_PATTERN,
   ORDERS_ERROR_CODES,
   ORDERS_MESSAGES,
-  SERVER_ERROR_MIN_STATUS,
 } from './orders.constants';
 import { ordersApi } from './orders.api';
 import type { CancellationContext, OrderStatus } from './orders.types';
+import { HTTP_STATUS } from '../../lib/http-status';
 
 export interface CancellationState {
   searchNumber: string;
@@ -68,7 +68,7 @@ function errorMessage(error: unknown): string {
 
 /** A network failure or a 5xx may have committed the cancellation: the result is unknown. */
 const isUncertain = (error: unknown): boolean =>
-  !(error instanceof ApiError) || error.status >= SERVER_ERROR_MIN_STATUS;
+  !(error instanceof ApiError) || error.status >= HTTP_STATUS.serverError;
 
 const DEFAULT_CANCELLATION_API = {
   lookup: ordersApi.getCancellationContext,

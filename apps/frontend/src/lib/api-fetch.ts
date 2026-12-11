@@ -1,6 +1,5 @@
 import { authStore } from '../features/auth/auth.store';
-
-const HTTP_UNAUTHORIZED = 401;
+import { HTTP_STATUS } from './http-status';
 
 /**
  * fetch for authenticated API calls: sends the in-memory access token and, if the API
@@ -18,7 +17,7 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   };
 
   const response = await sendWithToken(authStore.getAccessToken());
-  if (response.status !== HTTP_UNAUTHORIZED) return response;
+  if (response.status !== HTTP_STATUS.unauthorized) return response;
 
   try {
     const renewedToken = await authStore.refreshSession();

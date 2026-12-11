@@ -20,9 +20,6 @@ export const ORDER_NUMBER_PATTERN = /^[1-9]\d*$/;
 
 export const FINAL_STATUSES: readonly OrderStatus[] = ['DELIVERED', 'CANCELLED'];
 
-/** Status of a failure that did not come from the API (5xx and above may have committed). */
-export const SERVER_ERROR_MIN_STATUS = 500;
-
 export const ORDERS_ERROR_CODES = {
   unauthorized: 'UNAUTHORIZED',
   forbidden: 'FORBIDDEN',

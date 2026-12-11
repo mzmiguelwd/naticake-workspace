@@ -41,7 +41,7 @@ apps/frontend/src/
 │   ├── profile/             # The signed-in user
 │   └── error/               # Not found, access denied
 ├── hooks/                   # useRequest, usePolling, useInterval, usePanelParam, useDebounce…
-├── lib/                     # HTTP client, ApiError, toasts, scroll lock
+├── lib/                     # HTTP client, ApiError, HTTP statuses, toasts, scroll lock
 ├── routes/                  # router.tsx, navigation.ts (route permissions), guards
 └── utils/                   # currency and Bogota date helpers
 ```
@@ -121,7 +121,12 @@ backend returns 4xx ─► request() throws ApiError { status, code, message, fi
   FormField renders under each control (with aria-invalid & aria-describedby)
 ```
 
-- The UI always switches on stable backend `code` values, never raw HTTP status codes.
+- The UI switches on stable backend `code` values. The few status checks left (expired session,
+  missing resource, conflict, no network) use `HTTP_STATUS` from `lib/http-status.ts`, never a
+  bare number.
+- Outside forms, `toApiError` and `apiErrorMessage` (`lib/api-error.ts`) turn anything thrown into
+  an `ApiError` or its message, with the screen's fallback copy for errors that did not come from
+  the API.
 - Error codes and limits in `<feature>.constants.ts` mirror backend `<module>.errors.ts` and `<module>.constants.ts`.
 
 ---

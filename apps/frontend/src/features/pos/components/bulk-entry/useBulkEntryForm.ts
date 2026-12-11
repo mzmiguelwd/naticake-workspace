@@ -1,7 +1,7 @@
 import { type SubmitEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { toApiError } from '../../../../hooks/useRequest';
+import { toApiError } from '../../../../lib/api-error';
 import { toast } from '../../../../lib/toast.store';
 import { formatLocalDateTimeInput } from '../../../../utils/date';
 import type { MenuProduct } from '../../../catalog/catalog.types';

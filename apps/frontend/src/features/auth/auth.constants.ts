@@ -3,10 +3,6 @@ const SECONDS_PER_MINUTE = 60;
 /** Used when the server does not say how long to wait: it matches the login limiter window. */
 export const DEFAULT_RETRY_AFTER_SECONDS = 15 * SECONDS_PER_MINUTE;
 
-export const HTTP_TOO_MANY_REQUESTS = 429;
-export const HTTP_UNAUTHORIZED = 401;
-export const NETWORK_ERROR_STATUS = 0;
-
 export const AUTH_API_PATH = '/api/auth';
 
 export const LOGIN_ROUTE = '/login';

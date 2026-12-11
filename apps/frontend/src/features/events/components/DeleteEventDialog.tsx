@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { toApiError } from '../../../hooks/useRequest';
+import { toApiError } from '../../../lib/api-error';
 import { EVENTS_MESSAGES } from '../events.constants';
 import type { EventItem } from '../events.types';
+import { HTTP_STATUS } from '../../../lib/http-status';
 
 const M = EVENTS_MESSAGES.delete;
-const CONFLICT_STATUS = 409;
 
 interface DeleteEventDialogProps {
   event: EventItem;
@@ -78,7 +78,7 @@ export function DeleteEventDialog({
     } catch (err) {
       const apiError = toApiError(err, isBlockedActive ? M.closeFailed : M.deleteFailed);
 
-      if (!blocked && apiError.status === CONFLICT_STATUS) {
+      if (!blocked && apiError.status === HTTP_STATUS.conflict) {
         setBlocked(true);
         return;
       }

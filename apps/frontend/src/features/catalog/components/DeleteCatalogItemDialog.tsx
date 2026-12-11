@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { toApiError } from '../../../hooks/useRequest';
+import { toApiError } from '../../../lib/api-error';
 import { CATALOG_ERROR_CODES, CATALOG_MESSAGES, CATALOG_VIEW_MESSAGES } from '../catalog.constants';
 
 const M = CATALOG_VIEW_MESSAGES.delete;

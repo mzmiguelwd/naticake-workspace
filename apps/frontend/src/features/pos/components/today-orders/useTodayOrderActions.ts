@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { toApiError } from '../../../../hooks/useRequest';
+import { toApiError } from '../../../../lib/api-error';
 import { toast } from '../../../../lib/toast.store';
 import { ordersApi } from '../../../orders/orders.api';
 import type { OrderListItem, PaymentEntry } from '../../../orders/orders.types';

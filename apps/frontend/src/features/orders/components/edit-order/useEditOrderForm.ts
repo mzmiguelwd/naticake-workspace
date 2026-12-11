@@ -1,6 +1,6 @@
 import { type SubmitEvent, useEffect, useState } from 'react';
 
-import { toApiError } from '../../../../hooks/useRequest';
+import { toApiError } from '../../../../lib/api-error';
 import { toast } from '../../../../lib/toast.store';
 import { catalogApi } from '../../../catalog/catalog.api';
 import { useCustomerSearch } from '../../../customers/customers.hooks';

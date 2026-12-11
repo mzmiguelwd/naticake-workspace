@@ -1,13 +1,11 @@
 import { ApiError } from './api-error';
 import { apiFetch } from './api-fetch';
+import { HTTP_STATUS } from './http-status';
 
 export { ApiError, type FieldError } from './api-error';
 
 /** Every API call goes through this prefix: Vite (dev) and Vercel (prod) forward it to the backend. */
 export const API_BASE_PATH = '/api';
-
-const HTTP_NO_CONTENT = 204;
-const NETWORK_ERROR_STATUS = 0;
 
 /** Messages shown to the end user. */
 const USER_MESSAGES = {
@@ -23,11 +21,11 @@ async function sendRequest(path: string, init?: RequestInit): Promise<Response> 
   try {
     return await apiFetch(`${API_BASE_PATH}${path}`, init);
   } catch {
-    throw new ApiError(USER_MESSAGES.network, NETWORK_ERROR_STATUS, 'NETWORK_ERROR');
+    throw new ApiError(USER_MESSAGES.network, HTTP_STATUS.noResponse, 'NETWORK_ERROR');
   }
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
+async function errorFromResponse(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => null)) as ErrorEnvelope | null;
 
   return new ApiError(
@@ -42,8 +40,8 @@ async function toApiError(response: Response): Promise<ApiError> {
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await sendRequest(path, init);
 
-  if (!response.ok) throw await toApiError(response);
-  if (response.status === HTTP_NO_CONTENT) return undefined as T;
+  if (!response.ok) throw await errorFromResponse(response);
+  if (response.status === HTTP_STATUS.noContent) return undefined as T;
 
   return (await response.json()) as T;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ApiError } from '../../lib/api-error';
+import { ApiError, apiErrorMessage } from '../../lib/api-error';
 import { toast } from '../../lib/toast.store';
 import { kitchenApi } from './kitchen.api';
 import {
@@ -49,7 +49,7 @@ export function useKitchenQueue() {
       setError(null);
       hasLoadedRef.current = true;
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : KDS_MESSAGES.loadError;
+      const message = apiErrorMessage(err, KDS_MESSAGES.loadError);
       if (!hasLoadedRef.current) {
         setError(message);
       } else {
@@ -73,7 +73,7 @@ export function useKitchenQueue() {
         hasLoadedRef.current = true;
       } catch (err) {
         if (!active) return;
-        const message = err instanceof ApiError ? err.message : KDS_MESSAGES.loadError;
+        const message = apiErrorMessage(err, KDS_MESSAGES.loadError);
         if (!hasLoadedRef.current) {
           setError(message);
         } else {
@@ -188,7 +188,7 @@ export function useKitchenQueue() {
           toast.warning(KDS_MESSAGES.conflict);
           await fetchQueue();
         } else {
-          const message = err instanceof ApiError ? err.message : KDS_MESSAGES.transitionError;
+          const message = apiErrorMessage(err, KDS_MESSAGES.transitionError);
           toast.error(message);
         }
       } finally {
@@ -211,7 +211,7 @@ export function useKitchenQueue() {
       );
     } catch (err) {
       // The backend says what to do instead (e.g. call the customer outside WhatsApp's window).
-      toast.error(err instanceof ApiError ? err.message : KDS_MESSAGES.notifyError);
+      toast.error(apiErrorMessage(err, KDS_MESSAGES.notifyError));
     } finally {
       setNotifyingId(null);
     }

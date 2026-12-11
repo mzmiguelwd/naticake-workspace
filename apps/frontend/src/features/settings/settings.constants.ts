@@ -10,7 +10,6 @@ export const SETTINGS_LIMITS = {
 
 /** Time inputs move in 15-minute steps. */
 export const TIME_STEP_SECONDS = 900;
-export const HTTP_NOT_FOUND = 404;
 
 /** Spanish weekday names indexed like Date.getDay() (0 = Sunday). */
 export const WEEKDAY_NAMES = [

@@ -1,5 +1,4 @@
 export const TEST_PHONES_PATH = '/test-phones';
-export const HTTP_FORBIDDEN = 403;
 
 /** Same limit as the API (apps/backend/src/modules/test-phones/test-phones.constants.ts). */
 export const TEST_PHONE_LABEL_MAX_LENGTH = 100;

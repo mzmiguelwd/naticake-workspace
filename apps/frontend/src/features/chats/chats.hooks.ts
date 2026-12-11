@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { usePolling } from '../../hooks/usePolling';
-import { toApiError } from '../../hooks/useRequest';
+import { toApiError } from '../../lib/api-error';
 import { toast } from '../../lib/toast.store';
 import { chatsApi } from './chats.api';
 import { CHATS_MESSAGES, CONVERSATION_POLL_MS, INBOX_POLL_MS } from './chats.constants';

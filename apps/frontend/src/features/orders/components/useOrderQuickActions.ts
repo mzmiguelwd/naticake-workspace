@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { toApiError } from '../../../hooks/useRequest';
+import { toApiError } from '../../../lib/api-error';
 import { toast } from '../../../lib/toast.store';
 import { ordersApi } from '../orders.api';
 import { ORDER_ACTION_MESSAGES as M } from '../orders.constants';

@@ -4,14 +4,15 @@ import { Bot, RefreshCw, Save } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
-import { toApiError } from '../../../hooks/useRequest';
+import { toApiError } from '../../../lib/api-error';
 import { toast } from '../../../lib/toast.store';
 import { settingsApi } from '../settings.api';
-import { HTTP_NOT_FOUND, SETTINGS_LIMITS, SETTINGS_MESSAGES } from '../settings.constants';
+import { SETTINGS_LIMITS, SETTINGS_MESSAGES } from '../settings.constants';
 import type { BusinessSettings, UpdateBusinessSettingsInput } from '../settings.types';
 import { botSettingsChanges } from '../settings.utils';
 import { SettingsSection } from './SettingsSection';
 import { Switch } from '../../../components/ui/Switch';
+import { HTTP_STATUS } from '../../../lib/http-status';
 
 interface BotSettingsCardProps {
   settings: BusinessSettings;
@@ -57,7 +58,9 @@ export function BotSettingsCard({ settings, onSave }: Readonly<BotSettingsCardPr
       }
     } catch (err) {
       const apiError = toApiError(err, M.syncFailed);
-      toast.error(apiError.status === HTTP_NOT_FOUND ? M.syncNotConfigured : apiError.message);
+      toast.error(
+        apiError.status === HTTP_STATUS.notFound ? M.syncNotConfigured : apiError.message,
+      );
     } finally {
       setSyncing(false);
     }

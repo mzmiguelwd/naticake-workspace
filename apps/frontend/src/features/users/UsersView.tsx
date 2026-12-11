@@ -8,7 +8,7 @@ import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
-import { toApiError } from '../../hooks/useRequest';
+import { toApiError } from '../../lib/api-error';
 import { toast } from '../../lib/toast.store';
 import { useAuthStore } from '../auth/auth.store';
 import { UserCard } from './components/UserCard';

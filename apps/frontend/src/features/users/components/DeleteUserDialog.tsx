@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { toApiError } from '../../../hooks/useRequest';
+import { toApiError } from '../../../lib/api-error';
 import { usersApi } from '../users.api';
 import { USERS_ERROR_CODES, USERS_MESSAGES, USERS_VIEW_MESSAGES } from '../users.constants';
 

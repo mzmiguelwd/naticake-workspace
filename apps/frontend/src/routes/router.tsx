@@ -9,10 +9,12 @@ import { PermissionRoute } from './PermissionRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
 import { RootLayout } from '../components/layout/RootLayout';
+import { UI_MESSAGES } from '../components/ui/ui.messages';
+import { LOGIN_ROUTE } from '../features/auth/auth.constants';
 
 const RouteFallback = (
-  <div className="flex min-h-[40vh] items-center justify-center text-sm text-neutral-500">
-    Cargando...
+  <div className="flex min-h-[40vh] items-center justify-center text-sm text-on-surface-variant">
+    {UI_MESSAGES.loading}
   </div>
 );
 
@@ -52,7 +54,7 @@ export const router = createBrowserRouter([
             element: <PublicLayout />,
             children: [
               {
-                path: '/login',
+                path: LOGIN_ROUTE,
                 element: lazyView(() => import('../features/auth/LoginView'), 'LoginView'),
               },
               { path: '/', element: <Navigate to="/login" replace /> },

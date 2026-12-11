@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { ApiError } from '../../lib/api-error';
-import { toApiError } from '../../hooks/useRequest';
+import { type ApiError, toApiError } from '../../lib/api-error';
 import { ordersApi } from './orders.api';
 import { FIRST_PAGE, ORDER_CARD_MESSAGES } from './orders.constants';
 import type { OrderDetail, OrderFilters, PaginatedOrders } from './orders.types';

@@ -16,7 +16,7 @@ export function LoadingState({ rows = 5 }: Readonly<LoadingStateProps>) {
           className="h-14 w-full rounded-2xl border border-surface-variant/15 bg-surface-container-high/70"
         />
       ))}
-      <span className="sr-only">Cargando…</span>
+      <span className="sr-only">{UI_MESSAGES.loading}</span>
     </output>
   );
 }

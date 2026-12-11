@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { ApiError, apiErrorSummary } from '../../lib/api-error';
+import { apiErrorSummary, toApiError } from '../../lib/api-error';
 import { metricsApi } from './metrics.api';
 import type { DateRange, SalesGroupBy, SalesReportData } from './metrics.types';
 import { METRICS_MESSAGES } from './metrics.constants';
@@ -42,8 +42,7 @@ export function useMetricsReports(range: DateRange, groupBy: SalesGroupBy) {
       } catch (err) {
         if (cancelled) return;
 
-        const message =
-          err instanceof ApiError ? apiErrorSummary(err) : METRICS_MESSAGES.loadFailed;
+        const message = apiErrorSummary(toApiError(err, METRICS_MESSAGES.loadFailed));
 
         setState((prev) => ({
           ...prev,
