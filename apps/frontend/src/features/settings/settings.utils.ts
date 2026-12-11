@@ -1,18 +1,10 @@
 import { bogotaDateKey } from '../../utils/date';
-
-/** Spanish weekday names indexed like Date.getDay() (0 = Sunday). */
-export const WEEKDAY_NAMES = [
-  'Domingo',
-  'Lunes',
-  'Martes',
-  'Miércoles',
-  'Jueves',
-  'Viernes',
-  'Sábado',
-] as const;
-
-/** Display order of the week: Monday first, Sunday last. */
-export const WEEK_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+import { SETTINGS_LIMITS, SETTINGS_MESSAGES as M } from './settings.constants';
+import type {
+  BusinessSettings,
+  UpdateBusinessSettingsInput,
+  UpsertExceptionInput,
+} from './settings.types';
 
 const LONG_DATE_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   weekday: 'long',
@@ -53,9 +45,9 @@ export function formatTime12h(time: string): string {
   const [hoursText = '0', minutes = '00'] = time.split(':');
   const hours = Number(hoursText);
 
-  if (hours === 12 && minutes === '00') return '12:00 m.';
+  if (hours === 12 && minutes === '00') return M.noon;
 
-  const suffix = hours < 12 ? 'a. m.' : 'p. m.';
+  const suffix = hours < 12 ? M.am : M.pm;
   const displayHours = hours % 12 === 0 ? 12 : hours % 12;
 
   return `${displayHours}:${minutes} ${suffix}`;
@@ -63,9 +55,53 @@ export function formatTime12h(time: string): string {
 
 /** Human-readable opening window: `12:00 m. – 6:00 p. m.` or `Cerrado`. */
 export function formatWindow(isOpen: boolean, opensAt: string | null, closesAt: string | null) {
-  if (!isOpen || !opensAt || !closesAt) return 'Cerrado';
+  if (!isOpen || !opensAt || !closesAt) return M.closed;
   return `${formatTime12h(opensAt)} – ${formatTime12h(closesAt)}`;
 }
 
 /** `HH:mm` comparison helper (zero-padded strings compare lexicographically). */
 export const isValidRange = (opensAt: string, closesAt: string) => opensAt < closesAt;
+
+export interface BotSettingsValues {
+  botEnabled: boolean;
+  ttl: string;
+  policy: string;
+}
+
+/** What changed in the bot settings, and which fields are out of range (those are not sent). */
+export function botSettingsChanges(saved: BusinessSettings, values: BotSettingsValues) {
+  const ttl = Number(values.ttl);
+  const ttlInvalid =
+    !Number.isInteger(ttl) ||
+    ttl < SETTINGS_LIMITS.paymentLinkTtlMin ||
+    ttl > SETTINGS_LIMITS.paymentLinkTtlMax;
+  const policy = values.policy.trim();
+  const policyInvalid =
+    policy.length < SETTINGS_LIMITS.deliveryPolicyMin ||
+    policy.length > SETTINGS_LIMITS.deliveryPolicyMax;
+
+  const changes: UpdateBusinessSettingsInput = {};
+  if (values.botEnabled !== saved.botEnabled) changes.botEnabled = values.botEnabled;
+  if (!ttlInvalid && ttl !== saved.paymentLinkTtlMinutes) changes.paymentLinkTtlMinutes = ttl;
+  if (!policyInvalid && policy !== saved.deliveryPolicyText) changes.deliveryPolicyText = policy;
+
+  return { changes, ttlInvalid, policyInvalid, isDirty: Object.keys(changes).length > 0 };
+}
+
+export interface ExceptionFormValues {
+  date: string;
+  isOpen: boolean;
+  opensAt: string;
+  closesAt: string;
+  note: string;
+}
+
+/** A closed day sends no hours; a blank note is sent as null. */
+export function buildExceptionInput(form: ExceptionFormValues): UpsertExceptionInput {
+  return {
+    isOpen: form.isOpen,
+    opensAt: form.isOpen ? form.opensAt : null,
+    closesAt: form.isOpen ? form.closesAt : null,
+    note: form.note.trim() || null,
+  };
+}

@@ -8,6 +8,7 @@ interface SettingsSectionProps {
   children: ReactNode;
 }
 
+/** A settings card: icon, title, description and its form. */
 export function SettingsSection({
   icon: Icon,
   title,

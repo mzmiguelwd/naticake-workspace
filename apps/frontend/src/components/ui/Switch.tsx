@@ -5,7 +5,7 @@ interface SwitchProps {
   onChange: (checked: boolean) => void;
 }
 
-/** Accessible on/off toggle (same look as the catalog and events forms). */
+/** Accessible on/off toggle used by every form with an "active" or "open" setting. */
 export function Switch({ checked, label, disabled, onChange }: Readonly<SwitchProps>) {
   return (
     <button

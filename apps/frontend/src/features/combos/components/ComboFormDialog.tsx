@@ -11,6 +11,7 @@ import { COMBO_LIMITS, COMBOS_MESSAGES } from '../combos.constants';
 import type { ComboItem } from '../combos.types';
 import { buildComboPayload, validateCombo } from '../combos.utils';
 import { CURRENCY_SYMBOL } from '../../../utils/currency';
+import { Switch } from '../../../components/ui/Switch';
 
 const M = COMBOS_MESSAGES.form;
 
@@ -134,23 +135,12 @@ export function ComboFormDialog({ combo, onClose, onSaved }: Readonly<ComboFormD
             <p className="text-sm font-medium text-on-surface">{M.active}</p>
             <p className="text-xs text-on-surface-variant">{M.activeHint}</p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isActive}
-            aria-label={M.active}
+          <Switch
+            checked={isActive}
+            label={M.active}
             disabled={isSubmitting}
-            onClick={() => setIsActive((current) => !current)}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-              isActive ? 'bg-primary' : 'bg-on-surface-variant/35'
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                isActive ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
+            onChange={setIsActive}
+          />
         </div>
 
         {error && <InlineAlert message={error} />}

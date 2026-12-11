@@ -6,15 +6,25 @@ import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
 import type { WeeklyHours } from '../settings.types';
-import { isValidRange, WEEK_DISPLAY_ORDER, WEEKDAY_NAMES } from '../settings.utils';
+import {
+  SETTINGS_MESSAGES,
+  TIME_STEP_SECONDS,
+  WEEK_DISPLAY_ORDER,
+  WEEKDAY_NAMES,
+} from '../settings.constants';
+import { isValidRange } from '../settings.utils';
+
+const M = SETTINGS_MESSAGES.weekly;
+const S = SETTINGS_MESSAGES;
 import { SettingsSection } from './SettingsSection';
-import { Switch } from './Switch';
+import { Switch } from '../../../components/ui/Switch';
 
 interface WeeklyHoursCardProps {
   weeklyHours: WeeklyHours[];
   onSave: (days: WeeklyHours[]) => Promise<void>;
 }
 
+/** The opening hours of each weekday; a day off has no hours. */
 export function WeeklyHoursCard({ weeklyHours, onSave }: Readonly<WeeklyHoursCardProps>) {
   const [days, setDays] = useState<WeeklyHours[]>(weeklyHours);
   const [saving, setSaving] = useState(false);
@@ -36,18 +46,14 @@ export function WeeklyHoursCard({ weeklyHours, onSave }: Readonly<WeeklyHoursCar
     try {
       await onSave(days);
     } catch (err) {
-      setError(toApiError(err, 'No se pudo guardar el horario.').message);
+      setError(toApiError(err, M.saveFailed).message);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <SettingsSection
-      icon={Clock}
-      title="Horario semanal"
-      description="El horario base de cada día. El bot solo agenda pedidos dentro de estas horas."
-    >
+    <SettingsSection icon={Clock} title={M.title} description={M.description}>
       <ul className="divide-y divide-surface-variant/20">
         {WEEK_DISPLAY_ORDER.map((weekday) => {
           const day = days.find((item) => item.weekday === weekday);
@@ -63,14 +69,14 @@ export function WeeklyHoursCard({ weeklyHours, onSave }: Readonly<WeeklyHoursCar
               <div className="flex items-center gap-3">
                 <Switch
                   checked={day.isOpen}
-                  label={`${name}: abierto`}
+                  label={M.openLabel(name)}
                   disabled={saving}
                   onChange={(isOpen) => updateDay(weekday, { isOpen })}
                 />
                 <span className="w-24 text-sm font-semibold text-on-surface">{name}</span>
                 {!day.isOpen && (
                   <span className="rounded-full bg-on-surface-variant/10 px-2 py-0.5 text-xs font-medium text-on-surface-variant">
-                    Cerrado
+                    {S.closed}
                   </span>
                 )}
               </div>
@@ -80,26 +86,26 @@ export function WeeklyHoursCard({ weeklyHours, onSave }: Readonly<WeeklyHoursCar
                 aria-hidden={!day.isOpen || undefined}
               >
                 <label className="sr-only" htmlFor={`opens-${weekday}`}>
-                  {name}: hora de apertura
+                  {M.opensLabel(name)}
                 </label>
                 <input
                   id={`opens-${weekday}`}
                   type="time"
-                  step={900}
+                  step={TIME_STEP_SECONDS}
                   value={day.opensAt}
                   disabled={saving || !day.isOpen}
                   aria-invalid={invalid}
                   onChange={(event) => updateDay(weekday, { opensAt: event.target.value })}
                   className={`${FORM_CONTROL_CLASS} date-time-control w-32`}
                 />
-                <span className="text-sm text-on-surface-variant">a</span>
+                <span className="text-sm text-on-surface-variant">{M.to}</span>
                 <label className="sr-only" htmlFor={`closes-${weekday}`}>
-                  {name}: hora de cierre
+                  {M.closesLabel(name)}
                 </label>
                 <input
                   id={`closes-${weekday}`}
                   type="time"
-                  step={900}
+                  step={TIME_STEP_SECONDS}
                   value={day.closesAt}
                   disabled={saving || !day.isOpen}
                   aria-invalid={invalid}
@@ -115,9 +121,7 @@ export function WeeklyHoursCard({ weeklyHours, onSave }: Readonly<WeeklyHoursCar
       {invalidDays.length > 0 && (
         <InlineAlert
           className="mt-3"
-          message={`La hora de cierre debe ser posterior a la de apertura (${invalidDays
-            .map((day) => WEEKDAY_NAMES[day.weekday])
-            .join(', ')}).`}
+          message={M.invalidRange(invalidDays.map((day) => WEEKDAY_NAMES[day.weekday]).join(', '))}
         />
       )}
       {error && <InlineAlert className="mt-3" message={error} />}
@@ -125,17 +129,17 @@ export function WeeklyHoursCard({ weeklyHours, onSave }: Readonly<WeeklyHoursCar
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
         {isDirty && (
           <Button variant="secondary" disabled={saving} onClick={() => setDays(weeklyHours)}>
-            Descartar cambios
+            {M.discard}
           </Button>
         )}
         <Button
           icon={Save}
           isLoading={saving}
-          loadingText="Guardando…"
+          loadingText={S.saving}
           disabled={!isDirty || invalidDays.length > 0}
           onClick={() => void handleSave()}
         >
-          Guardar horario
+          {M.save}
         </Button>
       </div>
     </SettingsSection>

@@ -15,6 +15,7 @@ import {
   validateEventFields,
 } from '../events.utils';
 import { EventImageField } from './EventImageField';
+import { Switch } from '../../../components/ui/Switch';
 
 const M = EVENTS_MESSAGES.form;
 
@@ -177,23 +178,12 @@ export function EventFormDialog({ event, onSave, onClose }: Readonly<EventFormDi
             <p className="text-sm font-medium text-on-surface">{M.active}</p>
             <p className="text-xs text-on-surface-variant">{M.activeHint}</p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={status === 'ACTIVE'}
-            aria-label={M.active}
+          <Switch
+            checked={status === 'ACTIVE'}
+            label={M.active}
             disabled={submitting}
-            onClick={() => setStatus((current) => (current === 'ACTIVE' ? 'CLOSED' : 'ACTIVE'))}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-              status === 'ACTIVE' ? 'bg-primary' : 'bg-on-surface-variant/35'
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                status === 'ACTIVE' ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
+            onChange={(isActive) => setStatus(isActive ? 'ACTIVE' : 'CLOSED')}
+          />
         </div>
 
         {error && <InlineAlert message={error} />}

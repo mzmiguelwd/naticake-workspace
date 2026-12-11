@@ -8,6 +8,7 @@ import type {
   UpsertExceptionInput,
   WeeklyHours,
 } from './settings.types';
+import { SETTINGS_MESSAGES } from './settings.constants';
 
 /**
  * Loads the business configuration. Every mutation reloads it, so the "upcoming days"
@@ -17,13 +18,13 @@ export function useBusinessConfig() {
   const { data, isLoading, error, retry } = useRequest(
     () => settingsApi.getBusiness(),
     [],
-    'No se pudo cargar la configuración del negocio.',
+    SETTINGS_MESSAGES.loadFailed,
   );
 
   const saveWeeklyHours = useCallback(
     async (days: WeeklyHours[]) => {
       await settingsApi.updateWeeklyHours(days);
-      toast.success('Horario semanal guardado.');
+      toast.success(SETTINGS_MESSAGES.toasts.weeklySaved);
       retry();
     },
     [retry],
@@ -32,7 +33,7 @@ export function useBusinessConfig() {
   const saveException = useCallback(
     async (date: string, input: UpsertExceptionInput) => {
       await settingsApi.upsertException(date, input);
-      toast.success('Horario especial guardado.');
+      toast.success(SETTINGS_MESSAGES.toasts.exceptionSaved);
       retry();
     },
     [retry],
@@ -41,7 +42,7 @@ export function useBusinessConfig() {
   const removeException = useCallback(
     async (date: string) => {
       await settingsApi.removeException(date);
-      toast.success('Horario especial eliminado.');
+      toast.success(SETTINGS_MESSAGES.toasts.exceptionRemoved);
       retry();
     },
     [retry],
@@ -50,7 +51,7 @@ export function useBusinessConfig() {
   const saveSettings = useCallback(
     async (input: UpdateBusinessSettingsInput) => {
       await settingsApi.updateBusiness(input);
-      toast.success('Configuración guardada.');
+      toast.success(SETTINGS_MESSAGES.toasts.settingsSaved);
       retry();
     },
     [retry],

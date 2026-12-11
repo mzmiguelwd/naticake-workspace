@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import type { BusinessSettings } from '../settings.types';
 import {
+  botSettingsChanges,
+  buildExceptionInput,
   formatLongDate,
   formatShortDate,
   formatTime12h,
@@ -37,5 +40,42 @@ describe('settings utils', () => {
     expect(isValidRange('12:00', '18:00')).toBe(true);
     expect(isValidRange('18:00', '12:00')).toBe(false);
     expect(isValidRange('12:00', '12:00')).toBe(false);
+  });
+});
+
+describe('botSettingsChanges', () => {
+  const saved: BusinessSettings = {
+    botEnabled: true,
+    paymentLinkTtlMinutes: 30,
+    deliveryPolicyText: 'Domicilio según la zona.',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  };
+  const same = { botEnabled: true, ttl: '30', policy: 'Domicilio según la zona.' };
+
+  it('sends only what changed', () => {
+    expect(botSettingsChanges(saved, same).isDirty).toBe(false);
+    expect(botSettingsChanges(saved, { ...same, botEnabled: false, ttl: '45' }).changes).toEqual({
+      botEnabled: false,
+      paymentLinkTtlMinutes: 45,
+    });
+  });
+
+  it('flags out-of-range values and leaves them out', () => {
+    const result = botSettingsChanges(saved, { ...same, ttl: '5', policy: 'Hola' });
+    expect(result).toMatchObject({ ttlInvalid: true, policyInvalid: true, isDirty: false });
+  });
+});
+
+describe('buildExceptionInput', () => {
+  it('drops the hours of a closed day and blank notes', () => {
+    expect(
+      buildExceptionInput({
+        date: '2026-12-24',
+        isOpen: false,
+        opensAt: '12:00',
+        closesAt: '18:00',
+        note: ' ',
+      }),
+    ).toEqual({ isOpen: false, opensAt: null, closesAt: null, note: null });
   });
 });

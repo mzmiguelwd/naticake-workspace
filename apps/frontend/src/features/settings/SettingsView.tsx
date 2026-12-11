@@ -6,7 +6,9 @@ import { ExceptionsCard } from './components/ExceptionsCard';
 import { UpcomingDaysCard } from './components/UpcomingDaysCard';
 import { WeeklyHoursCard } from './components/WeeklyHoursCard';
 import { useBusinessConfig } from './settings.hooks';
+import { SETTINGS_MESSAGES } from './settings.constants';
 
+/** Opening hours, special days, the resolved schedule and the WhatsApp bot settings. */
 export function SettingsView() {
   const {
     config,
@@ -21,14 +23,11 @@ export function SettingsView() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
-      <PageHeader
-        title="Configuración del negocio"
-        description="Horario de atención y parámetros del bot de WhatsApp."
-      />
+      <PageHeader title={SETTINGS_MESSAGES.title} description={SETTINGS_MESSAGES.description} />
 
       {/* The skeleton only shows on the first load: reloads after saving keep the forms visible. */}
       {!config && isLoading && (
-        <ListSkeleton variant="section" rows={3} label="Cargando configuración" />
+        <ListSkeleton variant="section" rows={3} label={SETTINGS_MESSAGES.loading} />
       )}
 
       {!config && !isLoading && error && <ErrorState message={error.message} onRetry={retry} />}

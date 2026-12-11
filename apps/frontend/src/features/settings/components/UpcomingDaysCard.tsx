@@ -3,6 +3,9 @@ import { CalendarDays } from 'lucide-react';
 import type { DaySchedule } from '../settings.types';
 import { formatShortDate, formatWindow } from '../settings.utils';
 import { SettingsSection } from './SettingsSection';
+import { SETTINGS_MESSAGES } from '../settings.constants';
+
+const M = SETTINGS_MESSAGES.upcoming;
 
 interface UpcomingDaysCardProps {
   days: DaySchedule[];
@@ -11,11 +14,7 @@ interface UpcomingDaysCardProps {
 /** Read-only preview of the resolved schedule: exactly what the bot applies. */
 export function UpcomingDaysCard({ days }: Readonly<UpcomingDaysCardProps>) {
   return (
-    <SettingsSection
-      icon={CalendarDays}
-      title="Próximos 14 días"
-      description="Así quedará el horario combinando el horario semanal y los especiales."
-    >
+    <SettingsSection icon={CalendarDays} title={M.title} description={M.description}>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {days.map((day, index) => (
           <li
@@ -27,12 +26,12 @@ export function UpcomingDaysCard({ days }: Readonly<UpcomingDaysCardProps>) {
             }`}
           >
             <span className="font-semibold capitalize text-on-surface">
-              {index === 0 ? 'Hoy' : formatShortDate(day.date)}
+              {index === 0 ? M.today : formatShortDate(day.date)}
             </span>
             <span className="flex items-center gap-2">
               {day.source === 'exception' && (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                  Especial
+                  {M.special}
                 </span>
               )}
               <span

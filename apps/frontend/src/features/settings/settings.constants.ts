@@ -1,0 +1,118 @@
+/** Same limits as the API (apps/backend/src/modules/settings/settings.constants.ts). */
+export const SETTINGS_LIMITS = {
+  noteMax: 120,
+  deliveryPolicyMin: 5,
+  deliveryPolicyMax: 300,
+  paymentLinkTtlMin: 10,
+  paymentLinkTtlMax: 1440,
+  upcomingDays: 14,
+} as const;
+
+/** Time inputs move in 15-minute steps. */
+export const TIME_STEP_SECONDS = 900;
+export const HTTP_NOT_FOUND = 404;
+
+/** Spanish weekday names indexed like Date.getDay() (0 = Sunday). */
+export const WEEKDAY_NAMES = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+] as const;
+
+/** Display order of the week: Monday first, Sunday last. */
+export const WEEK_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+
+/** Configuración del negocio (Spanish copy). */
+export const SETTINGS_MESSAGES = {
+  title: 'Configuración del negocio',
+  description: 'Horario de atención y parámetros del bot de WhatsApp.',
+  loading: 'Cargando configuración',
+  loadFailed: 'No se pudo cargar la configuración del negocio.',
+  closed: 'Cerrado',
+  noon: '12:00 m.',
+  am: 'a. m.',
+  pm: 'p. m.',
+  cancel: 'Cancelar',
+  saving: 'Guardando…',
+  edit: 'Editar',
+  remove: 'Eliminar',
+  removing: 'Eliminando…',
+  toasts: {
+    weeklySaved: 'Horario semanal guardado.',
+    exceptionSaved: 'Horario especial guardado.',
+    exceptionRemoved: 'Horario especial eliminado.',
+    settingsSaved: 'Configuración guardada.',
+  },
+  weekly: {
+    title: 'Horario semanal',
+    description: 'El horario base de cada día. El bot solo agenda pedidos dentro de estas horas.',
+    openLabel: (day: string) => `${day}: abierto`,
+    opensLabel: (day: string) => `${day}: hora de apertura`,
+    closesLabel: (day: string) => `${day}: hora de cierre`,
+    to: 'a',
+    invalidRange: (days: string) =>
+      `La hora de cierre debe ser posterior a la de apertura (${days}).`,
+    saveFailed: 'No se pudo guardar el horario.',
+    discard: 'Descartar cambios',
+    save: 'Guardar horario',
+  },
+  exceptions: {
+    title: 'Horarios especiales',
+    description:
+      'Cierra un día puntual o abre con horario extendido. Tiene prioridad sobre el horario semanal.',
+    empty: 'No hay horarios especiales programados.',
+    date: 'Fecha',
+    dateHint: 'Toca el campo para elegir el día.',
+    replaces: (date: string) => `${date}. Ya tiene un horario especial: se reemplazará.`,
+    openTitle: 'Abierto con horario especial',
+    closedTitle: 'Cerrado todo el día',
+    openHint: 'Define la hora de apertura y cierre de ese día.',
+    closedHint: 'El bot no agendará pedidos para esta fecha.',
+    openLabel: 'Abierto ese día',
+    opens: 'Abre',
+    closes: 'Cierra',
+    closesBeforeOpens: 'Debe ser posterior a la apertura.',
+    note: 'Nota (opcional)',
+    noteHint: 'Ej.: Festivo, Feria navideña.',
+    save: 'Guardar horario especial',
+    add: 'Agregar horario especial',
+    saveFailed: 'No se pudo guardar el horario especial.',
+    removeFailed: 'No se pudo eliminar el horario especial.',
+  },
+  upcoming: {
+    title: `Próximos ${SETTINGS_LIMITS.upcomingDays} días`,
+    description: 'Así quedará el horario combinando el horario semanal y los especiales.',
+    today: 'Hoy',
+    special: 'Especial',
+  },
+  bot: {
+    title: 'Bot de WhatsApp',
+    description: 'Controla si el bot atiende y cómo cobra los pedidos.',
+    active: 'Bot activo',
+    paused: 'Bot en pausa',
+    activeHint: 'Responde mensajes y toma pedidos automáticamente.',
+    pausedHint: 'Los mensajes quedan guardados para que el equipo los atienda.',
+    ttl: 'Minutos para pagar',
+    ttlHint: 'Si el cliente no paga en este tiempo, el link vence y el pedido se cancela.',
+    ttlRange: `Debe estar entre ${SETTINGS_LIMITS.paymentLinkTtlMin} y ${SETTINGS_LIMITS.paymentLinkTtlMax} minutos.`,
+    policy: 'Mensaje sobre el domicilio',
+    policyHint: 'El bot lo incluye al confirmar pedidos con domicilio.',
+    policyRange: `Escribe entre ${SETTINGS_LIMITS.deliveryPolicyMin} y ${SETTINGS_LIMITS.deliveryPolicyMax} caracteres.`,
+    saveFailed: 'No se pudo guardar la configuración.',
+    catalogTitle: 'Catálogo de WhatsApp',
+    catalogHint:
+      'Los cambios de productos se envían solos. Usa esto para la carga inicial o si algo quedó desactualizado.',
+    syncing: 'Sincronizando…',
+    sync: 'Sincronizar',
+    save: 'Guardar configuración',
+    synced: (sent: number, removed: number) =>
+      `Catálogo sincronizado: ${sent} producto(s) enviados${removed ? `, ${removed} eliminado(s)` : ''}.`,
+    withoutImage: (names: string) => `Sin foto (WhatsApp no los mostrará): ${names}.`,
+    syncFailed: 'No se pudo sincronizar el catálogo.',
+    syncNotConfigured: 'El catálogo de WhatsApp no está configurado en el servidor.',
+  },
+} as const;

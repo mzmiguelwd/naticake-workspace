@@ -22,6 +22,7 @@ import {
 import type { Category, Product, ProductPayload } from '../catalog.types';
 import { ProductImageField } from './ProductImageField';
 import { CURRENCY_SYMBOL } from '../../../utils/currency';
+import { Switch } from '../../../components/ui/Switch';
 
 type ProductFormDialogProps = {
   /** `null` creates a new product. */
@@ -170,23 +171,12 @@ export function ProductFormDialog({
             <p className="text-sm font-medium text-on-surface">{F.active}</p>
             <p className="text-xs text-on-surface-variant">{F.activeHint}</p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={form.isActive}
-            aria-label={F.active}
+          <Switch
+            checked={form.isActive}
+            label={F.active}
             disabled={submitting}
-            onClick={() => setField('isActive', !form.isActive)}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-              form.isActive ? 'bg-primary' : 'bg-on-surface-variant/35'
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                form.isActive ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </button>
+            onChange={(isActive) => setField('isActive', isActive)}
+          />
         </div>
 
         <ProductImageField

@@ -5,10 +5,18 @@ import { Button } from '../../../components/ui/Button';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { toApiError } from '../../../hooks/useRequest';
+import { SETTINGS_LIMITS, SETTINGS_MESSAGES, TIME_STEP_SECONDS } from '../settings.constants';
 import type { HoursException, UpsertExceptionInput } from '../settings.types';
-import { formatLongDate, formatWindow, isValidRange, todayInBusinessZone } from '../settings.utils';
+import {
+  buildExceptionInput,
+  type ExceptionFormValues,
+  formatLongDate,
+  formatWindow,
+  isValidRange,
+  todayInBusinessZone,
+} from '../settings.utils';
 import { SettingsSection } from './SettingsSection';
-import { Switch } from './Switch';
+import { Switch } from '../../../components/ui/Switch';
 
 interface ExceptionsCardProps {
   exceptions: HoursException[];
@@ -16,13 +24,10 @@ interface ExceptionsCardProps {
   onRemove: (date: string) => Promise<void>;
 }
 
-interface ExceptionForm {
-  date: string;
-  isOpen: boolean;
-  opensAt: string;
-  closesAt: string;
-  note: string;
-}
+type ExceptionForm = ExceptionFormValues;
+
+const M = SETTINGS_MESSAGES.exceptions;
+const S = SETTINGS_MESSAGES;
 
 const EMPTY_FORM: ExceptionForm = {
   date: '',
@@ -32,8 +37,7 @@ const EMPTY_FORM: ExceptionForm = {
   note: '',
 };
 
-const NOTE_MAX = 120;
-
+/** Days with different hours, or closed, that take priority over the weekly hours. */
 export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<ExceptionsCardProps>) {
   const [form, setForm] = useState<ExceptionForm>(EMPTY_FORM);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -47,11 +51,9 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
   const isReplacing = exceptions.some((item) => item.date === form.date);
 
   // iOS shows an empty date input with no placeholder, so the hint carries the guidance.
-  let dateHint = 'Toca el campo para elegir el día.';
+  let dateHint: string = M.dateHint;
   if (form.date) {
-    dateHint = isReplacing
-      ? `${formatLongDate(form.date)}. Ya tiene un horario especial: se reemplazará.`
-      : formatLongDate(form.date);
+    dateHint = isReplacing ? M.replaces(formatLongDate(form.date)) : formatLongDate(form.date);
   }
 
   const setField = <K extends keyof ExceptionForm>(key: K, value: ExceptionForm[K]) => {
@@ -81,15 +83,10 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
     setSaving(true);
     setError(null);
     try {
-      await onSave(form.date, {
-        isOpen: form.isOpen,
-        opensAt: form.isOpen ? form.opensAt : null,
-        closesAt: form.isOpen ? form.closesAt : null,
-        note: form.note.trim() || null,
-      });
+      await onSave(form.date, buildExceptionInput(form));
       closeForm();
     } catch (err) {
-      setError(toApiError(err, 'No se pudo guardar el horario especial.').message);
+      setError(toApiError(err, M.saveFailed).message);
     } finally {
       setSaving(false);
     }
@@ -101,21 +98,17 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
     try {
       await onRemove(date);
     } catch (err) {
-      setError(toApiError(err, 'No se pudo eliminar el horario especial.').message);
+      setError(toApiError(err, M.removeFailed).message);
     } finally {
       setRemovingDate(null);
     }
   };
 
   return (
-    <SettingsSection
-      icon={CalendarClock}
-      title="Horarios especiales"
-      description="Cierra un día puntual o abre con horario extendido. Tiene prioridad sobre el horario semanal."
-    >
+    <SettingsSection icon={CalendarClock} title={M.title} description={M.description}>
       {exceptions.length === 0 && !isFormOpen && (
         <p className="rounded-xl border border-dashed border-surface-variant/40 px-4 py-6 text-center text-sm text-on-surface-variant">
-          No hay horarios especiales programados.
+          {M.empty}
         </p>
       )}
 
@@ -140,18 +133,18 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
                   disabled={saving || removingDate !== null}
                   onClick={() => startEdit(item)}
                 >
-                  Editar
+                  {S.edit}
                 </Button>
                 <Button
                   size="sm"
                   variant="dangerGhost"
                   icon={Trash2}
                   isLoading={removingDate === item.date}
-                  loadingText="Eliminando…"
+                  loadingText={S.removing}
                   disabled={saving || (removingDate !== null && removingDate !== item.date)}
                   onClick={() => void handleRemove(item.date)}
                 >
-                  Eliminar
+                  {S.remove}
                 </Button>
               </div>
             </li>
@@ -161,7 +154,7 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
 
       {isFormOpen ? (
         <div className="mt-4 space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
-          <FormField id="exception-date" label="Fecha" hint={dateHint}>
+          <FormField id="exception-date" label={M.date} hint={dateHint}>
             {(aria) => (
               <input
                 id="exception-date"
@@ -179,17 +172,15 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
           <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
             <div>
               <p className="text-sm font-medium text-on-surface">
-                {form.isOpen ? 'Abierto con horario especial' : 'Cerrado todo el día'}
+                {form.isOpen ? M.openTitle : M.closedTitle}
               </p>
               <p className="text-xs text-on-surface-variant">
-                {form.isOpen
-                  ? 'Define la hora de apertura y cierre de ese día.'
-                  : 'El bot no agendará pedidos para esta fecha.'}
+                {form.isOpen ? M.openHint : M.closedHint}
               </p>
             </div>
             <Switch
               checked={form.isOpen}
-              label="Abierto ese día"
+              label={M.openLabel}
               disabled={saving}
               onChange={(isOpen) => setField('isOpen', isOpen)}
             />
@@ -197,12 +188,12 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
 
           {form.isOpen && (
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-              <FormField id="exception-opens" label="Abre">
+              <FormField id="exception-opens" label={M.opens}>
                 {(aria) => (
                   <input
                     id="exception-opens"
                     type="time"
-                    step={900}
+                    step={TIME_STEP_SECONDS}
                     value={form.opensAt}
                     disabled={saving}
                     onChange={(event) => setField('opensAt', event.target.value)}
@@ -213,14 +204,14 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
               </FormField>
               <FormField
                 id="exception-closes"
-                label="Cierra"
-                error={rangeInvalid ? 'Debe ser posterior a la apertura.' : undefined}
+                label={M.closes}
+                error={rangeInvalid ? M.closesBeforeOpens : undefined}
               >
                 {(aria) => (
                   <input
                     id="exception-closes"
                     type="time"
-                    step={900}
+                    step={TIME_STEP_SECONDS}
                     value={form.closesAt}
                     disabled={saving}
                     onChange={(event) => setField('closesAt', event.target.value)}
@@ -232,16 +223,12 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
             </div>
           )}
 
-          <FormField
-            id="exception-note"
-            label="Nota (opcional)"
-            hint="Ej.: Festivo, Feria navideña."
-          >
+          <FormField id="exception-note" label={M.note} hint={M.noteHint}>
             {(aria) => (
               <input
                 id="exception-note"
                 type="text"
-                maxLength={NOTE_MAX}
+                maxLength={SETTINGS_LIMITS.noteMax}
                 value={form.note}
                 disabled={saving}
                 onChange={(event) => setField('note', event.target.value)}
@@ -255,16 +242,16 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" disabled={saving} onClick={closeForm}>
-              Cancelar
+              {S.cancel}
             </Button>
             <Button
               icon={form.isOpen ? CalendarClock : CalendarX2}
               isLoading={saving}
-              loadingText="Guardando…"
+              loadingText={S.saving}
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
             >
-              Guardar horario especial
+              {M.save}
             </Button>
           </div>
         </div>
@@ -273,7 +260,7 @@ export function ExceptionsCard({ exceptions, onSave, onRemove }: Readonly<Except
           {error && <InlineAlert className="mt-3" message={error} />}
           <div className="mt-4 flex justify-end">
             <Button variant="soft" icon={Plus} onClick={() => setIsFormOpen(true)}>
-              Agregar horario especial
+              {M.add}
             </Button>
           </div>
         </>
