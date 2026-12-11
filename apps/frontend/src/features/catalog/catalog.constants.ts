@@ -1,3 +1,6 @@
+/** Opens Catálogo and lets the user change it (the API checks the same permission). */
+export const CATALOG_MANAGE_PERMISSION = 'products:manage';
+
 export const CATEGORY_NAME_MAX_LENGTH = 60;
 export const PRODUCT_NAME_MAX_LENGTH = 120;
 

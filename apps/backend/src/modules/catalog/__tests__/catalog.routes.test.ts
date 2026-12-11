@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from '../../../shared/errors/error-handler.js';
 import { InMemoryUserPermissionCache } from '../../auth/auth.cache.js';
-import { createAuthenticate, createRequireAdmin } from '../../auth/auth.middleware.js';
+import { createAuthenticate, createRequirePermission } from '../../auth/auth.middleware.js';
 import type { UserWithPermissions } from '../../auth/auth.types.js';
 import { createCatalogRouter } from '../catalog.routes.js';
 
@@ -34,6 +34,17 @@ const users: Record<string, UserWithPermissions> = {
     role: { id: 'admin-role', name: 'Admin', systemRole: 'ADMIN' },
     permissions: [],
   },
+  // A role the Admin granted products:manage to.
+  catalogManager: {
+    id: 'catalogManager',
+    username: 'catalog.manager',
+    email: 'catalog@example.test',
+    name: 'Catalog manager',
+    isActive: true,
+    role: { id: 'manager-role', name: 'Catalog manager', systemRole: null },
+    permissions: ['products:manage'],
+  },
+  // Default Cashier: sells from the menu, does not manage the catalog.
   cashier: {
     id: 'cashier',
     username: 'cashier',
@@ -41,8 +52,9 @@ const users: Record<string, UserWithPermissions> = {
     name: 'Cashier',
     isActive: true,
     role: { id: 'cashier-role', name: 'Cashier', systemRole: null },
-    permissions: ['products:manage'],
+    permissions: ['orders:create'],
   },
+  // Default Dev: every operational permission, never products:manage (re-synced on each deploy).
   dev: {
     id: 'dev',
     username: 'dev',
@@ -50,7 +62,7 @@ const users: Record<string, UserWithPermissions> = {
     name: 'Dev',
     isActive: true,
     role: { id: 'dev-role', name: 'Dev', systemRole: 'DEV' },
-    permissions: ['products:manage'],
+    permissions: ['orders:create', 'reports:view', 'dev:access'],
   },
 };
 
@@ -124,7 +136,7 @@ function createTestApp() {
   app.use(
     createCatalogRouter(mockController, {
       authenticate,
-      requireAdmin: createRequireAdmin(),
+      requireManage: createRequirePermission()('products:manage'),
       requireMenuPermission,
     }),
   );
@@ -178,20 +190,21 @@ describe('catalog route authorization', () => {
     expect((await request(app).get('/menu')).status).toBe(401);
   });
 
-  it('allows authenticated non-admins to list categories and products only', async () => {
-    const token = bearer('cashier');
-    expect(
-      (await request(app).get('/categories').set('Authorization', `Bearer ${token}`)).status,
-    ).toBe(200);
-    expect(
-      (await request(app).get('/products').set('Authorization', `Bearer ${token}`)).status,
-    ).toBe(200);
+  it('keeps the full catalog and its changes from roles without products:manage', async () => {
+    for (const userId of ['cashier', 'dev']) {
+      const token = bearer(userId);
+      const auth = `Bearer ${token}`;
+      expect((await request(app).get('/categories').set('Authorization', auth)).status).toBe(403);
+      expect((await request(app).get('/products').set('Authorization', auth)).status).toBe(403);
 
-    for (const mutation of mutations) {
-      const response = await sendMutation(app, mutation, token);
-      expect(response.status, `${mutation.method.toUpperCase()} ${mutation.path}`).toBe(403);
+      for (const mutation of mutations) {
+        const response = await sendMutation(app, mutation, token);
+        expect(response.status, `${userId} ${mutation.method} ${mutation.path}`).toBe(403);
+      }
     }
 
+    expect(mockController.listCategories).not.toHaveBeenCalled();
+    expect(mockController.listProducts).not.toHaveBeenCalled();
     expect(mockController.createCategory).not.toHaveBeenCalled();
     expect(mockController.updateCategory).not.toHaveBeenCalled();
     expect(mockController.deleteCategory).not.toHaveBeenCalled();
@@ -200,11 +213,16 @@ describe('catalog route authorization', () => {
     expect(mockController.deleteProduct).not.toHaveBeenCalled();
   });
 
-  it('does not let a non-admin with products:manage write to the catalog', async () => {
-    const token = bearer('dev');
+  it('lets a role granted products:manage read and change the catalog', async () => {
+    const token = bearer('catalogManager');
+    expect(
+      (await request(app).get('/products').set('Authorization', `Bearer ${token}`)).status,
+    ).toBe(200);
     for (const mutation of mutations) {
       const response = await sendMutation(app, mutation, token);
-      expect(response.status, `${mutation.method.toUpperCase()} ${mutation.path}`).toBe(403);
+      expect(response.status, `${mutation.method.toUpperCase()} ${mutation.path}`).toBe(
+        mutation.method === 'post' ? 201 : mutation.method === 'delete' ? 204 : 200,
+      );
     }
   });
 

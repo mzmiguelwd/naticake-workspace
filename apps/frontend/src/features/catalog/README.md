@@ -21,5 +21,5 @@ Categories and products (`/catalog`, `products:manage`).
 ## Code
 
 Spanish copy in `catalog.constants.ts` (`CATALOG_VIEW_MESSAGES`); product filtering and the
-categories shown while filtering in `catalog.utils.ts`, tested in `__tests__/`. Only admins manage
-the catalog, as the API allows only them.
+categories shown while filtering in `catalog.utils.ts`, tested in `__tests__/`. Managing the catalog needs
+`products:manage`, the same permission the API checks (Admin always has it).

@@ -6,7 +6,8 @@ import type { CatalogController } from './catalog.controller.js';
 
 export interface CatalogRouteGuards {
   authenticate: RequestHandler;
-  requireAdmin: RequestHandler;
+  /** Who may read the full catalog and change it: products:manage (Admin bypasses it). */
+  requireManage: RequestHandler;
   /** Who may read the menu: anyone who sells or manages products. */
   requireMenuPermission: RequestHandler;
 }
@@ -24,20 +25,21 @@ export function createCatalogRouter(
 ): Router {
   const router = Router();
   const { categories, products, menu } = CATALOG_PATHS;
-  const readers = [guards.authenticate];
-  const admins = [guards.authenticate, guards.requireAdmin];
+  // The full catalog (inactive products included) is the Catálogo screen's: same permission to
+  // read and to change it. Selling only needs the active menu.
+  const managers = [guards.authenticate, guards.requireManage];
 
   router.get(menu, guards.authenticate, guards.requireMenuPermission, controller.getMenu);
 
-  router.get(categories, readers, controller.listCategories);
-  router.post(categories, admins, controller.createCategory);
-  router.put(`${categories}/:id`, admins, controller.updateCategory);
-  router.delete(`${categories}/:id`, admins, controller.deleteCategory);
+  router.get(categories, managers, controller.listCategories);
+  router.post(categories, managers, controller.createCategory);
+  router.put(`${categories}/:id`, managers, controller.updateCategory);
+  router.delete(`${categories}/:id`, managers, controller.deleteCategory);
 
-  router.get(products, readers, controller.listProducts);
-  router.post(products, admins, controller.createProduct);
-  router.put(`${products}/:id`, admins, controller.updateProduct);
-  router.delete(`${products}/:id`, admins, controller.deleteProduct);
+  router.get(products, managers, controller.listProducts);
+  router.post(products, managers, controller.createProduct);
+  router.put(`${products}/:id`, managers, controller.updateProduct);
+  router.delete(`${products}/:id`, managers, controller.deleteProduct);
 
   return router;
 }

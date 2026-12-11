@@ -5,8 +5,9 @@ Manages product categories, products, product image storage (`local` or `supabas
 ## Endpoints
 
 - `GET /api/menu`: Returns active products ordered by category `sortOrder` and product `name`. Requires `orders:create` or `products:manage` (or `ADMIN`).
-- `GET /api/categories` / `GET /api/products`: Read-only catalog listings for authenticated users.
-- `POST|PUT|DELETE /api/categories` and `POST|PUT|DELETE /api/products`: Catalog mutations, strictly restricted to the `ADMIN` system role (`requireAdmin`).
+- `GET|POST|PUT|DELETE /api/categories` and `GET|POST|PUT|DELETE /api/products`: the full
+  catalog (inactive products included) and its changes, behind `products:manage`. Admin bypasses
+  it; no default role has it (Dev's permissions are re-synced on every deploy without it).
 - `GET /api/uploads/*`: Serves locally stored images with immutable caching (`dotfiles: 'deny'`), from the directory `server.ts` passes in.
 
 ## Architecture

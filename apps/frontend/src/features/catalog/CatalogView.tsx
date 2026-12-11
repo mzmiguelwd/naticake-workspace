@@ -8,8 +8,12 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
-import { useAuthStore } from '../auth/auth.store';
-import { CATALOG_VIEW_MESSAGES, type ProductStatusFilter } from './catalog.constants';
+import { useCan } from '../auth/auth.store';
+import {
+  CATALOG_MANAGE_PERMISSION,
+  CATALOG_VIEW_MESSAGES,
+  type ProductStatusFilter,
+} from './catalog.constants';
 import { useCatalog } from './catalog.hooks';
 import type { Category, Product } from './catalog.types';
 import { filterCatalogProducts, visibleCategories } from './catalog.utils';
@@ -28,9 +32,10 @@ type ProductDialogState = { product: Product | null; categoryId?: number } | nul
 
 const M = CATALOG_VIEW_MESSAGES;
 
-/** Categories and products of the menu; only admins change them (the API allows only them). */
+/** Categories and products of the menu, for whoever has products:manage (Admin always does). */
 export function CatalogView() {
-  const isAdmin = useAuthStore((state) => state.user?.role.systemRole === 'ADMIN');
+  // The screen already requires products:manage; the check keeps the actions tied to it.
+  const canManage = useCan(CATALOG_MANAGE_PERMISSION);
   const catalog = useCatalog();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | 'all'>('all');
@@ -74,7 +79,7 @@ export function CatalogView() {
         title={M.title}
         description={M.description}
         actions={
-          isAdmin && (
+          canManage && (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Button
                 variant={hasCategories ? 'secondary' : 'primary'}
@@ -108,9 +113,9 @@ export function CatalogView() {
         <EmptyState
           icon={PackageSearch}
           title={M.emptyTitle}
-          description={isAdmin ? M.emptyAdmin : M.emptyViewer}
+          description={canManage ? M.emptyAdmin : M.emptyViewer}
           action={
-            isAdmin && (
+            canManage && (
               <Button size="sm" icon={Plus} onClick={() => setCategoryDialog({ category: null })}>
                 {M.newCategory}
               </Button>
@@ -137,7 +142,7 @@ export function CatalogView() {
             <p className="text-xs font-semibold tabular-nums text-on-surface-variant">
               {countLabel}
             </p>
-            {isAdmin && catalog.categories.length > 1 && (
+            {canManage && catalog.categories.length > 1 && (
               <Button
                 size="sm"
                 variant="secondary"
@@ -169,7 +174,7 @@ export function CatalogView() {
                   products={filteredProducts.filter(
                     (product) => product.categoryId === category.id,
                   )}
-                  canManage={isAdmin}
+                  canManage={canManage}
                   onCreateProduct={(categoryId) => setProductDialog({ product: null, categoryId })}
                   onEditCategory={(target) => setCategoryDialog({ category: target })}
                   onDeleteCategory={(target) =>
@@ -185,7 +190,7 @@ export function CatalogView() {
         </>
       )}
 
-      {isAdmin && categoryDialog && (
+      {canManage && categoryDialog && (
         <CategoryFormDialog
           category={categoryDialog.category}
           onSave={(payload) => catalog.saveCategory(categoryDialog.category, payload)}
@@ -193,7 +198,7 @@ export function CatalogView() {
         />
       )}
 
-      {isAdmin && productDialog && (
+      {canManage && productDialog && (
         <ProductFormDialog
           product={productDialog.product}
           categories={catalog.categories}
@@ -216,7 +221,7 @@ export function CatalogView() {
         />
       )}
 
-      {isAdmin && isReorderingCategories && (
+      {canManage && isReorderingCategories && (
         <ReorderCategoriesDialog
           categories={catalog.categories}
           onSave={catalog.reorderCategories}

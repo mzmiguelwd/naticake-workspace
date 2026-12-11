@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 
 import { PERMISSIONS } from '../../shared/permissions/permissions.js';
-import { authenticate, requireAdmin, requirePermission } from '../auth/index.js';
+import { authenticate, requirePermission } from '../auth/index.js';
 import { UPLOADS_MAX_AGE, UPLOADS_ROUTE } from './catalog.constants.js';
 import { createCatalogController } from './catalog.controller.js';
 import { createCatalogRouter } from './catalog.routes.js';
@@ -39,7 +39,7 @@ export function createCatalogModule({
   router.use(
     createCatalogRouter(createCatalogController(createProductService(imageStorage)), {
       authenticate,
-      requireAdmin,
+      requireManage: requirePermission(PERMISSIONS.productsManage),
       requireMenuPermission: requirePermission(MENU_PERMISSIONS),
     }),
   );
