@@ -3,17 +3,16 @@ import { Briefcase } from 'lucide-react';
 import { FilterPills } from '../../../components/ui/FilterPills';
 import { FilterSelect } from '../../../components/ui/FilterSelect';
 import { SearchInput } from '../../../components/ui/SearchInput';
-import { roleLabel } from '../users.constants';
+import {
+  roleLabel,
+  STATUS_PILL_OPTIONS,
+  type StatusPillValue,
+  USERS_VIEW_MESSAGES,
+} from '../users.constants';
 import { useAssignableRoles } from '../users.hooks';
 import type { UserListFilters, UserStatusFilter } from '../users.types';
 
-type StatusPillValue = UserStatusFilter | 'all';
-
-const STATUS_PILL_OPTIONS: { value: StatusPillValue; label: string }[] = [
-  { value: 'all', label: 'Todos' },
-  { value: 'active', label: 'Activos' },
-  { value: 'inactive', label: 'Inactivos' },
-];
+const M = USERS_VIEW_MESSAGES.filters;
 
 interface UsersFiltersProps {
   searchQuery: string;
@@ -23,6 +22,7 @@ interface UsersFiltersProps {
   onRoleChange: (roleId: string | undefined) => void;
 }
 
+/** Search (this page), role and status filters above the team list. */
 export function UsersFilters({
   searchQuery,
   onSearchChange,
@@ -45,8 +45,8 @@ export function UsersFilters({
         <SearchInput
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="Buscar por nombre, usuario o correo…"
-          ariaLabel="Buscar usuarios"
+          placeholder={M.searchPlaceholder}
+          ariaLabel={M.searchLabel}
         />
 
         <FilterSelect
@@ -54,8 +54,8 @@ export function UsersFilters({
           value={filters.roleId ?? ''}
           onChange={(value) => onRoleChange(value || undefined)}
           options={roleOptions}
-          placeholder="Todos los cargos"
-          ariaLabel="Filtrar por cargo"
+          placeholder={M.allRoles}
+          ariaLabel={M.roleLabel}
           className="sm:w-56"
         />
       </div>
@@ -64,7 +64,7 @@ export function UsersFilters({
         value={currentStatus}
         onChange={(value) => onStatusChange(value === 'all' ? undefined : value)}
         options={STATUS_PILL_OPTIONS}
-        ariaLabel="Filtrar usuarios por estado"
+        ariaLabel={M.statusLabel}
       />
     </div>
   );

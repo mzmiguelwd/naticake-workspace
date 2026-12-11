@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { toApiError } from '../../../hooks/useRequest';
 import { usersApi } from '../users.api';
-import { USERS_ERROR_CODES, USERS_MESSAGES } from '../users.constants';
+import { USERS_ERROR_CODES, USERS_MESSAGES, USERS_VIEW_MESSAGES } from '../users.constants';
+
+const M = USERS_VIEW_MESSAGES.delete;
 import type { User } from '../users.types';
 
 interface DeleteUserDialogProps {
@@ -12,6 +14,10 @@ interface DeleteUserDialogProps {
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Deletes an account with no activity. One with activity is kept for the history: if it is active,
+ * the dialog offers to deactivate it instead.
+ */
 export function DeleteUserDialog({ user, onClose, onSuccess }: Readonly<DeleteUserDialogProps>) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,9 +26,9 @@ export function DeleteUserDialog({ user, onClose, onSuccess }: Readonly<DeleteUs
   const isBlockedActive = blockedByActivity && user.isActive;
   const isBlockedInactive = blockedByActivity && !user.isActive;
 
-  let confirmLabel = 'Eliminar';
-  if (isBlockedActive) confirmLabel = 'Desactivar usuario';
-  if (isBlockedInactive) confirmLabel = 'Entendido';
+  let confirmLabel: string = M.confirm;
+  if (isBlockedActive) confirmLabel = M.deactivate;
+  if (isBlockedInactive) confirmLabel = M.understood;
 
   async function handleConfirm() {
     if (isBlockedInactive) {
@@ -61,27 +67,25 @@ export function DeleteUserDialog({ user, onClose, onSuccess }: Readonly<DeleteUs
 
   return (
     <ConfirmDialog
-      title={blockedByActivity ? 'No se puede eliminar' : 'Eliminar usuario'}
+      title={blockedByActivity ? M.blockedTitle : M.title}
       description={
         <>
           {!blockedByActivity && (
             <>
-              ¿Eliminar permanentemente a{' '}
-              <strong className="font-bold text-on-surface">{user.name}</strong>? Esta acción solo
-              es posible si el usuario no tiene actividad registrada y no se puede deshacer.
+              {M.question.before} <strong className="font-bold text-on-surface">{user.name}</strong>
+              {M.question.after}
             </>
           )}
           {isBlockedActive && (
             <>
-              <strong className="font-bold text-on-surface">{user.name}</strong> ya tiene actividad
-              registrada y no se puede eliminar. ¿Deseas desactivarlo para revocar su acceso?
+              <strong className="font-bold text-on-surface">{user.name}</strong>
+              {M.blockedActive}
             </>
           )}
           {isBlockedInactive && (
             <>
-              <strong className="font-bold text-on-surface">{user.name}</strong> ya tiene actividad
-              registrada y debe conservarse en el historial. Su cuenta ya se encuentra inactiva y
-              sin acceso al sistema.
+              <strong className="font-bold text-on-surface">{user.name}</strong>
+              {M.blockedInactive}
             </>
           )}
         </>
