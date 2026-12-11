@@ -34,7 +34,7 @@ Each capability is marked **Done** (live in `v1.0.0`) or **Planned** (designed, 
   - Controllers translate HTTP and never import Prisma.
   - Services have zero knowledge of Express.
   - **Only `*.repository.ts` files (plus `shared/db` and `server.ts`) may import Prisma.** An ESLint `no-restricted-imports` rule enforces this.
-  - Raw SQL APIs (`$queryRaw`, `$executeRaw`, and unsafe variants) are permitted only inside `shared/db/raw`; ESLint rejects them elsewhere. Repositories call typed helpers there and pass their Prisma client or transaction so no extra pool is created.
+  - Raw SQL APIs (`$queryRaw`, `$executeRaw`, and unsafe variants) are permitted only inside `shared/db/raw` (helpers several modules share) and a module's own `*.queries.ts` (SQL only that module needs, such as the reports aggregations); ESLint rejects them elsewhere. Repositories call those typed helpers and pass their Prisma client or transaction so no extra pool is created.
 - **Strict Input Validation:** Every external input is validated with Zod (`z.strictObject` where applicable to reject unexpected fields).
 - **Backend as Authority:** Hiding UI screens protects nothing; every route enforces `authenticate` and `requirePermission`.
 - **Monetary Precision:** Monetary math in `orders/` and `payments/` executes in **integer cents** to prevent floating-point drift. Prisma `Decimal` values are explicitly converted when serializing responses.

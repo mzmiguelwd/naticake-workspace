@@ -11,7 +11,7 @@ import {
   getSalesSummaryRaw,
   getTopCustomersRaw,
   getTopProductsRaw,
-} from '../../shared/db/raw/reports.queries.js';
+} from './reports.queries.js';
 
 export const reportsRepository = {
   getSalesSummary: (isTest: boolean, from: Date, to: Date) =>

@@ -16,7 +16,8 @@ const CONFIG_IMPORT_PATTERN = {
   message: 'Business layers receive configuration as parameters. Only composition roots read env.',
 };
 
-const RAW_SQL_MESSAGE = 'Raw SQL is only allowed in src/shared/db/raw.';
+const RAW_SQL_MESSAGE =
+  'Raw SQL is only allowed in src/shared/db/raw (shared helpers) and *.queries.ts files of a module.';
 const RAW_SQL_RESTRICTIONS = [
   '$queryRaw',
   '$executeRaw',
@@ -77,8 +78,9 @@ export default [
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
   {
-    // Raw SQL is allowed here, but reading process.env still is not.
-    files: ['src/shared/db/raw/**/*.ts'],
+    // Raw SQL is allowed here, but reading process.env still is not. Helpers several modules use
+    // live in shared/db/raw; SQL only one module needs stays in that module's *.queries.ts.
+    files: ['src/shared/db/raw/**/*.ts', 'src/modules/**/*.queries.ts'],
     rules: { 'no-restricted-properties': ['error', PROCESS_ENV_RESTRICTION] },
   },
   {

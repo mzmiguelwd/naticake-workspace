@@ -15,4 +15,5 @@ All routes require authentication and `reports:view`.
 - All queries exclude `CANCELLED` orders and are strictly scoped to the caller's `DataScope` (`isTest`).
 - Date ranges are interpreted as `America/Bogota` (`-05:00`) day boundaries and capped at 366 days. An invalid query answers `422 VALIDATION_ERROR` with the problem per field in `details`, like every other module.
 - Customer phone numbers in `/reports/retention` are masked unless the caller also holds `customers:view` (or is `ADMIN`).
-- Raw SQL aggregations live exclusively in `src/shared/db/raw/reports.queries.ts` and are accessed through `reports.repository.ts`.
+- Raw SQL aggregations live in `reports.queries.ts`, next to the only repository that calls them
+  (`reports.repository.ts`).
