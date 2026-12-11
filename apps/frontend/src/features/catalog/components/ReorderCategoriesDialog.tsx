@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
-import { CATALOG_MESSAGES } from '../catalog.constants';
+import { CATALOG_MESSAGES, CATALOG_VIEW_MESSAGES } from '../catalog.constants';
 import { getErrorMessage } from '../catalog.forms';
 import type { Category } from '../catalog.types';
 
@@ -14,6 +14,10 @@ type ReorderCategoriesDialogProps = {
   onClose: () => void;
 };
 
+const M = CATALOG_VIEW_MESSAGES.reorderDialog;
+const F = CATALOG_VIEW_MESSAGES.form;
+
+/** Sets the order of the categories in the menu with up and down arrows. */
 export function ReorderCategoriesDialog({
   categories,
   onSave,
@@ -52,11 +56,9 @@ export function ReorderCategoriesDialog({
   };
 
   return (
-    <Dialog title="Ordenar categorías" size="md" onClose={onClose}>
+    <Dialog title={M.title} size="md" onClose={onClose}>
       <div className="space-y-4">
-        <p className="text-xs text-on-surface-variant">
-          Usa las flechas para definir el orden en que aparecen las categorías en el menú.
-        </p>
+        <p className="text-xs text-on-surface-variant">{M.hint}</p>
 
         <ul className="space-y-2">
           {ordered.map((category, index) => (
@@ -78,7 +80,7 @@ export function ReorderCategoriesDialog({
                   type="button"
                   disabled={submitting || index === 0}
                   onClick={() => move(index, -1)}
-                  aria-label={`Subir ${category.name}`}
+                  aria-label={M.moveUp(category.name)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-variant/30 text-on-surface-variant transition-colors hover:bg-surface-variant/20 hover:text-on-surface active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -87,7 +89,7 @@ export function ReorderCategoriesDialog({
                   type="button"
                   disabled={submitting || index === ordered.length - 1}
                   onClick={() => move(index, 1)}
-                  aria-label={`Bajar ${category.name}`}
+                  aria-label={M.moveDown(category.name)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-variant/30 text-on-surface-variant transition-colors hover:bg-surface-variant/20 hover:text-on-surface active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -101,15 +103,15 @@ export function ReorderCategoriesDialog({
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
-            Cancelar
+            {F.cancel}
           </Button>
           <Button
             onClick={() => void handleSave()}
             disabled={!hasChanges}
             isLoading={submitting}
-            loadingText="Guardando…"
+            loadingText={F.saving}
           >
-            Guardar orden
+            {M.save}
           </Button>
         </div>
       </div>

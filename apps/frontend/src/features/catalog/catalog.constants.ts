@@ -33,6 +33,132 @@ export const CATALOG_MESSAGES = {
   confirmDeleteProduct: '¿Seguro que quieres eliminar este producto?',
 } as const;
 
+export type ProductStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
+
+export const PRODUCT_STATUS_FILTERS: { value: ProductStatusFilter; label: string }[] = [
+  { value: 'ALL', label: 'Todos' },
+  { value: 'ACTIVE', label: 'Activos' },
+  { value: 'INACTIVE', label: 'Inactivos' },
+];
+
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+/** Catálogo screens (Spanish copy). */
+export const CATALOG_VIEW_MESSAGES = {
+  title: 'Catálogo de productos',
+  description: 'Administra las categorías y productos del menú.',
+  newCategory: 'Nueva categoría',
+  newProduct: 'Nuevo producto',
+  loading: 'Cargando catálogo',
+  emptyTitle: 'Aún no hay productos registrados',
+  emptyAdmin: 'Crea tu primera categoría para empezar a armar el menú.',
+  emptyViewer: 'El catálogo aún no tiene productos disponibles.',
+  count: (products: number, categories: number) =>
+    `${products} ${plural(products, 'producto', 'productos')} en ${categories} ${plural(categories, 'categoría', 'categorías')}`,
+  results: (count: number) => `${count} ${plural(count, 'resultado', 'resultados')}`,
+  reorder: 'Ordenar categorías',
+  noMatchesTitle: 'No se encontraron productos con los filtros aplicados.',
+  noMatchesDescription: 'Prueba ajustando la búsqueda, la categoría o el estado.',
+  clearFilters: 'Limpiar filtros',
+  filters: {
+    searchPlaceholder: 'Buscar por nombre o descripción…',
+    searchLabel: 'Buscar productos',
+    allCategories: 'Todas las categorías',
+    categoryLabel: 'Filtrar por categoría',
+    statusLabel: 'Filtrar productos por estado',
+  },
+  section: {
+    addProduct: 'Producto',
+    edit: 'Editar',
+    remove: 'Eliminar',
+    empty: 'No hay productos en esta categoría.',
+  },
+  product: {
+    noPhoto: 'Sin foto',
+    active: 'Activo',
+    inactive: 'Inactivo',
+    noDescription: 'Sin descripción',
+    edit: 'Editar',
+    deactivate: 'Desactivar',
+    activate: 'Activar',
+    remove: 'Eliminar',
+  },
+  form: {
+    cancel: 'Cancelar',
+    saving: 'Guardando…',
+    save: 'Guardar cambios',
+    name: 'Nombre',
+    newCategoryTitle: 'Nueva categoría',
+    editCategoryTitle: 'Editar categoría',
+    categoryPlaceholder: 'Ej. Bebidas',
+    createCategory: 'Crear categoría',
+    newProductTitle: 'Nuevo producto',
+    editProductTitle: 'Editar producto',
+    productPlaceholder: 'Ej. Galleta Red Velvet',
+    description: 'Descripción (opcional)',
+    descriptionPlaceholder: 'Ingredientes, presentación o notas del producto',
+    price: 'Precio (COP)',
+    pricePlaceholder: '8500',
+    prepTime: 'Preparación (min)',
+    prepTimePlaceholder: 'Ej. 5',
+    category: 'Categoría',
+    pickCategory: 'Selecciona una categoría',
+    active: 'Producto activo',
+    activeHint: 'Visible para tomar nuevos pedidos.',
+    createProduct: 'Crear producto',
+    image: 'Imagen (opcional)',
+    imageHint: (maxMb: number) => `Formatos permitidos: JPG, PNG o WebP. Máximo ${maxMb} MB.`,
+    imageReadFailed: 'No pudimos leer la imagen seleccionada.',
+    imagePreview: 'Vista previa',
+    imageCurrent: 'Imagen actual',
+  },
+  reorderDialog: {
+    title: 'Ordenar categorías',
+    hint: 'Usa las flechas para definir el orden en que aparecen las categorías en el menú.',
+    moveUp: (name: string) => `Subir ${name}`,
+    moveDown: (name: string) => `Bajar ${name}`,
+    save: 'Guardar orden',
+  },
+  delete: {
+    categoryTitle: 'Eliminar categoría',
+    productTitle: 'Eliminar producto',
+    blockedTitle: 'No se puede eliminar',
+    confirm: 'Eliminar',
+    deactivate: 'Desactivar producto',
+    understood: 'Entendido',
+    categoryBlocked: {
+      before: 'La categoría',
+      after:
+        ' aún tiene productos asociados. Mueve o elimina sus productos primero para poder borrarla.',
+    },
+    categoryQuestion: {
+      before: '¿Eliminar permanentemente la categoría',
+      after:
+        '? Esta acción solo es posible si no tiene productos asociados y no se puede deshacer.',
+    },
+    productQuestion: {
+      before: '¿Eliminar permanentemente',
+      after:
+        '? Esta acción solo es posible si el producto no tiene historial de pedidos y no se puede deshacer.',
+    },
+    productBlockedActive:
+      ' ya tiene historial de pedidos y no se puede eliminar. ¿Deseas desactivarlo para ocultarlo del menú?',
+    productBlockedInactive:
+      ' ya tiene historial de pedidos y debe conservarse en el registro. Ya se encuentra inactivo y oculto del menú.',
+  },
+  toasts: {
+    categoryUpdated: 'Categoría actualizada correctamente.',
+    categoryCreated: 'Categoría creada correctamente.',
+    categoriesReordered: 'Orden de categorías actualizado.',
+    productUpdated: 'Producto actualizado correctamente.',
+    productCreated: 'Producto creado correctamente.',
+    categoryDeleted: 'Categoría eliminada correctamente.',
+    productDeleted: 'Producto eliminado correctamente.',
+    productActivated: 'Producto activado correctamente.',
+    productDeactivated: 'Producto desactivado correctamente.',
+  },
+} as const;
+
 /** Stable error codes sent by the backend (apps/backend/src/modules/catalog/catalog.errors.ts). */
 export const CATALOG_ERROR_CODES = {
   categoryHasProducts: 'CATEGORY_HAS_PRODUCTS',

@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react';
 
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { toApiError } from '../../../hooks/useRequest';
-import { CATALOG_ERROR_CODES, CATALOG_MESSAGES } from '../catalog.constants';
+import { CATALOG_ERROR_CODES, CATALOG_MESSAGES, CATALOG_VIEW_MESSAGES } from '../catalog.constants';
+
+const M = CATALOG_VIEW_MESSAGES.delete;
 import type { Category, Product } from '../catalog.types';
 
 export type CatalogDeleteTarget =
@@ -21,14 +23,13 @@ function getDialogDescription(target: CatalogDeleteTarget, blocked: boolean): Re
     const { name } = target.category;
     return blocked ? (
       <>
-        La categoría <strong className="font-bold text-on-surface">{name}</strong> aún tiene
-        productos asociados. Mueve o elimina sus productos primero para poder borrarla.
+        {M.categoryBlocked.before} <strong className="font-bold text-on-surface">{name}</strong>
+        {M.categoryBlocked.after}
       </>
     ) : (
       <>
-        ¿Eliminar permanentemente la categoría{' '}
-        <strong className="font-bold text-on-surface">{name}</strong>? Esta acción solo es posible
-        si no tiene productos asociados y no se puede deshacer.
+        {M.categoryQuestion.before} <strong className="font-bold text-on-surface">{name}</strong>
+        {M.categoryQuestion.after}
       </>
     );
   }
@@ -38,26 +39,29 @@ function getDialogDescription(target: CatalogDeleteTarget, blocked: boolean): Re
   if (!blocked) {
     return (
       <>
-        ¿Eliminar permanentemente <strong className="font-bold text-on-surface">{name}</strong>?
-        Esta acción solo es posible si el producto no tiene historial de pedidos y no se puede
-        deshacer.
+        {M.productQuestion.before} <strong className="font-bold text-on-surface">{name}</strong>
+        {M.productQuestion.after}
       </>
     );
   }
 
   return isActive ? (
     <>
-      <strong className="font-bold text-on-surface">{name}</strong> ya tiene historial de pedidos y
-      no se puede eliminar. ¿Deseas desactivarlo para ocultarlo del menú?
+      <strong className="font-bold text-on-surface">{name}</strong>
+      {M.productBlockedActive}
     </>
   ) : (
     <>
-      <strong className="font-bold text-on-surface">{name}</strong> ya tiene historial de pedidos y
-      debe conservarse en el registro. Ya se encuentra inactivo y oculto del menú.
+      <strong className="font-bold text-on-surface">{name}</strong>
+      {M.productBlockedInactive}
     </>
   );
 }
 
+/**
+ * Deletes a category without products or a product without orders. A product with orders is kept
+ * for the history: if it is active, the dialog offers to deactivate it instead.
+ */
 export function DeleteCatalogItemDialog({
   target,
   onDeleteCategory,
@@ -72,10 +76,10 @@ export function DeleteCatalogItemDialog({
   const isBlockedActiveProduct = blocked && target.type === 'product' && target.product.isActive;
   const isInfoOnly = blocked && !isBlockedActiveProduct;
 
-  const initialTitle = target.type === 'category' ? 'Eliminar categoría' : 'Eliminar producto';
-  let confirmLabel = 'Eliminar';
-  if (isBlockedActiveProduct) confirmLabel = 'Desactivar producto';
-  if (isInfoOnly) confirmLabel = 'Entendido';
+  const initialTitle = target.type === 'category' ? M.categoryTitle : M.productTitle;
+  let confirmLabel: string = M.confirm;
+  if (isBlockedActiveProduct) confirmLabel = M.deactivate;
+  if (isInfoOnly) confirmLabel = M.understood;
 
   async function handleConfirm() {
     if (isInfoOnly) {
@@ -124,7 +128,7 @@ export function DeleteCatalogItemDialog({
 
   return (
     <ConfirmDialog
-      title={blocked ? 'No se puede eliminar' : initialTitle}
+      title={blocked ? M.blockedTitle : initialTitle}
       description={getDialogDescription(target, blocked)}
       confirmLabel={confirmLabel}
       variant={isInfoOnly ? 'primary' : 'danger'}

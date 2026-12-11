@@ -4,15 +4,14 @@ import { Tag } from 'lucide-react';
 import { FilterPills } from '../../../components/ui/FilterPills';
 import { FilterSelect } from '../../../components/ui/FilterSelect';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import {
+  CATALOG_VIEW_MESSAGES,
+  PRODUCT_STATUS_FILTERS,
+  type ProductStatusFilter,
+} from '../catalog.constants';
 import type { Category } from '../catalog.types';
 
-export type ProductStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
-
-const STATUS_FILTER_OPTIONS: { value: ProductStatusFilter; label: string }[] = [
-  { value: 'ALL', label: 'Todos' },
-  { value: 'ACTIVE', label: 'Activos' },
-  { value: 'INACTIVE', label: 'Inactivos' },
-];
+const M = CATALOG_VIEW_MESSAGES.filters;
 
 interface CatalogFiltersProps {
   searchTerm: string;
@@ -24,6 +23,7 @@ interface CatalogFiltersProps {
   categories: Category[];
 }
 
+/** Search, category and status filters above the catalog. */
 export function CatalogFilters({
   searchTerm,
   onSearchChange,
@@ -44,8 +44,8 @@ export function CatalogFilters({
         <SearchInput
           value={searchTerm}
           onChange={onSearchChange}
-          placeholder="Buscar por nombre o descripción…"
-          ariaLabel="Buscar productos"
+          placeholder={M.searchPlaceholder}
+          ariaLabel={M.searchLabel}
         />
 
         {categories.length > 0 && (
@@ -54,8 +54,8 @@ export function CatalogFilters({
             value={selectedCategoryId === 'all' ? '' : String(selectedCategoryId)}
             onChange={(val) => onCategoryChange(val === '' ? 'all' : Number(val))}
             options={categoryOptions}
-            placeholder="Todas las categorías"
-            ariaLabel="Filtrar por categoría"
+            placeholder={M.allCategories}
+            ariaLabel={M.categoryLabel}
             className="sm:w-56"
           />
         )}
@@ -64,8 +64,8 @@ export function CatalogFilters({
       <FilterPills
         value={statusFilter}
         onChange={onStatusChange}
-        options={STATUS_FILTER_OPTIONS}
-        ariaLabel="Filtrar productos por estado"
+        options={PRODUCT_STATUS_FILTERS}
+        ariaLabel={M.statusLabel}
       />
     </div>
   );

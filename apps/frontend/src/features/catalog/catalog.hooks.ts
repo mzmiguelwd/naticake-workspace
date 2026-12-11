@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { catalogApi } from './catalog.api';
-import { CATALOG_MESSAGES } from './catalog.constants';
+import { CATALOG_MESSAGES, CATALOG_VIEW_MESSAGES } from './catalog.constants';
 import { getErrorMessage } from './catalog.forms';
 import type { Category, CategoryPayload, Product, ProductPayload } from './catalog.types';
 import { toast } from '../../lib/toast.store';
@@ -54,13 +54,13 @@ export function useCatalog() {
           .map((category) => (category.id === updated.id ? updated : category))
           .sort(bySortOrder),
       );
-      toast.success('Categoría actualizada correctamente.');
+      toast.success(CATALOG_VIEW_MESSAGES.toasts.categoryUpdated);
     } else {
       const nextSortOrder =
         categories.length > 0 ? Math.max(...categories.map((c) => c.sortOrder)) + 1 : 0;
       const created = await catalogApi.createCategory({ ...payload, sortOrder: nextSortOrder });
       setCategories((current) => [...current, created].sort(bySortOrder));
-      toast.success('Categoría creada correctamente.');
+      toast.success(CATALOG_VIEW_MESSAGES.toasts.categoryCreated);
     }
   };
 
@@ -85,18 +85,18 @@ export function useCatalog() {
     setCategories((current) =>
       current.map((category) => updatedById.get(category.id) ?? category).sort(bySortOrder),
     );
-    toast.success('Orden de categorías actualizado.');
+    toast.success(CATALOG_VIEW_MESSAGES.toasts.categoriesReordered);
   };
 
   const saveProduct = async (editing: Product | null, payload: ProductPayload) => {
     if (editing) {
       const updated = await catalogApi.updateProduct(editing.id, payload);
       setProducts((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      toast.success('Producto actualizado correctamente.');
+      toast.success(CATALOG_VIEW_MESSAGES.toasts.productUpdated);
     } else {
       const created = await catalogApi.createProduct(payload);
       setProducts((current) => [...current, created]);
-      toast.success('Producto creado correctamente.');
+      toast.success(CATALOG_VIEW_MESSAGES.toasts.productCreated);
     }
   };
 
@@ -104,13 +104,13 @@ export function useCatalog() {
     await catalogApi.deleteCategory(categoryId);
     setCategories((current) => current.filter((category) => category.id !== categoryId));
     setProducts((current) => current.filter((product) => product.categoryId !== categoryId));
-    toast.success('Categoría eliminada correctamente.');
+    toast.success(CATALOG_VIEW_MESSAGES.toasts.categoryDeleted);
   };
 
   const removeProduct = async (productId: string) => {
     await catalogApi.deleteProduct(productId);
     setProducts((current) => current.filter((product) => product.id !== productId));
-    toast.success('Producto eliminado correctamente.');
+    toast.success(CATALOG_VIEW_MESSAGES.toasts.productDeleted);
   };
 
   const toggleProduct = async (product: Product): Promise<boolean> => {
@@ -119,8 +119,8 @@ export function useCatalog() {
       setProducts((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       toast.success(
         updated.isActive
-          ? 'Producto activado correctamente.'
-          : 'Producto desactivado correctamente.',
+          ? CATALOG_VIEW_MESSAGES.toasts.productActivated
+          : CATALOG_VIEW_MESSAGES.toasts.productDeactivated,
       );
       return true;
     } catch (err) {

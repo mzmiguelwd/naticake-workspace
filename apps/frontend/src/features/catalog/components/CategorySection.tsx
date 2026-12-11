@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import type { Category, Product } from '../catalog.types';
 import { ProductCard } from './ProductCard';
+import { CATALOG_VIEW_MESSAGES } from '../catalog.constants';
 
 type CategorySectionProps = {
   category: Category;
@@ -16,6 +17,9 @@ type CategorySectionProps = {
   onToggleProduct: (product: Product) => void;
 };
 
+const M = CATALOG_VIEW_MESSAGES.section;
+
+/** A category with its products and, for admins, add product, edit and delete. */
 export function CategorySection({
   category,
   products,
@@ -45,7 +49,7 @@ export function CategorySection({
               icon={Plus}
               onClick={() => onCreateProduct(category.id)}
             >
-              Producto
+              {M.addProduct}
             </Button>
             <Button
               size="sm"
@@ -53,7 +57,7 @@ export function CategorySection({
               icon={Pencil}
               onClick={() => onEditCategory(category)}
             >
-              Editar
+              {M.edit}
             </Button>
             <Button
               size="sm"
@@ -61,7 +65,7 @@ export function CategorySection({
               icon={Trash2}
               onClick={() => onDeleteCategory(category)}
             >
-              Eliminar
+              {M.remove}
             </Button>
           </div>
         )}
@@ -69,7 +73,7 @@ export function CategorySection({
 
       {products.length === 0 ? (
         <div className="rounded-xl border border-dashed border-surface-variant/40 p-4 text-sm text-on-surface-variant">
-          No hay productos en esta categoría.
+          {M.empty}
         </div>
       ) : (
         <div className="space-y-3">

@@ -3,6 +3,8 @@ import { ImageOff, Pencil, Power, Trash2 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import type { Product } from '../catalog.types';
 import { formatCatalogPrice } from '../catalog.utils';
+import { CATALOG_VIEW_MESSAGES } from '../catalog.constants';
+import { CURRENCY_SYMBOL } from '../../../utils/currency';
 
 type ProductCardProps = {
   product: Product;
@@ -12,6 +14,9 @@ type ProductCardProps = {
   onToggle: (product: Product) => void;
 };
 
+const M = CATALOG_VIEW_MESSAGES.product;
+
+/** A product: photo, status, description, price and, for admins, edit, activate and delete. */
 export function ProductCard({
   product,
   canManage,
@@ -39,7 +44,7 @@ export function ProductCard({
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-on-surface-variant/70">
               <ImageOff className="h-4 w-4" aria-hidden="true" />
-              <span className="text-[10px] font-semibold">Sin foto</span>
+              <span className="text-[10px] font-semibold">{M.noPhoto}</span>
             </div>
           )}
         </div>
@@ -54,15 +59,16 @@ export function ProductCard({
                   : 'border border-error/20 bg-error/10 text-error'
               }`}
             >
-              {product.isActive ? 'Activo' : 'Inactivo'}
+              {product.isActive ? M.active : M.inactive}
             </span>
           </div>
           <p className="mt-1 line-clamp-2 text-xs text-on-surface-variant">
-            {product.description || 'Sin descripción'}
+            {product.description || M.noDescription}
           </p>
           <div className="mt-2">
             <span className="text-sm font-bold tabular-nums text-primary">
-              ${formatCatalogPrice(Number(product.price))}
+              {CURRENCY_SYMBOL}
+              {formatCatalogPrice(Number(product.price))}
             </span>
           </div>
         </div>
@@ -71,7 +77,7 @@ export function ProductCard({
       {canManage && (
         <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-surface-variant/20 pt-3">
           <Button size="sm" variant="secondary" icon={Pencil} onClick={() => onEdit(product)}>
-            Editar
+            {M.edit}
           </Button>
           <Button
             size="sm"
@@ -79,10 +85,10 @@ export function ProductCard({
             icon={Power}
             onClick={() => onToggle(product)}
           >
-            {product.isActive ? 'Desactivar' : 'Activar'}
+            {product.isActive ? M.deactivate : M.activate}
           </Button>
           <Button size="sm" variant="dangerGhost" icon={Trash2} onClick={() => onDelete(product)}>
-            Eliminar
+            {M.remove}
           </Button>
         </div>
       )}

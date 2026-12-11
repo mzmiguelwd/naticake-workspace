@@ -6,6 +6,7 @@ import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField'
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import {
   CATALOG_MESSAGES,
+  CATALOG_VIEW_MESSAGES,
   PREP_TIME_MAX_MINUTES,
   PREP_TIME_MIN_MINUTES,
   PRODUCT_MIN_PRICE,
@@ -20,6 +21,7 @@ import {
 } from '../catalog.forms';
 import type { Category, Product, ProductPayload } from '../catalog.types';
 import { ProductImageField } from './ProductImageField';
+import { CURRENCY_SYMBOL } from '../../../utils/currency';
 
 type ProductFormDialogProps = {
   /** `null` creates a new product. */
@@ -31,6 +33,9 @@ type ProductFormDialogProps = {
   onClose: () => void;
 };
 
+const F = CATALOG_VIEW_MESSAGES.form;
+
+/** Create or edit a product: name, description, price, preparation time, category, photo. */
 export function ProductFormDialog({
   product,
   categories,
@@ -63,9 +68,9 @@ export function ProductFormDialog({
   };
 
   return (
-    <Dialog title={product ? 'Editar producto' : 'Nuevo producto'} size="lg" onClose={onClose}>
+    <Dialog title={product ? F.editProductTitle : F.newProductTitle} size="lg" onClose={onClose}>
       <form noValidate onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-        <FormField id="product-name" label="Nombre">
+        <FormField id="product-name" label={F.name}>
           {(aria) => (
             <input
               id="product-name"
@@ -74,12 +79,12 @@ export function ProductFormDialog({
               onChange={(event) => setField('name', event.target.value)}
               disabled={submitting}
               className={`${FORM_CONTROL_CLASS} text-base`}
-              placeholder="Ej. Galleta Red Velvet"
+              placeholder={F.productPlaceholder}
             />
           )}
         </FormField>
 
-        <FormField id="product-description" label="Descripción (opcional)">
+        <FormField id="product-description" label={F.description}>
           {(aria) => (
             <textarea
               id="product-description"
@@ -88,20 +93,20 @@ export function ProductFormDialog({
               onChange={(event) => setField('description', event.target.value)}
               disabled={submitting}
               className={`${FORM_CONTROL_CLASS} min-h-20 text-base`}
-              placeholder="Ingredientes, presentación o notas del producto"
+              placeholder={F.descriptionPlaceholder}
             />
           )}
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField id="product-price" label="Precio (COP)">
+          <FormField id="product-price" label={F.price}>
             {(aria) => (
               <div className="relative">
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-medium text-on-surface-variant"
                 >
-                  $
+                  {CURRENCY_SYMBOL}
                 </span>
                 <input
                   id="product-price"
@@ -115,13 +120,13 @@ export function ProductFormDialog({
                   onBlur={() => setField('price', formatPriceInput(form.price))}
                   disabled={submitting}
                   className={`${FORM_CONTROL_CLASS} pl-8 text-base font-bold tabular-nums`}
-                  placeholder="8500"
+                  placeholder={F.pricePlaceholder}
                 />
               </div>
             )}
           </FormField>
 
-          <FormField id="product-prep-time" label="Preparación (min)">
+          <FormField id="product-prep-time" label={F.prepTime}>
             {(aria) => (
               <input
                 id="product-prep-time"
@@ -134,13 +139,13 @@ export function ProductFormDialog({
                 onChange={(event) => setField('prepTimeMinutes', event.target.value)}
                 disabled={submitting}
                 className={`${FORM_CONTROL_CLASS} text-base`}
-                placeholder="Ej. 5"
+                placeholder={F.prepTimePlaceholder}
               />
             )}
           </FormField>
         </div>
 
-        <FormField id="product-category" label="Categoría">
+        <FormField id="product-category" label={F.category}>
           {(aria) => (
             <select
               id="product-category"
@@ -150,7 +155,7 @@ export function ProductFormDialog({
               disabled={submitting}
               className={`${FORM_CONTROL_CLASS} text-base`}
             >
-              <option value="">Selecciona una categoría</option>
+              <option value="">{F.pickCategory}</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -162,14 +167,14 @@ export function ProductFormDialog({
 
         <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
           <div>
-            <p className="text-sm font-medium text-on-surface">Producto activo</p>
-            <p className="text-xs text-on-surface-variant">Visible para tomar nuevos pedidos.</p>
+            <p className="text-sm font-medium text-on-surface">{F.active}</p>
+            <p className="text-xs text-on-surface-variant">{F.activeHint}</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={form.isActive}
-            aria-label="Producto activo"
+            aria-label={F.active}
             disabled={submitting}
             onClick={() => setField('isActive', !form.isActive)}
             className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -199,10 +204,10 @@ export function ProductFormDialog({
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
-            Cancelar
+            {F.cancel}
           </Button>
-          <Button type="submit" isLoading={submitting} loadingText="Guardando…">
-            {product ? 'Guardar cambios' : 'Crear producto'}
+          <Button type="submit" isLoading={submitting} loadingText={F.saving}>
+            {product ? F.save : F.createProduct}
           </Button>
         </div>
       </form>
