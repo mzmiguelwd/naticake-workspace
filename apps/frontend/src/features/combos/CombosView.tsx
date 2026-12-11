@@ -13,28 +13,24 @@ import { toApiError } from '../../hooks/useRequest';
 import { toast } from '../../lib/toast.store';
 import { can, useAuthStore } from '../auth/auth.store';
 import { combosApi } from './combos.api';
+import {
+  COMBO_STATUS_FILTERS,
+  COMBOS_MESSAGES,
+  COMBOS_PERMISSION_MANAGE,
+  type ComboStatusFilter,
+} from './combos.constants';
 import { useCombos } from './combos.hooks';
 import type { ComboItem } from './combos.types';
+import { filterCombos } from './combos.utils';
 import { ComboCard } from './components/ComboCard';
 import { ComboFormDialog } from './components/ComboFormDialog';
 
-type ComboStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
+const M = COMBOS_MESSAGES;
 
-const STATUS_OPTIONS = [
-  { value: 'ALL' as const, label: 'Todos' },
-  { value: 'ACTIVE' as const, label: 'Activos' },
-  { value: 'INACTIVE' as const, label: 'Inactivos' },
-];
-
-const EMPTY_FILTER_MESSAGES: Record<ComboStatusFilter, string> = {
-  ALL: 'No hay combos registrados.',
-  ACTIVE: 'No hay combos activos en este momento.',
-  INACTIVE: 'No hay combos inactivos.',
-};
-
+/** Quick discounts for the counter and bulk records: search, filter, create, edit, delete. */
 export function CombosView() {
   const auth = useAuthStore();
-  const canManage = can(auth, 'combos:manage');
+  const canManage = can(auth, COMBOS_PERMISSION_MANAGE);
 
   const { combos, isLoading, error, refetch } = useCombos(false);
   const [statusFilter, setStatusFilter] = useState<ComboStatusFilter>('ALL');
@@ -45,34 +41,21 @@ export function CombosView() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const hasSearchFilter = normalizedQuery.length > 0;
+  const hasSearchFilter = searchQuery.trim().length > 0;
   const hasActiveFilters = hasSearchFilter || statusFilter !== 'ALL';
-
-  const filteredCombos = useMemo(() => {
-    return combos.filter((item) => {
-      if (statusFilter === 'ACTIVE' && !item.isActive) return false;
-      if (statusFilter === 'INACTIVE' && item.isActive) return false;
-
-      if (normalizedQuery) {
-        const haystack = [item.name, item.description ?? ''].join(' ').toLowerCase();
-        if (!haystack.includes(normalizedQuery)) return false;
-      }
-
-      return true;
-    });
-  }, [combos, statusFilter, normalizedQuery]);
+  const filteredCombos = useMemo(
+    () => filterCombos(combos, statusFilter, searchQuery),
+    [combos, statusFilter, searchQuery],
+  );
 
   const handleToggleActive = async (combo: ComboItem) => {
     setBusyId(combo.id);
     try {
       await combosApi.update(combo.id, { isActive: !combo.isActive });
-      toast.success(
-        combo.isActive ? 'Combo desactivado correctamente.' : 'Combo activado correctamente.',
-      );
+      toast.success(combo.isActive ? M.toasts.deactivated : M.toasts.activated);
       refetch();
     } catch (err: unknown) {
-      toast.error(toApiError(err, 'No se pudo actualizar el combo.').message);
+      toast.error(toApiError(err, M.toasts.toggleFailed).message);
     } finally {
       setBusyId(null);
     }
@@ -84,11 +67,11 @@ export function CombosView() {
     setIsDeleting(true);
     try {
       await combosApi.remove(comboToDelete.id);
-      toast.success('Combo eliminado correctamente.');
+      toast.success(M.toasts.deleted);
       setComboToDelete(null);
       refetch();
     } catch (err: unknown) {
-      setDeleteError(toApiError(err, 'No se pudo eliminar el combo.').message);
+      setDeleteError(toApiError(err, M.toasts.deleteFailed).message);
     } finally {
       setIsDeleting(false);
     }
@@ -99,27 +82,27 @@ export function CombosView() {
     setStatusFilter('ALL');
   };
 
-  let countLabel = `${combos.length} combo${combos.length === 1 ? '' : 's'}`;
-  if (hasActiveFilters) {
-    countLabel = `${filteredCombos.length} resultado${filteredCombos.length === 1 ? '' : 's'}`;
-  }
+  const countLabel = M.count(
+    hasActiveFilters ? filteredCombos.length : combos.length,
+    hasActiveFilters,
+  );
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
-        title="Combos"
-        description="Administra los descuentos rápidos disponibles en mostrador y registro en bloque."
+        title={M.title}
+        description={M.description}
         actions={
           canManage && (
             <Button icon={Plus} onClick={() => setDialogCombo(null)} className="w-full sm:w-auto">
-              Nuevo combo
+              {M.create}
             </Button>
           )
         }
       />
 
       {isLoading && combos.length === 0 && (
-        <ListSkeleton variant="card" rows={3} label="Cargando combos" />
+        <ListSkeleton variant="card" rows={3} label={M.loading} />
       )}
 
       {!isLoading && error && <ErrorState message={error} onRetry={refetch} />}
@@ -127,12 +110,8 @@ export function CombosView() {
       {!isLoading && !error && combos.length === 0 && (
         <EmptyState
           icon={Sparkles}
-          title="Aún no hay combos registrados"
-          description={
-            canManage
-              ? 'Crea tu primer combo para aplicarlo con un toque desde caja.'
-              : 'Aún no hay combos disponibles.'
-          }
+          title={M.emptyTitle}
+          description={canManage ? M.emptyManage : M.emptyView}
         />
       )}
 
@@ -142,15 +121,15 @@ export function CombosView() {
             <SearchInput
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Buscar por nombre o descripción…"
-              ariaLabel="Buscar combos"
+              placeholder={M.searchPlaceholder}
+              ariaLabel={M.searchLabel}
             />
 
             <FilterPills
-              options={STATUS_OPTIONS}
+              options={COMBO_STATUS_FILTERS}
               value={statusFilter}
               onChange={setStatusFilter}
-              ariaLabel="Filtrar combos por estado"
+              ariaLabel={M.statusLabel}
             />
           </div>
 
@@ -163,18 +142,14 @@ export function CombosView() {
               icon={Sparkles}
               title={
                 hasSearchFilter
-                  ? 'No se encontraron combos con los filtros aplicados.'
-                  : EMPTY_FILTER_MESSAGES[statusFilter]
+                  ? M.noMatchesTitle
+                  : (COMBO_STATUS_FILTERS.find((item) => item.value === statusFilter)?.empty ?? '')
               }
-              description={
-                hasActiveFilters
-                  ? 'Prueba ajustando la búsqueda o cambiando el filtro de estado.'
-                  : undefined
-              }
+              description={hasActiveFilters ? M.noMatchesDescription : undefined}
               action={
                 hasActiveFilters && (
                   <Button size="sm" variant="secondary" onClick={handleClearFilters}>
-                    Limpiar filtros
+                    {M.clearFilters}
                   </Button>
                 )
               }
@@ -205,9 +180,7 @@ export function CombosView() {
           combo={dialogCombo}
           onClose={() => setDialogCombo(undefined)}
           onSaved={() => {
-            toast.success(
-              dialogCombo ? 'Combo actualizado correctamente.' : 'Combo creado correctamente.',
-            );
+            toast.success(dialogCombo ? M.toasts.updated : M.toasts.created);
             refetch();
           }}
         />
@@ -215,15 +188,15 @@ export function CombosView() {
 
       {comboToDelete && (
         <ConfirmDialog
-          title="Eliminar combo"
+          title={M.delete.title}
           description={
             <>
-              ¿Eliminar permanentemente{' '}
-              <strong className="font-bold text-on-surface">{comboToDelete.name}</strong>? Los
-              pedidos anteriores conservarán su descuento histórico.
+              {M.delete.question.before}{' '}
+              <strong className="font-bold text-on-surface">{comboToDelete.name}</strong>
+              {M.delete.question.after}
             </>
           }
-          confirmLabel="Eliminar"
+          confirmLabel={M.delete.confirm}
           variant="danger"
           isConfirming={isDeleting}
           error={deleteError}

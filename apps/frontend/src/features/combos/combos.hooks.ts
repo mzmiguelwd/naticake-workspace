@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toApiError } from '../../hooks/useRequest';
 import { combosApi } from './combos.api';
 import type { ComboItem } from './combos.types';
+import { COMBOS_MESSAGES } from './combos.constants';
 
 export function useCombos(onlyActive = false) {
   const [combos, setCombos] = useState<ComboItem[]>([]);
@@ -26,7 +27,7 @@ export function useCombos(onlyActive = false) {
         setCombos(data);
       } catch (err: unknown) {
         if (!active) return;
-        setError(toApiError(err, 'No se pudieron cargar los combos.').message);
+        setError(toApiError(err, COMBOS_MESSAGES.loadFailed).message);
       } finally {
         if (active) setIsLoading(false);
       }
