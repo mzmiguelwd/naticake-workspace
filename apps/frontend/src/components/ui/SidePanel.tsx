@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { lockBodyScroll } from '../../lib/scroll-lock';
+import { UI_MESSAGES } from './ui.messages';
 
 /** Same breakpoint as Tailwind's `sm`. */
 const WIDE_SCREEN_QUERY = '(min-width: 640px)';
@@ -88,7 +89,7 @@ export function SidePanel({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={UI_MESSAGES.close}
           className="-mr-1.5 shrink-0 rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-variant/20 active:scale-95"
         >
           <X className="h-4 w-4" aria-hidden="true" />

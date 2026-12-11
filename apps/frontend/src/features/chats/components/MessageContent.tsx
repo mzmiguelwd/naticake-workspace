@@ -1,6 +1,7 @@
 import { LayoutGrid, ShoppingCart } from 'lucide-react';
 
 import { formatWhatsAppText, parseMessage, type TextPiece } from '../chats.format';
+import { CHATS_MESSAGES } from '../chats.constants';
 
 function Piece({ piece, inverted }: Readonly<{ piece: TextPiece; inverted: boolean }>) {
   switch (piece.kind) {
@@ -67,14 +68,14 @@ export function MessageContent({ text, inverted = false }: Readonly<MessageConte
           className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${chipClass}`}
         >
           <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-          Catálogo · {extra.count} productos
+          {CHATS_MESSAGES.catalogSent(extra.count)}
         </p>
       )}
 
       {extra?.kind === 'cart' && (
         <p className="inline-flex items-center gap-1.5 font-semibold">
           <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-          Envió su carrito · {extra.units} {extra.units === 1 ? 'unidad' : 'unidades'}
+          {CHATS_MESSAGES.cartSent(extra.units)}
         </p>
       )}
     </>

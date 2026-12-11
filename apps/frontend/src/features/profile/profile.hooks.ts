@@ -1,16 +1,16 @@
 import { useRequest } from '../../hooks/useRequest';
 import { profileApi } from './profile.api';
+import { PROFILE_MESSAGES } from './profile.constants';
 import type { UserProfile } from './profile.types';
 
-const PROFILE_ERROR_MESSAGE = 'No fue posible cargar tu perfil.';
-
+/** The signed-in user's account. */
 export function useProfile() {
   const {
     data: profile,
     isLoading,
     error,
     retry,
-  } = useRequest<UserProfile>(() => profileApi.getProfile(), [], PROFILE_ERROR_MESSAGE);
+  } = useRequest<UserProfile>(() => profileApi.getProfile(), [], PROFILE_MESSAGES.loadFailed);
 
   return {
     profile,

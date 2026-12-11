@@ -62,7 +62,7 @@ export function SalesSeriesChart({ series, groupBy }: Readonly<SalesSeriesChartP
   if (series.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-surface-variant/40 p-8 text-center text-sm text-on-surface-variant">
-        No hay ventas registradas en este periodo.
+        {METRICS_MESSAGES.series.empty}
       </p>
     );
   }

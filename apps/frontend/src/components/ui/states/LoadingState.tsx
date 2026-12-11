@@ -1,10 +1,15 @@
+import { UI_MESSAGES } from '../ui.messages';
+
 interface LoadingStateProps {
   rows?: number;
 }
 
 export function LoadingState({ rows = 5 }: Readonly<LoadingStateProps>) {
   return (
-    <output aria-label="Cargando contenido" className="block w-full space-y-3 animate-pulse">
+    <output
+      aria-label={UI_MESSAGES.loadingContent}
+      className="block w-full space-y-3 animate-pulse"
+    >
       {Array.from({ length: rows }, (_, index) => (
         <div
           key={index}

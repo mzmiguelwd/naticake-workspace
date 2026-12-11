@@ -4,20 +4,12 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { useProfile } from './profile.hooks';
-import type { ProfileRole } from './profile.types';
 import { BOGOTA_TIME_ZONE } from '../../utils/date';
+import { getInitials } from '../../utils/text';
+import { roleLabel } from '../users/users.constants';
+import { PROFILE_MESSAGES, SYSTEM_ROLE_LABELS } from './profile.constants';
 
-const ROLE_NAME_LABELS: Record<string, string> = {
-  admin: 'Administrador',
-  dev: 'Desarrollador',
-  cashier: 'Cajero',
-  kitchen: 'Cocina',
-};
-
-const SYSTEM_ROLE_LABELS: Record<NonNullable<ProfileRole['systemRole']>, string> = {
-  ADMIN: 'Administrador',
-  DEV: 'Desarrollo',
-};
+const M = PROFILE_MESSAGES;
 
 const dateTimeFormat = new Intl.DateTimeFormat('es-CO', {
   dateStyle: 'long',
@@ -26,37 +18,22 @@ const dateTimeFormat = new Intl.DateTimeFormat('es-CO', {
 });
 
 function formatDate(date: string | null): string {
-  if (!date) return 'Nunca';
+  if (!date) return M.never;
   return dateTimeFormat.format(new Date(date));
 }
 
-function formatRoleName(name: string): string {
-  return ROLE_NAME_LABELS[name.trim().toLowerCase()] ?? name;
-}
-
-function getInitials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'U'
-  );
-}
-
+/** The signed-in user's account: identity, status, role and activity. */
 export function ProfileView() {
   const { profile, isLoading, error, retry } = useProfile();
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
-      <PageHeader title="Mi perfil" description="Información de tu cuenta en Naticake." />
+      <PageHeader title={M.title} description={M.description} />
 
-      {isLoading && <ListSkeleton variant="section" rows={1} label="Cargando perfil" />}
+      {isLoading && <ListSkeleton variant="section" rows={1} label={M.loading} />}
 
       {!isLoading && (error || !profile) && (
-        <ErrorState message={error ?? 'No fue posible cargar tu perfil.'} onRetry={retry} />
+        <ErrorState message={error ?? M.loadFailed} onRetry={retry} />
       )}
 
       {!isLoading && !error && profile && (
@@ -85,7 +62,7 @@ export function ProfileView() {
 
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-surface-variant/20 pt-4">
               <div>
-                <p className="text-sm font-semibold text-on-surface">Estado de la cuenta</p>
+                <p className="text-sm font-semibold text-on-surface">{M.accountStatus}</p>
               </div>
 
               <span
@@ -101,7 +78,7 @@ export function ProfileView() {
                     profile.isActive ? 'bg-tertiary' : 'bg-error'
                   }`}
                 />
-                {profile.isActive ? 'Activa' : 'Inactiva'}
+                {profile.isActive ? M.active : M.inactive}
               </span>
             </div>
           </section>
@@ -112,19 +89,19 @@ export function ProfileView() {
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h2 className="text-base font-bold text-on-surface">Información laboral</h2>
+              <h2 className="text-base font-bold text-on-surface">{M.work}</h2>
             </div>
 
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-on-surface-variant">Cargo</p>
+                <p className="text-xs font-medium text-on-surface-variant">{M.role}</p>
                 <p className="mt-1 text-sm font-bold text-on-surface">
-                  {formatRoleName(profile.role.name)}
+                  {roleLabel(profile.role.name)}
                 </p>
               </div>
 
               <span className="shrink-0 rounded-full border border-surface-variant/40 bg-surface-variant/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                {profile.role.systemRole ? SYSTEM_ROLE_LABELS[profile.role.systemRole] : 'Personal'}
+                {profile.role.systemRole ? SYSTEM_ROLE_LABELS[profile.role.systemRole] : M.staff}
               </span>
             </div>
           </section>
@@ -135,7 +112,7 @@ export function ProfileView() {
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Clock3 className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h2 className="text-base font-bold text-on-surface">Actividad de la cuenta</h2>
+              <h2 className="text-base font-bold text-on-surface">{M.activity}</h2>
             </div>
 
             <dl className="flex flex-col">
@@ -145,9 +122,7 @@ export function ProfileView() {
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <dt className="text-xs font-medium text-on-surface-variant">
-                    Último inicio de sesión
-                  </dt>
+                  <dt className="text-xs font-medium text-on-surface-variant">{M.lastLogin}</dt>
                   <dd className="mt-1 text-sm font-semibold tabular-nums text-on-surface">
                     {formatDate(profile.lastLoginAt)}
                   </dd>
@@ -160,7 +135,7 @@ export function ProfileView() {
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <dt className="text-xs font-medium text-on-surface-variant">Fecha de creación</dt>
+                  <dt className="text-xs font-medium text-on-surface-variant">{M.createdAt}</dt>
                   <dd className="mt-1 text-sm font-semibold tabular-nums text-on-surface">
                     {formatDate(profile.createdAt)}
                   </dd>

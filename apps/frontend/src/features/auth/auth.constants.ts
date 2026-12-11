@@ -29,7 +29,24 @@ export const AUTH_MESSAGES = {
   loginFailed: 'No fue posible iniciar sesión',
   profileFailed: 'No fue posible cargar tu perfil',
   invalidSession: 'Sesión inválida',
+  permissionsFailed: 'No pudimos cargar tus permisos.',
   tooManyAttempts: (minutes: number) => `Demasiados intentos. Espera ${minutes} minutos.`,
+} as const;
+
+/** Login screen (Spanish copy). */
+export const LOGIN_MESSAGES = {
+  internalUse: 'Uso interno',
+  brand: 'Naticake',
+  tagline: 'Sistema de gestión y POS',
+  help: { line1: '¿Problemas para acceder?', line2: 'Contacta a un administrador.' },
+  footer: (year: number) => `Naticake Pastelería · ${year}`,
+  username: 'Usuario',
+  usernamePlaceholder: 'Ingresa tu usuario',
+  password: 'Contraseña',
+  passwordPlaceholder: 'Ingresa tu contraseña',
+  missingFields: 'Ingresa tu usuario y contraseña para continuar.',
+  submitting: 'Ingresando…',
+  submit: 'Iniciar sesión',
 } as const;
 
 export const retryMinutes = (retryAfterSeconds = DEFAULT_RETRY_AFTER_SECONDS): number =>

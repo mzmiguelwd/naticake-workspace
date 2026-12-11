@@ -1,4 +1,5 @@
 import { AlertCircle } from 'lucide-react';
+import { UI_MESSAGES } from './ui.messages';
 
 interface InlineAlertProps {
   message: string;
@@ -10,7 +11,7 @@ interface InlineAlertProps {
 export function InlineAlert({
   message,
   onRetry,
-  retryLabel = 'Reintentar',
+  retryLabel = UI_MESSAGES.retry,
   className = '',
 }: Readonly<InlineAlertProps>) {
   return (

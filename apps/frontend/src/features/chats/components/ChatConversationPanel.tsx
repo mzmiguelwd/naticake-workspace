@@ -102,7 +102,7 @@ export function ChatConversationPanel({ sessionId, onBack }: Readonly<ChatConver
   }
 
   if (isLoading && !conversation)
-    return <ListSkeleton variant="chat" label="Cargando conversación" />;
+    return <ListSkeleton variant="chat" label={CHATS_MESSAGES.loadingConversation} />;
   if (!conversation) {
     return <ErrorState message={error ?? CHATS_MESSAGES.conversationFailed} onRetry={onBack} />;
   }

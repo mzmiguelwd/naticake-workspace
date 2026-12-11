@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Loader2, type LucideIcon } from 'lucide-react';
+import { UI_MESSAGES } from './ui.messages';
 
 const VARIANT_CLASSES = {
   primary: 'bg-primary text-on-primary shadow-sm hover:opacity-90',
@@ -29,7 +30,7 @@ export function Button({
   size = 'md',
   icon: Icon,
   isLoading = false,
-  loadingText = 'Procesando…',
+  loadingText = UI_MESSAGES.processing,
   disabled,
   onClick,
   type = 'button',

@@ -8,7 +8,7 @@ import { ROUTE_PERMISSIONS } from './navigation';
 import { PermissionRoute } from './PermissionRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
-import { RootLayout } from '../components/layout/RootLayout.tsx';
+import { RootLayout } from '../components/layout/RootLayout';
 
 const RouteFallback = (
   <div className="flex min-h-[40vh] items-center justify-center text-sm text-neutral-500">

@@ -1,18 +1,7 @@
 import { USER_PASSWORD_MIN_LENGTH, USER_USERNAME_MIN_LENGTH } from './users.constants';
 import type { CreateUserInput, UpdateUserInput, User } from './users.types';
 
-/** Up to two initials for the avatar ("Natalia Burbano" → "NB"). */
-export function getInitials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'U'
-  );
-}
+export { getInitials } from '../../utils/text';
 
 /** The search box filters the current page by name, username or email. */
 export function filterUsersOnPage(users: User[], query: string): User[] {

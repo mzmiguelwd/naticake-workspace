@@ -3,6 +3,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/auth.store';
 import { toast, type ToastVariant, useToasts } from '../../lib/toast.store';
 import { visibleNavigation } from '../../routes/navigation';
+import { UI_MESSAGES } from './ui.messages';
 
 const VARIANT_STYLES: Record<ToastVariant, string> = {
   success: 'border-tertiary/30 bg-surface-container-lowest text-on-surface',
@@ -72,7 +73,7 @@ export function Toaster() {
             <button
               type="button"
               onClick={() => toast.dismiss(item.id)}
-              aria-label="Cerrar notificación"
+              aria-label={UI_MESSAGES.closeNotification}
               className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100"
             >
               <X className="h-4 w-4" aria-hidden="true" />

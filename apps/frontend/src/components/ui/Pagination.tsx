@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { UI_MESSAGES } from './ui.messages';
 
 interface PaginationProps {
   page: number;
@@ -64,12 +65,15 @@ export function Pagination({
   };
 
   return (
-    <nav aria-label="Paginación" className="flex items-center justify-between gap-2 pt-3">
+    <nav
+      aria-label={UI_MESSAGES.pagination.label}
+      className="flex items-center justify-between gap-2 pt-3"
+    >
       <button
         type="button"
         disabled={page <= 1}
         onClick={() => handlePageChange(page - 1)}
-        aria-label="Página anterior"
+        aria-label={UI_MESSAGES.pagination.previous}
         className={NAV_BUTTON_CLASS}
       >
         <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -79,14 +83,14 @@ export function Pagination({
       {/* Phones: pick the page from a list */}
       <div className="flex items-center sm:hidden">
         <select
-          aria-label="Ir a la página"
+          aria-label={UI_MESSAGES.pagination.goTo}
           value={page}
           onChange={(event) => handlePageChange(Number(event.target.value))}
           className="rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3 py-2 text-base font-semibold tabular-nums text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
             <option key={pageNumber} value={pageNumber}>
-              Pág. {pageNumber} de {totalPages}
+              {UI_MESSAGES.pagination.pageOf(pageNumber, totalPages)}
             </option>
           ))}
         </select>
@@ -116,7 +120,7 @@ export function Pagination({
             <button
               key={token}
               type="button"
-              aria-label={`Página ${token}`}
+              aria-label={UI_MESSAGES.pagination.page(token)}
               aria-current={isCurrent ? 'page' : undefined}
               onClick={() => handlePageChange(token)}
               className={`${PAGE_BUTTON_BASE} ${buttonStyle}`}
@@ -131,7 +135,7 @@ export function Pagination({
         type="button"
         disabled={page >= totalPages}
         onClick={() => handlePageChange(page + 1)}
-        aria-label="Página siguiente"
+        aria-label={UI_MESSAGES.pagination.next}
         className={NAV_BUTTON_CLASS}
       >
         <span className="hidden xs:inline sm:inline">Siguiente</span>

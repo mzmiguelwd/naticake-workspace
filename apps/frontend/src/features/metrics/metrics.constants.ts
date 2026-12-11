@@ -70,6 +70,7 @@ export const METRICS_MESSAGES = {
     hint: 'Ventas netas en hora de Colombia',
     groupLabel: 'Agrupar ventas por periodo',
     deliveryFees: (amount: string) => `Domicilios: ${amount}`,
+    empty: 'No hay ventas registradas en este periodo.',
   },
   products: {
     title: (count: number) => `Productos vendidos (${count})`,

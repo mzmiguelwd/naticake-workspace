@@ -19,15 +19,17 @@ export const USERS_ERROR_CODES = {
   validation: 'VALIDATION_ERROR',
 } as const;
 
+/** Role names come from the API in English; keys are lowercase. */
 const ROLE_LABELS: Record<string, string> = {
-  Admin: 'Administrador',
-  Cashier: 'Cajero',
-  Kitchen: 'Cocina',
+  admin: 'Administrador',
+  cashier: 'Cajero',
+  kitchen: 'Cocina',
+  dev: 'Desarrollador',
 };
 
-/** Label shown to the end user for a role name coming from the API. */
+/** Label shown to the end user for a role name coming from the API (any letter case). */
 export function roleLabel(name: string): string {
-  return ROLE_LABELS[name] ?? name;
+  return ROLE_LABELS[name.trim().toLowerCase()] ?? name;
 }
 
 /** Error code -> form field it belongs to. */

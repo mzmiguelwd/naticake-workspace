@@ -11,12 +11,23 @@ export const UI_MESSAGES = {
   closeNotification: 'Cerrar notificación',
   showPassword: 'Ver contraseña',
   hidePassword: 'Ocultar contraseña',
+  loadingContent: 'Cargando contenido',
   pagination: {
+    label: 'Paginación',
+    pageOf: (page: number, total: number) => `Pág. ${page} de ${total}`,
     previous: 'Página anterior',
     next: 'Página siguiente',
     goTo: 'Ir a la página',
+    page: (page: number) => `Página ${page}`,
+  },
+  error: {
+    title: 'No pudimos cargar la información',
+    reference: 'Código de referencia:',
   },
   conflict: {
+    title: 'Este registro cambió mientras lo editabas',
+    description:
+      'Actualiza la información antes de continuar para evitar sobrescribir los cambios de otra persona.',
     refresh: 'Actualizar registro',
     retry: 'Intentar de nuevo',
   },

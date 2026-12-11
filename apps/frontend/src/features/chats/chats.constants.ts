@@ -54,6 +54,9 @@ export const CHATS_MESSAGES = {
   sentCart: '🛒 Envió su carrito',
   today: 'Hoy',
   yesterday: 'Ayer',
+  loadingConversation: 'Cargando conversación',
+  catalogSent: (count: number) => `Catálogo · ${count} productos`,
+  cartSent: (units: number) => `Envió su carrito · ${units} ${units === 1 ? 'unidad' : 'unidades'}`,
   attachment: (type: string) => (type === 'image' ? '📷 Imagen' : '📎 Archivo adjunto'),
 } as const;
 

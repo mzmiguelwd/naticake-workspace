@@ -1,6 +1,7 @@
 import { AlertCircle } from 'lucide-react';
 
 import { Button } from '../Button';
+import { UI_MESSAGES } from '../ui.messages';
 
 interface ErrorStateProps {
   message: string;
@@ -17,17 +18,17 @@ export function ErrorState({ message, requestId, onRetry }: Readonly<ErrorStateP
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
         <AlertCircle className="h-6 w-6" aria-hidden="true" />
       </div>
-      <h2 className="text-base font-bold text-on-surface">No pudimos cargar la información</h2>
+      <h2 className="text-base font-bold text-on-surface">{UI_MESSAGES.error.title}</h2>
       <p className="max-w-md text-sm text-on-surface-variant">{message}</p>
 
       {requestId && (
         <p className="text-xs text-on-surface-variant">
-          Código de referencia: <span className="font-mono font-semibold">{requestId}</span>
+          {UI_MESSAGES.error.reference} <span className="font-mono font-semibold">{requestId}</span>
         </p>
       )}
 
       <Button onClick={onRetry} className="mt-1">
-        Reintentar
+        {UI_MESSAGES.retry}
       </Button>
     </section>
   );

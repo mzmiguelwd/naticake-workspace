@@ -21,6 +21,7 @@ function messageFor(error: AuthApiError): string {
   return error.message;
 }
 
+/** Why the login failed; a lost connection offers to retry. */
 export function LoginError({ error, onRetry }: Readonly<LoginErrorProps>) {
   return (
     <InlineAlert

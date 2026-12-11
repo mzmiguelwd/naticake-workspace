@@ -35,6 +35,7 @@ export const KDS_MESSAGES = {
   loadError: 'No pudimos cargar la cola de cocina.',
   transitionError: 'No pudimos actualizar el estado del pedido.',
   title: 'Cocina',
+  loading: 'Cargando cola de cocina',
   description: 'Cola en vivo ordenada por hora de entrega.',
   live: 'En vivo',
   reconnectingBadge: 'Reconectando',
