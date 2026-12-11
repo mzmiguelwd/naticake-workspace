@@ -22,6 +22,7 @@ export type ProductForm = {
   categoryId: string;
   prepTimeMinutes: string;
   isActive: boolean;
+  availableOnWhatsApp: boolean;
   imageUrl: string;
   imageData: string;
 };
@@ -44,6 +45,7 @@ export function emptyProductForm(categories: Category[], categoryId?: number): P
     categoryId: initialCategoryId ? String(initialCategoryId) : '',
     prepTimeMinutes: DEFAULT_PREP_TIME_MINUTES,
     isActive: true,
+    availableOnWhatsApp: true,
     imageUrl: '',
     imageData: '',
   };
@@ -57,6 +59,7 @@ export function productToForm(product: Product): ProductForm {
     categoryId: String(product.categoryId),
     prepTimeMinutes: String(product.prepTimeMinutes),
     isActive: product.isActive,
+    availableOnWhatsApp: product.availableOnWhatsApp,
     imageUrl: product.imageUrl ?? '',
     imageData: '',
   };
@@ -113,6 +116,7 @@ export function buildProductPayload(form: ProductForm): ProductPayload {
     categoryId,
     prepTimeMinutes,
     isActive: form.isActive,
+    availableOnWhatsApp: form.availableOnWhatsApp,
     ...(form.imageData ? { image: form.imageData } : {}),
     ...(form.imageUrl && !form.imageData ? { imageUrl: form.imageUrl } : {}),
   };

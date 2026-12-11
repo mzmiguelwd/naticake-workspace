@@ -36,7 +36,7 @@ orders/
 - `transitions/order-state-machine.ts`: Pure transition table (`PENDING` -> `IN_PREPARATION` -> `READY` -> `DELIVERED`, kitchen rollbacks and `CANCELLED`) with per-transition permission and reason validation.
 - `transitions/order-transitions.repository.ts`: The single writer of `Order.status`, in `Serializable` transactions. It also claims and releases `readyNotifiedAt`, so one notice is sent per order.
 - `transitions/order-transitions.service.ts`: `transitionOrder` (the only entry point to change status), the cancellation context, and the ready notice claim used by the bot.
-- `creation/`: Validates product availability, schedule windows and quantity caps, and prevents initial overpayments before persisting, retrying on concurrency conflicts.
+- `creation/`: Validates product availability (a WhatsApp order may not include a product sold only at the store), schedule windows and quantity caps, and prevents initial overpayments before persisting, retrying on concurrency conflicts.
 - `editing/`:
   - `order-editing.rules.ts`: Pure rules with no I/O (logistics, pricing, discount, partial refund plan, audit diff), covered by unit tests.
   - `order-editing.repository.ts`: A unit of work (`withEditTransaction`) that runs every write of one edit in a single `Serializable` transaction. It never writes `Order.status`.

@@ -6,8 +6,10 @@ Keeps the Meta commerce catalog linked to the WhatsApp number in sync with the a
 
 - Product created or updated in the app → `UPDATE` (upsert) in Meta via `POST /{catalog_id}/items_batch` (`allow_upsert`).
 - Product deactivated → stays in the catalog with `availability = out of stock` ("sold out").
+- Product sold only at the store (`availableOnWhatsApp = false`) → `DELETE`: it is not part of
+  the WhatsApp catalog at all, and comes back with the next save once it is turned on again.
 - Product deleted → `DELETE`.
-- `POST /api/whatsapp-catalog/sync` (`settings:manage`): full sync. Upserts every product and deletes catalog items that no longer exist in the app. Returns `{ upserted, removed, withoutImage }`.
+- `POST /api/whatsapp-catalog/sync` (`settings:manage`): full sync. Upserts every product sold on WhatsApp and deletes catalog items that no longer exist in the app or are sold only at the store. Returns `{ upserted, removed, withoutImage }`.
 
 The retailer id of each Meta item **is the app product id**, so orders map straight back to products.
 

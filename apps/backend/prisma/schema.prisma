@@ -247,19 +247,21 @@ model Category {
 }
 
 model Product {
-  id              String   @id @default(uuid())
-  name            String
-  description     String?
-  price           Decimal  @db.Decimal(12, 2)
-  imageUrl        String?
-  prepTimeMinutes Int      @default(40)
-  isActive        Boolean  @default(true) // Sold out / off menu without deleting it
+  id                  String   @id @default(uuid())
+  name                String
+  description         String?
+  price               Decimal  @db.Decimal(12, 2)
+  imageUrl            String?
+  prepTimeMinutes     Int      @default(40)
+  isActive            Boolean  @default(true) // Sold out / off menu without deleting it
+  // false: sold only at the store (POS). The WhatsApp bot, its LLM and the Meta catalog skip it.
+  availableOnWhatsApp Boolean  @default(true)
   // Flavor/profile tags: lowercase, no spaces, e.g. ["chocolate", "best-seller", "vegan"].
   // Normalization and the maximum number of tags are validated by the service (Zod).
-  tags            String[] @default([])
-  categoryId      Int
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  tags                String[] @default([])
+  categoryId          Int
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   category   Category    @relation(fields: [categoryId], references: [id])
   orderItems OrderItem[]

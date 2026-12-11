@@ -22,6 +22,7 @@ const product = (overrides: Partial<SyncableProduct> = {}): SyncableProduct => (
   price: 11000,
   imageUrl: '/uploads/kinder.jpg',
   isActive: true,
+  availableOnWhatsApp: true,
   category: { name: 'Galletas' },
   ...overrides,
 });
@@ -108,6 +109,29 @@ describe('catalog sync service', () => {
       'DELETE:old-product',
     ]);
     expect(summary).toEqual({ upserted: 2, removed: 1, withoutImage: ['Smore'] });
+  });
+
+  it('removes a product from the catalog when it becomes sold only at the store', async () => {
+    const { client, service } = setup();
+    await service.productSaved(product({ availableOnWhatsApp: false }));
+
+    expect(vi.mocked(client.batch).mock.calls[0]?.[0]).toEqual([
+      { method: 'DELETE', data: { id: product().id } },
+    ]);
+  });
+
+  it('full sync leaves store-only products out and deletes them if Meta still has them', async () => {
+    const granizado = product({ id: 'granizado', name: 'Granizado', availableOnWhatsApp: false });
+    const { client, service } = setup([product().id, granizado.id]);
+
+    const summary = await service.syncAll([product(), granizado]);
+
+    const requests = vi.mocked(client.batch).mock.calls[0]?.[0] as CatalogBatchRequest[];
+    expect(requests.map((request) => `${request.method}:${request.data.id}`)).toEqual([
+      `UPDATE:${product().id}`,
+      'DELETE:granizado',
+    ]);
+    expect(summary).toEqual({ upserted: 1, removed: 1, withoutImage: [] });
   });
 });
 

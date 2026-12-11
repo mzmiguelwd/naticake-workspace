@@ -67,6 +67,7 @@ const toProductDto = (record: ProductRecord): ProductDto => ({
   imageUrl: record.imageUrl,
   prepTimeMinutes: record.prepTimeMinutes,
   isActive: record.isActive,
+  availableOnWhatsApp: record.availableOnWhatsApp,
   categoryId: record.categoryId,
   category: toCategoryDto(record.category),
   createdAt: record.createdAt,
@@ -88,10 +89,13 @@ export async function findProducts(): Promise<ProductDto[]> {
   return products.map(toProductDto);
 }
 
-/** Only active products, ordered by category and then by name. */
-export async function findMenu(): Promise<ProductDto[]> {
+/**
+ * Only active products, ordered by category and then by name. `whatsAppOnly` also drops the
+ * products sold only at the store.
+ */
+export async function findMenu({ whatsAppOnly = false } = {}): Promise<ProductDto[]> {
   const products = await prisma.product.findMany({
-    where: { isActive: true },
+    where: { isActive: true, ...(whatsAppOnly ? { availableOnWhatsApp: true } : {}) },
     include: productInclude,
     orderBy: PRODUCT_ORDER,
   });

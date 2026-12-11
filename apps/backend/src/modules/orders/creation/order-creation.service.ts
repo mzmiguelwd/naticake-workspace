@@ -79,6 +79,7 @@ async function validateActiveEvent(
 async function resolveOrderItems(
   repository: OrderCreationRepository,
   rawItems: { productId: string; quantity: number }[],
+  source: OrderCreationActor['source'],
 ) {
   const items = mergeItems(rawItems);
   const products = await repository.findProductsByIds(items.map((item) => item.productId));
@@ -88,6 +89,10 @@ async function resolveOrderItems(
     const product = productsById.get(item.productId);
     if (!product?.isActive) {
       throw fieldError('items', 'Uno o más productos no existen o no están disponibles.');
+    }
+    // The bot never offers these; this keeps any other path from selling them on WhatsApp.
+    if (source === 'WHATSAPP' && !product.availableOnWhatsApp) {
+      throw fieldError('items', 'Uno o más productos solo se venden en el local.');
     }
 
     return { product, quantity: item.quantity };
@@ -262,7 +267,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       const input = createOrderSchema.parse(body);
 
       await validateActiveEvent(repository, input.eventId);
-      const resolvedItems = await resolveOrderItems(repository, input.items);
+      const resolvedItems = await resolveOrderItems(repository, input.items, actor.source);
 
       const now = Date.now();
       const latestPreparationMinutes = Math.max(

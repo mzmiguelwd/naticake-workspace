@@ -1,4 +1,4 @@
-import { getMenu } from '../../catalog/index.js';
+import { getWhatsAppMenu } from '../../catalog/index.js';
 import { orderCreationService } from '../../orders/index.js';
 import { settingsService } from '../../settings/index.js';
 import { botRepository } from '../conversation/conversation.repository.js';
@@ -7,7 +7,8 @@ import type { ToolDependencies } from './tools.types.js';
 /** Real implementations of what the bot tools need. */
 export const baseToolDependencies: Omit<ToolDependencies, 'afterOrderCreated'> = {
   async getMenu() {
-    const products = await getMenu();
+    // Products sold only at the store never reach the bot, so it cannot offer or sell them.
+    const products = await getWhatsAppMenu();
     return products.map((product) => ({
       id: product.id,
       name: product.name,

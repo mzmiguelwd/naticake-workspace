@@ -229,7 +229,7 @@ PENDING -> IN_PREPARATION -> READY -> DELIVERED
 ### Order Creation (`orders/creation/`)
 
 - Supports POS (`source: 'POS'`) and future external channels (`source: 'WHATSAPP'`, etc.).
-- Validates optional `eventId` (must exist and be `ACTIVE`), merges duplicate `productId` lines, verifies every product exists and is `isActive`, enforces scheduling limits (max 30 days ahead; minimum prep time enforced for non-POS channels), and computes `subtotal`, `deliveryFee`, and `total` in integer cents.
+- Validates optional `eventId` (must exist and be `ACTIVE`), merges duplicate `productId` lines, verifies every product exists and is `isActive` (and, for WhatsApp orders, `availableOnWhatsApp`), enforces scheduling limits (max 30 days ahead; minimum prep time enforced for non-POS channels), and computes `subtotal`, `deliveryFee`, and `total` in integer cents.
 - Optionally accepts `initialPayments` (rejecting totals exceeding order balance with `422 PAYMENT_EXCEEDS_BALANCE`) and `initialStatus`.
 
 ### Partial Editing (`orders/editing/`)

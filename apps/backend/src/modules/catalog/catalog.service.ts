@@ -31,8 +31,14 @@ export function listProducts() {
 }
 
 /** The current menu. Also used by the bot, so it never depends on the HTTP request. */
+/** What the POS sells: every active product. */
 export function getMenu() {
   return catalogRepository.findMenu();
+}
+
+/** What the WhatsApp bot (guided flow and LLM) sells: active products not kept for the store. */
+export function getWhatsAppMenu() {
+  return catalogRepository.findMenu({ whatsAppOnly: true });
 }
 
 export async function createCategory(input: CreateCategoryInput) {

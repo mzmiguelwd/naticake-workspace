@@ -36,6 +36,7 @@ const VALIDATION_MESSAGES = {
   sortOrderInvalid: 'El orden debe ser un número entero.',
   prepTimeInvalid: `El tiempo de preparación debe ser un entero entre ${PREP_TIME_MIN_MINUTES} y ${PREP_TIME_MAX_MINUTES} minutos.`,
   isActiveType: 'El estado debe ser verdadero o falso.',
+  availableOnWhatsAppType: 'La disponibilidad por WhatsApp debe ser verdadera o falsa.',
   imageType: 'La imagen debe ser una URL o una imagen en base64.',
   imageFormat: 'Solo se permiten imágenes JPG, PNG o WebP.',
   imageData: 'La imagen no contiene datos válidos.',
@@ -171,6 +172,7 @@ const prepTimeMinutes = z.coerce
   .max(PREP_TIME_MAX_MINUTES, VALIDATION_MESSAGES.prepTimeInvalid);
 
 const isActive = z.boolean(VALIDATION_MESSAGES.isActiveType);
+const availableOnWhatsApp = z.boolean(VALIDATION_MESSAGES.availableOnWhatsAppType);
 
 export const categoryIdParamSchema = z.object({ id: positiveInt });
 export const productIdParamSchema = z.object({
@@ -198,6 +200,7 @@ export const createProductSchema = z
     categoryId: positiveInt,
     prepTimeMinutes: prepTimeMinutes.default(DEFAULT_PREP_TIME_MINUTES),
     isActive: isActive.default(true),
+    availableOnWhatsApp: availableOnWhatsApp.default(true),
     image: imageField.optional(),
     imageUrl: imageField.optional(),
   })
@@ -215,6 +218,7 @@ export const updateProductSchema = z
     categoryId: positiveInt.optional(),
     prepTimeMinutes: prepTimeMinutes.optional(),
     isActive: isActive.optional(),
+    availableOnWhatsApp: availableOnWhatsApp.optional(),
     image: imageField.optional(),
     imageUrl: imageField.optional(),
   })

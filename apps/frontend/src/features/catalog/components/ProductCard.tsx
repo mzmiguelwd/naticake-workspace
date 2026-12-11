@@ -1,4 +1,4 @@
-import { ImageOff, Pencil, Power, Trash2 } from 'lucide-react';
+import { ImageOff, Pencil, Power, Store, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import type { Product } from '../catalog.types';
@@ -16,7 +16,10 @@ type ProductCardProps = {
 
 const M = CATALOG_VIEW_MESSAGES.product;
 
-/** A product: photo, status, description, price and, for admins, edit, activate and delete. */
+/**
+ * A product: photo, status, description, price, whether it is sold only at the store and, for
+ * managers, edit, activate and delete.
+ */
 export function ProductCard({
   product,
   canManage,
@@ -65,11 +68,20 @@ export function ProductCard({
           <p className="mt-1 line-clamp-2 text-xs text-on-surface-variant">
             {product.description || M.noDescription}
           </p>
-          <div className="mt-2">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-bold tabular-nums text-primary">
               {CURRENCY_SYMBOL}
               {formatCatalogPrice(Number(product.price))}
             </span>
+            {!product.availableOnWhatsApp && (
+              <span
+                title={M.storeOnlyHint}
+                className="inline-flex items-center gap-1 rounded-full border border-secondary/20 bg-secondary/10 px-2 py-0.5 text-[11px] font-semibold text-secondary"
+              >
+                <Store className="h-3 w-3" aria-hidden="true" />
+                {M.storeOnly}
+              </span>
+            )}
           </div>
         </div>
       </div>

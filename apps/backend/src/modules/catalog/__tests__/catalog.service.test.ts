@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../catalog.repository.js', () => ({
+  findMenu: vi.fn(),
   createProduct: vi.fn(),
   updateProduct: vi.fn(),
   deleteProduct: vi.fn(),
@@ -41,6 +42,7 @@ const mockProduct: ProductDto = {
   category: mockCategory,
   prepTimeMinutes: 40,
   isActive: true,
+  availableOnWhatsApp: true,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -52,6 +54,16 @@ const sampleUpload = {
 };
 
 describe('catalog service logic', () => {
+  it('sells every active product at the POS and only the WhatsApp ones through the bot', async () => {
+    vi.mocked(repository.findMenu).mockResolvedValue([mockProduct]);
+
+    await service.getMenu();
+    await service.getWhatsAppMenu();
+
+    expect(repository.findMenu).toHaveBeenNthCalledWith(1);
+    expect(repository.findMenu).toHaveBeenNthCalledWith(2, { whatsAppOnly: true });
+  });
+
   it('creates a product with the selected category and defaults', async () => {
     vi.mocked(repository.createProduct).mockResolvedValue({
       status: 'created',
@@ -64,6 +76,7 @@ describe('catalog service logic', () => {
       categoryId: 1,
       prepTimeMinutes: 40,
       isActive: true,
+      availableOnWhatsApp: true,
       image: null,
     });
 
@@ -91,6 +104,7 @@ describe('catalog service logic', () => {
         categoryId: 99,
         prepTimeMinutes: 10,
         isActive: true,
+        availableOnWhatsApp: true,
         image: sampleUpload,
       }),
     ).rejects.toMatchObject({ status: 404, code: 'CATEGORY_NOT_FOUND' });

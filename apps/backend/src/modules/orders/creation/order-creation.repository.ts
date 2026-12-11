@@ -199,6 +199,7 @@ export const orderCreationRepository: OrderCreationRepository = {
         price: true,
         prepTimeMinutes: true,
         isActive: true,
+        availableOnWhatsApp: true,
       },
     });
 

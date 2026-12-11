@@ -15,6 +15,7 @@ export interface SyncableProduct {
   price: number;
   imageUrl: string | null;
   isActive: boolean;
+  availableOnWhatsApp: boolean;
   category: { name: string };
 }
 
@@ -75,6 +76,9 @@ export function toCatalogItem(
   };
 }
 
+/** Products sold only at the store are not part of the WhatsApp catalog at all. */
+const isOnWhatsApp = (product: SyncableProduct) => product.availableOnWhatsApp;
+
 /**
  * Keeps the Meta catalog in sync with the app catalog. The app stays the source of truth:
  * a failed sync is logged and never blocks the change; "Sincronizar" repairs any drift.
@@ -98,15 +102,22 @@ export function createCatalogSyncService(options: CatalogSyncOptions) {
 
   return {
     async productSaved(product: SyncableProduct): Promise<void> {
-      await client.batch([upsert(product)]);
+      // Turning WhatsApp off removes the item; Meta ignores deleting one it does not have.
+      await client.batch([
+        isOnWhatsApp(product) ? upsert(product) : { method: 'DELETE', data: { id: product.id } },
+      ]);
     },
 
     async productDeleted(id: string): Promise<void> {
       await client.batch([{ method: 'DELETE', data: { id } }]);
     },
 
-    /** Full sync: upserts every app product and removes catalog items that no longer exist. */
-    async syncAll(products: SyncableProduct[]): Promise<SyncSummary> {
+    /**
+     * Full sync: upserts every product sold on WhatsApp and removes the catalog items that no
+     * longer exist or are now sold only at the store.
+     */
+    async syncAll(allProducts: SyncableProduct[]): Promise<SyncSummary> {
+      const products = allProducts.filter(isOnWhatsApp);
       const appIds = new Set(products.map((product) => product.id));
       const stale = (await client.listRetailerIds()).filter((id) => !appIds.has(id));
 

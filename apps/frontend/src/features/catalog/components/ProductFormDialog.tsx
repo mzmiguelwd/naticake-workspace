@@ -21,8 +21,8 @@ import {
 } from '../catalog.forms';
 import type { Category, Product, ProductPayload } from '../catalog.types';
 import { ProductImageField } from './ProductImageField';
+import { ProductToggleRow } from './ProductToggleRow';
 import { CURRENCY_SYMBOL } from '../../../utils/currency';
-import { Switch } from '../../../components/ui/Switch';
 
 type ProductFormDialogProps = {
   /** `null` creates a new product. */
@@ -166,18 +166,20 @@ export function ProductFormDialog({
           )}
         </FormField>
 
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-variant/30 bg-surface-container-lowest px-3.5 py-2.5">
-          <div>
-            <p className="text-sm font-medium text-on-surface">{F.active}</p>
-            <p className="text-xs text-on-surface-variant">{F.activeHint}</p>
-          </div>
-          <Switch
-            checked={form.isActive}
-            label={F.active}
-            disabled={submitting}
-            onChange={(isActive) => setField('isActive', isActive)}
-          />
-        </div>
+        <ProductToggleRow
+          label={F.active}
+          hint={F.activeHint}
+          checked={form.isActive}
+          disabled={submitting}
+          onChange={(isActive) => setField('isActive', isActive)}
+        />
+        <ProductToggleRow
+          label={F.whatsApp}
+          hint={F.whatsAppHint}
+          checked={form.availableOnWhatsApp}
+          disabled={submitting}
+          onChange={(available) => setField('availableOnWhatsApp', available)}
+        />
 
         <ProductImageField
           imageData={form.imageData}

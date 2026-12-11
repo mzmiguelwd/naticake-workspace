@@ -20,7 +20,9 @@ bot/
 Customer-facing copy lives in `bot.constants.ts`, `flow/flow.messages.ts`,
 `tools/tools.messages.ts`, `inbox/inbox.constants.ts` and `notices/notices.constants.ts`.
 Order rules (max quantity, minimum address length, scheduling window) come from the orders
-module's public API, so the bot and the POS never disagree.
+module's public API, so the bot and the POS never disagree. The bot's menu is the catalog's
+`getWhatsAppMenu`: products sold only at the store never reach the flow or the LLM, and a cart
+that still holds one loses it at the next pricing, with a notice (RF-HU23-6).
 
 ## Flow
 

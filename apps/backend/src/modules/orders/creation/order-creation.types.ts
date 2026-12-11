@@ -22,6 +22,8 @@ export type OrderableProduct = {
   price: number;
   prepTimeMinutes: number;
   isActive: boolean;
+  /** false: sold only at the store, so a WhatsApp order may not include it. */
+  availableOnWhatsApp: boolean;
 };
 
 export type OrderableCombo = {
