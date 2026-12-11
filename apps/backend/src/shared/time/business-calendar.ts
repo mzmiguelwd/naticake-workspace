@@ -10,7 +10,6 @@ import { MINUTE_MS } from './time.constants.js';
 
 export const BUSINESS_TIME_ZONE = 'America/Bogota';
 
-export const MINUTES_PER_DAY = 24 * 60;
 const DEFAULT_SLOT_STEP_MINUTES = 15;
 const DEFAULT_SEARCH_DAYS = 30;
 const LOCAL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;

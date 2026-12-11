@@ -1,10 +1,9 @@
 import { timeToMinute } from '../../../shared/time/business-calendar.js';
+import { MINUTES_PER_DAY } from '../../../shared/time/time.constants.js';
 import { MAX_QUANTITY_PER_PRODUCT, MIN_DELIVERY_ADDRESS_LENGTH } from '../../orders/index.js';
 import { CANCEL_KEYWORDS, MENU_KEYWORDS } from './flow.constants.js';
 import { FLOW_MESSAGES } from './flow.messages.js';
 import type { FlowInput, FlowRuntime, FlowSteps } from './flow.types.js';
-
-const MINUTES_PER_DAY = 24 * 60;
 
 /** A tap on a button or list row (`kind:value`). Always handled. */
 export async function routeReply(rt: FlowRuntime, steps: FlowSteps, replyId: string) {

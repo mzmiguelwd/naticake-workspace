@@ -41,7 +41,8 @@ import { requestLogging } from './shared/http/request-logging.js';
 
 // First path segment of each module. Defined once so the mounts and the phone masking
 // in access logs cannot drift apart when a route is renamed.
-const ROUTE_SEGMENTS = {
+/** First path segment of every API router, in one place (server.ts mounts the optional ones). */
+export const ROUTE_SEGMENTS = {
   health: 'health',
   auth: 'auth',
   users: 'users',
@@ -54,6 +55,10 @@ const ROUTE_SEGMENTS = {
   combos: 'combos',
   settings: 'settings',
   webhooks: 'webhooks',
+  // Optional routers: server.ts mounts them through extraRouters when configured.
+  whatsappCatalog: 'whatsapp-catalog',
+  orderNotices: 'order-notices',
+  chats: 'chats',
 } as const;
 
 const WEBHOOK_PREFIX = `/${ROUTE_SEGMENTS.webhooks}/`;

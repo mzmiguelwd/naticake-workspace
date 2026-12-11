@@ -2,7 +2,7 @@ import type { DataScope } from '../../../shared/context/index.js';
 import { httpErrors } from '../../../shared/errors/app-error.js';
 import { logger } from '../../../shared/logger/index.js';
 import { fromCents, toCents } from '../../../shared/money/index.js';
-import { MINUTE_MS } from '../../../shared/time/time.constants.js';
+import { DAY_MS, MINUTE_MS } from '../../../shared/time/time.constants.js';
 import { orderEvents } from '../index.js';
 import {
   MAX_QUANTITY_PER_PRODUCT,
@@ -21,7 +21,6 @@ import type {
 } from './order-creation.types.js';
 
 const MAX_BACKDATE_DAYS = 365;
-const DAY_MS = 24 * 60 * MINUTE_MS;
 
 function fieldError(field: string, message: string) {
   return httpErrors.unprocessable('INVALID_ORDER', message, { field });

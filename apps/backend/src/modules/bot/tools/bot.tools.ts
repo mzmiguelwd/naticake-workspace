@@ -10,7 +10,7 @@ import {
   timeToMinute,
   upcomingDays,
 } from '../../../shared/time/business-calendar.js';
-import { MINUTE_MS } from '../../../shared/time/time.constants.js';
+import { DAY_MS, MINUTE_MS } from '../../../shared/time/time.constants.js';
 import {
   MAX_QUANTITY_PER_PRODUCT,
   MAX_SCHEDULE_DAYS,
@@ -29,7 +29,6 @@ import { DELIVERY_METHOD_LABELS, TOOL_ERRORS, TOOL_MESSAGES } from './tools.mess
 import type { BotTool, ToolContext, ToolResult } from './tools.types.js';
 
 const AVAILABILITY_DAYS = 7;
-const DAY_MS = 24 * 60 * MINUTE_MS;
 
 const emptyArgs = z.object({});
 type EmptyArgs = z.infer<typeof emptyArgs>;

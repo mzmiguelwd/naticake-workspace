@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
+import { DAY_MS } from '../../shared/time/time.constants.js';
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_RANGE_DAYS = 366;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const dateRangeQuerySchema = z
   .object({

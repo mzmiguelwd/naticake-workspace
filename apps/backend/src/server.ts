@@ -8,7 +8,7 @@
 import type { Server } from 'node:http';
 import path from 'node:path';
 
-import { createApp } from './app.js';
+import { createApp, ROUTE_SEGMENTS } from './app.js';
 import {
   appVersion,
   env,
@@ -102,11 +102,15 @@ const app = createApp({
   whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },
   webhookRouters: onlinePayments?.routers ?? [],
   extraRouters: [
-    ...(whatsappCatalog ? [{ path: 'whatsapp-catalog', router: whatsappCatalog.router }] : []),
-    ...(botRuntime.orderNoticeRouter
-      ? [{ path: 'order-notices', router: botRuntime.orderNoticeRouter }]
+    ...(whatsappCatalog
+      ? [{ path: ROUTE_SEGMENTS.whatsappCatalog, router: whatsappCatalog.router }]
       : []),
-    ...(botRuntime.inboxRouter ? [{ path: 'chats', router: botRuntime.inboxRouter }] : []),
+    ...(botRuntime.orderNoticeRouter
+      ? [{ path: ROUTE_SEGMENTS.orderNotices, router: botRuntime.orderNoticeRouter }]
+      : []),
+    ...(botRuntime.inboxRouter
+      ? [{ path: ROUTE_SEGMENTS.chats, router: botRuntime.inboxRouter }]
+      : []),
   ],
 });
 
