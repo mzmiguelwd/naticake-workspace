@@ -23,7 +23,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending
 | 2   | Environment variables: naming, local/CI/production matrix, where each one lives              | ✅     |
 | 3   | UI patterns guide: page vs panel vs dialog, skeletons, empty/error states, shared components | ✅     |
 | 4   | Backend audit, module by module                                                              | ✅     |
-| 5   | Frontend audit, feature by feature                                                           | 🟡     |
+| 5   | Frontend audit, feature by feature                                                           | ✅     |
 | 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ✅     |
 | 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | ✅     |
 
@@ -89,6 +89,25 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
   as is; the main bundle is about 337 KB.
 - **Docs:** broken links in the documentation index fixed.
 
+## Phase 5 changes worth knowing
+
+- **Size and structure:** every component is under 300 lines. Long screens were split into a thin
+  view, a hook with the state and calls, pure utils and small components (checkout, Registro en
+  bloque, order detail, Editar pedido, customer detail, event detail, Métricas, kitchen card,
+  layout).
+- **Copy:** all Spanish copy lives in `*.constants.ts` (and `components/ui/ui.messages.ts`,
+  `components/layout/layout.messages.ts`); none is left inline. Code comments are in English.
+- **Shared pieces instead of copies:** the order history of Clientes and Eventos
+  (`OrderHistorySection`), collect and deliver from a card (`useOrderQuickActions`,
+  `DeliverOrderDialog`), `SegmentedTabs` and `useTabParam` (Caja, Métricas), `Switch`,
+  `PasswordInput`, `StatusPage`, `UserProfileFields`, `getInitials`.
+- **Bugs found:** the customer name allowed 120 characters but the API accepts 100; the order
+  forms let the browser block the submit before the app's own validation (found by the checkout
+  interaction test); an empty delivery fee said "Tarifa inválida" instead of asking for the cost.
+- **Wording:** one label per action ("Entregar", "Cobrar"), status filters with the badge names.
+- **Tests:** pure rules of every feature, plus a checkout interaction test (counter sale,
+  blocked delivery with the section opened, API error, fee focus, free delivery).
+
 ## Module checklists
 
 ### Backend module
@@ -121,18 +140,15 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 | bot              | ✅     | pos              | ✅     |
 | catalog          | ✅     | chats            | ✅     |
 | customers        | ✅     | customers        | ✅     |
-| kds              | ✅     | kitchen          | 🟡     |
-| online-payments  | ✅     | catalog          | 🟡     |
-| whatsapp         | ✅     | events           | 🟡     |
-| whatsapp-catalog | ✅     | combos           | 🟡     |
-| settings         | ✅     | settings         | 🟡     |
-| events           | ✅     | metrics          | 🟡     |
-| combos           | ✅     | users            | 🟡     |
-| users            | ✅     | auth             | 🟡     |
-| auth             | ✅     | profile          | 🟡     |
-| reports          | ✅     | dev              | 🟡     |
-| test-phones      | ✅     | error            | 🟡     |
+| kds              | ✅     | kitchen          | ✅     |
+| online-payments  | ✅     | catalog          | ✅     |
+| whatsapp         | ✅     | events           | ✅     |
+| whatsapp-catalog | ✅     | combos           | ✅     |
+| settings         | ✅     | settings         | ✅     |
+| events           | ✅     | metrics          | ✅     |
+| combos           | ✅     | users            | ✅     |
+| users            | ✅     | auth             | ✅     |
+| auth             | ✅     | profile          | ✅     |
+| reports          | ✅     | dev              | ✅     |
+| test-phones      | ✅     | error            | ✅     |
 | health           | ✅     |                  |        |
-
-🟡 Frontend: README, skeletons and shared helpers done; the per-feature checklist (copy in
-constants, accessible names, tests for utils) is still pending for these features.

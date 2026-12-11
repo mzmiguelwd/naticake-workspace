@@ -12,3 +12,9 @@ payment link time).
 
 `GET|PATCH /api/settings/business`, `PUT /api/settings/business/hours`,
 `PUT|DELETE /api/settings/business/exceptions/:date`.
+
+## Code
+
+Spanish copy, weekday names and the API limits in `settings.constants.ts`; dates, hours, the bot
+settings changes and the special-day payload in `settings.utils.ts`, tested in `__tests__/`. The
+on/off toggle is the shared `components/ui/Switch`.

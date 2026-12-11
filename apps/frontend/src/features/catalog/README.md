@@ -17,3 +17,9 @@ Categories and products (`/catalog`, `products:manage`).
 
 - A product with sales cannot be deleted: deactivate it instead.
 - Product changes sync to the WhatsApp catalog in the background.
+
+## Code
+
+Spanish copy in `catalog.constants.ts` (`CATALOG_VIEW_MESSAGES`); product filtering and the
+categories shown while filtering in `catalog.utils.ts`, tested in `__tests__/`. Only admins manage
+the catalog, as the API allows only them.

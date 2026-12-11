@@ -16,3 +16,9 @@ Staff accounts (`/users`, `users:manage`).
 
 - The last active admin cannot be removed or demoted; a user cannot delete themselves.
 - A user with sales history can only be deactivated.
+
+## Code
+
+`UserForm` and `EditUserForm` share `UserProfileFields` and `components/ui/PasswordInput`.
+Spanish copy in `users.constants.ts`; search, permissions on a user, validation and payloads in
+`users.utils.ts`, tested in `__tests__/`.

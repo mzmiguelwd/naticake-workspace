@@ -9,3 +9,8 @@ Login (`/login`) and the session store used by every screen.
 ## Data
 
 `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me`.
+
+## Code
+
+Spanish copy in `auth.constants.ts` (`AUTH_MESSAGES`, `LOGIN_MESSAGES`). The password field is the
+shared `components/ui/PasswordInput`.
