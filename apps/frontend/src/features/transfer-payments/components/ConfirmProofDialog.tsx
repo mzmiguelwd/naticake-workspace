@@ -1,0 +1,123 @@
+import { useState, type SubmitEvent } from 'react';
+import { Check } from 'lucide-react';
+
+import { Button } from '../../../components/ui/Button';
+import { Dialog } from '../../../components/ui/Dialog';
+import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
+import { UI_MESSAGES } from '../../../components/ui/ui.messages';
+import { apiErrorMessage } from '../../../lib/api-error';
+import { toast } from '../../../lib/toast.store';
+import { formatAmount } from '../../orders/orders.utils';
+import { transferPaymentsApi } from '../transfer-payments.api';
+import { PROOF_LIMITS, PROOFS_MESSAGES as M } from '../transfer-payments.constants';
+import type { PendingProof } from '../transfer-payments.types';
+import { parseConfirmAmount } from '../transfer-payments.utils';
+
+interface ConfirmProofDialogProps {
+  proof: PendingProof;
+  orderLabel: string;
+  onClose: () => void;
+  onDone: () => void;
+}
+
+/** Staff confirm the money they saw in the bank: the claimed amount, or less (partial). */
+export function ConfirmProofDialog({
+  proof,
+  orderLabel,
+  onClose,
+  onDone,
+}: Readonly<ConfirmProofDialogProps>) {
+  const balance = proof.order.balance;
+  const [amountText, setAmountText] = useState(String(Math.min(proof.amount, balance)));
+  const [reference, setReference] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const amount = parseConfirmAmount(amountText, balance);
+
+  const handleClose = () => {
+    if (!submitting) onClose();
+  };
+
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (amount === null) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await transferPaymentsApi.confirm(proof.id, {
+        amount,
+        reference: reference.trim() || undefined,
+      });
+      toast.success(M.confirmed(orderLabel));
+      onDone();
+    } catch (err) {
+      setError(apiErrorMessage(err, M.confirmFailed));
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog title={M.confirmTitle(orderLabel)} onClose={handleClose}>
+      <form
+        noValidate
+        onSubmit={(event) => void handleSubmit(event)}
+        className="flex flex-col gap-4"
+      >
+        <p className="text-sm leading-relaxed text-on-surface-variant">{M.confirmCheck}</p>
+
+        <FormField
+          id="proof-amount"
+          label={M.amount}
+          error={amount === null ? M.amountInvalid(formatAmount(balance)) : undefined}
+        >
+          {(aria) => (
+            <input
+              id="proof-amount"
+              inputMode="decimal"
+              autoComplete="off"
+              value={amountText}
+              disabled={submitting}
+              onChange={(event) => setAmountText(event.target.value)}
+              className={`${FORM_CONTROL_CLASS} tabular-nums`}
+              {...aria}
+            />
+          )}
+        </FormField>
+
+        <FormField id="proof-reference" label={M.reference}>
+          {(aria) => (
+            <input
+              id="proof-reference"
+              autoComplete="off"
+              maxLength={PROOF_LIMITS.referenceMax}
+              value={reference}
+              placeholder={M.referencePlaceholder}
+              disabled={submitting}
+              onChange={(event) => setReference(event.target.value)}
+              className={FORM_CONTROL_CLASS}
+              {...aria}
+            />
+          )}
+        </FormField>
+
+        {error && <InlineAlert message={error} />}
+
+        <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
+          <Button variant="secondary" onClick={handleClose} disabled={submitting}>
+            {UI_MESSAGES.cancel}
+          </Button>
+          <Button
+            type="submit"
+            icon={Check}
+            disabled={amount === null}
+            isLoading={submitting}
+            loadingText={M.confirming}
+          >
+            {M.confirm}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

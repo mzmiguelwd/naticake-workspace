@@ -47,17 +47,37 @@ describe('settings utils', () => {
 describe('botSettingsChanges', () => {
   const saved: BusinessSettings = {
     botEnabled: true,
-    paymentLinkTtlMinutes: 30,
+    paymentWindowMinutes: 30,
     deliveryPolicyText: 'Domicilio según la zona.',
+    transferInstructions: null,
     updatedAt: '2026-12-01T00:00:00.000Z',
   };
-  const same = { botEnabled: true, ttl: '30', policy: 'Domicilio según la zona.' };
+  const same = {
+    botEnabled: true,
+    ttl: '30',
+    policy: 'Domicilio según la zona.',
+    instructions: '',
+  };
 
   it('sends only what changed', () => {
     expect(botSettingsChanges(saved, same).isDirty).toBe(false);
     expect(botSettingsChanges(saved, { ...same, botEnabled: false, ttl: '45' }).changes).toEqual({
       botEnabled: false,
-      paymentLinkTtlMinutes: 45,
+      paymentWindowMinutes: 45,
+    });
+  });
+
+  it('saves trimmed transfer instructions and clears them when left blank', () => {
+    expect(
+      botSettingsChanges(saved, { ...same, instructions: '  Nequi 300 000 0000  ' }).changes,
+    ).toEqual({ transferInstructions: 'Nequi 300 000 0000' });
+    const withInstructions = { ...saved, transferInstructions: 'Nequi 300 000 0000' };
+    expect(botSettingsChanges(withInstructions, { ...same, instructions: '  ' }).changes).toEqual({
+      transferInstructions: null,
+    });
+    expect(botSettingsChanges(saved, { ...same, instructions: 'Nequi' })).toMatchObject({
+      instructionsInvalid: true,
+      isDirty: false,
     });
   });
 

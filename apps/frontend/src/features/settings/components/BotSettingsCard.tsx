@@ -21,20 +21,23 @@ interface BotSettingsCardProps {
 
 const M = SETTINGS_MESSAGES.bot;
 
-/** Turns the bot on or off, sets the payment window and the delivery message, syncs the catalog. */
+/**
+ * Turns the bot on or off, sets the payment window, the transfer instructions and the delivery
+ * message, and syncs the catalog.
+ */
 export function BotSettingsCard({ settings, onSave }: Readonly<BotSettingsCardProps>) {
   const [botEnabled, setBotEnabled] = useState(settings.botEnabled);
-  const [ttl, setTtl] = useState(String(settings.paymentLinkTtlMinutes));
+  const [ttl, setTtl] = useState(String(settings.paymentWindowMinutes));
   const [policy, setPolicy] = useState(settings.deliveryPolicyText);
+  const [instructions, setInstructions] = useState(settings.transferInstructions ?? '');
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { changes, ttlInvalid, policyInvalid, isDirty } = botSettingsChanges(settings, {
-    botEnabled,
-    ttl,
-    policy,
-  });
+  const { changes, ttlInvalid, policyInvalid, instructionsInvalid, isDirty } = botSettingsChanges(
+    settings,
+    { botEnabled, ttl, policy, instructions },
+  );
 
   const handleSave = async () => {
     setSaving(true);
@@ -97,12 +100,33 @@ export function BotSettingsCard({ settings, onSave }: Readonly<BotSettingsCardPr
               id="payment-link-ttl"
               type="number"
               inputMode="numeric"
-              min={SETTINGS_LIMITS.paymentLinkTtlMin}
-              max={SETTINGS_LIMITS.paymentLinkTtlMax}
+              min={SETTINGS_LIMITS.paymentWindowMin}
+              max={SETTINGS_LIMITS.paymentWindowMax}
               value={ttl}
               disabled={saving}
               onChange={(event) => setTtl(event.target.value)}
               className={`${FORM_CONTROL_CLASS} sm:w-40`}
+              {...aria}
+            />
+          )}
+        </FormField>
+
+        <FormField
+          id="transfer-instructions"
+          label={M.instructions}
+          hint={M.instructionsHint}
+          error={instructionsInvalid ? M.instructionsRange : undefined}
+        >
+          {(aria) => (
+            <textarea
+              id="transfer-instructions"
+              rows={4}
+              maxLength={SETTINGS_LIMITS.transferInstructionsMax}
+              value={instructions}
+              placeholder={M.instructionsPlaceholder}
+              disabled={saving}
+              onChange={(event) => setInstructions(event.target.value)}
+              className={FORM_CONTROL_CLASS}
               {...aria}
             />
           )}
@@ -151,7 +175,7 @@ export function BotSettingsCard({ settings, onSave }: Readonly<BotSettingsCardPr
             icon={Save}
             isLoading={saving}
             loadingText={SETTINGS_MESSAGES.saving}
-            disabled={!isDirty || ttlInvalid || policyInvalid}
+            disabled={!isDirty || ttlInvalid || policyInvalid || instructionsInvalid}
             onClick={() => void handleSave()}
           >
             {M.save}

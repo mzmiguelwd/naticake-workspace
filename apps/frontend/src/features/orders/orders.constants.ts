@@ -49,7 +49,8 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  PENDING: 'Pendiente',
+  // A transfer proof the customer sent: it does not count until someone confirms it.
+  PENDING: 'Por verificar',
   CONFIRMED: 'Confirmado',
   REJECTED: 'Rechazado',
   REFUNDED: 'Reembolsado',

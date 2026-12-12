@@ -46,6 +46,15 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** A file from the API (an authenticated download, such as a payment proof). */
+export async function requestBlob(path: string): Promise<Blob> {
+  const response = await sendRequest(path);
+
+  if (!response.ok) throw await errorFromResponse(response);
+
+  return response.blob();
+}
+
 type JsonMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** Builds the init for a request with a JSON body. */

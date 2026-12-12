@@ -66,6 +66,7 @@ export interface BotSettingsValues {
   botEnabled: boolean;
   ttl: string;
   policy: string;
+  instructions: string;
 }
 
 /** What changed in the bot settings, and which fields are out of range (those are not sent). */
@@ -73,19 +74,36 @@ export function botSettingsChanges(saved: BusinessSettings, values: BotSettingsV
   const ttl = Number(values.ttl);
   const ttlInvalid =
     !Number.isInteger(ttl) ||
-    ttl < SETTINGS_LIMITS.paymentLinkTtlMin ||
-    ttl > SETTINGS_LIMITS.paymentLinkTtlMax;
+    ttl < SETTINGS_LIMITS.paymentWindowMin ||
+    ttl > SETTINGS_LIMITS.paymentWindowMax;
   const policy = values.policy.trim();
   const policyInvalid =
     policy.length < SETTINGS_LIMITS.deliveryPolicyMin ||
     policy.length > SETTINGS_LIMITS.deliveryPolicyMax;
 
+  // Blank clears the instructions (the team sends how to pay); otherwise they need some detail.
+  const instructions = values.instructions.trim();
+  const instructionsInvalid =
+    instructions.length > 0 &&
+    (instructions.length < SETTINGS_LIMITS.transferInstructionsMin ||
+      instructions.length > SETTINGS_LIMITS.transferInstructionsMax);
+
   const changes: UpdateBusinessSettingsInput = {};
   if (values.botEnabled !== saved.botEnabled) changes.botEnabled = values.botEnabled;
-  if (!ttlInvalid && ttl !== saved.paymentLinkTtlMinutes) changes.paymentLinkTtlMinutes = ttl;
+  if (!ttlInvalid && ttl !== saved.paymentWindowMinutes) changes.paymentWindowMinutes = ttl;
   if (!policyInvalid && policy !== saved.deliveryPolicyText) changes.deliveryPolicyText = policy;
 
-  return { changes, ttlInvalid, policyInvalid, isDirty: Object.keys(changes).length > 0 };
+  if (!instructionsInvalid && (instructions || null) !== saved.transferInstructions) {
+    changes.transferInstructions = instructions || null;
+  }
+
+  return {
+    changes,
+    ttlInvalid,
+    policyInvalid,
+    instructionsInvalid,
+    isDirty: Object.keys(changes).length > 0,
+  };
 }
 
 export interface ExceptionFormValues {

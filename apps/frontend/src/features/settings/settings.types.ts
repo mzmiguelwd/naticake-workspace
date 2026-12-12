@@ -1,8 +1,10 @@
 /** Mirrors apps/backend/src/modules/settings/settings.types.ts. */
 export interface BusinessSettings {
   botEnabled: boolean;
-  paymentLinkTtlMinutes: number;
+  paymentWindowMinutes: number;
   deliveryPolicyText: string;
+  /** Accounts and steps the bot sends for transfers; null: the team sends them by hand. */
+  transferInstructions: string | null;
   updatedAt: string;
 }
 
@@ -48,7 +50,10 @@ export interface UpsertExceptionInput {
 }
 
 export type UpdateBusinessSettingsInput = Partial<
-  Pick<BusinessSettings, 'botEnabled' | 'paymentLinkTtlMinutes' | 'deliveryPolicyText'>
+  Pick<
+    BusinessSettings,
+    'botEnabled' | 'paymentWindowMinutes' | 'deliveryPolicyText' | 'transferInstructions'
+  >
 >;
 
 /** Result of POST /whatsapp-catalog/sync. */

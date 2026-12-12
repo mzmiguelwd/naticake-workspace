@@ -3,8 +3,10 @@ export const SETTINGS_LIMITS = {
   noteMax: 120,
   deliveryPolicyMin: 5,
   deliveryPolicyMax: 300,
-  paymentLinkTtlMin: 10,
-  paymentLinkTtlMax: 1440,
+  transferInstructionsMin: 10,
+  transferInstructionsMax: 500,
+  paymentWindowMin: 10,
+  paymentWindowMax: 1440,
   upcomingDays: 14,
 } as const;
 
@@ -96,11 +98,18 @@ export const SETTINGS_MESSAGES = {
     activeHint: 'Responde mensajes y toma pedidos automáticamente.',
     pausedHint: 'Los mensajes quedan guardados para que el equipo los atienda.',
     ttl: 'Minutos para pagar',
-    ttlHint: 'Si el cliente no paga en este tiempo, el link vence y el pedido se cancela.',
-    ttlRange: `Debe estar entre ${SETTINGS_LIMITS.paymentLinkTtlMin} y ${SETTINGS_LIMITS.paymentLinkTtlMax} minutos.`,
+    ttlHint:
+      'Si en este tiempo no paga el link o no envía el comprobante de la transferencia, el pedido se cancela.',
+    ttlRange: `Debe estar entre ${SETTINGS_LIMITS.paymentWindowMin} y ${SETTINGS_LIMITS.paymentWindowMax} minutos.`,
     policy: 'Mensaje sobre el domicilio',
     policyHint: 'El bot lo incluye al confirmar pedidos con domicilio.',
     policyRange: `Escribe entre ${SETTINGS_LIMITS.deliveryPolicyMin} y ${SETTINGS_LIMITS.deliveryPolicyMax} caracteres.`,
+    instructions: 'Instrucciones de transferencia',
+    instructionsHint:
+      'Cuentas, Nequi, llave Bre-B y titular. El bot las envía al confirmar el pedido y pide el comprobante. Si las dejas vacías, el equipo envía cómo pagar.',
+    instructionsPlaceholder:
+      'Ej. Nequi 300 000 0000 · Bancolombia ahorros 000-000000-00 · Titular: …',
+    instructionsRange: `Escribe entre ${SETTINGS_LIMITS.transferInstructionsMin} y ${SETTINGS_LIMITS.transferInstructionsMax} caracteres, o déjalas vacías.`,
     saveFailed: 'No se pudo guardar la configuración.',
     catalogTitle: 'Catálogo de WhatsApp',
     catalogHint:

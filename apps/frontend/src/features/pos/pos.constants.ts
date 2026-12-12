@@ -75,15 +75,21 @@ export const CHECKOUT_MESSAGES = {
   },
 } as const;
 
-export type PosTab = 'live' | 'manual' | 'orders';
+export type PosTab = 'live' | 'manual' | 'orders' | 'proofs';
 
-export const POS_TAB_IDS: PosTab[] = ['live', 'manual', 'orders'];
+export const POS_TAB_IDS: PosTab[] = ['live', 'manual', 'orders', 'proofs'];
+/** Shown only to staff who confirm payments (payments:confirm). */
+export const POS_REVIEW_TABS: readonly PosTab[] = ['proofs'];
 
 export const POS_TAB_LABELS: Record<PosTab, string> = {
   live: 'Mostrador',
   manual: 'Manual',
   orders: 'Pedidos del día',
+  proofs: 'Por verificar',
 };
+
+/** Phone labels; by default the first word of the full label. */
+export const POS_TAB_SHORT_LABELS: Partial<Record<PosTab, string>> = { proofs: 'Verificar' };
 
 export const DEFAULT_POS_TAB: PosTab = 'live';
 export const POS_TAB_PARAM = 'tab';
@@ -91,6 +97,7 @@ export const POS_TAB_PARAM = 'tab';
 /** Header of the Caja screen. */
 export const POS_VIEW_MESSAGES = {
   title: 'Caja',
-  subtitle: 'Registra ventas en mostrador, cargas en bloque y gestiona los pedidos del día.',
+  subtitle:
+    'Registra ventas en mostrador, cargas en bloque, gestiona los pedidos del día y verifica transferencias.',
   tabsLabel: 'Secciones de caja',
 } as const;

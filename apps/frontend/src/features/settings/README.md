@@ -5,8 +5,9 @@ Business settings (`/settings`, `settings:manage`), read by the WhatsApp bot.
 ## Screens
 
 `WeeklyHoursCard` (opening hours), `ExceptionsCard` (closed days, extended hours),
-`UpcomingDaysCard` (preview of the next days) and `BotSettingsCard` (bot on/off, delivery policy,
-payment link time).
+`UpcomingDaysCard` (preview of the next days) and `BotSettingsCard` (bot on/off, time to pay,
+bank transfer instructions, delivery policy). Blank instructions mean the team sends how to pay
+by hand; the time to pay is the link's validity or the time to send a transfer proof.
 
 ## Data
 
