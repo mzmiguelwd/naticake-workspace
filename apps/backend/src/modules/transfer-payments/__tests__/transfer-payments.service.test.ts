@@ -49,6 +49,7 @@ function setup(
     releaseToKitchen: vi.fn(async () => undefined),
   };
   const notify = vi.fn(async () => undefined);
+  const onFullyPaid = vi.fn(async () => undefined);
   const downloadMedia =
     options.downloadMedia === undefined
       ? vi.fn(async () => ({ data: Buffer.from('jpeg'), mimeType: 'image/jpeg' }))
@@ -58,6 +59,7 @@ function setup(
     orders,
     downloadMedia,
     notify,
+    onFullyPaid,
     getSettings: async () => ({
       paymentWindowMinutes: 60,
       transferInstructions:
@@ -66,7 +68,7 @@ function setup(
     logger,
     now: () => NOW,
   });
-  return { service, repository, orders, notify };
+  return { service, repository, orders, notify, onFullyPaid };
 }
 
 const receive = (service: ReturnType<typeof setup>['service'], file = photo) =>
@@ -156,8 +158,8 @@ describe('transfer payments: opening a proof', () => {
 });
 
 describe('transfer payments: staff review', () => {
-  it('releases a fully paid order to the kitchen and tells the customer', async () => {
-    const { service, orders, notify } = setup();
+  it('releases a fully paid order, tells the customer and hands the chat back', async () => {
+    const { service, orders, notify, onFullyPaid } = setup();
     vi.mocked(orders.confirmOrderTransfer).mockResolvedValue({
       status: 'confirmed',
       orderId: 'order-1',
@@ -175,10 +177,11 @@ describe('transfer payments: staff review', () => {
 
     expect(orders.releaseToKitchen).toHaveBeenCalledWith('order-1');
     expect(notify).toHaveBeenCalledWith('order-1', TRANSFER_MESSAGES.confirmed(128));
+    expect(onFullyPaid).toHaveBeenCalledWith('order-1');
   });
 
-  it('asks for the rest after a partial payment, without releasing the order', async () => {
-    const { service, orders, notify } = setup();
+  it('asks for the rest after a partial payment, keeping the order and the chat', async () => {
+    const { service, orders, notify, onFullyPaid } = setup();
     vi.mocked(orders.confirmOrderTransfer).mockResolvedValue({
       status: 'confirmed',
       orderId: 'order-1',
@@ -195,6 +198,7 @@ describe('transfer payments: staff review', () => {
     });
 
     expect(orders.releaseToKitchen).not.toHaveBeenCalled();
+    expect(onFullyPaid).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledWith(
       'order-1',
       TRANSFER_MESSAGES.partiallyConfirmed(128, 13000),

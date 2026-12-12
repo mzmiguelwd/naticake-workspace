@@ -1,4 +1,4 @@
-import { CreditCard } from 'lucide-react';
+import { CreditCard, User } from 'lucide-react';
 
 import { formatCurrency } from '../../../../utils/currency';
 import { formatDateTime } from '../../../../utils/date';
@@ -36,8 +36,13 @@ export function OrderPaymentsList({ payments }: Readonly<{ payments: OrderPaymen
                 </p>
                 <p className="text-xs text-on-surface-variant">
                   {formatDateTime(payment.confirmedAt ?? payment.createdAt)}
-                  {payment.confirmedBy && ` • ${payment.confirmedBy.name}`}
                 </p>
+                {payment.confirmedBy && (
+                  <p className="flex items-center gap-1 text-xs text-on-surface-variant">
+                    <User className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{payment.confirmedBy.name}</span>
+                  </p>
+                )}
                 {payment.reference && (
                   <p className="text-xs text-on-surface-variant/80">
                     {M.reference(payment.reference)}

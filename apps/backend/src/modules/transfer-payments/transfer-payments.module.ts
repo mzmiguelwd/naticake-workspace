@@ -29,11 +29,14 @@ export interface TransferPaymentsRuntime {
 export function createTransferPayments({
   downloadMedia,
   notify,
+  onFullyPaid,
   logger,
 }: {
   /** Opens proofs from WhatsApp on demand (null when WhatsApp is not configured). */
   downloadMedia: WhatsAppMediaDownloader;
   notify: TransferCustomerNotifier;
+  /** After a full payment confirmed from the chat (the bot takes the conversation back). */
+  onFullyPaid: (orderId: string) => Promise<void>;
   logger: Logger;
 }): TransferPaymentsRuntime {
   const transferLogger = logger.child({ component: 'transfer-payments' });
@@ -42,6 +45,7 @@ export function createTransferPayments({
     orders: transferOrdersPort,
     downloadMedia,
     notify,
+    onFullyPaid,
     getSettings: () => settingsService.getSettings(),
     logger: transferLogger,
   });

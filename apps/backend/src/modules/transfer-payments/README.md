@@ -22,7 +22,10 @@ Chats verifies the money in the bank before the order reaches the kitchen.
    - **Confirm** an order with the amount seen in the bank (less means a partial payment). The
      latest proof of that order becomes the confirmed payment; without one (several orders, or a
      receipt shared another way) a confirmed transfer is recorded. A full payment marks the
-     order `PAID`, releases it to the kitchen and rejects the other waiting proofs as duplicates.
+     order `PAID`, releases it to the kitchen, rejects the other waiting proofs as duplicates and
+     hands the chat back to the bot without a message (the customer already got the
+     confirmation), unless another proof of that customer still waits. A partial payment or a
+     rejection keeps the chat with the team.
    - **Reject** a proof with a reason: the customer is told why and gets a fresh window.
 4. Every minute: one reminder at half the window, and orders still `UNPAID` with no proof in
    review are cancelled by the system when the window ends (the customer is told). An order with

@@ -85,7 +85,7 @@ export function ChatTransfersPanel({ sessionId, refreshKey }: Readonly<ChatTrans
       </button>
 
       {isOpen && (
-        <div className="max-h-[45dvh] space-y-2 overflow-y-auto overscroll-contain px-3 pb-3">
+        <div className="max-h-[50dvh] space-y-2.5 overflow-y-auto overscroll-contain border-t border-surface-variant/15 bg-surface-container-low/70 px-3 pb-3 pt-2.5">
           {error && <InlineAlert message={error.message} />}
           <p className="px-1 text-xs text-on-surface-variant">{M.check}</p>
           <ul className="space-y-2">

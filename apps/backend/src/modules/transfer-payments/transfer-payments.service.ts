@@ -58,6 +58,8 @@ export interface TransferPaymentsDependencies {
   orders: TransferOrdersPort;
   downloadMedia: WhatsAppMediaDownloader;
   notify: TransferCustomerNotifier;
+  /** Runs after an order is fully paid from the chat (the bot takes the conversation back). */
+  onFullyPaid?: (orderId: string) => Promise<void>;
   getSettings(): Promise<{ paymentWindowMinutes: number; transferInstructions: string | null }>;
   logger: Logger;
   now?: () => Date;
@@ -175,6 +177,12 @@ export function createTransferPaymentsService(deps: TransferPaymentsDependencies
           ? TRANSFER_MESSAGES.confirmed(result.orderNumber)
           : TRANSFER_MESSAGES.partiallyConfirmed(result.orderNumber, result.balance),
       );
+      if (result.isFullyPaid && deps.onFullyPaid) {
+        // The payment is saved: handing the chat back is a convenience and never fails it.
+        await deps.onFullyPaid(result.orderId).catch((error: unknown) => {
+          deps.logger.error({ err: error, orderId: result.orderId }, 'Could not return the chat');
+        });
+      }
       return result;
     },
 

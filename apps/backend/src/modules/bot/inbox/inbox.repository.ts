@@ -100,6 +100,23 @@ export const inboxRepository = {
     return new Set(orders.flatMap((order) => (order.customerPhone ? [order.customerPhone] : [])));
   },
 
+  /** The open chat of an order's customer that is with a person, if any. */
+  async findHandoffForOrder(orderId: string, now: Date) {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { customerPhone: true, isTest: true },
+    });
+    if (!order?.customerPhone) return null;
+    return prisma.chatSession.findFirst({
+      where: {
+        customerPhone: order.customerPhone,
+        ...open(order.isTest, now),
+        status: 'HANDOFF',
+      },
+      select: { id: true, customerPhone: true, isTest: true, context: true },
+    });
+  },
+
   /** WhatsApp media id of a file the customer sent in this conversation. */
   async findMessageMedia(
     sessionId: string,

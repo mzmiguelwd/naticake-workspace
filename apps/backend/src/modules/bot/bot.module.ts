@@ -68,6 +68,11 @@ export interface BotRuntime {
   handleInbound: InboundHandler;
   /** Tells a customer about their order (payment received, link expired...). */
   notifyOrderCustomer: OrderCustomerNotifier;
+  /**
+   * After staff confirm an order's full payment from the chat: hands the conversation back to
+   * the bot, silently (the customer already got the confirmation), unless another proof waits.
+   */
+  returnToAssistantAfterPayment(orderId: string): Promise<void>;
   /** POST /order-notices/:id: the operator tells the customer their order is ready / on its way. */
   orderNoticeRouter: Router | null;
   /** /chats: WhatsApp inbox where staff answer conversations handed to a human. */
@@ -75,6 +80,13 @@ export interface BotRuntime {
   /** Cancels pending burst timers (graceful shutdown). */
   stop(): void;
 }
+
+/** Context the bot resumes with after a person: the cart is kept, the flow restarts. */
+const resetFlowContext = (raw: unknown) => ({
+  ...parseContext(raw),
+  flow: emptyContext().flow,
+  needsHuman: false,
+});
 
 /** Composition root of the WhatsApp bot. */
 export function createBotRuntime({
@@ -89,6 +101,7 @@ export function createBotRuntime({
     return {
       handleInbound: async () => undefined,
       notifyOrderCustomer: async () => undefined,
+      returnToAssistantAfterPayment: async () => undefined,
       orderNoticeRouter: null,
       inboxRouter: null,
       stop: () => undefined,
@@ -249,7 +262,7 @@ export function createBotRuntime({
       queue.run(`session:${session.id}`, () =>
         outbound.reply(session, text, sentById ? { sentById } : { role: 'SYSTEM' }),
       ),
-    resetFlow: (raw) => ({ ...parseContext(raw), flow: emptyContext().flow, needsHuman: false }),
+    resetFlow: resetFlowContext,
     findPendingTransferPhones: (phones, isTest) =>
       inboxRepository.findPendingTransferPhones(phones, isTest),
     findMessageMedia: (sessionId, messageId, isTest) =>
@@ -258,9 +271,25 @@ export function createBotRuntime({
     downloadMedia: (mediaId) => messenger.downloadMedia(mediaId),
   });
 
+  async function returnToAssistantAfterPayment(orderId: string): Promise<void> {
+    const session = await inboxRepository.findHandoffForOrder(orderId, new Date());
+    if (!session) return;
+    const pending = await inboxRepository.findPendingTransferPhones(
+      [session.customerPhone],
+      session.isTest,
+    );
+    if (pending.size > 0) return;
+    await inboxRepository.release(
+      session.id,
+      session.isTest,
+      resetFlowContext(session.context) as Prisma.InputJsonValue,
+    );
+  }
+
   return {
     handleInbound,
     notifyOrderCustomer,
+    returnToAssistantAfterPayment,
     orderNoticeRouter,
     inboxRouter: createInboxRouter(createInboxController(inboxService)),
     stop: () => debouncer.clear(),

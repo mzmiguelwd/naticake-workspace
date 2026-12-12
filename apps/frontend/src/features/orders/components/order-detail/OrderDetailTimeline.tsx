@@ -1,4 +1,4 @@
-import { Clock, History } from 'lucide-react';
+import { Clock, History, User } from 'lucide-react';
 
 import { formatDateTime } from '../../../../utils/date';
 import {
@@ -46,11 +46,17 @@ export function OrderDetailTimeline({
               />
 
               <p className="font-bold text-on-surface">{entryTitle}</p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{formatDateTime(entry.createdAt)}</span>
-                {changedBy && <span>• {changedBy.name}</span>}
-              </div>
+                {formatDateTime(entry.createdAt)}
+              </p>
+              {/* Who did it, on its own line so a long name never breaks the date. */}
+              {changedBy && (
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-on-surface-variant">
+                  <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{changedBy.name}</span>
+                </p>
+              )}
 
               {auditDetails.length > 0 && (
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">

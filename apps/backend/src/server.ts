@@ -53,9 +53,10 @@ process.on('uncaughtException', (error: Error) => {
 const whatsappMessenger = whatsappConfig ? createWhatsAppClient(whatsappConfig) : null;
 const llmProvider = geminiConfig ? createGeminiProvider(geminiConfig) : null;
 
-// Payments notify customers through the bot, and the bot creates links through payments:
-// the notifier is bound once both exist.
+// Payments notify customers (and hand chats back) through the bot, and the bot starts payments:
+// these callbacks are bound once both exist.
 let notifyOrderCustomer: OrderCustomerNotifier = async () => undefined;
+let returnToAssistantAfterPayment: (orderId: string) => Promise<void> = async () => undefined;
 const onlinePayments = createOnlinePayments(paymentsConfig, {
   notify: (orderId, text) => notifyOrderCustomer(orderId, text),
   logger,
@@ -64,6 +65,7 @@ const transferPayments = createTransferPayments({
   // Proofs stay in WhatsApp: staff open them through the API, nothing is stored here.
   downloadMedia: whatsappMessenger ? (mediaId) => whatsappMessenger.downloadMedia(mediaId) : null,
   notify: (orderId, text) => notifyOrderCustomer(orderId, text),
+  onFullyPaid: (orderId) => returnToAssistantAfterPayment(orderId),
   logger,
 });
 
@@ -100,6 +102,7 @@ const botRuntime = createBotRuntime({
   logger,
 });
 notifyOrderCustomer = botRuntime.notifyOrderCustomer;
+returnToAssistantAfterPayment = (orderId) => botRuntime.returnToAssistantAfterPayment(orderId);
 const stopPaymentExpiration = onlinePayments?.startExpirationJob() ?? (() => undefined);
 const stopTransferDueJob = transferPayments.startDueJob();
 

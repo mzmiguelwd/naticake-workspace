@@ -25,7 +25,7 @@ export const TRANSFERS_MESSAGES = {
   check: 'Revisa el dinero en la cuenta del banco antes de confirmar.',
   proofWaiting: 'Comprobante por verificar',
   noProof: 'Sin comprobante',
-  balance: (amount: string) => `Saldo ${amount}`,
+  balanceLabel: 'Saldo',
   delivery: 'Domicilio',
   pickup: 'Recoge',
   scheduled: (when: string) => `Para ${when}`,
