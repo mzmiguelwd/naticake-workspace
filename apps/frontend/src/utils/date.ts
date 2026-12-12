@@ -24,6 +24,19 @@ export function formatBogotaTime(date: Date | string): string {
   return BOGOTA_TIME.format(typeof date === 'string' ? new Date(date) : date);
 }
 
+const BOGOTA_SHORT_DAY = new Intl.DateTimeFormat('es-CO', {
+  timeZone: BOGOTA_TIME_ZONE,
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+/** `lun 15 dic · 3:00 p. m.` in Bogota time, for compact rows. */
+export function formatBogotaShortDateTime(date: Date | string): string {
+  const instant = typeof date === 'string' ? new Date(date) : date;
+  return `${BOGOTA_SHORT_DAY.format(instant).replace(',', '')} · ${BOGOTA_TIME.format(instant)}`;
+}
+
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   day: '2-digit',
   month: 'short',

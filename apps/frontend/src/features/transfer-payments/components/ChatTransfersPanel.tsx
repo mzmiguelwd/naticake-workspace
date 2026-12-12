@@ -4,7 +4,7 @@ import { ChevronDown, Receipt } from 'lucide-react';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { RemoteFileDialog } from '../../../components/ui/RemoteFileDialog';
 import { useRequest } from '../../../hooks/useRequest';
-import { formatOrderNumber } from '../../orders/orders.utils';
+import { formatAmount, formatOrderNumber } from '../../orders/orders.utils';
 import { transferPaymentsApi } from '../transfer-payments.api';
 import { TRANSFERS_MESSAGES as M } from '../transfer-payments.constants';
 import type { TransferOrder } from '../transfer-payments.types';
@@ -45,6 +45,7 @@ export function ChatTransfersPanel({ sessionId, refreshKey }: Readonly<ChatTrans
   if (orders.length === 0 && !error) return null;
 
   const proofCount = orders.filter((order) => order.proofs.length > 0).length;
+  const totalBalance = orders.reduce((sum, order) => sum + order.balance, 0);
   // Opens by itself while a proof waits; after that the person decides.
   const isOpen = expanded ?? proofCount > 0;
   const findOrder = (paymentId: string) =>
@@ -66,7 +67,12 @@ export function ChatTransfersPanel({ sessionId, refreshKey }: Readonly<ChatTrans
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Receipt className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="flex-1 text-sm font-bold text-on-surface">{M.title}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-on-surface">{M.title}</span>
+          <span className="block truncate text-xs text-on-surface-variant">
+            {M.summary(orders.length, formatAmount(totalBalance))}
+          </span>
+        </span>
         {proofCount > 0 && (
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold tabular-nums text-on-primary">
             {proofCount}

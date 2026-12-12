@@ -114,11 +114,18 @@ export function createTransferPaymentsService(deps: TransferPaymentsDependencies
       const [order] = orders;
       if (!order || orders.length > 1) return NEEDS_PERSON;
 
-      const result = await deps.orders.submitTransferProof({
-        orderId: order.id,
-        proofMediaId: input.file.mediaId,
-        scope: { isTest: input.isTest },
-      });
+      let result: SubmitTransferProofResult;
+      try {
+        result = await deps.orders.submitTransferProof({
+          orderId: order.id,
+          proofMediaId: input.file.mediaId,
+          scope: { isTest: input.isTest },
+        });
+      } catch (error) {
+        // The customer still gets an answer and a person sees the file in Chats.
+        deps.logger.error({ err: error, orderId: order.id }, 'Could not record a transfer proof');
+        return NEEDS_PERSON;
+      }
       if (result.status !== 'submitted') {
         deps.logger.warn({ orderId: order.id, status: result.status }, 'Proof not attached');
         return NEEDS_PERSON;

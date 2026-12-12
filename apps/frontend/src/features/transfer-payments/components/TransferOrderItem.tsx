@@ -1,7 +1,7 @@
 import { Bike, Check, Eye, ShoppingBag, X } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
-import { formatDateTime } from '../../../utils/date';
+import { formatBogotaShortDateTime, formatBogotaTime } from '../../../utils/date';
 import { formatAmount, formatOrderNumber } from '../../orders/orders.utils';
 import { TRANSFERS_MESSAGES as M } from '../transfer-payments.constants';
 import type { TransferOrder } from '../transfer-payments.types';
@@ -39,12 +39,21 @@ export function TransferOrderItem({
               {proof ? M.proofWaiting : M.noProof}
             </span>
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-on-surface-variant">
-            <DeliveryIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            {order.deliveryMethod === 'DELIVERY' ? M.delivery : M.pickup}
-            <span aria-hidden="true">·</span>
-            {M.scheduled(formatDateTime(order.scheduledFor))}
+          {/* Each piece keeps together, so a narrow screen wraps between them, never inside. */}
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-on-surface-variant">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <DeliveryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {order.deliveryMethod === 'DELIVERY' ? M.delivery : M.pickup}
+            </span>
+            <span className="whitespace-nowrap">
+              {M.scheduled(formatBogotaShortDateTime(order.scheduledFor))}
+            </span>
           </p>
+          {!proof && order.paymentDueAt && (
+            <p className="mt-0.5 text-xs font-medium text-amber-800">
+              {M.dueAt(formatBogotaTime(order.paymentDueAt))}
+            </p>
+          )}
         </div>
         <p className="shrink-0 text-sm font-black tabular-nums text-primary">
           {M.balance(formatAmount(order.balance))}

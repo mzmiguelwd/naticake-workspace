@@ -8,6 +8,7 @@ import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { UI_MESSAGES } from '../../../components/ui/ui.messages';
 import { apiErrorMessage } from '../../../lib/api-error';
 import { toast } from '../../../lib/toast.store';
+import { formatAmount as formatNumber } from '../../../utils/currency';
 import { formatAmount } from '../../orders/orders.utils';
 import { transferPaymentsApi } from '../transfer-payments.api';
 import { PROOF_LIMITS, TRANSFERS_MESSAGES as M } from '../transfer-payments.constants';
@@ -29,7 +30,10 @@ export function ConfirmTransferDialog({
   onDone,
 }: Readonly<ConfirmTransferDialogProps>) {
   const balance = order.balance;
-  const [amountText, setAmountText] = useState(String(order.proofs[0]?.amount ?? balance));
+  // Shown with thousands separators, as people read COP; the parser accepts either form.
+  const [amountText, setAmountText] = useState(
+    formatNumber(Math.min(order.proofs[0]?.amount ?? balance, balance)),
+  );
   const [reference, setReference] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +69,9 @@ export function ConfirmTransferDialog({
         className="flex flex-col gap-4"
       >
         <p className="text-sm leading-relaxed text-on-surface-variant">{M.confirmCheck}</p>
+        <p className="rounded-xl bg-surface-container-low px-3.5 py-2.5 text-sm font-bold tabular-nums text-on-surface">
+          {M.orderBalance(formatAmount(balance))}
+        </p>
 
         <FormField
           id="proof-amount"

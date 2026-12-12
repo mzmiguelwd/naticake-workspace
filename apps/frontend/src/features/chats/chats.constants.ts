@@ -30,7 +30,7 @@ export const CHATS_MESSAGES = {
   back: 'Volver a las conversaciones',
   waitingSince: 'Esperando desde',
   withBot: 'Con el asistente',
-  withStaff: 'Atendida por el equipo',
+  withStaff: 'Con el equipo',
   take: 'Atender yo',
   taking: 'Tomando…',
   takeHint: 'El asistente seguirá respondiendo hasta que alguien la atienda.',

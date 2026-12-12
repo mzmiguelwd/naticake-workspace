@@ -17,6 +17,9 @@ export const REJECT_REASON_SUGGESTIONS = [
 /** Chat → payments by transfer (Spanish copy). */
 export const TRANSFERS_MESSAGES = {
   title: 'Pagos por transferencia',
+  summary: (orders: number, balance: string) =>
+    `${orders} ${orders === 1 ? 'pedido' : 'pedidos'} · saldo ${balance}`,
+  dueAt: (time: string) => `Comprobante hasta ${time}`,
   toggle: (open: boolean) => (open ? 'Ocultar pagos' : 'Ver pagos'),
   loadFailed: 'No se pudieron cargar los pagos de este cliente.',
   check: 'Revisa el dinero en la cuenta del banco antes de confirmar.',
@@ -38,6 +41,7 @@ export const TRANSFERS_MESSAGES = {
   confirmCheck:
     'Confirma solo si ya viste el dinero en la cuenta. Si llegó menos, escribe el monto recibido: el resto queda pendiente. El cliente recibe la confirmación por WhatsApp.',
   amount: 'Monto recibido (COP)',
+  orderBalance: (amount: string) => `Saldo del pedido: ${amount}`,
   amountInvalid: (max: string) => `Escribe un monto mayor a 0 y hasta ${max}.`,
   reference: 'Referencia (opcional)',
   referencePlaceholder: 'Número de la transferencia',

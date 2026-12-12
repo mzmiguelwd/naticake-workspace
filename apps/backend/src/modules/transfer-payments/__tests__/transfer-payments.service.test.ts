@@ -124,6 +124,13 @@ describe('transfer payments: receiving a proof', () => {
     }
   });
 
+  it('still answers and hands the chat to a person when the proof cannot be recorded', async () => {
+    const { service, orders } = setup();
+    vi.mocked(orders.submitTransferProof).mockRejectedValueOnce(new Error('database down'));
+
+    await expect(receive(service)).resolves.toMatchObject({ status: 'needs_person' });
+  });
+
   it('accepts PDFs even when WhatsApp adds parameters to the type', async () => {
     const { service } = setup();
 
