@@ -52,7 +52,7 @@ export const PRODUCT_CHANNEL_FILTERS: {
   value: Exclude<ProductChannelFilter, 'ALL'>;
   label: string;
 }[] = [
-  { value: 'WHATSAPP', label: 'En WhatsApp' },
+  { value: 'WHATSAPP', label: 'Tienda y WhatsApp' },
   { value: 'STORE_ONLY', label: 'Solo en tienda' },
 ];
 
@@ -94,10 +94,11 @@ export const CATALOG_VIEW_MESSAGES = {
     noPhoto: 'Sin foto',
     active: 'Activo',
     inactive: 'Inactivo',
-    whatsApp: 'En WhatsApp',
-    whatsAppHint: 'Se vende en Caja y el bot de WhatsApp lo ofrece.',
+    // Every product is sold at the store (Caja); the channel says whether WhatsApp too.
+    whatsApp: 'Tienda y WhatsApp',
+    whatsAppHint: 'Se vende en Caja y también se puede pedir por WhatsApp.',
     storeOnly: 'Solo en tienda',
-    storeOnlyHint: 'Se vende en Caja; el bot de WhatsApp no lo ofrece.',
+    storeOnlyHint: 'Se vende solo en Caja; por WhatsApp no se puede pedir.',
     noDescription: 'Sin descripción',
     edit: 'Editar',
     deactivate: 'Desactivar',
@@ -126,8 +127,9 @@ export const CATALOG_VIEW_MESSAGES = {
     pickCategory: 'Selecciona una categoría',
     active: 'Producto activo',
     activeHint: 'Visible para tomar nuevos pedidos.',
-    whatsApp: 'Disponible por WhatsApp',
-    whatsAppHint: 'Apágalo si solo se vende en el local: Caja lo registra, el bot no lo ofrece.',
+    whatsApp: 'También por WhatsApp',
+    whatsAppHint:
+      'En Caja siempre se vende. Apágalo si no se puede pedir por WhatsApp: quedará como "Solo en tienda".',
     createProduct: 'Crear producto',
     image: 'Imagen (opcional)',
     imageHint: (maxMb: number) => `Formatos permitidos: JPG, PNG o WebP. Máximo ${maxMb} MB.`,

@@ -27,9 +27,13 @@ const proof: PendingProof = {
 };
 
 beforeAll(() => {
-  // jsdom has no <dialog> modal support.
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  // jsdom has no <dialog> modal support: open it as the browser would, so its content is visible.
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
 });
 
 afterEach(() => {

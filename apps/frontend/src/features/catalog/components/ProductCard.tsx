@@ -27,8 +27,6 @@ export function ProductCard({
   onDelete,
   onToggle,
 }: Readonly<ProductCardProps>) {
-  // Two independent states: active (sold at all) and channel (WhatsApp or store only).
-  const ChannelIcon = product.availableOnWhatsApp ? MessageCircle : Store;
   const cardStyle = product.isActive
     ? 'border-surface-variant/25 bg-surface shadow-sm'
     : 'border-dashed border-surface-variant/40 bg-surface-container-low/60';
@@ -83,7 +81,10 @@ export function ProductCard({
                   : 'border-surface-variant/40 bg-surface-container-high text-on-surface-variant'
               }`}
             >
-              <ChannelIcon className="h-3 w-3" aria-hidden="true" />
+              <Store className="h-3 w-3" aria-hidden="true" />
+              {product.availableOnWhatsApp && (
+                <MessageCircle className="h-3 w-3" aria-hidden="true" />
+              )}
               {product.availableOnWhatsApp ? M.whatsApp : M.storeOnly}
             </span>
           </div>

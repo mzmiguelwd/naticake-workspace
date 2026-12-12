@@ -17,10 +17,11 @@ Categories and products (`/catalog`, `products:manage`).
 
 - A product with sales cannot be deleted: deactivate it instead.
 - Product changes sync to the WhatsApp catalog in the background.
-- Each card shows two independent states: active or not (sold at all) and its channel, "En
-  WhatsApp" or "Solo en tienda". The filters cover both (status pills, channel select).
-- "Disponible por WhatsApp" off marks the product "Solo en tienda": Caja still sells it, but
-  the bot, its AI and the WhatsApp catalog never offer it (the API refuses it in WhatsApp orders).
+- Each card shows two independent states: active or not (sold at all) and its channel. Caja
+  always sells every active product, so the channel is "Tienda y WhatsApp" or "Solo en tienda".
+  The filters cover both (status pills, channel select).
+- "También por WhatsApp" off marks the product "Solo en tienda": Caja still sells it, but the
+  bot, its AI and the WhatsApp catalog never offer it (the API refuses it in WhatsApp orders).
 
 ## Code
 
