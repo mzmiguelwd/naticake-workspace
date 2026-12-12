@@ -22,12 +22,15 @@ export function createCheckoutSteps(rt: FlowRuntime, steps: FlowSteps): Checkout
       const lines = [
         FLOW_MESSAGES.summaryTitle,
         priced.formattedSummary,
+        // Right under the subtotal, which is what it qualifies.
+        delivery.method === 'DELIVERY'
+          ? FLOW_MESSAGES.deliveryNotIncluded(await deps.getDeliveryPolicy())
+          : null,
         '',
         delivery.method === 'DELIVERY'
           ? FLOW_MESSAGES.summaryDelivery(delivery.address ?? '')
           : FLOW_MESSAGES.summaryPickup,
         FLOW_MESSAGES.summaryDate(formatLocalDateTime(new Date(delivery.scheduledFor))),
-        delivery.method === 'DELIVERY' ? `\n_${await deps.getDeliveryPolicy()}_` : null,
         '',
         FLOW_MESSAGES.confirmQuestion,
       ].filter((line) => line !== null);
@@ -39,6 +42,8 @@ export function createCheckoutSteps(rt: FlowRuntime, steps: FlowSteps): Checkout
     },
 
     async confirmOrder() {
+      // create_order clears the delivery choice, so read it first.
+      const isDelivery = context.delivery?.method === 'DELIVERY';
       const result = await rt.runTool('create_order', { customerConfirmed: true });
       if (!result.ok) {
         if (result.earliestAvailable !== undefined) {
@@ -51,13 +56,21 @@ export function createCheckoutSteps(rt: FlowRuntime, steps: FlowSteps): Checkout
       }
 
       context.flow = idleFlow();
+      const deliveryNote = isDelivery
+        ? FLOW_MESSAGES.deliveryNotIncluded(await deps.getDeliveryPolicy())
+        : '';
       const payment = result.paymentUrl
         ? FLOW_MESSAGES.paymentLink(String(result.paymentUrl), String(result.paymentExpiresAt))
         : FLOW_MESSAGES.paymentLater;
       await send.text(
         result.alreadyCreated
           ? FLOW_MESSAGES.orderAlreadyCreated(String(result.orderNumber))
-          : FLOW_MESSAGES.orderCreated(String(result.orderNumber), String(result.total), payment),
+          : FLOW_MESSAGES.orderCreated(
+              String(result.orderNumber),
+              String(result.total),
+              payment,
+              deliveryNote,
+            ),
       );
     },
 

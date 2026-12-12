@@ -41,7 +41,11 @@ export const FLOW_MESSAGES = {
   cartCleared: 'Vacié tu carrito 🗑️',
 
   // Delivery and schedule
-  askMethod: (deliveryPolicy: string) => `¿Cómo quieres recibir tu pedido?\n\n_${deliveryPolicy}_`,
+  askMethod: (deliveryPolicy: string) =>
+    `¿Cómo quieres recibir tu pedido?\n\n🛵 *Domicilio:* ${deliveryPolicy}`,
+  /** Under every total of a delivery order: the fee is paid to the courier, not to us. */
+  deliveryNotIncluded: (deliveryPolicy: string) =>
+    `🛵 _Este valor no incluye el domicilio. ${deliveryPolicy}_`,
   methodButtons: {
     delivery: '🏠 Domicilio',
     pickup: '🛍️ Recoger en local',
@@ -79,8 +83,8 @@ export const FLOW_MESSAGES = {
     `\n\n💳 *Paga aquí:* ${url}\n_El link vence ${expiresAt}._ Cuando se confirme el pago, tu pedido pasa a preparación.`,
   paymentLater: '\n\nEn un momento te enviamos cómo pagar 🙌',
   orderAlreadyCreated: (orderNumber: string) => `Tu pedido *#${orderNumber}* ya está registrado ✅`,
-  orderCreated: (orderNumber: string, total: string, payment: string) =>
-    `🎉 ¡Pedido *#${orderNumber}* registrado!\nTotal: *${total}*${payment}`,
+  orderCreated: (orderNumber: string, total: string, payment: string, deliveryNote = '') =>
+    `🎉 ¡Pedido *#${orderNumber}* registrado!\nTotal: *${total}*${deliveryNote ? `\n${deliveryNote}` : ''}${payment}`,
 
   // Order status and handoff
   orderStatus: (order: {

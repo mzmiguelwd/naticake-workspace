@@ -2,19 +2,24 @@ import { describe, expect, it } from 'vitest';
 
 import { CATALOG_VIEW_MESSAGES } from '../catalog.constants';
 import type { Category, Product } from '../catalog.types';
-import { filterCatalogProducts, visibleCategories } from '../catalog.utils';
+import {
+  filterCatalogProducts,
+  hasCatalogFilters,
+  NO_CATALOG_FILTERS,
+  visibleCategories,
+} from '../catalog.utils';
 
 const category = (id: number, name: string) => ({ id, name, sortOrder: id }) as Category;
 const product = (id: string, categoryId: number, name: string, extra: Partial<Product> = {}) =>
-  ({ id, categoryId, name, description: null, isActive: true, ...extra }) as Product;
+  ({ id, categoryId, name, description: null, isActive: true, availableOnWhatsApp: true, ...extra }) as Product;
 
 const CATEGORIES = [category(1, 'Galletas'), category(2, 'Bebidas')];
 const PRODUCTS = [
   product('a', 1, 'Choco Chips', { description: 'Con nueces' }),
   product('b', 1, 'Red Velvet', { isActive: false }),
-  product('c', 2, 'Café'),
+  product('c', 2, 'Granizado', { availableOnWhatsApp: false }),
 ];
-const ALL = { query: '', categoryId: 'all' as const, status: 'ALL' as const };
+const ALL = NO_CATALOG_FILTERS;
 
 describe('filterCatalogProducts', () => {
   const ids = (filters: Parameters<typeof filterCatalogProducts>[1]) =>
@@ -26,13 +31,27 @@ describe('filterCatalogProducts', () => {
     expect(ids({ ...ALL, status: 'INACTIVE' })).toEqual(['b']);
     expect(ids({ ...ALL, query: ' NUECES ' })).toEqual(['a']);
   });
+
+  it('filters by channel independently of the active status', () => {
+    expect(ids({ ...ALL, channel: 'STORE_ONLY' })).toEqual(['c']);
+    expect(ids({ ...ALL, channel: 'WHATSAPP' })).toEqual(['a', 'b']);
+    expect(ids({ ...ALL, channel: 'WHATSAPP', status: 'ACTIVE' })).toEqual(['a']);
+  });
+
+  it('knows when any filter is narrowing the catalog', () => {
+    expect(hasCatalogFilters(ALL)).toBe(false);
+    expect(hasCatalogFilters({ ...ALL, query: '   ' })).toBe(false);
+    expect(hasCatalogFilters({ ...ALL, channel: 'STORE_ONLY' })).toBe(true);
+  });
 });
 
 describe('visibleCategories', () => {
   it('keeps empty categories unless products are being narrowed', () => {
-    const none = filterCatalogProducts(PRODUCTS, { ...ALL, query: 'café' });
+    const none = filterCatalogProducts(PRODUCTS, { ...ALL, query: 'granizado' });
     expect(visibleCategories(CATEGORIES, PRODUCTS, ALL).map((c) => c.id)).toEqual([1, 2]);
-    expect(visibleCategories(CATEGORIES, none, { ...ALL, query: 'café' }).map((c) => c.id)).toEqual(
+    expect(
+      visibleCategories(CATEGORIES, none, { ...ALL, query: 'granizado' }).map((c) => c.id),
+    ).toEqual(
       [2],
     );
     expect(

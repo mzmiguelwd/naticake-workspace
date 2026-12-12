@@ -44,6 +44,16 @@ export const PRODUCT_STATUS_FILTERS: { value: ProductStatusFilter; label: string
   { value: 'INACTIVE', label: 'Inactivos' },
 ];
 
+/** Where a product is sold: everywhere (Caja and WhatsApp) or only at the store (Caja). */
+export type ProductChannelFilter = 'ALL' | 'WHATSAPP' | 'STORE_ONLY';
+
+/** Options of the channel select; 'ALL' is its placeholder. */
+export const PRODUCT_CHANNEL_FILTERS: { value: Exclude<ProductChannelFilter, 'ALL'>; label: string }[] =
+  [
+    { value: 'WHATSAPP', label: 'En WhatsApp' },
+    { value: 'STORE_ONLY', label: 'Solo en tienda' },
+  ];
+
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /** Catálogo screens (Spanish copy). */
@@ -61,7 +71,7 @@ export const CATALOG_VIEW_MESSAGES = {
   results: (count: number) => `${count} ${plural(count, 'resultado', 'resultados')}`,
   reorder: 'Ordenar categorías',
   noMatchesTitle: 'No se encontraron productos con los filtros aplicados.',
-  noMatchesDescription: 'Prueba ajustando la búsqueda, la categoría o el estado.',
+  noMatchesDescription: 'Prueba ajustando la búsqueda, la categoría, el estado o el canal.',
   clearFilters: 'Limpiar filtros',
   filters: {
     searchPlaceholder: 'Buscar por nombre o descripción…',
@@ -69,6 +79,8 @@ export const CATALOG_VIEW_MESSAGES = {
     allCategories: 'Todas las categorías',
     categoryLabel: 'Filtrar por categoría',
     statusLabel: 'Filtrar productos por estado',
+    allChannels: 'Todos los canales',
+    channelLabel: 'Filtrar por canal de venta',
   },
   section: {
     addProduct: 'Producto',
@@ -80,6 +92,8 @@ export const CATALOG_VIEW_MESSAGES = {
     noPhoto: 'Sin foto',
     active: 'Activo',
     inactive: 'Inactivo',
+    whatsApp: 'En WhatsApp',
+    whatsAppHint: 'Se vende en Caja y el bot de WhatsApp lo ofrece.',
     storeOnly: 'Solo en tienda',
     storeOnlyHint: 'Se vende en Caja; el bot de WhatsApp no lo ofrece.',
     noDescription: 'Sin descripción',

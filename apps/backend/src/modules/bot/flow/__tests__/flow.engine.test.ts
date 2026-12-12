@@ -155,6 +155,8 @@ describe('guided flow', () => {
     expect(context.flow.step).toBe('cart_review');
 
     await tap(FLOW_IDS.cartContinue);
+    // The fee is announced before choosing, in the summary and with the final total.
+    expect(outbound.buttons.mock.calls.at(-1)?.[1]).toContain('El domicilio lo pagas al recibir.');
     await tap('method:DELIVERY');
     expect(context.flow.step).toBe('awaiting_address');
 
@@ -169,6 +171,7 @@ describe('guided flow', () => {
 
     await tap('time:17:30');
     expect(context.flow.step).toBe('confirming');
+    expect(outbound.buttons.mock.calls.at(-1)?.[1]).toContain('no incluye el domicilio');
     expect(context.delivery).toMatchObject({
       method: 'DELIVERY',
       address: expect.stringContaining('Calle 18a'),
@@ -178,6 +181,7 @@ describe('guided flow', () => {
     expect(tools.createOrder).toHaveBeenCalledTimes(1);
     expect(outbound.reply.mock.calls.at(-1)?.[1]).toContain('#128');
     expect(outbound.reply.mock.calls.at(-1)?.[1]).toContain('https://pay.test/x');
+    expect(outbound.reply.mock.calls.at(-1)?.[1]).toContain('no incluye el domicilio');
     expect(context.flow.step).toBe('idle');
   });
 

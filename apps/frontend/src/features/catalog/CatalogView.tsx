@@ -9,14 +9,16 @@ import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { useCan } from '../auth/auth.store';
-import {
-  CATALOG_MANAGE_PERMISSION,
-  CATALOG_VIEW_MESSAGES,
-  type ProductStatusFilter,
-} from './catalog.constants';
+import { CATALOG_MANAGE_PERMISSION, CATALOG_VIEW_MESSAGES } from './catalog.constants';
 import { useCatalog } from './catalog.hooks';
 import type { Category, Product } from './catalog.types';
-import { filterCatalogProducts, visibleCategories } from './catalog.utils';
+import {
+  type CatalogFilterValues,
+  filterCatalogProducts,
+  hasCatalogFilters,
+  NO_CATALOG_FILTERS,
+  visibleCategories,
+} from './catalog.utils';
 import { CatalogFilters } from './components/CatalogFilters';
 import { CategoryFormDialog } from './components/CategoryFormDialog';
 import { CategorySection } from './components/CategorySection';
@@ -37,34 +39,20 @@ export function CatalogView() {
   // The screen already requires products:manage; the check keeps the actions tied to it.
   const canManage = useCan(CATALOG_MANAGE_PERMISSION);
   const catalog = useCatalog();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | 'all'>('all');
-  const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('ALL');
+  const [filters, setFilters] = useState<CatalogFilterValues>(NO_CATALOG_FILTERS);
   const [categoryDialog, setCategoryDialog] = useState<CategoryDialogState>(null);
   const [productDialog, setProductDialog] = useState<ProductDialogState>(null);
   const [deleteTarget, setDeleteTarget] = useState<CatalogDeleteTarget | null>(null);
   const [isReorderingCategories, setIsReorderingCategories] = useState(false);
 
-  const filters = { query: searchTerm, categoryId: selectedCategoryId, status: statusFilter };
-  const hasActiveFilters =
-    searchTerm.trim().length > 0 || statusFilter !== 'ALL' || selectedCategoryId !== 'all';
-
+  const hasActiveFilters = hasCatalogFilters(filters);
   const filteredProducts = useMemo(
-    () =>
-      filterCatalogProducts(catalog.products, {
-        query: searchTerm,
-        categoryId: selectedCategoryId,
-        status: statusFilter,
-      }),
-    [catalog.products, searchTerm, selectedCategoryId, statusFilter],
+    () => filterCatalogProducts(catalog.products, filters),
+    [catalog.products, filters],
   );
   const displayedCategories = visibleCategories(catalog.categories, filteredProducts, filters);
 
-  const handleClearFilters = () => {
-    setSearchTerm('');
-    setSelectedCategoryId('all');
-    setStatusFilter('ALL');
-  };
+  const handleClearFilters = () => setFilters(NO_CATALOG_FILTERS);
 
   const isEmpty = catalog.categories.length === 0 && catalog.products.length === 0;
   const hasCategories = catalog.categories.length > 0;
@@ -129,12 +117,8 @@ export function CatalogView() {
           {catalog.error && <InlineAlert message={catalog.error} className="mb-4" />}
 
           <CatalogFilters
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            selectedCategoryId={selectedCategoryId}
-            onCategoryChange={setSelectedCategoryId}
-            statusFilter={statusFilter}
-            onStatusChange={setStatusFilter}
+            filters={filters}
+            onChange={setFilters}
             categories={catalog.categories}
           />
 
@@ -213,7 +197,9 @@ export function CatalogView() {
           target={deleteTarget}
           onDeleteCategory={async (categoryId) => {
             await catalog.removeCategory(categoryId);
-            if (selectedCategoryId === categoryId) setSelectedCategoryId('all');
+            if (filters.categoryId === categoryId) {
+              setFilters((current) => ({ ...current, categoryId: 'all' }));
+            }
           }}
           onDeleteProduct={catalog.removeProduct}
           onDeactivateProduct={catalog.toggleProduct}

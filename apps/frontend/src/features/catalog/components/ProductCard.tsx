@@ -1,4 +1,4 @@
-import { ImageOff, Pencil, Power, Store, Trash2 } from 'lucide-react';
+import { ImageOff, MessageCircle, Pencil, Power, Store, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
 import type { Product } from '../catalog.types';
@@ -17,7 +17,7 @@ type ProductCardProps = {
 const M = CATALOG_VIEW_MESSAGES.product;
 
 /**
- * A product: photo, status, description, price, whether it is sold only at the store and, for
+ * A product: photo, status, description, price, the channels it is sold on and, for
  * managers, edit, activate and delete.
  */
 export function ProductCard({
@@ -27,6 +27,8 @@ export function ProductCard({
   onDelete,
   onToggle,
 }: Readonly<ProductCardProps>) {
+  // Two independent states: active (sold at all) and channel (WhatsApp or store only).
+  const ChannelIcon = product.availableOnWhatsApp ? MessageCircle : Store;
   const cardStyle = product.isActive
     ? 'border-surface-variant/25 bg-surface shadow-sm'
     : 'border-dashed border-surface-variant/40 bg-surface-container-low/60';
@@ -73,15 +75,17 @@ export function ProductCard({
               {CURRENCY_SYMBOL}
               {formatCatalogPrice(Number(product.price))}
             </span>
-            {!product.availableOnWhatsApp && (
-              <span
-                title={M.storeOnlyHint}
-                className="inline-flex items-center gap-1 rounded-full border border-secondary/20 bg-secondary/10 px-2 py-0.5 text-[11px] font-semibold text-secondary"
-              >
-                <Store className="h-3 w-3" aria-hidden="true" />
-                {M.storeOnly}
-              </span>
-            )}
+            <span
+              title={product.availableOnWhatsApp ? M.whatsAppHint : M.storeOnlyHint}
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                product.availableOnWhatsApp
+                  ? 'border-secondary/20 bg-secondary/10 text-secondary'
+                  : 'border-surface-variant/40 bg-surface-container-high text-on-surface-variant'
+              }`}
+            >
+              <ChannelIcon className="h-3 w-3" aria-hidden="true" />
+              {product.availableOnWhatsApp ? M.whatsApp : M.storeOnly}
+            </span>
           </div>
         </div>
       </div>
