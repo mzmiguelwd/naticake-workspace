@@ -116,11 +116,7 @@ export function CatalogView() {
         <>
           {catalog.error && <InlineAlert message={catalog.error} className="mb-4" />}
 
-          <CatalogFilters
-            filters={filters}
-            onChange={setFilters}
-            categories={catalog.categories}
-          />
+          <CatalogFilters filters={filters} onChange={setFilters} categories={catalog.categories} />
 
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold tabular-nums text-on-surface-variant">

@@ -48,11 +48,13 @@ export const PRODUCT_STATUS_FILTERS: { value: ProductStatusFilter; label: string
 export type ProductChannelFilter = 'ALL' | 'WHATSAPP' | 'STORE_ONLY';
 
 /** Options of the channel select; 'ALL' is its placeholder. */
-export const PRODUCT_CHANNEL_FILTERS: { value: Exclude<ProductChannelFilter, 'ALL'>; label: string }[] =
-  [
-    { value: 'WHATSAPP', label: 'En WhatsApp' },
-    { value: 'STORE_ONLY', label: 'Solo en tienda' },
-  ];
+export const PRODUCT_CHANNEL_FILTERS: {
+  value: Exclude<ProductChannelFilter, 'ALL'>;
+  label: string;
+}[] = [
+  { value: 'WHATSAPP', label: 'En WhatsApp' },
+  { value: 'STORE_ONLY', label: 'Solo en tienda' },
+];
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 

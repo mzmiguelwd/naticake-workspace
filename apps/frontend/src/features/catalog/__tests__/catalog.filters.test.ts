@@ -11,7 +11,15 @@ import {
 
 const category = (id: number, name: string) => ({ id, name, sortOrder: id }) as Category;
 const product = (id: string, categoryId: number, name: string, extra: Partial<Product> = {}) =>
-  ({ id, categoryId, name, description: null, isActive: true, availableOnWhatsApp: true, ...extra }) as Product;
+  ({
+    id,
+    categoryId,
+    name,
+    description: null,
+    isActive: true,
+    availableOnWhatsApp: true,
+    ...extra,
+  }) as Product;
 
 const CATEGORIES = [category(1, 'Galletas'), category(2, 'Bebidas')];
 const PRODUCTS = [
@@ -51,9 +59,7 @@ describe('visibleCategories', () => {
     expect(visibleCategories(CATEGORIES, PRODUCTS, ALL).map((c) => c.id)).toEqual([1, 2]);
     expect(
       visibleCategories(CATEGORIES, none, { ...ALL, query: 'granizado' }).map((c) => c.id),
-    ).toEqual(
-      [2],
-    );
+    ).toEqual([2]);
     expect(
       visibleCategories(CATEGORIES, PRODUCTS, { ...ALL, categoryId: 1 }).map((c) => c.id),
     ).toEqual([1]);
