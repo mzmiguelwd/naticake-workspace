@@ -1,28 +1,22 @@
-import type { DeliveryMethod, OrderPaymentStatus, OrderStatus } from '../orders/orders.types';
+import type { DeliveryMethod, OrderPaymentStatus } from '../orders/orders.types';
 
-/** Mirrors PendingProofDto in apps/backend/src/modules/transfer-payments. */
-export interface PendingProof {
-  id: string;
-  /** What the customer owed when they sent it; staff may confirm less. */
-  amount: number;
-  createdAt: string;
-  order: {
-    id: string;
-    orderNumber: number;
-    isTest: boolean;
-    status: OrderStatus;
-    paymentStatus: OrderPaymentStatus;
-    total: number;
-    balance: number;
-    scheduledFor: string;
-    deliveryMethod: DeliveryMethod;
-    customerName: string | null;
-    /** Null for staff who may not see customers. */
-    customerPhone: string | null;
-  };
+/** Mirrors TransferOrderDto in apps/backend/src/modules/transfer-payments. */
+export interface TransferOrder {
+  orderId: string;
+  orderNumber: number;
+  isTest: boolean;
+  paymentStatus: OrderPaymentStatus;
+  total: number;
+  balance: number;
+  scheduledFor: string;
+  deliveryMethod: DeliveryMethod;
+  /** Deadline to send the proof; null when the bot did not start a transfer for this order. */
+  paymentDueAt: string | null;
+  /** Proofs waiting for review, newest first. */
+  proofs: { paymentId: string; amount: number; createdAt: string }[];
 }
 
-export interface ConfirmProofInput {
+export interface ConfirmTransferInput {
   amount: number;
   reference?: string;
 }

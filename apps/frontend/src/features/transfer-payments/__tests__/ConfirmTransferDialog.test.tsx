@@ -2,28 +2,22 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { ConfirmTransferDialog } from '../components/ConfirmTransferDialog';
 import { transferPaymentsApi } from '../transfer-payments.api';
-import { ConfirmProofDialog } from '../components/ConfirmProofDialog';
-import { PROOFS_MESSAGES } from '../transfer-payments.constants';
-import type { PendingProof } from '../transfer-payments.types';
+import { TRANSFERS_MESSAGES } from '../transfer-payments.constants';
+import type { TransferOrder } from '../transfer-payments.types';
 
-const proof: PendingProof = {
-  id: 'pay-1',
-  amount: 33000,
-  createdAt: '2026-12-12T15:00:00.000Z',
-  order: {
-    id: 'order-1',
-    orderNumber: 128,
-    isTest: false,
-    status: 'PENDING',
-    paymentStatus: 'UNPAID',
-    total: 33000,
-    balance: 33000,
-    scheduledFor: '2026-12-12T22:00:00.000Z',
-    deliveryMethod: 'DELIVERY',
-    customerName: 'Laura',
-    customerPhone: null,
-  },
+const order: TransferOrder = {
+  orderId: 'order-1',
+  orderNumber: 128,
+  isTest: false,
+  paymentStatus: 'UNPAID',
+  total: 33000,
+  balance: 33000,
+  scheduledFor: '2026-12-12T22:00:00.000Z',
+  deliveryMethod: 'DELIVERY',
+  paymentDueAt: '2026-12-12T23:00:00.000Z',
+  proofs: [{ paymentId: 'pay-1', amount: 33000, createdAt: '2026-12-12T15:00:00.000Z' }],
 };
 
 beforeAll(() => {
@@ -43,25 +37,27 @@ afterEach(() => {
 
 function renderDialog() {
   const onDone = vi.fn();
-  render(<ConfirmProofDialog proof={proof} orderLabel="#128" onClose={vi.fn()} onDone={onDone} />);
-  return { onDone, amount: screen.getByLabelText(PROOFS_MESSAGES.amount) };
+  render(
+    <ConfirmTransferDialog order={order} orderLabel="#128" onClose={vi.fn()} onDone={onDone} />,
+  );
+  return { onDone, amount: screen.getByLabelText(TRANSFERS_MESSAGES.amount) };
 }
 
 const confirmButton = () =>
-  screen.getByRole<HTMLButtonElement>('button', { name: PROOFS_MESSAGES.confirm });
+  screen.getByRole<HTMLButtonElement>('button', { name: TRANSFERS_MESSAGES.confirm });
 
-describe('ConfirmProofDialog', () => {
-  it('confirms the claimed amount by default, with the reference when given', async () => {
+describe('ConfirmTransferDialog', () => {
+  it('confirms the proof amount by default, with the reference when given', async () => {
     const confirm = vi.spyOn(transferPaymentsApi, 'confirm').mockResolvedValue(undefined);
     const { onDone } = renderDialog();
 
-    fireEvent.change(screen.getByLabelText(PROOFS_MESSAGES.reference), {
+    fireEvent.change(screen.getByLabelText(TRANSFERS_MESSAGES.reference), {
       target: { value: ' 778899 ' },
     });
     fireEvent.click(confirmButton());
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(confirm).toHaveBeenCalledWith('pay-1', { amount: 33000, reference: '778899' });
+    expect(confirm).toHaveBeenCalledWith('order-1', { amount: 33000, reference: '778899' });
   });
 
   it('lets staff confirm less than claimed, but never more than the balance', async () => {
@@ -75,7 +71,7 @@ describe('ConfirmProofDialog', () => {
     fireEvent.click(confirmButton());
 
     await waitFor(() =>
-      expect(confirm).toHaveBeenCalledWith('pay-1', { amount: 20000, reference: undefined }),
+      expect(confirm).toHaveBeenCalledWith('order-1', { amount: 20000, reference: undefined }),
     );
   });
 });

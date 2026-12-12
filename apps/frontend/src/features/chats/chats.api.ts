@@ -1,4 +1,4 @@
-import { jsonRequest, request } from '../../lib/http';
+import { jsonRequest, request, requestBlob } from '../../lib/http';
 import { CHATS_PATH } from './chats.constants';
 import type { ChatConversation, ChatInbox, InboxFilter } from './chats.types';
 
@@ -15,4 +15,8 @@ export const chatsApi = {
     request<void>(`${sessionPath(id)}/messages`, jsonRequest('POST', { text })),
 
   release: (id: string) => request<void>(`${sessionPath(id)}/release`, { method: 'POST' }),
+
+  /** A photo or PDF the customer sent, fetched from WhatsApp (the app keeps no copy). */
+  media: (id: string, messageId: string) =>
+    requestBlob(`${sessionPath(id)}/messages/${encodeURIComponent(messageId)}/media`),
 };

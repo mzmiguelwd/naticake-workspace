@@ -11,14 +11,13 @@ import { toast } from '../../../lib/toast.store';
 import { transferPaymentsApi } from '../transfer-payments.api';
 import {
   PROOF_LIMITS,
-  PROOFS_MESSAGES as M,
   REJECT_REASON_SUGGESTIONS,
+  TRANSFERS_MESSAGES as M,
 } from '../transfer-payments.constants';
-import type { PendingProof } from '../transfer-payments.types';
 import { isValidRejectReason } from '../transfer-payments.utils';
 
 interface RejectProofDialogProps {
-  proof: PendingProof;
+  paymentId: string;
   orderLabel: string;
   onClose: () => void;
   onDone: () => void;
@@ -26,7 +25,7 @@ interface RejectProofDialogProps {
 
 /** The reason goes to the customer by WhatsApp, with a fresh window to send another proof. */
 export function RejectProofDialog({
-  proof,
+  paymentId,
   orderLabel,
   onClose,
   onDone,
@@ -48,7 +47,7 @@ export function RejectProofDialog({
     setSubmitting(true);
     setError(null);
     try {
-      await transferPaymentsApi.reject(proof.id, reason.trim());
+      await transferPaymentsApi.reject(paymentId, reason.trim());
       toast.success(M.rejected(orderLabel));
       onDone();
     } catch (err) {

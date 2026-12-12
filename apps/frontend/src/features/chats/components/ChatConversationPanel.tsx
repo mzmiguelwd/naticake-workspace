@@ -1,22 +1,19 @@
 import { type FormEvent, Fragment, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bot, Headset, Paperclip, Phone, SendHorizontal } from 'lucide-react';
+import { ArrowLeft, Bot, Headset, Phone, SendHorizontal } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
+import { RemoteFileDialog } from '../../../components/ui/RemoteFileDialog';
 import { ErrorState } from '../../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../../components/ui/states/ListSkeleton';
 import { useCan } from '../../auth/auth.store';
+import { ChatTransfersPanel } from '../../transfer-payments/components/ChatTransfersPanel';
+import { TRANSFER_VERIFY_PERMISSION } from '../../transfer-payments/transfer-payments.constants';
+import { chatsApi } from '../chats.api';
 import { CHATS_ACT_PERMISSION, CHATS_MESSAGES, REPLY_MAX_LENGTH } from '../chats.constants';
 import { useConversation } from '../chats.hooks';
 import type { ChatMessage } from '../chats.types';
-import {
-  authorLabel,
-  chatDayKey,
-  customerLabel,
-  formatBubbleTime,
-  formatDayLabel,
-  formatPhone,
-} from '../chats.utils';
-import { MessageContent } from './MessageContent';
+import { chatDayKey, customerLabel, formatDayLabel, formatPhone } from '../chats.utils';
+import { ChatMessageBubble } from './ChatMessageBubble';
 
 /**
  * Phones: a panel over the content area, between the top bar and the bottom navigation (like the
@@ -33,55 +30,10 @@ interface ChatConversationPanelProps {
   onBack: () => void;
 }
 
-const BUBBLE_CLASSES: Record<ChatMessage['author'], string> = {
-  customer:
-    'rounded-bl-md bg-surface-container-lowest text-on-surface ring-1 ring-surface-variant/30',
-  bot: 'rounded-br-md bg-primary/10 text-on-surface',
-  staff: 'rounded-br-md bg-primary text-on-primary',
-};
-
-function MessageBubble({
-  message,
-  showAuthor,
-}: Readonly<{ message: ChatMessage; showAuthor: boolean }>) {
-  const fromCustomer = message.author === 'customer';
-  const isStaff = message.author === 'staff';
-
-  return (
-    <li
-      className={`flex flex-col ${fromCustomer ? 'items-start' : 'items-end'} ${showAuthor ? 'mt-3' : 'mt-1'}`}
-    >
-      {showAuthor && (
-        <span className="mb-1 inline-flex items-center gap-1 px-2 text-[11px] font-semibold text-on-surface-variant">
-          {message.author === 'bot' && <Bot className="h-3 w-3" aria-hidden="true" />}
-          {isStaff && <Headset className="h-3 w-3" aria-hidden="true" />}
-          {authorLabel(message)}
-        </span>
-      )}
-      <div
-        className={`max-w-[85%] rounded-2xl px-3.5 pb-1.5 pt-2 text-[15px] leading-snug shadow-sm sm:max-w-[75%] ${BUBBLE_CLASSES[message.author]}`}
-      >
-        {message.mediaType ? (
-          <p className="inline-flex items-center gap-1.5 font-medium">
-            <Paperclip className="h-4 w-4" aria-hidden="true" />
-            {CHATS_MESSAGES.attachment(message.mediaType)}
-          </p>
-        ) : (
-          <MessageContent text={message.text} inverted={isStaff} />
-        )}
-        <time
-          dateTime={message.sentAt}
-          className={`mt-1 block text-right text-[10px] ${isStaff ? 'text-on-primary/75' : 'text-on-surface-variant'}`}
-        >
-          {formatBubbleTime(message.sentAt)}
-        </time>
-      </div>
-    </li>
-  );
-}
-
 export function ChatConversationPanel({ sessionId, onBack }: Readonly<ChatConversationPanelProps>) {
   const canAct = useCan(CHATS_ACT_PERMISSION);
+  const canVerifyTransfers = useCan(TRANSFER_VERIFY_PERMISSION);
+  const [openFile, setOpenFile] = useState<ChatMessage | null>(null);
   const { conversation, error, isLoading, busy, take, reply, release } = useConversation(sessionId);
   const [draft, setDraft] = useState('');
   const listRef = useRef<HTMLOListElement>(null);
@@ -189,6 +141,8 @@ export function ChatConversationPanel({ sessionId, onBack }: Readonly<ChatConver
           ))}
       </header>
 
+      {canVerifyTransfers && <ChatTransfersPanel sessionId={sessionId} refreshKey={messageCount} />}
+
       {/* Messages */}
       <ol ref={listRef} className="flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2">
         {messages.map((message, index) => {
@@ -208,11 +162,24 @@ export function ChatConversationPanel({ sessionId, onBack }: Readonly<ChatConver
                   </span>
                 </li>
               )}
-              <MessageBubble message={message} showAuthor={newAuthor} />
+              <ChatMessageBubble
+                message={message}
+                showAuthor={newAuthor}
+                onOpenFile={setOpenFile}
+              />
             </Fragment>
           );
         })}
       </ol>
+
+      {openFile?.mediaType && (
+        <RemoteFileDialog
+          title={CHATS_MESSAGES.attachmentTitle(name)}
+          alt={CHATS_MESSAGES.attachmentAlt(name)}
+          load={() => chatsApi.media(sessionId, openFile.id)}
+          onClose={() => setOpenFile(null)}
+        />
+      )}
 
       {/* Footer: reply, or why it is not possible */}
       <footer className="border-t border-surface-variant/20 bg-surface-container-lowest px-3 pb-3 pt-2.5">

@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, FileText } from 'lucide-react';
 
-import { Dialog } from '../../../components/ui/Dialog';
-import { InlineAlert } from '../../../components/ui/InlineAlert';
-import { apiErrorMessage } from '../../../lib/api-error';
-import { transferPaymentsApi } from '../transfer-payments.api';
-import { PROOFS_MESSAGES as M } from '../transfer-payments.constants';
-import { isPdf } from '../transfer-payments.utils';
+import { apiErrorMessage } from '../../lib/api-error';
+import { Dialog } from './Dialog';
+import { InlineAlert } from './InlineAlert';
+import { UI_MESSAGES } from './ui.messages';
 
-interface ProofFileDialogProps {
-  paymentId: string;
-  orderLabel: string;
+const M = UI_MESSAGES.file;
+
+interface RemoteFileDialogProps {
+  title: string;
+  alt: string;
+  /** Downloads the file with the session; called once per opening. */
+  load: () => Promise<Blob>;
   onClose: () => void;
 }
 
@@ -20,50 +22,45 @@ type FileState =
   | { status: 'error'; message: string };
 
 /**
- * The proof, downloaded with the session into a temporary object URL (released on close).
- * Images show here; a PDF opens in a new tab, which phones handle better than an embed.
+ * An image or PDF downloaded on demand into a temporary object URL, released on close, so
+ * nothing stays in the browser. Images show here; a PDF opens in a new tab (phones handle it
+ * better than an embed).
  */
-export function ProofFileDialog({
-  paymentId,
-  orderLabel,
-  onClose,
-}: Readonly<ProofFileDialogProps>) {
+export function RemoteFileDialog({ title, alt, load, onClose }: Readonly<RemoteFileDialogProps>) {
   const [file, setFile] = useState<FileState>({ status: 'loading' });
 
   useEffect(() => {
     let url: string | null = null;
     let isCurrent = true;
-    const load = async () => {
+    const open = async () => {
       try {
-        const blob = await transferPaymentsApi.proofFile(paymentId);
+        const blob = await load();
         url = URL.createObjectURL(blob);
-        if (isCurrent) setFile({ status: 'ready', url, pdf: isPdf(blob) });
+        if (isCurrent) setFile({ status: 'ready', url, pdf: blob.type === 'application/pdf' });
       } catch (error) {
-        if (isCurrent) setFile({ status: 'error', message: apiErrorMessage(error, M.fileFailed) });
+        if (isCurrent) setFile({ status: 'error', message: apiErrorMessage(error, M.failed) });
       }
     };
-    void load();
+    void open();
     return () => {
       isCurrent = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [paymentId]);
+    // `load` is rebuilt by the parent on every render; the dialog loads once per opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <Dialog title={M.fileTitle(orderLabel)} size="4xl" onClose={onClose}>
+    <Dialog title={title} size="4xl" onClose={onClose}>
       {file.status === 'loading' && (
         <output className="block py-16 text-center text-sm text-on-surface-variant">
-          {M.fileLoading}
+          {M.loading}
         </output>
       )}
       {file.status === 'error' && <InlineAlert message={file.message} />}
       {file.status === 'ready' && !file.pdf && (
         <div className="flex items-center justify-center overflow-hidden rounded-xl bg-surface-container-low">
-          <img
-            src={file.url}
-            alt={M.fileAlt(orderLabel)}
-            className="max-h-[75vh] w-full object-contain"
-          />
+          <img src={file.url} alt={alt} className="max-h-[75vh] w-full object-contain" />
         </div>
       )}
       {file.status === 'ready' && file.pdf && (

@@ -8,6 +8,12 @@ export const UI_MESSAGES = {
   search: 'Buscar…',
   clearSearch: 'Limpiar búsqueda',
   fullView: 'Vista completa',
+  file: {
+    loading: 'Abriendo el archivo…',
+    failed: 'No se pudo abrir el archivo.',
+    openPdf: 'Abrir PDF',
+    pdfHint: 'Es un PDF: ábrelo para revisarlo.',
+  },
   closeNotification: 'Cerrar notificación',
   showPassword: 'Ver contraseña',
   hidePassword: 'Ocultar contraseña',

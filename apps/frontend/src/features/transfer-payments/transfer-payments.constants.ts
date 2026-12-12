@@ -1,14 +1,11 @@
 /** Same API path and limits as the backend (apps/backend/src/modules/transfer-payments). */
 export const TRANSFER_PAYMENTS_PATH = '/transfer-payments';
-export const PROOF_REVIEW_PERMISSION = 'payments:confirm';
+export const TRANSFER_VERIFY_PERMISSION = 'transfers:verify';
 export const PROOF_LIMITS = {
   rejectReasonMin: 5,
   rejectReasonMax: 200,
   referenceMax: 100,
 } as const;
-
-/** New proofs show up within this time while Caja is open. */
-export const PROOFS_POLL_MS = 30_000;
 
 /** Ready-made reasons for the most common rejections (the person can still write one). */
 export const REJECT_REASON_SUGGESTIONS = [
@@ -17,37 +14,29 @@ export const REJECT_REASON_SUGGESTIONS = [
   'El comprobante no se ve completo o no es legible.',
 ] as const;
 
-/** Caja → Por verificar (Spanish copy). */
-export const PROOFS_MESSAGES = {
-  tab: 'Por verificar',
-  loadFailed: 'No se pudieron cargar los comprobantes.',
-  emptyTitle: 'No hay comprobantes por verificar',
-  emptyDescription:
-    'Cuando un cliente envíe por WhatsApp el comprobante de su transferencia, aparece aquí.',
-  intro:
-    'Revisa cada comprobante en la cuenta del banco antes de confirmarlo: el pedido pasa a cocina al confirmar el pago completo.',
-  sent: (time: string) => `Enviado ${time}`,
+/** Chat → payments by transfer (Spanish copy). */
+export const TRANSFERS_MESSAGES = {
+  title: 'Pagos por transferencia',
+  toggle: (open: boolean) => (open ? 'Ocultar pagos' : 'Ver pagos'),
+  loadFailed: 'No se pudieron cargar los pagos de este cliente.',
+  check: 'Revisa el dinero en la cuenta del banco antes de confirmar.',
+  proofWaiting: 'Comprobante por verificar',
+  noProof: 'Sin comprobante',
+  balance: (amount: string) => `Saldo ${amount}`,
   delivery: 'Domicilio',
   pickup: 'Recoge',
   scheduled: (when: string) => `Para ${when}`,
-  claimed: 'Comprobante por',
-  balance: 'Saldo del pedido',
-  noName: 'Cliente sin nombre',
   testBadge: 'Prueba',
   view: 'Ver comprobante',
   confirm: 'Confirmar pago',
   reject: 'Rechazar',
-  // File viewer
+  // Proof viewer
   fileTitle: (order: string) => `Comprobante del pedido ${order}`,
-  fileLoading: 'Abriendo el comprobante…',
-  fileFailed: 'No se pudo abrir el comprobante.',
-  openPdf: 'Abrir PDF',
-  pdfHint: 'El comprobante es un PDF: ábrelo para revisarlo.',
   fileAlt: (order: string) => `Comprobante de transferencia del pedido ${order}`,
   // Confirm
   confirmTitle: (order: string) => `Confirmar pago del pedido ${order}`,
   confirmCheck:
-    'Confirma solo si ya viste el dinero en la cuenta. Si llegó menos, escribe el monto recibido: el resto queda pendiente.',
+    'Confirma solo si ya viste el dinero en la cuenta. Si llegó menos, escribe el monto recibido: el resto queda pendiente. El cliente recibe la confirmación por WhatsApp.',
   amount: 'Monto recibido (COP)',
   amountInvalid: (max: string) => `Escribe un monto mayor a 0 y hasta ${max}.`,
   reference: 'Referencia (opcional)',

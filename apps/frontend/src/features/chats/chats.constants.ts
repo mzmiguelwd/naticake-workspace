@@ -58,6 +58,10 @@ export const CHATS_MESSAGES = {
   catalogSent: (count: number) => `Catálogo · ${count} productos`,
   cartSent: (units: number) => `Envió su carrito · ${units} ${units === 1 ? 'unidad' : 'unidades'}`,
   attachment: (type: string) => (type === 'image' ? '📷 Imagen' : '📎 Archivo adjunto'),
+  viewAttachment: (type: string) => (type === 'image' ? 'Ver imagen' : 'Abrir archivo'),
+  attachmentTitle: (name: string) => `Archivo de ${name}`,
+  attachmentAlt: (name: string) => `Imagen enviada por ${name}`,
+  pendingTransfer: 'Pago por verificar',
 } as const;
 
 /** URL param with the open conversation (`?id=…`). */

@@ -68,26 +68,21 @@ export function ProductCard({
           <p className="mt-1 line-clamp-2 text-xs text-on-surface-variant">
             {product.description || M.noDescription}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-sm font-bold tabular-nums text-primary">
-              {CURRENCY_SYMBOL}
-              {formatCatalogPrice(Number(product.price))}
+          {/* Where it is sold: always the same quiet line, so cards never reflow around it. */}
+          <p
+            title={product.availableOnWhatsApp ? M.whatsAppHint : M.storeOnlyHint}
+            className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant"
+          >
+            <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+              <Store className="h-3.5 w-3.5" />
+              {product.availableOnWhatsApp && <MessageCircle className="h-3.5 w-3.5" />}
             </span>
-            <span
-              title={product.availableOnWhatsApp ? M.whatsAppHint : M.storeOnlyHint}
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                product.availableOnWhatsApp
-                  ? 'border-secondary/20 bg-secondary/10 text-secondary'
-                  : 'border-surface-variant/40 bg-surface-container-high text-on-surface-variant'
-              }`}
-            >
-              <Store className="h-3 w-3" aria-hidden="true" />
-              {product.availableOnWhatsApp && (
-                <MessageCircle className="h-3 w-3" aria-hidden="true" />
-              )}
-              {product.availableOnWhatsApp ? M.whatsApp : M.storeOnly}
-            </span>
-          </div>
+            {product.availableOnWhatsApp ? M.whatsApp : M.storeOnly}
+          </p>
+          <p className="mt-1.5 text-sm font-bold tabular-nums text-primary">
+            {CURRENCY_SYMBOL}
+            {formatCatalogPrice(Number(product.price))}
+          </p>
         </div>
       </div>
 

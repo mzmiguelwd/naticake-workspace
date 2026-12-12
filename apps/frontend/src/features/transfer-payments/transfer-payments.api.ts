@@ -1,18 +1,27 @@
 import { jsonRequest, request, requestBlob } from '../../lib/http';
 import { TRANSFER_PAYMENTS_PATH } from './transfer-payments.constants';
-import type { ConfirmProofInput, PendingProof } from './transfer-payments.types';
+import type { ConfirmTransferInput, TransferOrder } from './transfer-payments.types';
 
-const proofPath = (id: string) => `${TRANSFER_PAYMENTS_PATH}/${encodeURIComponent(id)}`;
+const encode = encodeURIComponent;
 
 export const transferPaymentsApi = {
-  listPending: () => request<PendingProof[]>(TRANSFER_PAYMENTS_PATH),
+  /** Open WhatsApp orders of the chat's customer that still owe money, with their proofs. */
+  listForSession: (sessionId: string) =>
+    request<TransferOrder[]>(`${TRANSFER_PAYMENTS_PATH}?sessionId=${encode(sessionId)}`),
 
-  /** The image or PDF, downloaded with the session (the API never exposes it by URL). */
-  proofFile: (id: string) => requestBlob(`${proofPath(id)}/proof`),
+  /** The proof, fetched from WhatsApp with the session (the app keeps no copy). */
+  proofFile: (paymentId: string) =>
+    requestBlob(`${TRANSFER_PAYMENTS_PATH}/${encode(paymentId)}/proof`),
 
-  confirm: (id: string, input: ConfirmProofInput) =>
-    request<void>(`${proofPath(id)}/confirm`, jsonRequest('POST', input)),
+  confirm: (orderId: string, input: ConfirmTransferInput) =>
+    request<void>(
+      `${TRANSFER_PAYMENTS_PATH}/orders/${encode(orderId)}/confirm`,
+      jsonRequest('POST', input),
+    ),
 
-  reject: (id: string, reason: string) =>
-    request<void>(`${proofPath(id)}/reject`, jsonRequest('POST', { reason })),
+  reject: (paymentId: string, reason: string) =>
+    request<void>(
+      `${TRANSFER_PAYMENTS_PATH}/${encode(paymentId)}/reject`,
+      jsonRequest('POST', { reason }),
+    ),
 };

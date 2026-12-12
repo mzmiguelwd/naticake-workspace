@@ -1,4 +1,4 @@
-import { Bot, ChevronRight, Clock, Headset } from 'lucide-react';
+import { Bot, ChevronRight, Clock, Headset, Receipt } from 'lucide-react';
 
 import { CHATS_MESSAGES } from '../chats.constants';
 import type { ChatSession } from '../chats.types';
@@ -55,10 +55,20 @@ export function ChatListItem({ session, isSelected = false, onOpen }: Readonly<C
             <span className="font-semibold">{authorLabel(last)}:</span> {messageText(last)}
           </span>
         )}
-        {isWaiting && session.handoffAt && (
-          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-            <Clock className="h-3 w-3" aria-hidden="true" />
-            {CHATS_MESSAGES.waitingSince} {formatChatTime(session.handoffAt)}
+        {(session.hasPendingTransfer || (isWaiting && session.handoffAt)) && (
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            {session.hasPendingTransfer && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                <Receipt className="h-3 w-3" aria-hidden="true" />
+                {CHATS_MESSAGES.pendingTransfer}
+              </span>
+            )}
+            {isWaiting && session.handoffAt && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                {CHATS_MESSAGES.waitingSince} {formatChatTime(session.handoffAt)}
+              </span>
+            )}
           </span>
         )}
       </span>

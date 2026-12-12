@@ -20,6 +20,8 @@ export interface ChatSession {
   lastCustomerMessageAt: string;
   /** False after 24 h without customer messages: WhatsApp no longer accepts free text. */
   canReply: boolean;
+  /** The customer sent a transfer proof that nobody has reviewed yet. */
+  hasPendingTransfer: boolean;
   lastMessage: ChatMessage | null;
 }
 

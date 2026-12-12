@@ -12,5 +12,3 @@ export function isValidRejectReason(reason: string): boolean {
   const length = reason.trim().length;
   return length >= PROOF_LIMITS.rejectReasonMin && length <= PROOF_LIMITS.rejectReasonMax;
 }
-
-export const isPdf = (blob: Blob) => blob.type === 'application/pdf';

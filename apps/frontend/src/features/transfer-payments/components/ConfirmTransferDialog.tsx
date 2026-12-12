@@ -10,26 +10,26 @@ import { apiErrorMessage } from '../../../lib/api-error';
 import { toast } from '../../../lib/toast.store';
 import { formatAmount } from '../../orders/orders.utils';
 import { transferPaymentsApi } from '../transfer-payments.api';
-import { PROOF_LIMITS, PROOFS_MESSAGES as M } from '../transfer-payments.constants';
-import type { PendingProof } from '../transfer-payments.types';
+import { PROOF_LIMITS, TRANSFERS_MESSAGES as M } from '../transfer-payments.constants';
+import type { TransferOrder } from '../transfer-payments.types';
 import { parseConfirmAmount } from '../transfer-payments.utils';
 
-interface ConfirmProofDialogProps {
-  proof: PendingProof;
+interface ConfirmTransferDialogProps {
+  order: TransferOrder;
   orderLabel: string;
   onClose: () => void;
   onDone: () => void;
 }
 
-/** Staff confirm the money they saw in the bank: the claimed amount, or less (partial). */
-export function ConfirmProofDialog({
-  proof,
+/** Staff confirm the money they saw in the bank: the balance by default, or less (partial). */
+export function ConfirmTransferDialog({
+  order,
   orderLabel,
   onClose,
   onDone,
-}: Readonly<ConfirmProofDialogProps>) {
-  const balance = proof.order.balance;
-  const [amountText, setAmountText] = useState(String(Math.min(proof.amount, balance)));
+}: Readonly<ConfirmTransferDialogProps>) {
+  const balance = order.balance;
+  const [amountText, setAmountText] = useState(String(order.proofs[0]?.amount ?? balance));
   const [reference, setReference] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export function ConfirmProofDialog({
     setSubmitting(true);
     setError(null);
     try {
-      await transferPaymentsApi.confirm(proof.id, {
+      await transferPaymentsApi.confirm(order.orderId, {
         amount,
         reference: reference.trim() || undefined,
       });

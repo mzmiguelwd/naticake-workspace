@@ -1,6 +1,6 @@
 # Caja (POS)
 
-The counter's main screen (`/pos`, `orders:create`). Up to four tabs, kept in the URL (`?tab=`):
+The counter's main screen (`/pos`, `orders:create`). Three tabs, kept in the URL (`?tab=`):
 
 - **Mostrador** (`components/checkout`): menu grid, cart and `OrderCheckoutPanel`, the checkout. Its
   sections (cliente, entrega, programación, evento, descuentos) come from
@@ -11,9 +11,6 @@ The counter's main screen (`/pos`, `orders:create`). Up to four tabs, kept in th
 - **Pedidos del día** (`components/today-orders`): the cashier's operational view. Each card shows
   the next action for its state (Iniciar preparación, Marcar como listo, Avisar que salió / está
   listo, Marcar entregado, Cobrar). The detail opens in `OrderDetailPanel` (`?order=`).
-- **Por verificar** (`features/transfer-payments`), only with `payments:confirm`: bank transfer
-  proofs sent by WhatsApp customers. The list is polled from `PosView`, so the tab badge counts
-  them from any tab.
 
 ## Data
 
