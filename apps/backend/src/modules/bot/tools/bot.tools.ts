@@ -339,6 +339,8 @@ const createOrderTool: BotTool<z.infer<typeof createOrderArgs>> = {
       deliveryAddress: order.deliveryAddress,
       paymentUrl: payment.paymentUrl,
       paymentExpiresAt: payment.expiresAt ? formatLocalDateTime(payment.expiresAt) : null,
+      transferInstructions: payment.transferInstructions ?? null,
+      proofDueAt: payment.paymentDueAt ? formatLocalDateTime(payment.paymentDueAt) : null,
     };
   },
 };

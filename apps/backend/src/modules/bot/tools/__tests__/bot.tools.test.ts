@@ -240,8 +240,29 @@ describe('create_order', () => {
       orderNumber: 128,
       total: '$16.000',
       paymentUrl: 'https://pay.test/abc',
+      transferInstructions: null,
+      proofDueAt: null,
     });
     expect(ctx.context).toMatchObject({ cart: [], delivery: null, pendingOrderNumber: 128 });
+  });
+
+  it('returns the transfer instructions and the proof deadline when there is no link', async () => {
+    const deps = buildDeps();
+    vi.mocked(deps.afterOrderCreated).mockResolvedValueOnce({
+      paymentUrl: null,
+      expiresAt: null,
+      transferInstructions: 'Nequi 300 000 0000',
+      paymentDueAt: NOW,
+    });
+    const ctx = await readyCtx(deps);
+
+    const result = await run('create_order', { customerConfirmed: true }, ctx);
+
+    expect(result).toMatchObject({
+      paymentUrl: null,
+      transferInstructions: 'Nequi 300 000 0000',
+      proofDueAt: expect.any(String),
+    });
   });
 
   it('does not create a second order on a repeated confirmation', async () => {

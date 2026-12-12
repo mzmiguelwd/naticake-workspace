@@ -81,6 +81,8 @@ export const FLOW_MESSAGES = {
   orderCancelled: 'Listo, cancelé el pedido 👌',
   paymentLink: (url: string, expiresAt: string) =>
     `\n\n💳 *Paga aquí:* ${url}\n_El link vence ${expiresAt}._ Cuando se confirme el pago, tu pedido pasa a preparación.`,
+  transferPayment: (instructions: string, dueAt: string) =>
+    `\n\n💳 *Cómo pagar:*\n${instructions}\n\n📸 Envía aquí la *foto o el PDF del comprobante* antes del ${dueAt}. Cuando lo verifiquemos, tu pedido queda confirmado.`,
   paymentLater: '\n\nEn un momento te enviamos cómo pagar 🙌',
   orderAlreadyCreated: (orderNumber: string) => `Tu pedido *#${orderNumber}* ya está registrado ✅`,
   orderCreated: (orderNumber: string, total: string, payment: string, deliveryNote = '') =>

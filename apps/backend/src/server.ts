@@ -17,13 +17,18 @@ import {
   whatsappCatalogConfig,
   whatsappConfig,
 } from './config/index.js';
-import { createBotRuntime, createGeminiProvider } from './modules/bot/index.js';
+import { type BotPayments, createBotRuntime, createGeminiProvider } from './modules/bot/index.js';
 import { createImageStorage, resolveImageStorageConfig } from './modules/catalog/index.js';
 import { kdsStreamHub } from './modules/kds/index.js';
 import {
   createOnlinePayments,
   type OrderCustomerNotifier,
 } from './modules/online-payments/index.js';
+import {
+  createProofStorage,
+  createTransferPayments,
+  resolveProofStorageConfig,
+} from './modules/transfer-payments/index.js';
 import { createWhatsAppClient } from './modules/whatsapp/index.js';
 import { createWhatsAppCatalog } from './modules/whatsapp-catalog/index.js';
 import { prisma } from './shared/db/prisma.js';
@@ -59,6 +64,27 @@ const onlinePayments = createOnlinePayments(paymentsConfig, {
   notify: (orderId, text) => notifyOrderCustomer(orderId, text),
   logger,
 });
+const transferPayments = createTransferPayments({
+  storage: createProofStorage(resolveProofStorageConfig(env)),
+  notify: (orderId, text) => notifyOrderCustomer(orderId, text),
+  logger,
+});
+
+// With a gateway every WhatsApp order gets a link (no transfers in the bot, by the Admin's
+// choice); without one, the bank transfer instructions from Ajustes, if she wrote them.
+const botPayments: BotPayments = {
+  async startForOrder(order) {
+    if (onlinePayments) {
+      const link = await onlinePayments.service.createForOrder(order.id);
+      return { kind: 'link', paymentUrl: link.paymentUrl, expiresAt: link.expiresAt };
+    }
+    const transfer = await transferPayments.service.startForOrder(order);
+    return transfer
+      ? { kind: 'transfer', instructions: transfer.instructions, dueAt: transfer.dueAt }
+      : null;
+  },
+};
+
 const whatsappCatalog = createWhatsAppCatalog(
   whatsappCatalogConfig ? { ...whatsappCatalogConfig, logger } : null,
 );
@@ -70,17 +96,20 @@ if (whatsappCatalog) {
 const botRuntime = createBotRuntime({
   messenger: whatsappMessenger,
   llm: llmProvider,
-  payments: onlinePayments?.service ?? null,
+  payments: botPayments,
+  // Proofs are always accepted: staff can review a transfer even when links are active.
+  proofs: transferPayments.service,
   catalogId: whatsappCatalog?.catalogId ?? null,
   logger,
 });
 notifyOrderCustomer = botRuntime.notifyOrderCustomer;
 const stopPaymentExpiration = onlinePayments?.startExpirationJob() ?? (() => undefined);
+const stopTransferDueJob = transferPayments.startDueJob();
 
 if (onlinePayments) {
   logger.info({ gateway: onlinePayments.service.gatewayName }, 'Online payments enabled');
 } else {
-  logger.warn('No payment gateway configured: WhatsApp orders get no payment link');
+  logger.warn('No payment gateway configured: WhatsApp orders are paid by bank transfer');
 }
 
 if (!whatsappConfig) {
@@ -111,6 +140,7 @@ const app = createApp({
     ...(botRuntime.inboxRouter
       ? [{ path: ROUTE_SEGMENTS.chats, router: botRuntime.inboxRouter }]
       : []),
+    { path: ROUTE_SEGMENTS.transferPayments, router: transferPayments.router },
   ],
 });
 
@@ -150,6 +180,7 @@ async function shutdown(signal: string): Promise<void> {
     kdsStreamHub.closeAll();
     botRuntime.stop();
     stopPaymentExpiration();
+    stopTransferDueJob();
     unbindCatalogSync();
     await closeServer(server);
     await prisma.$disconnect();

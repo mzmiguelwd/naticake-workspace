@@ -21,8 +21,9 @@ function buildRepository(overrides: Partial<SettingsRepository> = {}): SettingsR
   return {
     getSettings: vi.fn(async () => ({
       botEnabled: true,
-      paymentLinkTtlMinutes: 60,
+      paymentWindowMinutes: 60,
       deliveryPolicyText: 'El domicilio lo pagas al recibir.',
+      transferInstructions: null,
       updatedAt: NOW,
     })),
     updateSettings: vi.fn(),

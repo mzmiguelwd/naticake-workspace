@@ -2,8 +2,10 @@ import type { DaySchedule } from '../../shared/time/business-calendar.js';
 
 export interface BusinessSettingsView {
   botEnabled: boolean;
-  paymentLinkTtlMinutes: number;
+  paymentWindowMinutes: number;
   deliveryPolicyText: string;
+  /** Bank accounts and steps for transfers; null: the team sends them by hand. */
+  transferInstructions: string | null;
   updatedAt: Date;
 }
 

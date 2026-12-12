@@ -1,15 +1,3 @@
-import { BUSINESS_TIME_ZONE } from '../../shared/time/business-calendar.js';
-
-const dateTimeFormatter = new Intl.DateTimeFormat('es-CO', {
-  timeZone: BUSINESS_TIME_ZONE,
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
-
 const dateFormatter = new Intl.DateTimeFormat('es-CO', {
   timeZone: 'UTC',
   weekday: 'long',
@@ -20,10 +8,8 @@ const dateFormatter = new Intl.DateTimeFormat('es-CO', {
 /** `45000` → `$45.000` (RNF-G4). Shared with online payments. */
 export { formatCop } from '../../shared/money/index.js';
 
-/** Instant → `martes, 8 de diciembre, 3:00 p. m.` in Bogota time. */
-export function formatLocalDateTime(instant: Date): string {
-  return dateTimeFormatter.format(instant).replace(/\u00a0|\u202f/g, ' ');
-}
+/** Instant → `martes, 8 de diciembre, 3:00 p. m.` in Bogota time. Shared with transfer payments. */
+export { formatLocalDateTime } from '../../shared/time/time.format.js';
 
 /** Local date `2026-12-08` → `martes, 8 de diciembre`. */
 export function formatLocalDate(date: string): string {

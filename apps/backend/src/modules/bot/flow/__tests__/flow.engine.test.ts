@@ -197,6 +197,30 @@ describe('guided flow', () => {
     void type;
   });
 
+  it('sends the bank transfer instructions when there is no payment link', async () => {
+    const { tap, tools, outbound } = setup();
+    vi.mocked(tools.afterOrderCreated).mockResolvedValueOnce({
+      paymentUrl: null,
+      expiresAt: null,
+      transferInstructions: 'Nequi 300 000 0000 a nombre de Natalia',
+      paymentDueAt: NOW,
+    });
+
+    await tap(`prod:${SMORE}`);
+    await tap('qty:1');
+    await tap(FLOW_IDS.cartContinue);
+    await tap('method:PICKUP');
+    await tap('day:2026-12-07');
+    await tap('time:17:30');
+    await tap(FLOW_IDS.confirmYes);
+
+    const reply = String(outbound.reply.mock.calls.at(-1)?.[1]);
+    expect(reply).toContain('Nequi 300 000 0000 a nombre de Natalia');
+    expect(reply).toContain('comprobante');
+    // Pickup orders say nothing about the delivery fee.
+    expect(reply).not.toContain('domicilio');
+  });
+
   it('rejects incomplete addresses and invalid quantities politely', async () => {
     const { tap, type, context } = setup();
     await tap(`prod:${SMORE}`);

@@ -59,6 +59,7 @@ export const ROUTE_SEGMENTS = {
   whatsappCatalog: 'whatsapp-catalog',
   orderNotices: 'order-notices',
   chats: 'chats',
+  transferPayments: 'transfer-payments',
 } as const;
 
 const WEBHOOK_PREFIX = `/${ROUTE_SEGMENTS.webhooks}/`;

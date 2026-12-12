@@ -181,6 +181,31 @@ describe('settings routes', () => {
     expect(service.updateSettings).toHaveBeenCalledWith({ botEnabled: false }, USER_ID);
   });
 
+  it('trims transfer instructions, clears them when blank and rejects very short ones', async () => {
+    const service = buildService({ updateSettings: vi.fn(async () => ({})) as never });
+    const app = createApp(service);
+
+    await request(app)
+      .patch('/settings/business')
+      .send({ transferInstructions: '  Nequi 300 000 0000 a nombre de Natalia  ' });
+    await request(app).patch('/settings/business').send({ transferInstructions: '   ' });
+    const tooShort = await request(app)
+      .patch('/settings/business')
+      .send({ transferInstructions: 'Nequi' });
+
+    expect(service.updateSettings).toHaveBeenNthCalledWith(
+      1,
+      { transferInstructions: 'Nequi 300 000 0000 a nombre de Natalia' },
+      USER_ID,
+    );
+    expect(service.updateSettings).toHaveBeenNthCalledWith(
+      2,
+      { transferInstructions: null },
+      USER_ID,
+    );
+    expect(tooShort.status).toBe(422);
+  });
+
   it('rejects an empty settings update', async () => {
     const res = await request(createApp(buildService())).patch('/settings/business').send({});
 

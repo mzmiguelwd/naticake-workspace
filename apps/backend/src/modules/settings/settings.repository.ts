@@ -6,8 +6,9 @@ import type { BusinessSettingsView } from './settings.types.js';
 
 export interface SettingsChanges {
   botEnabled?: boolean;
-  paymentLinkTtlMinutes?: number;
+  paymentWindowMinutes?: number;
   deliveryPolicyText?: string;
+  transferInstructions?: string | null;
 }
 
 /** DATE columns come back as UTC midnight: the ISO prefix is the local calendar date. */
@@ -16,8 +17,9 @@ const fromLocalDate = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
 
 const settingsSelect = {
   botEnabled: true,
-  paymentLinkTtlMinutes: true,
+  paymentWindowMinutes: true,
   deliveryPolicyText: true,
+  transferInstructions: true,
   updatedAt: true,
 } as const;
 

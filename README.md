@@ -14,6 +14,8 @@ free-form messages. This app replaces that with:
   cart; an LLM answers free text; staff take over any conversation from an inbox in the app.
 - **Online payments:** a single-use payment link per order (Wompi), confirmed by webhook and
   re-read from the gateway before an order reaches the kitchen.
+- **Bank transfers:** without a gateway, the bot sends the payment instructions, the customer
+  sends the receipt, and staff confirm the money in the bank from Caja before the kitchen sees it.
 - **Back office:** orders, customers, catalog, combos, events and fairs, opening hours, staff and
   sales metrics.
 
@@ -43,6 +45,7 @@ flowchart LR
     Bot["bot<br/>guided flow + LLM"]
     KDS["kds<br/>SSE hub"]
     Pay["online-payments"]
+    Transfer["transfer-payments<br/>proofs + staff review"]
   end
   DB[("PostgreSQL 17<br/>Supabase")]
   Meta["Meta Cloud API"]
@@ -57,6 +60,8 @@ flowchart LR
   Bot --> Gemini
   Pay <-->|"payment links, webhook"| Wompi
   Pay --> Orders
+  Bot -->|"transfer proofs"| Transfer
+  Transfer --> Orders
   Orders --> DB
 ```
 

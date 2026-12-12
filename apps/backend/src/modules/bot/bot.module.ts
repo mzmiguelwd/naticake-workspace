@@ -5,7 +5,7 @@ import type { Logger } from 'pino';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 import { requestContextStore } from '../../shared/context/index.js';
-import type { OrderCustomerNotifier, OrderPaymentLink } from '../online-payments/index.js';
+import type { OrderCustomerNotifier } from '../online-payments/index.js';
 import { claimReadyNotice, releaseReadyNotice } from '../orders/index.js';
 import { settingsService } from '../settings/index.js';
 import type { InboundHandler, WhatsAppMessenger } from '../whatsapp/index.js';
@@ -31,6 +31,25 @@ import { createOrderConversationSender } from './notices/notices.sender.js';
 import { baseToolDependencies } from './tools/tool-dependencies.js';
 import type { ToolDependencies } from './tools/tools.types.js';
 
+/** How a new WhatsApp order gets paid; server.ts picks the payment link or a bank transfer. */
+export type BotPaymentStart =
+  | { kind: 'link'; paymentUrl: string; expiresAt: Date }
+  | { kind: 'transfer'; instructions: string; dueAt: Date };
+
+export interface BotPayments {
+  /** Null: the team sends how to pay by hand. */
+  startForOrder(order: { id: string; isTest: boolean }): Promise<BotPaymentStart | null>;
+}
+
+/** Turns a file the customer sent into a transfer proof (`reply` is what the bot says). */
+export interface BotProofReceiver {
+  receiveProof(input: {
+    phone: string;
+    isTest: boolean;
+    download: () => Promise<{ data: Buffer; mimeType: string }>;
+  }): Promise<{ status: 'received' | 'needs_person' | 'invalid_file'; reply: string }>;
+}
+
 export interface BotRuntimeOptions {
   /** Null when WhatsApp is not configured: the runtime ignores inbound messages. */
   messenger: WhatsAppMessenger | null;
@@ -38,8 +57,10 @@ export interface BotRuntimeOptions {
   llm: LlmProvider | null;
   /** Meta catalog id for the native cart (null: list messages). */
   catalogId?: string | null;
-  /** Null when no payment gateway is configured: the bot says the team will send payment info. */
-  payments: { createForOrder(orderId: string): Promise<OrderPaymentLink> } | null;
+  /** Null: the bot says the team will send how to pay. */
+  payments: BotPayments | null;
+  /** Null: files are stored in the chat only, for a person to look at. */
+  proofs?: BotProofReceiver | null;
   logger: Logger;
 }
 
@@ -60,6 +81,7 @@ export function createBotRuntime({
   messenger,
   llm,
   payments,
+  proofs = null,
   catalogId = null,
   logger,
 }: BotRuntimeOptions): BotRuntime {
@@ -79,14 +101,21 @@ export function createBotRuntime({
 
   const toolDependencies: ToolDependencies = {
     ...baseToolDependencies,
-    async afterOrderCreated(order) {
-      if (!payments) return { paymentUrl: null, expiresAt: null };
+    async afterOrderCreated(order, session) {
+      const none = { paymentUrl: null, expiresAt: null };
+      if (!payments) return none;
       try {
-        return await payments.createForOrder(order.id);
+        const start = await payments.startForOrder({ id: order.id, isTest: session.isTest });
+        if (start?.kind === 'link')
+          return { paymentUrl: start.paymentUrl, expiresAt: start.expiresAt };
+        if (start?.kind === 'transfer') {
+          return { ...none, transferInstructions: start.instructions, paymentDueAt: start.dueAt };
+        }
+        return none;
       } catch (error) {
         // The order exists; the team can send payment details manually.
-        botLogger.error({ err: error, orderId: order.id }, 'Could not create the payment link');
-        return { paymentUrl: null, expiresAt: null };
+        botLogger.error({ err: error, orderId: order.id }, 'Could not start the order payment');
+        return none;
       }
     },
   };
@@ -180,6 +209,21 @@ export function createBotRuntime({
     debouncer,
     guided: (sessionId, input) =>
       queue.run(`session:${sessionId}`, () => runFlow(sessionId, input)),
+    onFile: proofs
+      ? async ({ sessionId, phone, isTest, media, canReply }) => {
+          const result = await proofs.receiveProof({
+            phone,
+            isTest,
+            download: () => messenger.downloadMedia(media.id),
+          });
+          if (!canReply) return;
+          // The bot cannot read files: anything that is not a clear proof goes to a person.
+          if (result.status === 'needs_person') await botRepository.setHandoff(sessionId);
+          await queue.run(`session:${sessionId}`, () =>
+            outbound.reply({ id: sessionId, customerPhone: phone }, result.reply),
+          );
+        }
+      : undefined,
     isBotEnabled: async () => (await settingsService.getSettings()).botEnabled,
     logger: botLogger,
   });

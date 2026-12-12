@@ -44,7 +44,7 @@ export function createOnlinePayments(
     repository: onlinePaymentsRepository,
     orders: ordersPort,
     notify,
-    getLinkTtlMinutes: async () => (await settingsService.getSettings()).paymentLinkTtlMinutes,
+    getLinkTtlMinutes: async () => (await settingsService.getSettings()).paymentWindowMinutes,
     logger: paymentsLogger,
   });
 

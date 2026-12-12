@@ -13,9 +13,10 @@ const VALIDATION_MESSAGES = {
   rangeInvalid: 'La hora de cierre debe ser posterior a la hora de apertura.',
   timesRequired: 'Indica la hora de apertura y de cierre cuando el negocio abre.',
   noteMax: `Máximo ${SETTINGS_LIMITS.noteMax} caracteres.`,
-  ttlRange: `El tiempo para pagar debe estar entre ${SETTINGS_LIMITS.paymentLinkTtlMin} y ${SETTINGS_LIMITS.paymentLinkTtlMax} minutos.`,
+  ttlRange: `El tiempo para pagar debe estar entre ${SETTINGS_LIMITS.paymentWindowMin} y ${SETTINGS_LIMITS.paymentWindowMax} minutos.`,
   policyMin: `Escribe al menos ${SETTINGS_LIMITS.deliveryPolicyMin} caracteres.`,
   policyMax: `Máximo ${SETTINGS_LIMITS.deliveryPolicyMax} caracteres.`,
+  instructionsRange: `Las instrucciones de pago deben tener entre ${SETTINGS_LIMITS.transferInstructionsMin} y ${SETTINGS_LIMITS.transferInstructionsMax} caracteres, o quedar vacías.`,
   emptyUpdate: 'Debes enviar al menos un campo para actualizar.',
 } as const;
 
@@ -95,17 +96,31 @@ export const upsertExceptionSchema = z
 export const updateBusinessSettingsSchema = z
   .strictObject({
     botEnabled: z.boolean().optional(),
-    paymentLinkTtlMinutes: z
+    paymentWindowMinutes: z
       .number()
       .int()
-      .min(SETTINGS_LIMITS.paymentLinkTtlMin, VALIDATION_MESSAGES.ttlRange)
-      .max(SETTINGS_LIMITS.paymentLinkTtlMax, VALIDATION_MESSAGES.ttlRange)
+      .min(SETTINGS_LIMITS.paymentWindowMin, VALIDATION_MESSAGES.ttlRange)
+      .max(SETTINGS_LIMITS.paymentWindowMax, VALIDATION_MESSAGES.ttlRange)
       .optional(),
     deliveryPolicyText: z
       .string()
       .trim()
       .min(SETTINGS_LIMITS.deliveryPolicyMin, VALIDATION_MESSAGES.policyMin)
       .max(SETTINGS_LIMITS.deliveryPolicyMax, VALIDATION_MESSAGES.policyMax)
+      .optional(),
+    // Blank clears them: the bot then says the team will send how to pay.
+    transferInstructions: z
+      .string()
+      .trim()
+      .refine(
+        (text) =>
+          text === '' ||
+          (text.length >= SETTINGS_LIMITS.transferInstructionsMin &&
+            text.length <= SETTINGS_LIMITS.transferInstructionsMax),
+        VALIDATION_MESSAGES.instructionsRange,
+      )
+      .transform((text) => text || null)
+      .nullable()
       .optional(),
   })
   .refine((input) => Object.keys(input).length > 0, VALIDATION_MESSAGES.emptyUpdate);

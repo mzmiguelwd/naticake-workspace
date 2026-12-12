@@ -25,6 +25,18 @@ export interface InboundHandlerDependencies {
       isNewSession: boolean;
     },
   ) => Promise<boolean>;
+  /**
+   * A file (image or PDF) the customer sent: usually a transfer proof. Runs even when nobody
+   * may answer (bot paused, human in charge), so the proof still reaches the order;
+   * `canReply` says whether the bot may tell the customer anything.
+   */
+  onFile?: (input: {
+    sessionId: string;
+    phone: string;
+    isTest: boolean;
+    media: NonNullable<InboundMessage['media']>;
+    canReply: boolean;
+  }) => Promise<void>;
   /** Reads the Admin's switch on every message, so pausing the bot takes effect at once. */
   isBotEnabled: () => Promise<boolean>;
   logger: Logger;
@@ -54,6 +66,7 @@ export function createInboundHandler({
   queue,
   debouncer,
   guided,
+  onFile,
   isBotEnabled,
   logger,
 }: InboundHandlerDependencies) {
@@ -76,7 +89,19 @@ export function createInboundHandler({
     }
 
     // The message is always stored; the bot stays silent when paused or when a human took over.
-    if (recorded.sessionStatus === 'HANDOFF' || !(await isBotEnabled())) return;
+    const canReply = recorded.sessionStatus !== 'HANDOFF' && (await isBotEnabled());
+
+    if (message.media && onFile) {
+      await onFile({
+        sessionId: recorded.sessionId,
+        phone,
+        isTest: recorded.isTest,
+        media: message.media,
+        canReply,
+      });
+      return;
+    }
+    if (!canReply) return;
 
     if (!message.isSupported) {
       await outbound.reply(

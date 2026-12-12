@@ -342,14 +342,17 @@ model Order {
   total          Decimal @db.Decimal(12, 2) // subtotal - discount + deliveryFee
 
   // Timestamps per workflow stage
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
-  paidAt               DateTime?
-  preparationStartedAt DateTime?
-  readyAt              DateTime?
-  deliveredAt          DateTime?
-  cancelledAt          DateTime?
-  readyNotifiedAt      DateTime? // When the "Ready" notification was sent
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  paidAt                DateTime?
+  preparationStartedAt  DateTime?
+  readyAt               DateTime?
+  deliveredAt           DateTime?
+  cancelledAt           DateTime?
+  readyNotifiedAt       DateTime? // When the "Ready" notification was sent
+  // Transfer payments (WhatsApp, no gateway): deadline to send the proof and the one reminder.
+  paymentDueAt          DateTime?
+  paymentReminderSentAt DateTime?
 
   customer Customer? @relation(fields: [customerPhone], references: [phone], onUpdate: Cascade, onDelete: SetNull)
   event         Event?               @relation(fields: [eventId], references: [id], onDelete: SetNull)
@@ -368,6 +371,7 @@ model Order {
   @@index([eventId, paymentStatus])
   @@index([createdById])
   @@index([chatSessionId])
+  @@index([paymentStatus, paymentDueAt]) // Transfer reminders and expiry
   @@map("orders")
 }
 
@@ -428,7 +432,7 @@ model Payment {
   status          PaymentStatus @default(PENDING)
   amount          Decimal       @db.Decimal(12, 2)
   reference       String?       // Transaction number / bank reference
-  proofUrl        String?       // Payment proof stored in Supabase Storage
+  proofUrl        String?       // Storage key of the transfer proof (private: served to staff only)
   rejectionReason String?       // Reason when the payment is rejected
   confirmedById   String?
   confirmedAt     DateTime?
@@ -610,12 +614,15 @@ model BusinessHoursException {
 
 // Singleton row (id = 1) with the bot and ordering parameters.
 model BusinessSettings {
-  id                     Int      @id @default(1)
-  botEnabled             Boolean  @default(true)
-  paymentLinkTtlMinutes  Int      @default(60)
-  deliveryPolicyText     String   @default("El domicilio lo pagas al recibir, según la tarifa de la app de transporte.") @db.VarChar(300)
-  updatedById            String?
-  updatedAt              DateTime @updatedAt
+  id                   Int      @id @default(1)
+  botEnabled           Boolean  @default(true)
+  // Time to pay: the payment link's validity, or the time to send a transfer proof.
+  paymentWindowMinutes Int      @default(60)
+  deliveryPolicyText   String   @default("El domicilio lo pagas al recibir, según la tarifa de la app de transporte.") @db.VarChar(300)
+  // Bank accounts and steps the bot sends for transfers; null: the team sends them by hand.
+  transferInstructions String?  @db.VarChar(500)
+  updatedById          String?
+  updatedAt            DateTime @updatedAt
 
   updatedBy User? @relation("BusinessSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 

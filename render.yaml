@@ -48,6 +48,9 @@ services:
         sync: false
       - key: IMAGE_STORAGE_SUPABASE_BUCKET
         value: menu-images
+      # Transfer proofs: a PRIVATE bucket (create it by hand in Supabase), same credentials.
+      - key: PAYMENT_PROOFS_SUPABASE_BUCKET
+        value: payment-proofs
       # Public URL of this service (catalog images, payment redirects).
       - key: PUBLIC_API_URL
         value: https://naticake-backend.onrender.com

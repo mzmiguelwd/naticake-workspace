@@ -4,7 +4,7 @@ Online payment of WhatsApp orders through a payment gateway: Wompi in sandbox/pr
 
 ## Flow
 
-1. The bot creates the order and calls `createForOrder`: a **single-use link** for the exact total, valid for `business_settings.paymentLinkTtlMinutes`.
+1. The bot creates the order and calls `createForOrder`: a **single-use link** for the exact total, valid for `business_settings.paymentWindowMinutes`.
 2. The customer pays on Wompi's checkout. Wompi calls `POST /api/webhooks/wompi`.
 3. The event checksum is verified (SHA-256 of the `signature.properties` values + `timestamp` + `WOMPI_EVENTS_SECRET`, constant-time). Forged events get `401`.
 4. The transaction is **re-read from Wompi** (`GET /transactions/:id`); the webhook body is only a hint.

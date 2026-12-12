@@ -33,6 +33,15 @@ export interface CustomerOrderStatus {
   total: number;
 }
 
+/** How the customer pays a new order: a link, a bank transfer with proof, or neither yet. */
+export interface OrderPaymentInstructions {
+  paymentUrl: string | null;
+  expiresAt: Date | null;
+  /** Bank transfer: where to transfer, and until when the proof is accepted. */
+  transferInstructions?: string | null;
+  paymentDueAt?: Date | null;
+}
+
 export interface CreateBotOrderInput {
   items: { productId: string; quantity: number }[];
   delivery: { method: 'PICKUP' | 'DELIVERY'; address: string | null; notes: string | null };
@@ -44,14 +53,11 @@ export interface ToolDependencies {
   getMenu(): Promise<MenuProduct[]>;
   getSchedule(): Promise<BusinessSchedule>;
   createOrder(input: CreateBotOrderInput, session: ChatSessionSnapshot): Promise<BotOrderSummary>;
-  /**
-   * Runs right after an order is created (payment link in the next step).
-   * Returns extra instructions for the customer.
-   */
+  /** Runs right after an order is created: starts its payment (link or transfer window). */
   afterOrderCreated(
     order: BotOrderSummary,
     session: ChatSessionSnapshot,
-  ): Promise<{ paymentUrl: string | null; expiresAt: Date | null }>;
+  ): Promise<OrderPaymentInstructions>;
   findCustomerOrder(
     phone: string,
     isTest: boolean,

@@ -144,6 +144,39 @@ describe('inbound handler', () => {
     expect(debouncer.schedule).not.toHaveBeenCalled();
   });
 
+  it('hands files to the proof handler, even when nobody may answer', async () => {
+    for (const [result, botEnabled, canReply] of [
+      [recorded(), true, true],
+      [recorded({ sessionStatus: 'HANDOFF' }), true, false],
+      [recorded(), false, false],
+    ] as const) {
+      const repository = { recordInbound: vi.fn(async () => result) };
+      const onFile = vi.fn(async () => undefined);
+      const debouncer = { schedule: vi.fn() };
+      const handle = createInboundHandler({
+        repository,
+        outbound: { reply: vi.fn() } as unknown as BotOutbound,
+        queue: new PhoneQueue(),
+        debouncer,
+        onFile,
+        isBotEnabled: async () => botEnabled,
+        logger,
+      });
+      const media = { kind: 'image' as const, id: 'M1', mimeType: 'image/jpeg' };
+
+      await handle([message({ type: 'image', text: null, media })]);
+
+      expect(onFile).toHaveBeenCalledWith({
+        sessionId: 'session-1',
+        phone: '573001234567',
+        isTest: false,
+        media,
+        canReply,
+      });
+      expect(debouncer.schedule).not.toHaveBeenCalled();
+    }
+  });
+
   it('skips messages with an invalid phone', async () => {
     const { handle, repository } = setup();
 

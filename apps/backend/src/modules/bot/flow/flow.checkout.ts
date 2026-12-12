@@ -61,7 +61,12 @@ export function createCheckoutSteps(rt: FlowRuntime, steps: FlowSteps): Checkout
         : '';
       const payment = result.paymentUrl
         ? FLOW_MESSAGES.paymentLink(String(result.paymentUrl), String(result.paymentExpiresAt))
-        : FLOW_MESSAGES.paymentLater;
+        : result.transferInstructions
+          ? FLOW_MESSAGES.transferPayment(
+              String(result.transferInstructions),
+              String(result.proofDueAt),
+            )
+          : FLOW_MESSAGES.paymentLater;
       await send.text(
         result.alreadyCreated
           ? FLOW_MESSAGES.orderAlreadyCreated(String(result.orderNumber))

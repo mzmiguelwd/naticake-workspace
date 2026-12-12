@@ -14,7 +14,18 @@ export type {
 } from './orders.events.js';
 export { orderEvents } from './orders.events.js';
 export { createOrdersModule, orderCreationService } from './orders.module.js';
-export { recordOrderPayments } from './payments/order-payments.service.js';
+export {
+  claimPaymentReminder,
+  recordOrderPayments,
+  reviewTransferPayment,
+  setPaymentDue,
+  submitTransferProof,
+} from './payments/order-payments.service.js';
+export type {
+  ReviewTransferResult,
+  SubmitTransferProofResult,
+  TransferDecision,
+} from './payments/order-payments.types.js';
 export {
   claimReadyNotice,
   releaseReadyNotice,

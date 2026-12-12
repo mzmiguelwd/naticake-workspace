@@ -11,6 +11,7 @@ coverage
 # Generated code (Prisma client). Recreate with: npm run db:generate
 apps/backend/src/generated
 apps/backend/uploads/
+apps/backend/payment-proofs/
 
 # Environment variables (only .env.example files are versioned)
 .env
