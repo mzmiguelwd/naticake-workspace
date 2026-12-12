@@ -109,9 +109,7 @@ The variables were renamed during the December 2026 audit. Apply this in the sam
    three unset until then: WhatsApp orders are paid by bank transfer with a proof meanwhile).
 3. **Vercel, remove** `VITE_API_URL` (no longer read).
 4. **Meta:** point the webhook to `https://naticake-backend.onrender.com/webhooks/whatsapp`.
-5. **Supabase:** confirm the production bucket `menu-images` is public, and create a
-   **private** bucket `payment-proofs` (transfer proofs: only the API reads it, with the service
-   role). `render.yaml` already sets `PAYMENT_PROOFS_SUPABASE_BUCKET=payment-proofs`.
+5. **Supabase:** confirm the production bucket `menu-images` is public.
 6. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
    holder). Until she does, the bot says the team will send how to pay.
 7. **Render plan:** move to Starter before real customers use the bot; on the free plan the

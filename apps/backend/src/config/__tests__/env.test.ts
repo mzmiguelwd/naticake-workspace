@@ -103,15 +103,6 @@ describe('parseEnv', () => {
     it('does not require the credentials with the local driver', () => {
       expect(() => parseEnv({ ...valid, IMAGE_STORAGE_DRIVER: 'local' })).not.toThrow();
     });
-
-    it('keeps transfer proofs out of the publicly served images directory', () => {
-      for (const dir of ['uploads', 'uploads/proofs', './uploads/']) {
-        expect(() =>
-          parseEnv({ ...valid, IMAGE_STORAGE_LOCAL_DIR: 'uploads', PAYMENT_PROOFS_LOCAL_DIR: dir }),
-        ).toThrow(/PAYMENT_PROOFS_LOCAL_DIR/);
-      }
-      expect(parseEnv(valid).PAYMENT_PROOFS_LOCAL_DIR).toBe('payment-proofs');
-    });
   });
 
   describe('ALLOWED_ORIGINS', () => {

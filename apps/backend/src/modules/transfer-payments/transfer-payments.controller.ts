@@ -3,12 +3,12 @@ import type { Request, Response } from 'express';
 import { getDataScope } from '../../shared/context/index.js';
 import { httpErrors } from '../../shared/errors/app-error.js';
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
-import { PERMISSIONS } from '../../shared/permissions/permissions.js';
-import { hasPermission } from '../auth/index.js';
 import {
   confirmTransferSchema,
+  orderIdParamSchema,
   paymentIdParamSchema,
   rejectTransferSchema,
+  sessionQuerySchema,
 } from './transfer-payments.schemas.js';
 import type { TransferPaymentsService } from './transfer-payments.service.js';
 
@@ -20,16 +20,12 @@ function requireUser(req: Request) {
 
 export function createTransferPaymentsController(service: TransferPaymentsService) {
   return {
-    async listPending(req: Request, res: Response): Promise<void> {
-      const user = requireUser(req);
-      const proofs = await service.listPending(
-        getDataScope(),
-        hasPermission(user, PERMISSIONS.customersView),
-      );
-      res.status(HTTP_STATUS.ok).json(proofs);
+    async listForSession(req: Request, res: Response): Promise<void> {
+      const { sessionId } = sessionQuerySchema.parse(req.query);
+      res.status(HTTP_STATUS.ok).json(await service.listForSession(sessionId, getDataScope()));
     },
 
-    /** The proof itself. Private: never cached by the browser or any proxy. */
+    /** Streamed from WhatsApp for this request; never cached by the browser or any proxy. */
     async getProof(req: Request, res: Response): Promise<void> {
       const { paymentId } = paymentIdParamSchema.parse(req.params);
       const file = await service.getProofFile(paymentId, getDataScope());
@@ -46,10 +42,10 @@ export function createTransferPaymentsController(service: TransferPaymentsServic
 
     async confirm(req: Request, res: Response): Promise<void> {
       const user = requireUser(req);
-      const { paymentId } = paymentIdParamSchema.parse(req.params);
+      const { orderId } = orderIdParamSchema.parse(req.params);
       const body = confirmTransferSchema.parse(req.body);
       const result = await service.confirm({
-        paymentId,
+        orderId,
         amount: body.amount,
         reference: body.reference,
         reviewedById: user.id,
@@ -59,16 +55,12 @@ export function createTransferPaymentsController(service: TransferPaymentsServic
     },
 
     async reject(req: Request, res: Response): Promise<void> {
-      const user = requireUser(req);
+      requireUser(req);
       const { paymentId } = paymentIdParamSchema.parse(req.params);
       const { reason } = rejectTransferSchema.parse(req.body);
-      const result = await service.reject({
-        paymentId,
-        reason,
-        reviewedById: user.id,
-        scope: getDataScope(),
-      });
-      res.status(HTTP_STATUS.ok).json(result);
+      res
+        .status(HTTP_STATUS.ok)
+        .json(await service.reject({ paymentId, reason, scope: getDataScope() }));
     },
   };
 }

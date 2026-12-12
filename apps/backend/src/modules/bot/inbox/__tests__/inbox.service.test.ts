@@ -45,6 +45,15 @@ function deps(found: ReturnType<typeof session> | null = session()) {
     release: vi.fn((_id: string, _isTest: boolean, _context: unknown) => Promise.resolve(true)),
     send: vi.fn((_session: { id: string }, _text: string, _by: string | null) => Promise.resolve()),
     resetFlow: vi.fn((context: unknown) => ({ ...(context as object), flow: { step: 'idle' } })),
+    findPendingTransferPhones: vi.fn((_phones: string[], _isTest: boolean) =>
+      Promise.resolve(new Set<string>()),
+    ),
+    findMessageMedia: vi.fn((_session: string, _message: string, _isTest: boolean) =>
+      Promise.resolve<string | null>('MEDIA-1'),
+    ),
+    downloadMedia: vi.fn((_mediaId: string) =>
+      Promise.resolve({ data: Buffer.from('jpeg'), mimeType: 'image/jpeg' }),
+    ),
     now: () => NOW,
   } satisfies InboxDeps;
 }
@@ -155,5 +164,34 @@ describe('inbox service', () => {
       INBOX_ERRORS.notInHandoff.code,
     );
     expect(withBot.release).not.toHaveBeenCalled();
+  });
+
+  it('flags conversations whose customer has a transfer proof waiting', async () => {
+    const d = deps();
+    d.findPendingTransferPhones.mockResolvedValueOnce(new Set([session().customerPhone]));
+
+    const result = await createInboxService(d).list(true, 'HANDOFF');
+
+    expect(result.data[0]?.hasPendingTransfer).toBe(true);
+  });
+
+  it('opens photos and PDFs from WhatsApp and never serves other files', async () => {
+    const d = deps();
+    const service = createInboxService(d);
+
+    await expect(service.media('s-1', 'm-1', true)).resolves.toEqual({
+      data: Buffer.from('jpeg'),
+      mimeType: 'image/jpeg',
+    });
+    expect(d.downloadMedia).toHaveBeenCalledWith('MEDIA-1');
+
+    d.downloadMedia.mockResolvedValueOnce({ data: Buffer.from('<html>'), mimeType: 'text/html' });
+    await expectCode(service.media('s-1', 'm-1', true), 'CHAT_MEDIA_NOT_FOUND');
+
+    d.downloadMedia.mockRejectedValueOnce(new Error('expired'));
+    await expectCode(service.media('s-1', 'm-1', true), 'CHAT_MEDIA_UNAVAILABLE');
+
+    d.findMessageMedia.mockResolvedValueOnce(null);
+    await expectCode(service.media('s-1', 'other', true), 'CHAT_MEDIA_NOT_FOUND');
   });
 });

@@ -10,7 +10,8 @@ export const TRANSFER_ERROR_CODES = {
 /** Messages shown to the end user (Spanish). */
 const ERROR_MESSAGES = {
   proofNotFound: 'Comprobante no encontrado.',
-  proofUnavailable: 'No se pudo abrir el comprobante. Intenta de nuevo en un momento.',
+  proofUnavailable:
+    'No se pudo abrir el comprobante desde WhatsApp. Intenta de nuevo; si pasó más de un mes, WhatsApp ya no lo guarda.',
 } as const;
 
 /** Factories, not instances: each thrown error must capture its own stack trace. */

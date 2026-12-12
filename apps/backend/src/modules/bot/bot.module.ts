@@ -41,13 +41,13 @@ export interface BotPayments {
   startForOrder(order: { id: string; isTest: boolean }): Promise<BotPaymentStart | null>;
 }
 
-/** Turns a file the customer sent into a transfer proof (`reply` is what the bot says). */
+/** Records a file the customer sent as a transfer proof (`reply` is what the bot says). */
 export interface BotProofReceiver {
   receiveProof(input: {
     phone: string;
     isTest: boolean;
-    download: () => Promise<{ data: Buffer; mimeType: string }>;
-  }): Promise<{ status: 'received' | 'needs_person' | 'invalid_file'; reply: string }>;
+    file: { mediaId: string; mimeType: string | null };
+  }): Promise<{ status: 'received' | 'needs_person'; reply: string }>;
 }
 
 export interface BotRuntimeOptions {
@@ -214,11 +214,11 @@ export function createBotRuntime({
           const result = await proofs.receiveProof({
             phone,
             isTest,
-            download: () => messenger.downloadMedia(media.id),
+            file: { mediaId: media.id, mimeType: media.mimeType },
           });
           if (!canReply) return;
-          // The bot cannot read files: anything that is not a clear proof goes to a person.
-          if (result.status === 'needs_person') await botRepository.setHandoff(sessionId);
+          // The bot cannot read files: a person verifies the proof (or picks the order) in Chats.
+          await botRepository.setHandoff(sessionId);
           await queue.run(`session:${sessionId}`, () =>
             outbound.reply({ id: sessionId, customerPhone: phone }, result.reply),
           );
@@ -250,6 +250,12 @@ export function createBotRuntime({
         outbound.reply(session, text, sentById ? { sentById } : { role: 'SYSTEM' }),
       ),
     resetFlow: (raw) => ({ ...parseContext(raw), flow: emptyContext().flow, needsHuman: false }),
+    findPendingTransferPhones: (phones, isTest) =>
+      inboxRepository.findPendingTransferPhones(phones, isTest),
+    findMessageMedia: (sessionId, messageId, isTest) =>
+      inboxRepository.findMessageMedia(sessionId, messageId, isTest),
+    // Files stay in WhatsApp: staff open them through the API, nothing is stored here.
+    downloadMedia: (mediaId) => messenger.downloadMedia(mediaId),
   });
 
   return {

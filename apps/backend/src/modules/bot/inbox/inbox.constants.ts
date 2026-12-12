@@ -4,7 +4,16 @@ export const INBOX_PATHS = {
   take: '/:id/take',
   reply: '/:id/messages',
   release: '/:id/release',
+  media: '/:id/messages/:messageId/media',
 } as const;
+
+/** Files the inbox may show: photos and PDFs (anything else could carry active content). */
+export const INBOX_VIEWABLE_MEDIA = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
 
 export const INBOX_REPLY_MAX_LENGTH = 1000;
 

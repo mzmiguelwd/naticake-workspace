@@ -1,4 +1,5 @@
-import { httpErrors } from '../../../shared/errors/app-error.js';
+import { AppError, httpErrors } from '../../../shared/errors/app-error.js';
+import { HTTP_STATUS } from '../../../shared/http/http-status.js';
 
 /** Errors shown to the operator (Spanish). */
 export const INBOX_ERRORS = {
@@ -20,6 +21,12 @@ export const INBOX_ERRORS = {
     code: 'CHAT_SEND_FAILED',
     message: 'WhatsApp no aceptó el mensaje. Intenta de nuevo en un momento.',
   },
+  mediaNotFound: { code: 'CHAT_MEDIA_NOT_FOUND', message: 'Ese archivo no existe en el chat.' },
+  mediaUnavailable: {
+    code: 'CHAT_MEDIA_UNAVAILABLE',
+    message:
+      'No se pudo abrir el archivo desde WhatsApp. Intenta de nuevo; si pasó más de un mes, WhatsApp ya no lo guarda.',
+  },
 } as const;
 
 /** Factories, not instances: each thrown error must capture its own stack trace. */
@@ -33,4 +40,14 @@ export const inboxErrors = {
     httpErrors.unprocessable(INBOX_ERRORS.outsideWindow.code, INBOX_ERRORS.outsideWindow.message),
   sendFailed: () =>
     httpErrors.unprocessable(INBOX_ERRORS.sendFailed.code, INBOX_ERRORS.sendFailed.message),
+  mediaNotFound: () =>
+    httpErrors.notFound(INBOX_ERRORS.mediaNotFound.code, INBOX_ERRORS.mediaNotFound.message),
+  mediaUnavailable: (cause?: unknown) =>
+    new AppError(
+      INBOX_ERRORS.mediaUnavailable.code,
+      HTTP_STATUS.badGateway,
+      INBOX_ERRORS.mediaUnavailable.message,
+      undefined,
+      { cause },
+    ),
 };

@@ -1,5 +1,3 @@
-import path from 'node:path';
-
 import { z } from 'zod';
 
 // Single source of truth for the environment variables the backend reads.
@@ -32,14 +30,11 @@ const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
 
 const DEFAULT_LOCAL_IMAGE_DIR = 'uploads';
 const DEFAULT_IMAGE_STORAGE_SUPABASE_BUCKET = 'menu-images';
-const DEFAULT_PAYMENT_PROOFS_LOCAL_DIR = 'payment-proofs';
-const DEFAULT_PAYMENT_PROOFS_SUPABASE_BUCKET = 'payment-proofs';
 const PAYMENT_GATEWAYS = ['wompi', 'fake'] as const;
 
 const ISSUE_MESSAGES = {
   invalidOrigin: 'must be an exact origin such as https://example.com',
   requiredWithSupabase: 'is required when IMAGE_STORAGE_DRIVER is supabase',
-  proofsInsidePublicImages: 'must not be inside IMAGE_STORAGE_LOCAL_DIR, which is served publicly',
   requiredInProduction: 'is required when NODE_ENV is production',
   whatsappIncomplete: 'is required when any WHATSAPP_* credential is set',
   requiredWithWompi: 'is required when PAYMENT_GATEWAY is wompi',
@@ -92,13 +87,6 @@ const envSchema = z
     IMAGE_STORAGE_SUPABASE_URL: z.url().optional(),
     IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
     IMAGE_STORAGE_SUPABASE_BUCKET: z.string().min(1).default(DEFAULT_IMAGE_STORAGE_SUPABASE_BUCKET),
-    // Transfer proofs follow IMAGE_STORAGE_DRIVER but are private: a directory the app does not
-    // serve, or a PRIVATE Supabase bucket. Only staff with payments:confirm read them via the API.
-    PAYMENT_PROOFS_LOCAL_DIR: z.string().min(1).default(DEFAULT_PAYMENT_PROOFS_LOCAL_DIR),
-    PAYMENT_PROOFS_SUPABASE_BUCKET: z
-      .string()
-      .min(1)
-      .default(DEFAULT_PAYMENT_PROOFS_SUPABASE_BUCKET),
     JWT_SECRET: z.string().min(MIN_JWT_SECRET_LENGTH),
     // Number of trusted proxy hops in front of the app. Required in production: a wrong value
     // breaks per-IP rate limiting. Outside production it is optional and the app uses 0.
@@ -180,13 +168,6 @@ const envSchema = z
       if (!env.IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY) {
         fail('IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY', ISSUE_MESSAGES.requiredWithSupabase);
       }
-    }
-
-    // The images directory is served publicly at /uploads: proofs inside it would be public too.
-    const imagesDir = path.resolve(env.IMAGE_STORAGE_LOCAL_DIR);
-    const proofsDir = path.resolve(env.PAYMENT_PROOFS_LOCAL_DIR);
-    if (proofsDir === imagesDir || proofsDir.startsWith(`${imagesDir}${path.sep}`)) {
-      fail('PAYMENT_PROOFS_LOCAL_DIR', ISSUE_MESSAGES.proofsInsidePublicImages);
     }
 
     if (isProduction && env.IMAGE_STORAGE_DRIVER !== 'supabase') {

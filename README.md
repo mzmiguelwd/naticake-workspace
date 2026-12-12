@@ -15,7 +15,8 @@ free-form messages. This app replaces that with:
 - **Online payments:** a single-use payment link per order (Wompi), confirmed by webhook and
   re-read from the gateway before an order reaches the kitchen.
 - **Bank transfers:** without a gateway, the bot sends the payment instructions, the customer
-  sends the receipt, and staff confirm the money in the bank from Caja before the kitchen sees it.
+  sends the receipt, and staff confirm the money in the bank from the chat before the kitchen
+  sees it. Receipts stay in WhatsApp: the app keeps no copy.
 - **Back office:** orders, customers, catalog, combos, events and fairs, opening hours, staff and
   sales metrics.
 

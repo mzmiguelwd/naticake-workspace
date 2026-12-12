@@ -41,7 +41,7 @@ orders/
   - `order-editing.rules.ts`: Pure rules with no I/O (logistics, pricing, discount, partial refund plan, audit diff), covered by unit tests.
   - `order-editing.repository.ts`: A unit of work (`withEditTransaction`) that runs every write of one edit in a single `Serializable` transaction. It never writes `Order.status`.
   - `order-editing.service.ts`: Orchestrates the rules and the unit of work.
-- `payments/`: Records confirmed payments atomically in integer cents under `Serializable` isolation, and updates `paymentStatus`/`paidAt`. Also the writes of transfer payments (used by the `transfer-payments` module): a `PENDING` proof for the balance, its review (confirm with the amount seen in the bank, or reject with a reason and a new window) and the order's `paymentDueAt` / reminder claim. A `PENDING` proof never counts toward the balance.
+- `payments/`: Records confirmed payments atomically in integer cents under `Serializable` isolation, and updates `paymentStatus`/`paidAt`. Also the writes of transfer payments (used by the `transfer-payments` module): a `PENDING` proof for the balance (only WhatsApp's media id), the confirmation of an order's transfer (its latest proof, or a new confirmed transfer, with the amount seen in the bank), the rejection of a proof (with a reason and a new window) and the order's `paymentDueAt` / reminder claim. A `PENDING` proof never counts toward the balance.
 - `queries/`: Read-only list and detail that enforce `DataScope` (`isTest`) and strip financial fields (`subtotal`, `total`, `deliveryFee`, `payments`, `PAYMENT_VOIDED` logs) when the caller lacks `orders:view_financials`.
 - `orders.events.ts`: In-process `EventEmitter` publishing `order.status_changed` and `order.removed` strictly after the commit.
 

@@ -3,49 +3,48 @@ import type { Logger } from 'pino';
 import type { DataScope } from '../../shared/context/index.js';
 import { MINUTE_MS } from '../../shared/time/time.constants.js';
 import type {
-  ReviewTransferResult,
+  ConfirmedTransfer,
+  RejectedTransfer,
   SubmitTransferProofResult,
-  TransferDecision,
 } from '../orders/index.js';
 import {
   EXPIRED_CANCEL_REASON,
-  PROOF_LIMITS,
   PROOF_MIME_TYPES,
   type ProofMimeType,
   TRANSFER_MESSAGES,
 } from './transfer-payments.constants.js';
 import { transferErrors } from './transfer-payments.errors.js';
 import type { TransferPaymentsRepository } from './transfer-payments.repository.js';
-import type { ProofStorage } from './transfer-payments.storage.js';
 import type {
-  DownloadedFile,
-  PendingProofDto,
   ProofFile,
   ReceiveProofResult,
   TransferCustomerNotifier,
+  TransferOrderDto,
   TransferStart,
+  WhatsAppFile,
+  WhatsAppMediaDownloader,
 } from './transfer-payments.types.js';
-
-type Reviewed = Extract<ReviewTransferResult, { status: 'confirmed' | 'rejected' }>;
-
-const NEEDS_PERSON: ReceiveProofResult = {
-  status: 'needs_person',
-  reply: TRANSFER_MESSAGES.proofNeedsPerson,
-};
 
 /** What the service needs from the orders module (injected, so it is testable without a DB). */
 export interface TransferOrdersPort {
   submitTransferProof(input: {
     orderId: string;
-    proofKey: string;
+    proofMediaId: string;
     scope: DataScope;
   }): Promise<SubmitTransferProofResult>;
-  reviewTransferPayment(input: {
-    paymentId: string;
-    decision: TransferDecision;
+  confirmOrderTransfer(input: {
+    orderId: string;
+    amount: number;
+    reference?: string;
     reviewedById: string;
     scope: DataScope;
-  }): Promise<Reviewed>;
+  }): Promise<ConfirmedTransfer>;
+  rejectTransferProof(input: {
+    paymentId: string;
+    reason: string;
+    newDueAt: Date;
+    scope: DataScope;
+  }): Promise<RejectedTransfer>;
   setPaymentDue(orderId: string, dueAt: Date, isTest: boolean): Promise<void>;
   claimPaymentReminder(orderId: string, isTest: boolean, now: Date): Promise<boolean>;
   /** Cancels an unpaid order whose window ended. Returns false if it could not be cancelled. */
@@ -57,16 +56,21 @@ export interface TransferOrdersPort {
 export interface TransferPaymentsDependencies {
   repository: TransferPaymentsRepository;
   orders: TransferOrdersPort;
-  storage: ProofStorage;
+  downloadMedia: WhatsAppMediaDownloader;
   notify: TransferCustomerNotifier;
   getSettings(): Promise<{ paymentWindowMinutes: number; transferInstructions: string | null }>;
   logger: Logger;
   now?: () => Date;
 }
 
-/** WhatsApp sends `image/jpeg` but some clients add parameters (`; charset=...`). */
-const proofMimeType = (mimeType: string): ProofMimeType | null => {
-  const base = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+const NEEDS_PERSON: ReceiveProofResult = {
+  status: 'needs_person',
+  reply: TRANSFER_MESSAGES.proofNeedsPerson,
+};
+
+/** WhatsApp may add parameters (`image/jpeg; codecs=...`); only images and PDFs are proofs. */
+const proofMimeType = (mimeType: string | null): ProofMimeType | null => {
+  const base = mimeType?.split(';')[0]?.trim().toLowerCase() ?? '';
   return base in PROOF_MIME_TYPES ? (base as ProofMimeType) : null;
 };
 
@@ -97,86 +101,73 @@ export function createTransferPaymentsService(deps: TransferPaymentsDependencies
     },
 
     /**
-     * A file the customer sent. It becomes a proof only when exactly one order of theirs is
-     * waiting for payment; anything else goes to a person, who sees it in Chats.
+     * An image or PDF the customer sent. With exactly one open order it is recorded as that
+     * order's proof (the file stays in WhatsApp); otherwise a person picks the order in Chats.
      */
     async receiveProof(input: {
       phone: string;
       isTest: boolean;
-      download: () => Promise<DownloadedFile>;
+      file: WhatsAppFile;
     }): Promise<ReceiveProofResult> {
+      if (!proofMimeType(input.file.mimeType)) return NEEDS_PERSON;
       const orders = await deps.repository.findOpenOrders(input.phone, input.isTest);
       const [order] = orders;
       if (!order || orders.length > 1) return NEEDS_PERSON;
 
-      try {
-        const file = await input.download();
-        const mimeType = proofMimeType(file.mimeType);
-        if (!mimeType || file.data.length === 0 || file.data.length > PROOF_LIMITS.maxBytes) {
-          return { status: 'invalid_file', reply: TRANSFER_MESSAGES.invalidFile };
-        }
-
-        const proofKey = await deps.storage.save(file.data, mimeType);
-        const result = await deps.orders.submitTransferProof({
-          orderId: order.id,
-          proofKey,
-          scope: { isTest: input.isTest },
-        });
-        if (result.status === 'submitted') {
-          return {
-            status: 'received',
-            orderNumber: result.orderNumber,
-            reply: TRANSFER_MESSAGES.proofReceived(result.orderNumber),
-          };
-        }
+      const result = await deps.orders.submitTransferProof({
+        orderId: order.id,
+        proofMediaId: input.file.mediaId,
+        scope: { isTest: input.isTest },
+      });
+      if (result.status !== 'submitted') {
         deps.logger.warn({ orderId: order.id, status: result.status }, 'Proof not attached');
         return NEEDS_PERSON;
-      } catch (error) {
-        deps.logger.error({ err: error, orderId: order.id }, 'Could not store a transfer proof');
-        return NEEDS_PERSON;
       }
+      return {
+        status: 'received',
+        orderNumber: result.orderNumber,
+        reply: TRANSFER_MESSAGES.proofReceived(result.orderNumber),
+      };
     },
 
-    listPending(scope: DataScope, canSeePhone: boolean): Promise<PendingProofDto[]> {
-      return deps.repository.listPendingProofs(scope.isTest, canSeePhone);
+    /** The customer's open orders that still owe money, for the chat. */
+    async listForSession(sessionId: string, scope: DataScope): Promise<TransferOrderDto[]> {
+      const orders = await deps.repository.listForSession(sessionId, scope.isTest);
+      if (!orders) throw transferErrors.proofNotFound();
+      return orders;
     },
 
+    /** Fetches the proof from WhatsApp for this request only: nothing is kept. */
     async getProofFile(paymentId: string, scope: DataScope): Promise<ProofFile> {
-      const key = await deps.repository.findProofKey(paymentId, scope.isTest);
-      if (!key) throw transferErrors.proofNotFound();
-      let file: ProofFile | null;
+      const mediaId = await deps.repository.findProofMediaId(paymentId, scope.isTest);
+      if (!mediaId || !deps.downloadMedia) throw transferErrors.proofNotFound();
+      let file: { data: Buffer; mimeType: string };
       try {
-        file = await deps.storage.read(key);
+        file = await deps.downloadMedia(mediaId);
       } catch (error) {
         throw transferErrors.proofUnavailable(error);
       }
-      if (!file) throw transferErrors.proofNotFound();
-      return file;
+      const mimeType = proofMimeType(file.mimeType);
+      if (!mimeType) throw transferErrors.proofNotFound();
+      return { data: file.data, mimeType };
     },
 
     /** Staff saw the money in the bank. A full payment releases the order to the kitchen. */
     async confirm(input: {
-      paymentId: string;
+      orderId: string;
       amount: number;
       reference?: string;
       reviewedById: string;
       scope: DataScope;
-    }): Promise<Reviewed> {
-      const result = await deps.orders.reviewTransferPayment({
-        paymentId: input.paymentId,
-        decision: { kind: 'confirm', amount: input.amount, reference: input.reference },
-        reviewedById: input.reviewedById,
-        scope: input.scope,
-      });
-      if (result.status === 'confirmed') {
-        if (result.isFullyPaid) await deps.orders.releaseToKitchen(result.orderId);
-        await notify(
-          result.orderId,
-          result.isFullyPaid
-            ? TRANSFER_MESSAGES.confirmed(result.orderNumber)
-            : TRANSFER_MESSAGES.partiallyConfirmed(result.orderNumber, result.balance),
-        );
-      }
+    }): Promise<ConfirmedTransfer> {
+      const result = await deps.orders.confirmOrderTransfer(input);
+      if (result.isFullyPaid) await deps.orders.releaseToKitchen(result.orderId);
+      await notify(
+        result.orderId,
+        result.isFullyPaid
+          ? TRANSFER_MESSAGES.confirmed(result.orderNumber)
+          : TRANSFER_MESSAGES.partiallyConfirmed(result.orderNumber, result.balance),
+      );
       return result;
     },
 
@@ -184,16 +175,10 @@ export function createTransferPaymentsService(deps: TransferPaymentsDependencies
     async reject(input: {
       paymentId: string;
       reason: string;
-      reviewedById: string;
       scope: DataScope;
-    }): Promise<Reviewed> {
+    }): Promise<RejectedTransfer> {
       const newDueAt = new Date(now().getTime() + (await windowMs()));
-      const result = await deps.orders.reviewTransferPayment({
-        paymentId: input.paymentId,
-        decision: { kind: 'reject', reason: input.reason, newDueAt },
-        reviewedById: input.reviewedById,
-        scope: input.scope,
-      });
+      const result = await deps.orders.rejectTransferProof({ ...input, newDueAt });
       await notify(
         result.orderId,
         TRANSFER_MESSAGES.rejected(result.orderNumber, input.reason, newDueAt),

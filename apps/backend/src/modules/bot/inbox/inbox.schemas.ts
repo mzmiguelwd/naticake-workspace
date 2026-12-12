@@ -4,6 +4,11 @@ import { INBOX_REPLY_MAX_LENGTH, INBOX_VALIDATION_MESSAGES } from './inbox.const
 
 export const inboxIdParamSchema = z.object({ id: z.uuid(INBOX_VALIDATION_MESSAGES.invalidId) });
 
+export const inboxMediaParamSchema = z.object({
+  id: z.uuid(INBOX_VALIDATION_MESSAGES.invalidId),
+  messageId: z.uuid(INBOX_VALIDATION_MESSAGES.invalidId),
+});
+
 export const inboxListQuerySchema = z.object({
   status: z.enum(['HANDOFF', 'ACTIVE'], INBOX_VALIDATION_MESSAGES.invalidFilter).default('HANDOFF'),
 });

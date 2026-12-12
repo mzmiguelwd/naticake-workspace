@@ -1,49 +1,42 @@
-import type {
-  DeliveryMethod,
-  OrderPaymentStatus,
-  OrderStatus,
-} from '../../generated/prisma/client.js';
+import type { DeliveryMethod, OrderPaymentStatus } from '../../generated/prisma/client.js';
 import type { ProofMimeType } from './transfer-payments.constants.js';
 
-/** A proof waiting for staff, as the Caja screen lists it. */
-export interface PendingProofDto {
-  id: string;
-  /** What the customer owed when they sent it; staff may confirm less. */
-  amount: number;
-  createdAt: Date;
-  order: {
-    id: string;
-    orderNumber: number;
-    isTest: boolean;
-    status: OrderStatus;
-    paymentStatus: OrderPaymentStatus;
-    total: number;
-    balance: number;
-    scheduledFor: Date;
-    deliveryMethod: DeliveryMethod;
-    customerName: string | null;
-    /** Only for staff who may see customers (`customers:view`). */
-    customerPhone: string | null;
-  };
+/** An open WhatsApp order of the chat's customer that still owes money, with its proofs. */
+export interface TransferOrderDto {
+  orderId: string;
+  orderNumber: number;
+  isTest: boolean;
+  paymentStatus: OrderPaymentStatus;
+  total: number;
+  balance: number;
+  scheduledFor: Date;
+  deliveryMethod: DeliveryMethod;
+  /** Deadline to send the proof; null when the bot did not start a transfer for this order. */
+  paymentDueAt: Date | null;
+  /** Proofs waiting for review, newest first. */
+  proofs: { paymentId: string; amount: number; createdAt: Date }[];
 }
 
-/** The file a customer sent, downloaded from WhatsApp. */
-export interface DownloadedFile {
-  data: Buffer;
-  mimeType: string;
+/** A file the customer sent, as WhatsApp describes it (it stays in WhatsApp). */
+export interface WhatsAppFile {
+  mediaId: string;
+  mimeType: string | null;
 }
 
-/** `reply` is what the bot tells the customer. */
+/** `reply` is what the bot tells the customer. Either way the chat goes to a person. */
 export type ReceiveProofResult =
   | { status: 'received'; orderNumber: number; reply: string }
-  /** No open order, several, or a failure: a person must look at the chat. */
-  | { status: 'needs_person'; reply: string }
-  | { status: 'invalid_file'; reply: string };
+  /** Not a proof, no open order, or several: a person picks the order in the chat. */
+  | { status: 'needs_person'; reply: string };
 
 export interface ProofFile {
   data: Buffer;
   mimeType: ProofMimeType;
 }
+
+/** Downloads a file from WhatsApp; null when WhatsApp is not configured. */
+export type WhatsAppMediaDownloader =
+  ((mediaId: string) => Promise<{ data: Buffer; mimeType: string }>) | null;
 
 /** What the bot needs to tell the customer how to pay, or null if the team sends it. */
 export interface TransferStart {

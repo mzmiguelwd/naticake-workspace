@@ -41,8 +41,8 @@ export type RecordPaymentsResult =
 
 export type SubmitTransferProofInput = {
   orderId: string;
-  /** Storage key of the proof (image or PDF). */
-  proofKey: string;
+  /** WhatsApp media id of the proof (image or PDF); the file stays in WhatsApp. */
+  proofMediaId: string;
   scope: DataScope;
 };
 
@@ -53,21 +53,18 @@ export type SubmitTransferProofResult =
   | { status: 'already_paid' }
   | { status: 'state_conflict' };
 
-export type TransferDecision =
-  | { kind: 'confirm'; amount: number; reference?: string }
-  /** `newDueAt`: the customer's fresh window to send another proof. */
-  | { kind: 'reject'; reason: string; newDueAt: Date };
-
-export type ReviewTransferInput = {
-  paymentId: string;
-  decision: TransferDecision;
+export type ConfirmTransferInput = {
+  orderId: string;
+  /** What staff saw in the bank: the balance, or less (partial payment). */
+  amount: number;
+  reference?: string;
   reviewedById: string;
-  /** Stored on the other proofs of the order when this one pays it in full. */
+  /** Stored on the other waiting proofs of the order when this payment completes it. */
   duplicateReason: string;
   scope: DataScope;
 };
 
-export type ReviewTransferResult =
+export type ConfirmTransferResult =
   | {
       status: 'confirmed';
       orderId: string;
@@ -75,10 +72,22 @@ export type ReviewTransferResult =
       isFullyPaid: boolean;
       balance: number;
     }
-  | { status: 'rejected'; orderId: string; orderNumber: number }
   | { status: 'not_found' }
-  | { status: 'already_reviewed' }
   | { status: 'cancelled' }
   | { status: 'already_paid' }
   | { status: 'exceeds_balance' }
+  | { status: 'state_conflict' };
+
+export type RejectTransferInput = {
+  paymentId: string;
+  reason: string;
+  /** The customer's fresh window to send another proof. */
+  newDueAt: Date;
+  scope: DataScope;
+};
+
+export type RejectTransferResult =
+  | { status: 'rejected'; orderId: string; orderNumber: number }
+  | { status: 'not_found' }
+  | { status: 'already_reviewed' }
   | { status: 'state_conflict' };

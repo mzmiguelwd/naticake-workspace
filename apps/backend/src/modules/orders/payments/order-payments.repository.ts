@@ -3,10 +3,12 @@ import { prisma } from '../../../shared/db/prisma.js';
 import { isTransactionConflict } from '../../../shared/db/prisma-errors.js';
 import { fromCents, toCents } from '../../../shared/money/index.js';
 import type {
+  ConfirmTransferInput,
+  ConfirmTransferResult,
   RecordOrderPaymentsInput,
   RecordPaymentsResult,
-  ReviewTransferInput,
-  ReviewTransferResult,
+  RejectTransferInput,
+  RejectTransferResult,
   SubmitTransferProofInput,
   SubmitTransferProofResult,
 } from './order-payments.types.js';
@@ -103,6 +105,7 @@ export async function recordOrderPayments(
 // --- Transfer payments (WhatsApp orders paid by bank transfer, verified by staff) ---
 
 const serializable = { isolationLevel: 'Serializable' } as const;
+const PENDING_TRANSFER = { status: 'PENDING', method: 'BANK_TRANSFER' } as const;
 
 /** Balance of the order in cents, counting confirmed payments only. */
 async function findPayableOrder(tx: Prisma.TransactionClient, orderId: string, isTest: boolean) {
@@ -123,7 +126,7 @@ async function findPayableOrder(tx: Prisma.TransactionClient, orderId: string, i
   return { ...order, totalCents, paidCents, balanceCents: totalCents - paidCents };
 }
 
-/** Stores the customer's proof as a PENDING transfer for the balance: it counts once confirmed. */
+/** Records the customer's proof as a PENDING transfer for the balance: it counts once confirmed. */
 export async function submitTransferProof(
   input: SubmitTransferProofInput,
 ): Promise<SubmitTransferProofResult> {
@@ -137,10 +140,9 @@ export async function submitTransferProof(
       const payment = await tx.payment.create({
         data: {
           orderId: order.id,
-          method: 'BANK_TRANSFER',
-          status: 'PENDING',
+          ...PENDING_TRANSFER,
           amount: fromCents(order.balanceCents),
-          proofUrl: input.proofKey,
+          proofMediaId: input.proofMediaId,
         },
         select: { id: true },
       });
@@ -159,68 +161,55 @@ export async function submitTransferProof(
 }
 
 /**
- * Staff decision on a PENDING transfer. Confirming may lower the amount (the bank shows less)
- * and updates the order's payment state; rejecting keeps the order unpaid and gives the
- * customer a fresh payment window.
+ * Staff saw the money in the bank. The latest proof waiting for the order becomes the confirmed
+ * payment (with the amount actually received); without one, a confirmed transfer is recorded.
+ * A full payment rejects any other proof still waiting for the order as a duplicate.
  */
-export async function reviewTransferPayment(
-  input: ReviewTransferInput,
-): Promise<ReviewTransferResult> {
+export async function confirmOrderTransfer(
+  input: ConfirmTransferInput,
+): Promise<ConfirmTransferResult> {
   try {
     return await prisma.$transaction(async (tx) => {
-      const payment = await tx.payment.findFirst({
-        where: { id: input.paymentId, order: { isTest: input.scope.isTest } },
-        select: { id: true, orderId: true, status: true },
-      });
-      if (!payment) return { status: 'not_found' };
-      if (payment.status !== 'PENDING') return { status: 'already_reviewed' };
-
-      const order = await findPayableOrder(tx, payment.orderId, input.scope.isTest);
+      const order = await findPayableOrder(tx, input.orderId, input.scope.isTest);
       if (!order) return { status: 'not_found' };
-      const now = new Date();
-
-      if (input.decision.kind === 'reject') {
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: { status: 'REJECTED', rejectionReason: input.decision.reason },
-        });
-        if (order.status !== 'CANCELLED' && order.balanceCents > 0) {
-          await tx.order.update({
-            where: { id: order.id },
-            data: { paymentDueAt: input.decision.newDueAt, paymentReminderSentAt: null },
-          });
-        }
-        return { status: 'rejected', orderId: order.id, orderNumber: order.orderNumber };
-      }
-
       if (order.status === 'CANCELLED') return { status: 'cancelled' };
-      const amountCents = toCents(input.decision.amount);
       if (order.balanceCents <= 0) return { status: 'already_paid' };
+      const amountCents = toCents(input.amount);
       if (amountCents > order.balanceCents) return { status: 'exceeds_balance' };
 
-      const paidCents = order.paidCents + amountCents;
-      const isNowFullyPaid = paidCents >= order.totalCents;
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: 'CONFIRMED',
-          amount: input.decision.amount,
-          reference: input.decision.reference ?? null,
-          confirmedById: input.reviewedById,
-          confirmedAt: now,
-        },
+      const now = new Date();
+      const confirmed = {
+        status: 'CONFIRMED',
+        amount: input.amount,
+        reference: input.reference ?? null,
+        confirmedById: input.reviewedById,
+        confirmedAt: now,
+      } as const;
+      const proof = await tx.payment.findFirst({
+        where: { orderId: order.id, ...PENDING_TRANSFER },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
       });
+      if (proof) {
+        await tx.payment.update({ where: { id: proof.id }, data: confirmed });
+      } else {
+        await tx.payment.create({
+          data: { orderId: order.id, method: 'BANK_TRANSFER', ...confirmed },
+        });
+      }
+
+      const paidCents = order.paidCents + amountCents;
+      const isFullyPaid = paidCents >= order.totalCents;
       await tx.order.update({
         where: { id: order.id },
         data: {
-          paymentStatus: isNowFullyPaid ? 'PAID' : 'PARTIALLY_PAID',
-          ...(isNowFullyPaid && !order.paidAt ? { paidAt: now } : {}),
+          paymentStatus: isFullyPaid ? 'PAID' : 'PARTIALLY_PAID',
+          ...(isFullyPaid && !order.paidAt ? { paidAt: now } : {}),
         },
       });
-      // Other proofs still waiting for the same, now paid, order were duplicates.
-      if (isNowFullyPaid) {
+      if (isFullyPaid) {
         await tx.payment.updateMany({
-          where: { orderId: order.id, status: 'PENDING' },
+          where: { orderId: order.id, ...PENDING_TRANSFER },
           data: { status: 'REJECTED', rejectionReason: input.duplicateReason },
         });
       }
@@ -229,9 +218,49 @@ export async function reviewTransferPayment(
         status: 'confirmed',
         orderId: order.id,
         orderNumber: order.orderNumber,
-        isFullyPaid: isNowFullyPaid,
+        isFullyPaid,
         balance: fromCents(Math.max(0, order.totalCents - paidCents)),
       };
+    }, serializable);
+  } catch (error) {
+    if (isTransactionConflict(error)) return { status: 'state_conflict' };
+    throw error;
+  }
+}
+
+/** The money is not there (or the proof is wrong): the customer gets a fresh window. */
+export async function rejectTransferProof(
+  input: RejectTransferInput,
+): Promise<RejectTransferResult> {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.findFirst({
+        where: {
+          id: input.paymentId,
+          method: 'BANK_TRANSFER',
+          order: { isTest: input.scope.isTest },
+        },
+        select: {
+          id: true,
+          status: true,
+          order: { select: { id: true, orderNumber: true, status: true, paymentStatus: true } },
+        },
+      });
+      if (!payment) return { status: 'not_found' };
+      if (payment.status !== 'PENDING') return { status: 'already_reviewed' };
+
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'REJECTED', rejectionReason: input.reason },
+      });
+      const { order } = payment;
+      if (order.status !== 'CANCELLED' && order.paymentStatus !== 'PAID') {
+        await tx.order.update({
+          where: { id: order.id },
+          data: { paymentDueAt: input.newDueAt, paymentReminderSentAt: null },
+        });
+      }
+      return { status: 'rejected', orderId: order.id, orderNumber: order.orderNumber };
     }, serializable);
   } catch (error) {
     if (isTransactionConflict(error)) return { status: 'state_conflict' };

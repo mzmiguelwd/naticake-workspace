@@ -15,7 +15,11 @@ export function toMessageDto(row: InboxMessageRow): InboxMessageDto {
   };
 }
 
-export function toSessionDto(row: InboxSessionSummary, now: Date): InboxSessionDto {
+export function toSessionDto(
+  row: InboxSessionSummary,
+  now: Date,
+  hasPendingTransfer = false,
+): InboxSessionDto {
   const last = row.messages?.[0];
   return {
     id: row.id,
@@ -25,6 +29,7 @@ export function toSessionDto(row: InboxSessionSummary, now: Date): InboxSessionD
     handoffAt: row.handoffAt?.toISOString() ?? null,
     lastCustomerMessageAt: row.lastCustomerMessageAt.toISOString(),
     canReply: isWithinFreeTextWindow(row.lastCustomerMessageAt, now),
+    hasPendingTransfer,
     lastMessage: last ? toMessageDto(last) : null,
   };
 }

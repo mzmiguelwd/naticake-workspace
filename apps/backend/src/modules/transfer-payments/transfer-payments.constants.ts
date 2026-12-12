@@ -15,14 +15,10 @@ export const PROOF_MIME_TYPES = {
 export type ProofMimeType = keyof typeof PROOF_MIME_TYPES;
 
 export const PROOF_LIMITS = {
-  maxBytes: 10 * 1024 * 1024,
   rejectReasonMin: 5,
   rejectReasonMax: 200,
   referenceMax: 100,
 } as const;
-
-/** Supabase answers in well under this; a hung request must not hold a staff screen. */
-export const PROOF_STORAGE_TIMEOUT_MS = 15_000;
 
 /** Stored as the cancellation reason (5 to 200 characters, as the state machine requires). */
 export const EXPIRED_CANCEL_REASON = 'Comprobante de transferencia no recibido a tiempo.';
@@ -35,7 +31,6 @@ export const TRANSFER_MESSAGES = {
     `📸 ¡Recibimos tu comprobante del pedido *#${orderNumber}*! Lo estamos verificando y te avisamos apenas quede confirmado.`,
   proofNeedsPerson:
     'Recibimos tu archivo 📎. Una persona del equipo lo revisa y te escribe enseguida.',
-  invalidFile: `No pudimos recibir ese archivo. Envía el comprobante como foto (JPG o PNG) o PDF de máximo ${PROOF_LIMITS.maxBytes / 1024 / 1024} MB.`,
   confirmed: (orderNumber: number) =>
     `✅ ¡Pago confirmado! Tu pedido *#${orderNumber}* queda listo para prepararse en la fecha y hora acordadas 👩‍🍳.`,
   partiallyConfirmed: (orderNumber: number, balance: number) =>

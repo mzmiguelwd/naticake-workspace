@@ -15,6 +15,8 @@ export const PERMISSIONS = {
   combosManage: 'combos:manage',
   paymentsConfirm: 'payments:confirm',
   paymentsVoid: 'payments:void',
+  /** Confirms or rejects WhatsApp bank transfers from the chat. Narrower than payments:confirm. */
+  transfersVerify: 'transfers:verify',
   productsManage: 'products:manage',
   customersView: 'customers:view',
   customersManage: 'customers:manage',
@@ -45,6 +47,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.combosManage]: 'Gestionar combos',
   [PERMISSIONS.paymentsConfirm]: 'Confirmar pagos',
   [PERMISSIONS.paymentsVoid]: 'Reversar pagos confirmados',
+  [PERMISSIONS.transfersVerify]: 'Verificar transferencias de WhatsApp',
   [PERMISSIONS.productsManage]: 'Gestionar productos',
   [PERMISSIONS.customersView]: 'Ver clientes',
   [PERMISSIONS.customersManage]: 'Editar información de clientes',

@@ -19,37 +19,35 @@ invalid value stops the process with the variable's name (never its value). The 
 Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by the platform ·
 — = not used there.
 
-| Variable                                                                    | Local `.env`                | CI (workflow) | Render (backend)             | GitHub `production` |
-| --------------------------------------------------------------------------- | --------------------------- | ------------- | ---------------------------- | ------------------- |
-| `NODE_ENV`                                                                  | `development`               | `test`        | `production`                 | —                   |
-| `PORT`                                                                      | `3000`                      | `3000`        | auto (do not set)            | —                   |
-| `LOG_LEVEL`                                                                 | `debug`                     | `error`       | `info`                       | —                   |
-| `APP_VERSION`                                                               | —                           | —             | — (`RENDER_GIT_COMMIT` auto) | —                   |
-| `DATABASE_URL`                                                              | Docker                      | dummy         | ✅ 🔒 Supabase pooler        | —                   |
-| `DIRECT_URL`                                                                | Docker                      | dummy         | ✅ 🔒 Supabase pooler        | ✅ 🔒 (migrations)  |
-| `JWT_SECRET`                                                                | ✅ 🔒 your own              | dummy         | auto-generated 🔒            | —                   |
-| `ALLOWED_ORIGINS`                                                           | optional                    | —             | ✅ required (Vercel URL)     | —                   |
-| `TRUST_PROXY_HOPS`                                                          | `0`                         | —             | ✅ required (`1`)            | —                   |
-| `IMAGE_STORAGE_DRIVER`                                                      | `local` or `supabase`       | —             | `supabase` (required)        | —                   |
-| `IMAGE_STORAGE_LOCAL_DIR`                                                   | optional (`uploads`)        | —             | —                            | —                   |
-| `IMAGE_STORAGE_SUPABASE_URL`                                                | with `supabase`             | —             | ✅                           | —                   |
-| `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`                                   | with `supabase` 🔒          | —             | ✅ 🔒                        | —                   |
-| `IMAGE_STORAGE_SUPABASE_BUCKET`                                             | `menu-images-dev`           | —             | `menu-images`                | —                   |
-| `PAYMENT_PROOFS_LOCAL_DIR`                                                  | optional (`payment-proofs`) | —             | —                            | —                   |
-| `PAYMENT_PROOFS_SUPABASE_BUCKET` (private bucket)                           | with `supabase`             | —             | `payment-proofs`             | —                   |
-| `INITIAL_ADMIN_USERNAME` / `_EMAIL` / `_PASSWORD`                           | for `db:seed` 🔒            | —             | first deploy only 🔒         | —                   |
-| `WHATSAPP_VERIFY_TOKEN`, `_APP_SECRET`, `_ACCESS_TOKEN`, `_PHONE_NUMBER_ID` | optional 🔒 (test number)   | —             | ✅ 🔒 (all four or none)     | —                   |
-| `WHATSAPP_GRAPH_API_VERSION`                                                | optional                    | —             | optional                     | —                   |
-| `WHATSAPP_CATALOG_ID`                                                       | optional                    | —             | ✅                           | —                   |
-| `WHATSAPP_CATALOG_PRODUCT_LINK`                                             | optional (public https)     | —             | ✅                           | —                   |
-| `GEMINI_API_KEY`                                                            | optional 🔒                 | —             | ✅ 🔒                        | —                   |
-| `GEMINI_MODEL`, `_FALLBACK_MODELS`, `_THINKING_LEVEL`, `_TIMEOUT_MS`        | optional                    | —             | optional                     | —                   |
-| `PAYMENT_GATEWAY`                                                           | `fake` (or unset)           | —             | `wompi` (when keys exist)    | —                   |
-| `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`                                  | sandbox 🔒                  | —             | ✅ 🔒 with `wompi`           | —                   |
-| `WOMPI_API_URL`                                                             | optional                    | —             | optional                     | —                   |
-| `PUBLIC_API_URL`                                                            | your tunnel                 | —             | Render URL                   | —                   |
-| `RENDER_DEPLOY_HOOK_URL`                                                    | —                           | —             | —                            | ✅ 🔒 (deploy)      |
-| `API_HEALTH_URL` (variable, not secret)                                     | —                           | —             | —                            | ✅ (deploy)         |
+| Variable                                                                    | Local `.env`              | CI (workflow) | Render (backend)             | GitHub `production` |
+| --------------------------------------------------------------------------- | ------------------------- | ------------- | ---------------------------- | ------------------- |
+| `NODE_ENV`                                                                  | `development`             | `test`        | `production`                 | —                   |
+| `PORT`                                                                      | `3000`                    | `3000`        | auto (do not set)            | —                   |
+| `LOG_LEVEL`                                                                 | `debug`                   | `error`       | `info`                       | —                   |
+| `APP_VERSION`                                                               | —                         | —             | — (`RENDER_GIT_COMMIT` auto) | —                   |
+| `DATABASE_URL`                                                              | Docker                    | dummy         | ✅ 🔒 Supabase pooler        | —                   |
+| `DIRECT_URL`                                                                | Docker                    | dummy         | ✅ 🔒 Supabase pooler        | ✅ 🔒 (migrations)  |
+| `JWT_SECRET`                                                                | ✅ 🔒 your own            | dummy         | auto-generated 🔒            | —                   |
+| `ALLOWED_ORIGINS`                                                           | optional                  | —             | ✅ required (Vercel URL)     | —                   |
+| `TRUST_PROXY_HOPS`                                                          | `0`                       | —             | ✅ required (`1`)            | —                   |
+| `IMAGE_STORAGE_DRIVER`                                                      | `local` or `supabase`     | —             | `supabase` (required)        | —                   |
+| `IMAGE_STORAGE_LOCAL_DIR`                                                   | optional (`uploads`)      | —             | —                            | —                   |
+| `IMAGE_STORAGE_SUPABASE_URL`                                                | with `supabase`           | —             | ✅                           | —                   |
+| `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`                                   | with `supabase` 🔒        | —             | ✅ 🔒                        | —                   |
+| `IMAGE_STORAGE_SUPABASE_BUCKET`                                             | `menu-images-dev`         | —             | `menu-images`                | —                   |
+| `INITIAL_ADMIN_USERNAME` / `_EMAIL` / `_PASSWORD`                           | for `db:seed` 🔒          | —             | first deploy only 🔒         | —                   |
+| `WHATSAPP_VERIFY_TOKEN`, `_APP_SECRET`, `_ACCESS_TOKEN`, `_PHONE_NUMBER_ID` | optional 🔒 (test number) | —             | ✅ 🔒 (all four or none)     | —                   |
+| `WHATSAPP_GRAPH_API_VERSION`                                                | optional                  | —             | optional                     | —                   |
+| `WHATSAPP_CATALOG_ID`                                                       | optional                  | —             | ✅                           | —                   |
+| `WHATSAPP_CATALOG_PRODUCT_LINK`                                             | optional (public https)   | —             | ✅                           | —                   |
+| `GEMINI_API_KEY`                                                            | optional 🔒               | —             | ✅ 🔒                        | —                   |
+| `GEMINI_MODEL`, `_FALLBACK_MODELS`, `_THINKING_LEVEL`, `_TIMEOUT_MS`        | optional                  | —             | optional                     | —                   |
+| `PAYMENT_GATEWAY`                                                           | `fake` (or unset)         | —             | `wompi` (when keys exist)    | —                   |
+| `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`                                  | sandbox 🔒                | —             | ✅ 🔒 with `wompi`           | —                   |
+| `WOMPI_API_URL`                                                             | optional                  | —             | optional                     | —                   |
+| `PUBLIC_API_URL`                                                            | your tunnel               | —             | Render URL                   | —                   |
+| `RENDER_DEPLOY_HOOK_URL`                                                    | —                         | —             | —                            | ✅ 🔒 (deploy)      |
+| `API_HEALTH_URL` (variable, not secret)                                     | —                         | —             | —                            | ✅ (deploy)         |
 
 **Vercel (frontend):** no environment variables. The API path is fixed to `/api` and
 `apps/frontend/vercel.json` rewrites it to Render ([ADR 0003](../decisions/0003-same-origin-api.md)).

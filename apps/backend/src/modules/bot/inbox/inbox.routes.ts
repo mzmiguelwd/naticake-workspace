@@ -13,6 +13,7 @@ export function createInboxRouter(controller: InboxController): Router {
 
   router.get(INBOX_PATHS.list, ...view, controller.list);
   router.get(INBOX_PATHS.detail, ...view, controller.detail);
+  router.get(INBOX_PATHS.media, ...view, controller.media);
   router.post(INBOX_PATHS.take, ...act, controller.take);
   router.post(INBOX_PATHS.reply, ...act, controller.reply);
   router.post(INBOX_PATHS.release, ...act, controller.release);

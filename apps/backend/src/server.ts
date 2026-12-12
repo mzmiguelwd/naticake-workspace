@@ -24,11 +24,7 @@ import {
   createOnlinePayments,
   type OrderCustomerNotifier,
 } from './modules/online-payments/index.js';
-import {
-  createProofStorage,
-  createTransferPayments,
-  resolveProofStorageConfig,
-} from './modules/transfer-payments/index.js';
+import { createTransferPayments } from './modules/transfer-payments/index.js';
 import { createWhatsAppClient } from './modules/whatsapp/index.js';
 import { createWhatsAppCatalog } from './modules/whatsapp-catalog/index.js';
 import { prisma } from './shared/db/prisma.js';
@@ -65,7 +61,8 @@ const onlinePayments = createOnlinePayments(paymentsConfig, {
   logger,
 });
 const transferPayments = createTransferPayments({
-  storage: createProofStorage(resolveProofStorageConfig(env)),
+  // Proofs stay in WhatsApp: staff open them through the API, nothing is stored here.
+  downloadMedia: whatsappMessenger ? (mediaId) => whatsappMessenger.downloadMedia(mediaId) : null,
   notify: (orderId, text) => notifyOrderCustomer(orderId, text),
   logger,
 });

@@ -432,7 +432,7 @@ model Payment {
   status          PaymentStatus @default(PENDING)
   amount          Decimal       @db.Decimal(12, 2)
   reference       String?       // Transaction number / bank reference
-  proofUrl        String?       // Storage key of the transfer proof (private: served to staff only)
+  proofMediaId    String?       // WhatsApp media id of the transfer proof (opened on demand, never stored)
   rejectionReason String?       // Reason when the payment is rejected
   confirmedById   String?
   confirmedAt     DateTime?

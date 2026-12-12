@@ -29,9 +29,9 @@ that still holds one loses it at the next pricing, with a notice (RF-HU23-6).
 1. `modules/whatsapp` verifies the signature, answers `200` and calls `handleInbound`.
 2. `conversation/conversation.inbound.ts` normalizes the phone and, serialized per phone (`PhoneQueue`), records the message (`conversation/conversation.repository.ts`): resolves or creates the customer (`isTest` from `TestPhone`), reuses the open session or opens a new one, and stores a `USER` `ChatMessage` deduplicated by `waMessageId`.
 3. Unsupported types (audio, video, stickers, location) get a fixed fallback reply. Images and
-   PDFs go to `onFile`: the transfer payments module attaches them as a proof to the customer's
-   only open order (even when the bot is paused or a person has the chat), and anything unclear
-   hands the chat to a person.
+   PDFs go to `onFile`: the transfer payments module records them as the proof of the customer's
+   only open order (keeping only WhatsApp's media id, even when the bot is paused or a person has
+   the chat), and the chat goes to a person, who verifies the payment or picks the order.
 4. Supported messages schedule the session in `BurstDebouncer`: the bot answers 2 s after the customer's last message, so a burst gets one reply.
 5. The session processor builds and sends the reply. With `GEMINI_API_KEY` it is the LLM orchestrator (`llm/llm.orchestrator.ts`); without it, the guided flow repeats its options. `conversation/conversation.outbound.ts` splits the reply in chunks of at most 1,500 characters and stores each as an `ASSISTANT` message.
 
@@ -77,6 +77,9 @@ so the operator can retry or call.
 - `POST /chats/:id/messages` (`chats:handoff`): staff reply, prefixed with their first name and
   stored with `sentById`. Writing to a chat still with the bot takes it first. Refused after
   24 h without customer messages (Meta only accepts templates then).
+- `GET /chats/:id/messages/:messageId/media` (`chats:view`): a photo or PDF the customer sent,
+  fetched from WhatsApp for that request (`private, no-store`); other file types are never
+  served. Conversations whose customer has a transfer proof waiting carry `hasPendingTransfer`.
 - `POST /chats/:id/release` (`chats:handoff`): HANDOFF → ACTIVE with the flow restarted (the
   cart is kept) and a short "back to the assistant" message to the customer.
 

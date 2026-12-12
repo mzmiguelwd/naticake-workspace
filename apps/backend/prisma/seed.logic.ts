@@ -32,6 +32,7 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.combosView,
   PERMISSIONS.chatsView,
   PERMISSIONS.chatsHandoff,
+  PERMISSIONS.transfersVerify,
 ];
 
 // Cocina also hands orders over and tells the customer: in a small shop roles overlap.
@@ -40,9 +41,10 @@ const KITCHEN_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.kdsView,
   PERMISSIONS.ordersAdvanceKitchen,
   PERMISSIONS.ordersDeliver,
-  // Either view can answer a customer waiting for a person.
+  // Either view can answer a customer waiting for a person, and verify a transfer there.
   PERMISSIONS.chatsView,
   PERMISSIONS.chatsHandoff,
+  PERMISSIONS.transfersVerify,
 ];
 
 /**

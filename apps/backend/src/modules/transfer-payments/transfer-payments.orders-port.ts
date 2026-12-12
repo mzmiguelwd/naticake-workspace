@@ -1,9 +1,10 @@
 import { AppError } from '../../shared/errors/app-error.js';
 import {
   claimPaymentReminder,
+  confirmOrderTransfer,
   ORDER_EVENTS,
   orderEvents,
-  reviewTransferPayment,
+  rejectTransferProof,
   setPaymentDue,
   submitTransferProof,
   transitionOrder,
@@ -14,7 +15,8 @@ import type { TransferOrdersPort } from './transfer-payments.service.js';
 /** Real implementation of the orders port, on the orders module's public API. */
 export const transferOrdersPort: TransferOrdersPort = {
   submitTransferProof,
-  reviewTransferPayment,
+  confirmOrderTransfer,
+  rejectTransferProof,
   setPaymentDue,
   claimPaymentReminder,
 

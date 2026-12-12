@@ -4,17 +4,17 @@ import { createTransferPaymentsController } from './transfer-payments.controller
 import type { TransferPaymentsService } from './transfer-payments.service.js';
 
 export const TRANSFER_PATHS = {
-  pending: '/',
+  forSession: '/',
   proof: '/:paymentId/proof',
-  confirm: '/:paymentId/confirm',
   reject: '/:paymentId/reject',
+  confirm: '/orders/:orderId/confirm',
 } as const;
 
 /** Guards are injected so tests can exercise the routes without real tokens. */
 export interface TransferRouteGuards {
   authenticate: RequestHandler;
-  /** payments:confirm: whoever confirms payments in Caja reviews the proofs. */
-  requireConfirmPayment: RequestHandler;
+  /** transfers:verify: whoever answers chats (Caja and Cocina by default). */
+  requireVerify: RequestHandler;
 }
 
 export function createTransferPaymentsRouter(
@@ -23,12 +23,12 @@ export function createTransferPaymentsRouter(
 ): Router {
   const router = Router();
   const controller = createTransferPaymentsController(service);
-  const reviewers = [guards.authenticate, guards.requireConfirmPayment];
+  const verifiers = [guards.authenticate, guards.requireVerify];
 
-  router.get(TRANSFER_PATHS.pending, ...reviewers, controller.listPending);
-  router.get(TRANSFER_PATHS.proof, ...reviewers, controller.getProof);
-  router.post(TRANSFER_PATHS.confirm, ...reviewers, controller.confirm);
-  router.post(TRANSFER_PATHS.reject, ...reviewers, controller.reject);
+  router.get(TRANSFER_PATHS.forSession, ...verifiers, controller.listForSession);
+  router.get(TRANSFER_PATHS.proof, ...verifiers, controller.getProof);
+  router.post(TRANSFER_PATHS.reject, ...verifiers, controller.reject);
+  router.post(TRANSFER_PATHS.confirm, ...verifiers, controller.confirm);
 
   return router;
 }

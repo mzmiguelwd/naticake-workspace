@@ -40,7 +40,7 @@ const ERROR_MESSAGES = {
     'El nuevo total no puede ser menor al monto ya pagado. Reversa o ajusta el pago primero.',
   invalidOrderEdit: 'Los datos del pedido no cumplen con las reglas de validación.',
   paymentNotFound: 'Pago no encontrado.',
-  paymentAlreadyReviewed: 'Otra persona ya revisó este comprobante. Actualiza la lista.',
+  paymentAlreadyReviewed: 'Otra persona ya revisó este comprobante.',
 } as const;
 
 /** Factories, not instances: each thrown error must capture its own stack trace. */

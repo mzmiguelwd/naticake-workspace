@@ -12,12 +12,14 @@ import {
   createTransferPaymentsService,
   type TransferPaymentsService,
 } from './transfer-payments.service.js';
-import type { ProofStorage } from './transfer-payments.storage.js';
-import type { TransferCustomerNotifier } from './transfer-payments.types.js';
+import type {
+  TransferCustomerNotifier,
+  WhatsAppMediaDownloader,
+} from './transfer-payments.types.js';
 
 export interface TransferPaymentsRuntime {
   service: TransferPaymentsService;
-  /** Staff review API, mounted by server.ts at /transfer-payments. */
+  /** Review API used from Chats, mounted by server.ts at /transfer-payments. */
   router: Router;
   /** Starts the every-minute reminders and expirations. Returns a stop function. */
   startDueJob(): () => void;
@@ -25,11 +27,12 @@ export interface TransferPaymentsRuntime {
 
 /** Composition root of bank transfer payments (WhatsApp orders while no gateway is active). */
 export function createTransferPayments({
-  storage,
+  downloadMedia,
   notify,
   logger,
 }: {
-  storage: ProofStorage;
+  /** Opens proofs from WhatsApp on demand (null when WhatsApp is not configured). */
+  downloadMedia: WhatsAppMediaDownloader;
   notify: TransferCustomerNotifier;
   logger: Logger;
 }): TransferPaymentsRuntime {
@@ -37,7 +40,7 @@ export function createTransferPayments({
   const service = createTransferPaymentsService({
     repository: transferPaymentsRepository,
     orders: transferOrdersPort,
-    storage,
+    downloadMedia,
     notify,
     getSettings: () => settingsService.getSettings(),
     logger: transferLogger,
@@ -47,7 +50,7 @@ export function createTransferPayments({
     service,
     router: createTransferPaymentsRouter(service, {
       authenticate,
-      requireConfirmPayment: requirePermission(PERMISSIONS.paymentsConfirm),
+      requireVerify: requirePermission(PERMISSIONS.transfersVerify),
     }),
     startDueJob() {
       const timer = setInterval(() => {

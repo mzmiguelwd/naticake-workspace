@@ -83,6 +83,36 @@ export const inboxRepository = {
     return count === 1;
   },
 
+  /** Phones (of those given) with a transfer proof waiting for review on an open order. */
+  async findPendingTransferPhones(phones: string[], isTest: boolean): Promise<Set<string>> {
+    if (phones.length === 0) return new Set();
+    const orders = await prisma.order.findMany({
+      where: {
+        customerPhone: { in: phones },
+        isTest,
+        source: 'WHATSAPP',
+        status: { not: 'CANCELLED' },
+        payments: { some: { status: 'PENDING', method: 'BANK_TRANSFER' } },
+      },
+      select: { customerPhone: true },
+      distinct: ['customerPhone'],
+    });
+    return new Set(orders.flatMap((order) => (order.customerPhone ? [order.customerPhone] : [])));
+  },
+
+  /** WhatsApp media id of a file the customer sent in this conversation. */
+  async findMessageMedia(
+    sessionId: string,
+    messageId: string,
+    isTest: boolean,
+  ): Promise<string | null> {
+    const message = await prisma.chatMessage.findFirst({
+      where: { id: messageId, sessionId, session: { isTest }, mediaId: { not: null } },
+      select: { mediaId: true },
+    });
+    return message?.mediaId ?? null;
+  },
+
   /** HANDOFF → ACTIVE with a clean flow (the cart is kept). */
   async release(
     sessionId: string,

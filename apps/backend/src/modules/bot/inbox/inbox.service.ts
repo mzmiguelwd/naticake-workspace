@@ -1,5 +1,5 @@
 import { isWithinFreeTextWindow } from '../conversation/conversation.window.js';
-import { INBOX_MESSAGES } from './inbox.constants.js';
+import { INBOX_MESSAGES, INBOX_VIEWABLE_MEDIA } from './inbox.constants.js';
 import { inboxErrors } from './inbox.errors.js';
 import { toMessageDto, toSessionDto } from './inbox.mapper.js';
 import type { InboxDeps, InboxStatusFilter } from './inbox.types.js';
@@ -21,15 +21,41 @@ export function createInboxService(deps: InboxDeps) {
         deps.listSessions(isTest, status, at),
         deps.countWaiting(isTest, at),
       ]);
-      return { data: rows.map((row) => toSessionDto(row, at)), waiting };
+      const pending = await deps.findPendingTransferPhones(
+        rows.map((row) => row.customerPhone),
+        isTest,
+      );
+      return {
+        data: rows.map((row) => toSessionDto(row, at, pending.has(row.customerPhone))),
+        waiting,
+      };
     },
 
     async get(sessionId: string, isTest: boolean) {
       const { session, messages } = await openConversation(sessionId, isTest);
+      const pending = await deps.findPendingTransferPhones([session.customerPhone], isTest);
       return {
-        session: toSessionDto(session, now()),
+        session: toSessionDto(session, now(), pending.has(session.customerPhone)),
         messages: messages.map(toMessageDto),
       };
+    },
+
+    /**
+     * A photo or PDF the customer sent, fetched from WhatsApp for this request only: the app
+     * keeps no copy. Other file types are never served (they could carry active content).
+     */
+    async media(sessionId: string, messageId: string, isTest: boolean) {
+      const mediaId = await deps.findMessageMedia(sessionId, messageId, isTest);
+      if (!mediaId || !deps.downloadMedia) throw inboxErrors.mediaNotFound();
+      let file: { data: Buffer; mimeType: string };
+      try {
+        file = await deps.downloadMedia(mediaId);
+      } catch (error) {
+        throw inboxErrors.mediaUnavailable(error);
+      }
+      const mimeType = file.mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+      if (!INBOX_VIEWABLE_MEDIA.has(mimeType)) throw inboxErrors.mediaNotFound();
+      return { data: file.data, mimeType };
     },
 
     /** Staff takes a conversation from the bot (the bot stops answering it). */
