@@ -40,7 +40,8 @@ export function CatalogFilters({ filters, onChange, categories }: Readonly<Catal
           ariaLabel={M.searchLabel}
         />
 
-        <div className="grid grid-cols-2 gap-3 sm:flex">
+        {/* Stacked on phones so the full option text fits; side by side from sm up. */}
+        <div className="flex flex-col gap-3 sm:flex-row">
           {categories.length > 0 && (
             <FilterSelect
               icon={Tag}
