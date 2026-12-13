@@ -110,7 +110,6 @@ export interface SeedClient extends RbacSyncClient {
 
 export interface SeedConfig {
   initialAdminUsername: string;
-  initialAdminEmail?: string | null;
   initialAdminPassword: string;
 }
 
@@ -184,7 +183,6 @@ export async function bootstrapAdmin(
     await prisma.user.create({
       data: {
         username: config.initialAdminUsername,
-        email: config.initialAdminEmail ?? null,
         name: 'Administrador inicial',
         passwordHash: await hashPassword(config.initialAdminPassword),
         isActive: true,

@@ -1,8 +1,8 @@
-# Product Backlog Archive — Completed in `v1.0.0`
+# Product Backlog Archive — Core POS Baseline
 
-Historical record of stories and capabilities delivered, tested, and deployed in **`v1.0.0`** (568 automated tests passing: 518 backend + 50 frontend).
+Historical record of stories and capabilities delivered, tested, and deployed in the **core POS baseline** (M1 and core M2, before the first public release `v1.0.0`) (568 automated tests passing: 518 backend + 50 frontend).
 
-| ID           | Title                                          | Epic  | Implementation Notes in `v1.0.0`                                                                                                    |
+| ID           | Title                                          | Epic  | Implementation Notes                                                                                                                      |
 | ------------ | ---------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **HT-01**    | Project initialization & Zod env validation    | EP-01 | Node 24, strict TypeScript, `/health` returning `{ status, version }`                                                               |
 | **HT-02**    | Initial Prisma migration & SQL integrity rules | EP-01 | CHECKs, `isTest` trigger, partial index, RLS, `verify_init.sql`                                                                     |
@@ -32,7 +32,7 @@ Historical record of stories and capabilities delivered, tested, and deployed in
 | **Extra**    | Partial order editing & audit log              | EP-06 | `PATCH /orders/:id` (`orders/editing/`) recording `OrderAuditLog` without altering `Order.status`                                   |
 | **Extra**    | Sales events management                        | Extra | `modules/events` (`ACTIVE` / `CLOSED`) + `/events` and `/events/:id` frontend views                                                 |
 
-## Key Architectural Evolutions Captured in `v1.0.0`
+## Key Architectural Evolutions Captured in the Core POS Baseline
 
 1. **Decoupled Fulfillment & Payments:** `Order.status` (`PENDING`, `IN_PREPARATION`, `READY`, `DELIVERED`, `CANCELLED`) was decoupled from `Order.paymentStatus` (`UNPAID`, `PARTIALLY_PAID`, `PAID`), enabling POS workflows with partial or deferred payments while preserving strict integer-cent accounting.
 2. **Always-On Sandbox for `DEV`:** Instead of a client-toggled `/sandbox/enable` switch, `DEV` users always operate with `isTest = true` derived server-side from `SystemRole.DEV`.

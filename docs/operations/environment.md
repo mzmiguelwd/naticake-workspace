@@ -35,7 +35,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `IMAGE_STORAGE_SUPABASE_URL`                                                | with `supabase`           | —             | ✅                            | —                   |
 | `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`                                   | with `supabase` 🔒        | —             | ✅ 🔒                         | —                   |
 | `IMAGE_STORAGE_SUPABASE_BUCKET`                                             | `menu-images-dev`         | —             | `menu-images`                 | —                   |
-| `INITIAL_ADMIN_USERNAME` / `_EMAIL` / `_PASSWORD`                           | for `db:seed` 🔒          | —             | — (seed runs from your shell) | —                   |
+| `INITIAL_ADMIN_USERNAME` / `_PASSWORD`                                      | for `db:seed` 🔒          | —             | — (seed runs from your shell) | —                   |
 | `WHATSAPP_VERIFY_TOKEN`, `_APP_SECRET`, `_ACCESS_TOKEN`, `_PHONE_NUMBER_ID` | optional 🔒 (test number) | —             | ✅ 🔒 (all four or none)      | —                   |
 | `WHATSAPP_GRAPH_API_VERSION`                                                | optional                  | —             | optional                      | —                   |
 | `WHATSAPP_CATALOG_ID`                                                       | optional                  | —             | ✅                            | —                   |

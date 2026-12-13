@@ -35,7 +35,6 @@ function createSeedHarness(initialAdminCount = 0) {
 
 const seedConfig = {
   initialAdminUsername: 'admin',
-  initialAdminEmail: 'admin@naticake.test',
   initialAdminPassword: 'UnaClaveSegura2026!',
 };
 
@@ -81,7 +80,7 @@ describe('seedDatabase', () => {
     expect(userCreate).toHaveBeenCalledTimes(1);
     expect(userCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        email: seedConfig.initialAdminEmail,
+        username: seedConfig.initialAdminUsername,
         name: 'Administrador inicial',
         passwordHash: '$argon2id$hashed-password',
         isActive: true,

@@ -68,7 +68,8 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 - `VITE_API_URL` removed (the frontend always calls `/api`, ADR 0003).
 - `APP_VERSION`, falling back to Render's `RENDER_GIT_COMMIT`, so the app does not depend on the
   host's variable name.
-- `INITIAL_ADMIN_EMAIL` documented; `render.yaml` lists every production variable.
+- `render.yaml` lists every production variable. `INITIAL_ADMIN_EMAIL` was later removed:
+  sign-in uses the username, and the email is optional in the profile.
 - Renames apply in Render with the first production release (`docs/operations/deployment.md`, section 7).
 
 ## Phase 4–6 changes worth knowing
