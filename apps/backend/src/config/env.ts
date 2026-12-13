@@ -122,6 +122,12 @@ const envSchema = z
       .url()
       .refine(isPublicHttpsUrl, 'must be a public https URL (not localhost or a LAN address)')
       .optional(),
+    // Public privacy policy page (the web app's /privacidad). When set, the bot's greeting links to
+    // it: Ley 1581 de 2012 asks to inform customers how their data is used.
+    PRIVACY_POLICY_URL: z
+      .url()
+      .refine(isPublicHttpsUrl, 'must be a public https URL (not localhost or a LAN address)')
+      .optional(),
     WHATSAPP_GRAPH_API_VERSION: z
       .string()
       .regex(/^v\d+\.\d+$/)

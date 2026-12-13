@@ -19,6 +19,8 @@ export interface FlowEngineDeps {
     Partial<Pick<BotOutbound, 'productList'>>;
   /** Meta catalog linked to the number: products are offered with the native cart. */
   catalogId?: string | null;
+  /** Linked from the greeting so customers know how their data is used (null: no link). */
+  privacyPolicyUrl?: string | null;
   tools: ToolDependencies;
   getDeliveryPolicy(): Promise<string>;
   logger: Logger;

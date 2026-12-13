@@ -4,6 +4,8 @@ export const FLOW_MESSAGES = {
   greeting: (firstName: string | undefined) =>
     `¡Hola${firstName ? `, ${firstName}` : ''}! 👋 Bienvenido a *Naticake* 🍪\n\n`,
   mainMenuQuestion: '¿Qué quieres hacer?',
+  privacyNotice: (url: string) =>
+    `🔒 Usamos tus datos solo para gestionar tus pedidos. Política de privacidad: ${url}\n\n`,
   menuButtons: {
     order: '🍪 Hacer pedido',
     status: '📦 Mi pedido',

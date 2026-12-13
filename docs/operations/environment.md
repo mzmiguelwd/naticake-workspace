@@ -29,7 +29,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `DIRECT_URL`                                                                | Docker                    | dummy         | ✅ 🔒 Supabase pooler         | ✅ 🔒 (migrations)  |
 | `JWT_SECRET`                                                                | ✅ 🔒 your own            | dummy         | auto-generated 🔒             | —                   |
 | `ALLOWED_ORIGINS`                                                           | optional                  | —             | ✅ required (Vercel URL)      | —                   |
-| `TRUST_PROXY_HOPS`                                                          | `0`                       | —             | ✅ required (`1`)             | —                   |
+| `TRUST_PROXY_HOPS`                                                          | `0`                       | —             | ✅ required (`2`)             | —                   |
 | `IMAGE_STORAGE_DRIVER`                                                      | `local` or `supabase`     | —             | `supabase` (required)         | —                   |
 | `IMAGE_STORAGE_LOCAL_DIR`                                                   | optional (`uploads`)      | —             | —                             | —                   |
 | `IMAGE_STORAGE_SUPABASE_URL`                                                | with `supabase`           | —             | ✅                            | —                   |
@@ -40,6 +40,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `WHATSAPP_GRAPH_API_VERSION`                                                | optional                  | —             | optional                      | —                   |
 | `WHATSAPP_CATALOG_ID`                                                       | optional                  | —             | ✅                            | —                   |
 | `WHATSAPP_CATALOG_PRODUCT_LINK`                                             | optional (public https)   | —             | ✅                            | —                   |
+| `PRIVACY_POLICY_URL`                                                        | — (public https only)     | —             | ✅ (`/privacidad`)            | —                   |
 | `GEMINI_API_KEY`                                                            | optional 🔒               | —             | ✅ 🔒                         | —                   |
 | `GEMINI_MODEL`, `_FALLBACK_MODELS`, `_THINKING_LEVEL`, `_TIMEOUT_MS`        | optional                  | —             | optional                      | —                   |
 | `PAYMENT_GATEWAY`                                                           | `fake` (or unset)         | —             | `wompi` (when keys exist)     | —                   |

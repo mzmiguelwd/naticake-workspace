@@ -12,7 +12,10 @@ export function createMenuSteps(rt: FlowRuntime, steps: FlowSteps): MenuSteps {
   return {
     async mainMenu(greeting, prefix) {
       context.flow = idleFlow();
-      const hello = greeting ? FLOW_MESSAGES.greeting(rt.firstName) : '';
+      const privacyUrl = rt.deps.privacyPolicyUrl;
+      const hello = greeting
+        ? `${FLOW_MESSAGES.greeting(rt.firstName)}${privacyUrl ? FLOW_MESSAGES.privacyNotice(privacyUrl) : ''}`
+        : '';
       await send.buttons(withPrefix(prefix, `${hello}${FLOW_MESSAGES.mainMenuQuestion}`), [
         { id: FLOW_IDS.order, title: FLOW_MESSAGES.menuButtons.order },
         { id: FLOW_IDS.status, title: FLOW_MESSAGES.menuButtons.status },

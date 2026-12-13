@@ -27,7 +27,9 @@ const session: ChatSessionSnapshot = {
   expiresAt: NOW,
 };
 
-function setup(options: { catalogId?: string; productListFails?: boolean } = {}) {
+function setup(
+  options: { catalogId?: string; productListFails?: boolean; privacyPolicyUrl?: string } = {},
+) {
   const outbound = {
     productList: vi.fn(
       async (
@@ -98,6 +100,7 @@ function setup(options: { catalogId?: string; productListFails?: boolean } = {})
   const engine = createFlowEngine({
     outbound,
     catalogId: options.catalogId ?? null,
+    privacyPolicyUrl: options.privacyPolicyUrl ?? null,
     tools,
     getDeliveryPolicy: async () => 'El domicilio lo pagas al recibir.',
     logger,
@@ -135,7 +138,19 @@ describe('guided flow', () => {
     ).resolves.toBe(true);
 
     expect(outbound.buttons.mock.calls[0]?.[1]).toContain('Miguel');
+    expect(outbound.buttons.mock.calls[0]?.[1]).not.toContain('Política de privacidad');
     expect(lastButtons(outbound)).toEqual([FLOW_IDS.order, FLOW_IDS.status, FLOW_IDS.human]);
+  });
+
+  it('links the privacy policy in the greeting when one is configured', async () => {
+    const { type, tap, outbound } = setup({ privacyPolicyUrl: 'https://naticake.test/privacidad' });
+
+    await type('Hola', { isNewSession: true });
+    expect(outbound.buttons.mock.calls[0]?.[1]).toContain('https://naticake.test/privacidad');
+
+    // Only the greeting carries it, not every return to the menu.
+    await tap(FLOW_IDS.status);
+    expect(outbound.buttons.mock.calls.at(-1)?.[1]).not.toContain('privacidad');
   });
 
   it('completes a delivery order end to end with only valid times offered', async () => {

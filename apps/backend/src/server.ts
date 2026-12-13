@@ -109,6 +109,7 @@ const botRuntime = createBotRuntime({
   // Proofs are always accepted: staff can review a transfer even when links are active.
   proofs: transferPayments.service,
   catalogId: whatsappCatalog?.catalogId ?? null,
+  privacyPolicyUrl: env.PRIVACY_POLICY_URL ?? null,
   logger,
 });
 notifyOrderCustomer = botRuntime.notifyOrderCustomer;

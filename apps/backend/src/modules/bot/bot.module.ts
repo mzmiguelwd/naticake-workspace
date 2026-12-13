@@ -57,6 +57,8 @@ export interface BotRuntimeOptions {
   llm: LlmProvider | null;
   /** Meta catalog id for the native cart (null: list messages). */
   catalogId?: string | null;
+  /** Privacy policy linked from the greeting (null: no link). */
+  privacyPolicyUrl?: string | null;
   /** Null: the bot says the team will send how to pay. */
   payments: BotPayments | null;
   /** Null: files are stored in the chat only, for a person to look at. */
@@ -95,6 +97,7 @@ export function createBotRuntime({
   payments,
   proofs = null,
   catalogId = null,
+  privacyPolicyUrl = null,
   logger,
 }: BotRuntimeOptions): BotRuntime {
   if (!messenger) {
@@ -149,6 +152,7 @@ export function createBotRuntime({
   const flowEngine = createFlowEngine({
     outbound,
     catalogId,
+    privacyPolicyUrl,
     tools: toolDependencies,
     getDeliveryPolicy: async () => (await settingsService.getSettings()).deliveryPolicyText,
     logger: botLogger,
