@@ -54,7 +54,7 @@ const SALES_MOCK: ReportResponse<SalesReportData> = {
     byCategory: [{ categoryId: 1, categoryName: 'Galletas', unitsSold: 24, grossAmount: '264000' }],
     byPaymentMethod: [],
     byCombo: [],
-    byEvent: [],
+    byChannel: [],
   },
 };
 

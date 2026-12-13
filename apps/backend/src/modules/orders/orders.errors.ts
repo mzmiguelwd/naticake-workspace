@@ -17,6 +17,8 @@ export const ORDERS_ERROR_CODES = {
   orderNotEditable: 'ORDER_NOT_EDITABLE',
   totalBelowPaidAmount: 'TOTAL_BELOW_PAID_AMOUNT',
   invalidOrderEdit: 'INVALID_ORDER_EDIT',
+  paymentNotFound: 'PAYMENT_NOT_FOUND',
+  paymentAlreadyReviewed: 'PAYMENT_ALREADY_REVIEWED',
 } as const;
 
 /** Messages shown to the end user (Spanish). */
@@ -37,10 +39,19 @@ const ERROR_MESSAGES = {
   totalBelowPaidAmount:
     'El nuevo total no puede ser menor al monto ya pagado. Reversa o ajusta el pago primero.',
   invalidOrderEdit: 'Los datos del pedido no cumplen con las reglas de validación.',
+  paymentNotFound: 'Pago no encontrado.',
+  paymentAlreadyReviewed: 'Otra persona ya revisó este comprobante.',
 } as const;
 
 /** Factories, not instances: each thrown error must capture its own stack trace. */
 export const ordersErrors = {
+  paymentNotFound: () =>
+    httpErrors.notFound(ORDERS_ERROR_CODES.paymentNotFound, ERROR_MESSAGES.paymentNotFound),
+  paymentAlreadyReviewed: () =>
+    httpErrors.conflict(
+      ORDERS_ERROR_CODES.paymentAlreadyReviewed,
+      ERROR_MESSAGES.paymentAlreadyReviewed,
+    ),
   orderNotFound: () =>
     httpErrors.notFound(ORDERS_ERROR_CODES.orderNotFound, ERROR_MESSAGES.orderNotFound),
 

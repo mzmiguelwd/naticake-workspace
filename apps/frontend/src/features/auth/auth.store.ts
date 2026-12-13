@@ -1,14 +1,9 @@
 import { create } from 'zustand';
 
 import { AuthApiError, authApi } from './auth.api';
-import {
-  AUTH_MESSAGES,
-  HTTP_UNAUTHORIZED,
-  LANDING_ROUTES,
-  NETWORK_ERROR_STATUS,
-  ROLE_NAMES,
-} from './auth.constants';
+import { AUTH_MESSAGES } from './auth.constants';
 import type { AuthUser } from './auth.types';
+import { HTTP_STATUS } from '../../lib/http-status';
 
 type SessionEndReason = 'user' | 'expired';
 
@@ -47,7 +42,7 @@ function update(patch: Partial<AuthState>): void {
 function toAuthError(error: unknown): AuthApiError {
   return error instanceof AuthApiError
     ? error
-    : new AuthApiError(AUTH_MESSAGES.loginFailed, NETWORK_ERROR_STATUS);
+    : new AuthApiError(AUTH_MESSAGES.loginFailed, HTTP_STATUS.noResponse);
 }
 
 let initializationPromise: Promise<void> | null = null;
@@ -117,7 +112,7 @@ export const authStore = {
           user: null,
           isLoading: false,
           isInitialized: true,
-          error: authError.status === HTTP_UNAUTHORIZED ? null : authError,
+          error: authError.status === HTTP_STATUS.unauthorized ? null : authError,
         });
       }
     })();
@@ -140,13 +135,13 @@ export const authStore = {
       try {
         const response = await authApi.refresh();
         if (epoch !== sessionEpoch)
-          throw new AuthApiError(AUTH_MESSAGES.invalidSession, HTTP_UNAUTHORIZED);
+          throw new AuthApiError(AUTH_MESSAGES.invalidSession, HTTP_STATUS.unauthorized);
         update({ accessToken: response.accessToken, user: response.user, error: null });
         void loadPermissions(response.accessToken, epoch);
         return response.accessToken;
       } catch (error) {
         const authError = toAuthError(error);
-        if (authError.status === HTTP_UNAUTHORIZED && epoch === sessionEpoch)
+        if (authError.status === HTTP_STATUS.unauthorized && epoch === sessionEpoch)
           clearSession('expired');
         throw authError;
       } finally {
@@ -211,13 +206,4 @@ export function can(state: Pick<AuthState, 'user' | 'permissions'>, permission: 
 
 export function useCan(permission: string): boolean {
   return useStore((state) => can(state, permission));
-}
-
-export function getLandingRoute(user: AuthUser): string {
-  if (user.role.systemRole === 'ADMIN') return LANDING_ROUTES.admin;
-  if (user.role.systemRole === 'DEV') return LANDING_ROUTES.dev;
-  if (user.role.name === ROLE_NAMES.kitchen) return LANDING_ROUTES.kitchen;
-
-  // Cashier and any other role land on the point of sale.
-  return LANDING_ROUTES.cashier;
 }

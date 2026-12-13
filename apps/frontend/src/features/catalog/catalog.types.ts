@@ -12,6 +12,8 @@ export type Product = {
   imageUrl: string | null;
   prepTimeMinutes: number;
   isActive: boolean;
+  /** false: sold only at the store; Caja sells it, the WhatsApp bot does not offer it. */
+  availableOnWhatsApp: boolean;
   categoryId: number;
   createdAt?: string;
   updatedAt?: string;
@@ -32,6 +34,7 @@ export type ProductPayload = {
   categoryId: number;
   prepTimeMinutes: number;
   isActive: boolean;
+  availableOnWhatsApp: boolean;
   image?: string;
   imageUrl?: string;
 };

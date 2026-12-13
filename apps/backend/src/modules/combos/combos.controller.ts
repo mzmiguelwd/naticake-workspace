@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { httpErrors } from '../../shared/errors/app-error.js';
+import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import {
   comboIdParamSchema,
   createComboSchema,
@@ -9,53 +9,34 @@ import {
 } from './combos.schemas.js';
 import { combosService } from './combos.service.js';
 
-function throwValidation(message?: string): never {
-  throw httpErrors.unprocessable('VALIDATION_ERROR', message ?? 'Datos inválidos.');
-}
-
+/** Invalid input throws a ZodError: the global handler answers 422 with errors per field. */
 export function createCombosController() {
   return {
     async list(req: Request, res: Response): Promise<void> {
-      const parsed = listCombosQuerySchema.safeParse(req.query);
-      if (!parsed.success) throwValidation(parsed.error.issues[0]?.message);
-
-      const data = await combosService.list(parsed.data);
-      res.status(200).json({ data });
+      const query = listCombosQuerySchema.parse(req.query);
+      res.status(HTTP_STATUS.ok).json({ data: await combosService.list(query) });
     },
 
     async detail(req: Request, res: Response): Promise<void> {
-      const parsed = comboIdParamSchema.safeParse(req.params);
-      if (!parsed.success) throwValidation(parsed.error.issues[0]?.message);
-
-      const data = await combosService.getById(parsed.data.id);
-      res.status(200).json({ data });
+      const { id } = comboIdParamSchema.parse(req.params);
+      res.status(HTTP_STATUS.ok).json({ data: await combosService.getById(id) });
     },
 
     async create(req: Request, res: Response): Promise<void> {
-      const parsed = createComboSchema.safeParse(req.body);
-      if (!parsed.success) throwValidation(parsed.error.issues[0]?.message);
-
-      const data = await combosService.create(parsed.data);
-      res.status(201).json({ data });
+      const input = createComboSchema.parse(req.body);
+      res.status(HTTP_STATUS.created).json({ data: await combosService.create(input) });
     },
 
     async update(req: Request, res: Response): Promise<void> {
-      const params = comboIdParamSchema.safeParse(req.params);
-      if (!params.success) throwValidation(params.error.issues[0]?.message);
-
-      const body = updateComboSchema.safeParse(req.body);
-      if (!body.success) throwValidation(body.error.issues[0]?.message);
-
-      const data = await combosService.update(params.data.id, body.data);
-      res.status(200).json({ data });
+      const { id } = comboIdParamSchema.parse(req.params);
+      const input = updateComboSchema.parse(req.body);
+      res.status(HTTP_STATUS.ok).json({ data: await combosService.update(id, input) });
     },
 
     async remove(req: Request, res: Response): Promise<void> {
-      const params = comboIdParamSchema.safeParse(req.params);
-      if (!params.success) throwValidation(params.error.issues[0]?.message);
-
-      await combosService.remove(params.data.id);
-      res.status(204).send();
+      const { id } = comboIdParamSchema.parse(req.params);
+      await combosService.remove(id);
+      res.status(HTTP_STATUS.noContent).end();
     },
   };
 }

@@ -2,9 +2,9 @@ import { Minus, Plus } from 'lucide-react';
 
 import type { MenuProduct } from '../../../catalog/catalog.types';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
-import { CURRENCY_SYMBOL } from '../../pos.constants';
-
-const MAX_QUANTITY_PER_PRODUCT = 50;
+import { CURRENCY_SYMBOL } from '../../../../utils/currency';
+import { MAX_QUANTITY_PER_PRODUCT } from '../../pos.constants';
+import { BULK_ENTRY_MESSAGES as M } from './bulk-entry.constants';
 
 interface BulkProductRowProps {
   product: MenuProduct;
@@ -42,7 +42,7 @@ export function BulkProductRow({
           type="button"
           disabled={disabled || quantity <= 0}
           onClick={() => onChangeQuantity(product.id, Math.max(0, quantity - 1))}
-          aria-label={`Quitar una unidad de ${product.name}`}
+          aria-label={M.removeUnit(product.name)}
           className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-variant/40 bg-surface text-on-surface transition-colors hover:border-primary/50 active:scale-95 disabled:opacity-40"
         >
           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -55,7 +55,7 @@ export function BulkProductRow({
           max={MAX_QUANTITY_PER_PRODUCT}
           value={quantity}
           disabled={disabled}
-          aria-label={`Cantidad de ${product.name}`}
+          aria-label={M.quantityOf(product.name)}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => {
             const parsed = Number.parseInt(event.target.value, 10);
@@ -73,7 +73,7 @@ export function BulkProductRow({
           onClick={() =>
             onChangeQuantity(product.id, Math.min(MAX_QUANTITY_PER_PRODUCT, quantity + 1))
           }
-          aria-label={`Agregar una unidad de ${product.name}`}
+          aria-label={M.addUnit(product.name)}
           className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary transition-colors hover:bg-primary/20 active:scale-95 disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />

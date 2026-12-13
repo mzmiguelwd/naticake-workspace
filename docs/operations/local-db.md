@@ -21,7 +21,7 @@ npm run db:sync-rbac --workspace=@naticake/backend         # sync RBAC catalog (
 npm run dev:backend
 ```
 
-- **Product Images:** Local development defaults to `IMAGE_STORAGE_DRIVER="local"`. Uploaded images are stored under `apps/backend/uploads/` (gitignored) and served via the Vite `/uploads` proxy. In production, `IMAGE_STORAGE_DRIVER="supabase"` stores them in Supabase Storage (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET="menu-images"`).
+- **Product Images:** Local development defaults to `IMAGE_STORAGE_DRIVER="local"`. Uploaded images are stored under `apps/backend/uploads/` (gitignored) and served via the Vite `/uploads` proxy. In production, `IMAGE_STORAGE_DRIVER="supabase"` stores them in Supabase Storage (`IMAGE_STORAGE_SUPABASE_URL`, `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`, `IMAGE_STORAGE_SUPABASE_BUCKET="menu-images"`).
 - **Creating New Migrations:** Run `npm run db:migrate:dev` locally. Local Postgres permits creating Prisma's shadow database, which Supabase restricts.
 
 ### Verify Integrity Rules Locally

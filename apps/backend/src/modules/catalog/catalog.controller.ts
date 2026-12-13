@@ -9,9 +9,10 @@ import {
   updateCategorySchema,
   updateProductSchema,
 } from './catalog.schemas.js';
+import type { ProductService } from './catalog.service.js';
 import * as catalogService from './catalog.service.js';
 
-export function createCatalogController() {
+export function createCatalogController(productService: ProductService) {
   return {
     async listCategories(_req: Request, res: Response): Promise<void> {
       res.status(HTTP_STATUS.ok).json(await catalogService.listCategories());
@@ -44,20 +45,20 @@ export function createCatalogController() {
     async createProduct(req: Request, res: Response): Promise<void> {
       const input = createProductSchema.parse(req.body);
 
-      res.status(HTTP_STATUS.created).json(await catalogService.createProduct(input));
+      res.status(HTTP_STATUS.created).json(await productService.createProduct(input));
     },
 
     async updateProduct(req: Request, res: Response): Promise<void> {
       const { id } = productIdParamSchema.parse(req.params);
       const input = updateProductSchema.parse(req.body);
 
-      res.status(HTTP_STATUS.ok).json(await catalogService.updateProduct(id, input));
+      res.status(HTTP_STATUS.ok).json(await productService.updateProduct(id, input));
     },
 
     async deleteProduct(req: Request, res: Response): Promise<void> {
       const { id } = productIdParamSchema.parse(req.params);
 
-      await catalogService.deleteProduct(id);
+      await productService.deleteProduct(id);
       res.status(HTTP_STATUS.noContent).end();
     },
 

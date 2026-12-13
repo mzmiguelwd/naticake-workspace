@@ -1,5 +1,9 @@
 export const MENU_SKELETON_CARDS = 4;
-export const CURRENCY_SYMBOL = '$';
+
+/** Same limits as the API (apps/backend/src/modules/orders/orders.constants.ts). */
+export const MAX_QUANTITY_PER_PRODUCT = 50;
+export const MAX_COMBO_QUANTITY = 50;
+export const MAX_TOTAL_QUANTITY = 99;
 
 /** Messages shown to the end user (Spanish). */
 export const POS_MESSAGES = {
@@ -19,6 +23,58 @@ export const POS_MESSAGES = {
   subtotal: 'Subtotal',
 } as const;
 
+/** Checkout (Mostrador): the panel with the cart and the order form. */
+export const CHECKOUT_MESSAGES = {
+  title: 'Resumen del pedido',
+  itemCount: (count: number) => `${count} ${count === 1 ? 'ítem' : 'ítems'}`,
+  selectedProducts: 'Productos seleccionados',
+  decrease: (name: string) => `Disminuir cantidad de ${name}`,
+  increase: (name: string) => `Aumentar cantidad de ${name}`,
+  remove: (name: string) => `Eliminar ${name}`,
+  initialStatus: 'Estado inicial',
+  deliveredNow: 'Entregado ahora',
+  toPrepare: 'Por preparar',
+  submit: (total: string) => `Confirmar pedido · ${total}`,
+  submitting: 'Procesando…',
+  unexpectedError: 'Ocurrió un error inesperado.',
+  created: (orderNumber: number) => `Pedido #${orderNumber} registrado`,
+  viewOrders: 'Ver pedidos',
+  viewOrder: 'Ver pedido',
+  filterByCategory: 'Filtrar por categoría',
+  allCategories: 'Todas',
+  combos: {
+    available: 'Combos disponibles',
+    clear: 'Quitar todo',
+    removeOne: (name: string) => `Quitar un ${name}`,
+    addOne: (name: string) => `Agregar otro ${name}`,
+  },
+  payment: {
+    title: 'Pago',
+    totalToPay: 'Total a pagar',
+    paid: 'Pagado',
+    pending: 'Pendiente',
+    methodUnspecified: 'Método no especificado',
+    specifyMethod: 'Especificar método',
+    pendingNote: 'El pedido quedará pendiente por cobrar.',
+    unspecified: 'No especificado',
+    removePayment: (method: string) => `Eliminar pago de ${method}`,
+    balance: 'Saldo pendiente:',
+    overpaid: (amount: string) =>
+      `Los pagos registrados superan el total por ${amount}. Elimina y vuelve a agregar el pago.`,
+    amountToPay: 'Monto a abonar',
+    withoutMethod: 'Sin especificar método',
+    hide: 'Ocultar',
+    methods: { CASH: 'Efectivo', BANK_TRANSFER: 'Transf.', CARD: 'Tarjeta' },
+  },
+  product: {
+    description: 'Descripción',
+    noDescription: 'Este producto no tiene descripción registrada.',
+    close: 'Cerrar',
+    viewDetail: (name: string) => `Ver detalle de ${name}`,
+    add: (name: string) => `Agregar: ${name}`,
+  },
+} as const;
+
 export type PosTab = 'live' | 'manual' | 'orders';
 
 export const POS_TAB_IDS: PosTab[] = ['live', 'manual', 'orders'];
@@ -32,10 +88,9 @@ export const POS_TAB_LABELS: Record<PosTab, string> = {
 export const DEFAULT_POS_TAB: PosTab = 'live';
 export const POS_TAB_PARAM = 'tab';
 
-export const DISCOUNT_REASON_OPTIONS = [
-  'Cliente frecuente',
-  'Cortesía',
-  'Ajuste especial',
-] as const;
-
-export const OTHER_DISCOUNT_REASON = 'Otro';
+/** Header of the Caja screen. */
+export const POS_VIEW_MESSAGES = {
+  title: 'Caja',
+  subtitle: 'Registra ventas en mostrador, cargas en bloque y gestiona los pedidos del día.',
+  tabsLabel: 'Secciones de caja',
+} as const;

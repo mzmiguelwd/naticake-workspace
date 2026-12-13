@@ -5,7 +5,9 @@ export type OrderStatus = 'PENDING' | 'IN_PREPARATION' | 'READY' | 'DELIVERED' |
 export type OrderPaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
-export type PaymentMethod = 'UNSPECIFIED' | 'BANK_TRANSFER' | 'CARD' | 'CASH';
+export type OrderSource = 'WHATSAPP' | 'POS';
+/** PAYMENT_GATEWAY is set only by the online payment webhook, never chosen by staff. */
+export type PaymentMethod = 'UNSPECIFIED' | 'BANK_TRANSFER' | 'CARD' | 'CASH' | 'PAYMENT_GATEWAY';
 export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'REFUNDED';
 export type InitialOrderStatus = 'PENDING' | 'DELIVERED';
 
@@ -51,6 +53,8 @@ export type OrderListItem = {
   paymentStatus: OrderPaymentStatus;
   isTest: boolean;
   isBulkEntry?: boolean;
+  /** WhatsApp orders can be told they are ready / on their way. */
+  source: OrderSource;
   deliveryMethod: DeliveryMethod;
   deliveryAddress: string | null;
   deliveryNotes: string | null;

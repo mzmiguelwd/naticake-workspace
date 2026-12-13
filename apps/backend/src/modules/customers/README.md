@@ -8,11 +8,19 @@ All routes require authentication and the `customers:view` permission.
 
 - `GET /api/customers`: Paginated search by phone prefix (digits) or case-insensitive name fragment, strictly scoped to the caller's `isTest` mode.
 - `GET /api/customers/:phone`: Returns customer profile and up to 20 recent orders. Order `total` is included only when the caller has `orders:view_financials` (or `ADMIN`).
+- `PATCH /api/customers/:phone`: Edits the name and/or the phone. Requires `customers:manage` too. Both phones are locked in a stable order, a new phone must be free in both modes, and each change is written to `CustomerAuditLog` (`PHONE_CHANGED` or `PROFILE_UPDATED`) with an optional reason.
 
-## Public Service API
+## Architecture
+
+- `customers.identity.repository.ts`: The phone identity lock (`withPhoneIdentity`, `withPhoneIdentityInTransaction`, `lockCustomerPhones`). Every write that creates a customer or changes a phone goes through it.
+- `customers.repository.ts`: Search, detail with order stats, and profile edits.
+- `customers.service.ts`: Scope checks and the public API below.
+
+## Public API (`index.ts`)
 
 - `findOrCreateCustomer(phone, name?)`: Resolves or registers a customer in its own transaction with retry handling. Used by bots, jobs, and standalone callers.
 - `findOrCreateCustomerInTransaction(tx, phone, name, scope)`: Same resolution logic inside a caller-managed transaction (e.g., order creation).
+- `withPhoneIdentity(phone, operation)`: The lock itself, for modules that resolve customers in their own transaction (the WhatsApp bot).
 
 ## Invariants
 

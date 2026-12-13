@@ -1,10 +1,13 @@
 import type { DataScope } from '../../../shared/context/index.js';
 import { httpErrors } from '../../../shared/errors/app-error.js';
 import { logger } from '../../../shared/logger/index.js';
-import { MINUTE_MS } from '../../../shared/time/time.constants.js';
+import { fromCents, toCents } from '../../../shared/money/index.js';
+import { DAY_MS, MINUTE_MS } from '../../../shared/time/time.constants.js';
 import { orderEvents } from '../index.js';
 import {
   MAX_QUANTITY_PER_PRODUCT,
+  MAX_SCHEDULE_DAYS,
+  MAX_TOTAL_QUANTITY,
   ORDER_EVENTS,
   ORDERS_LOG_MESSAGES,
 } from '../orders.constants.js';
@@ -17,21 +20,10 @@ import type {
   OrderCreationRepository,
 } from './order-creation.types.js';
 
-const MAX_SCHEDULE_DAYS = 30;
 const MAX_BACKDATE_DAYS = 365;
-const DAY_MS = 24 * 60 * MINUTE_MS;
-const MAX_TOTAL_QUANTITY = 100;
 
 function fieldError(field: string, message: string) {
   return httpErrors.unprocessable('INVALID_ORDER', message, { field });
-}
-
-function toCents(amount: number): number {
-  return Math.round(amount * 100);
-}
-
-function fromCents(amount: number): number {
-  return amount / 100;
 }
 
 function mergeItems(items: { productId: string; quantity: number }[]) {
@@ -87,6 +79,7 @@ async function validateActiveEvent(
 async function resolveOrderItems(
   repository: OrderCreationRepository,
   rawItems: { productId: string; quantity: number }[],
+  source: OrderCreationActor['source'],
 ) {
   const items = mergeItems(rawItems);
   const products = await repository.findProductsByIds(items.map((item) => item.productId));
@@ -96,6 +89,10 @@ async function resolveOrderItems(
     const product = productsById.get(item.productId);
     if (!product?.isActive) {
       throw fieldError('items', 'Uno o más productos no existen o no están disponibles.');
+    }
+    // The bot never offers these; this keeps any other path from selling them on WhatsApp.
+    if (source === 'WHATSAPP' && !product.availableOnWhatsApp) {
+      throw fieldError('items', 'Uno o más productos solo se venden en el local.');
     }
 
     return { product, quantity: item.quantity };
@@ -270,7 +267,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
       const input = createOrderSchema.parse(body);
 
       await validateActiveEvent(repository, input.eventId);
-      const resolvedItems = await resolveOrderItems(repository, input.items);
+      const resolvedItems = await resolveOrderItems(repository, input.items, actor.source);
 
       const now = Date.now();
       const latestPreparationMinutes = Math.max(
@@ -307,6 +304,7 @@ export function createOrderCreationService(repository: OrderCreationRepository) 
         eventId: input.eventId ?? null,
         createdById: actor.createdById,
         source: actor.source,
+        chatSessionId: actor.chatSessionId ?? null,
         scope,
         deliveryMethod: input.deliveryMethod,
         deliveryAddress:

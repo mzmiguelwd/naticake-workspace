@@ -13,3 +13,5 @@ coverage
 **/prisma/migrations
 
 package-lock.json
+# Editor extension runtime files (GitHub Copilot Modernize), never project code
+.github/modernize

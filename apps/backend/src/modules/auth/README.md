@@ -13,7 +13,7 @@ Handles user authentication, session issuance and rotation (JWT + `HttpOnly` ref
 
 - `auth.routes.ts` / `auth.controller.ts`: HTTP transport, cookie management, and `Cache-Control: no-store` enforcement.
 - `auth.service.ts` / `auth.tokens.ts`: Login timing-attack mitigation (`DUMMY_PASSWORD_HASH`), HS256 JWT signing/verification, SHA-256 refresh token hashing, grace window (`REFRESH_GRACE_WINDOW_MS`), and reuse detection.
-- `auth.middleware.ts` / `auth.cache.ts` / `auth.permissions.ts`: `authenticate` verifies the Bearer JWT, loads user/permissions through a per-process TTL cache, and opens the `AsyncLocalStorage` `RequestContext`. Exports `requirePermission` and `requireAdmin`.
+- `auth.middleware.ts` / `auth.cache.ts` / `auth.permissions.ts`: `authenticate` verifies the Bearer JWT, loads user/permissions through a per-process TTL cache, and opens the `AsyncLocalStorage` `RequestContext`. Exports `requirePermission`.
 - `auth.origin-guard.ts` / `auth.rate-limit.ts`: CSRF origin validation for cookie routes and per-IP/email rate limiting.
 - `auth.repository.ts`: Prisma data access and transactional refresh token rotation.
 
@@ -23,4 +23,4 @@ Handles user authentication, session issuance and rotation (JWT + `HttpOnly` ref
 - `isTest` in `RequestContext` is derived strictly from `user.role.systemRole === 'DEV'`, never from client input.
 - Reusing a rotated refresh token outside the grace window revokes all active refresh tokens for that user.
 - Inactive users (`isActive = false`) are rejected across `login`, `refresh`, and `authenticate`, including `ADMIN`.
-- `ADMIN` bypasses explicit permission rows via `hasPermission` and `requireAdmin`.
+- `ADMIN` bypasses explicit permission rows via `hasPermission`.

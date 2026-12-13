@@ -133,20 +133,5 @@ export function createRequirePermission() {
   };
 }
 
-/** Restricts access to the Admin system role, regardless of permission rows. */
-export function createRequireAdmin(): RequestHandler {
-  return (req: Request, _res: Response, next: NextFunction): void => {
-    const user = req.user;
-
-    if (!user?.isActive) {
-      next(authErrors.unauthenticated());
-      return;
-    }
-
-    next(user.role.systemRole === 'ADMIN' ? undefined : httpErrors.forbidden());
-  };
-}
-
 export const authenticate: RequestHandler = createAuthenticate();
 export const requirePermission = createRequirePermission();
-export const requireAdmin = createRequireAdmin();

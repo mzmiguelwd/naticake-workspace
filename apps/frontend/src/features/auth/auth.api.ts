@@ -1,6 +1,7 @@
 import { ApiError } from '../../lib/api-error';
-import { AUTH_API_PATH, AUTH_MESSAGES, NETWORK_ERROR_STATUS } from './auth.constants';
+import { AUTH_API_PATH, AUTH_MESSAGES } from './auth.constants';
 import type { LoginResponse, MeResponse } from './auth.types';
+import { HTTP_STATUS } from '../../lib/http-status';
 
 type ErrorEnvelope = { error?: { code?: string; message?: string } };
 
@@ -35,7 +36,7 @@ async function authRequest<T>(
   try {
     response = await fetch(`${AUTH_API_PATH}${path}`, { ...init, credentials: 'include' });
   } catch {
-    throw new AuthApiError(AUTH_MESSAGES.network, NETWORK_ERROR_STATUS);
+    throw new AuthApiError(AUTH_MESSAGES.network, HTTP_STATUS.noResponse);
   }
 
   const data = (await response.json().catch(() => null)) as T | ErrorEnvelope | null;

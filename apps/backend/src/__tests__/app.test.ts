@@ -13,10 +13,11 @@ import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type AppDependencies, createApp } from '../app.js';
+import { GLOBAL_RATE_LIMIT } from '../shared/http/rate-limit.js';
 import { createLogger } from '../shared/logger/create-logger.js';
 
-// Mirrors the global limit configured in shared/http/rate-limit.ts.
-const GLOBAL_RATE_LIMIT = 100;
+/** Reaching the global limit takes hundreds of requests. */
+const MANY_REQUESTS_TIMEOUT_MS = 20_000;
 
 const silentLogger = createLogger({ level: 'silent' });
 
@@ -235,25 +236,29 @@ describe('access log privacy', () => {
 });
 
 describe('global rate limit', () => {
-  it('answers 429 with the standard envelope and Retry-After once the limit is exceeded', async () => {
+  it(
+    'answers 429 with the standard envelope and Retry-After once the limit is exceeded',
+    { timeout: MANY_REQUESTS_TIMEOUT_MS },
+    async () => {
+      const app = buildApp();
+
+      await Promise.all(
+        Array.from({ length: GLOBAL_RATE_LIMIT.limit }, () => request(app).get('/does-not-exist')),
+      );
+      const blocked = await request(app).get('/does-not-exist');
+
+      expect(blocked.status).toBe(429);
+      expect(blocked.headers['retry-after']).toBeDefined();
+      expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS');
+      expect(blocked.body.error.requestId).toBe(blocked.headers['x-request-id']);
+    },
+  );
+
+  it('never rate limits /health', { timeout: MANY_REQUESTS_TIMEOUT_MS }, async () => {
     const app = buildApp();
 
     await Promise.all(
-      Array.from({ length: GLOBAL_RATE_LIMIT }, () => request(app).get('/does-not-exist')),
-    );
-    const blocked = await request(app).get('/does-not-exist');
-
-    expect(blocked.status).toBe(429);
-    expect(blocked.headers['retry-after']).toBeDefined();
-    expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS');
-    expect(blocked.body.error.requestId).toBe(blocked.headers['x-request-id']);
-  });
-
-  it('never rate limits /health', async () => {
-    const app = buildApp();
-
-    await Promise.all(
-      Array.from({ length: GLOBAL_RATE_LIMIT + 10 }, () => request(app).get('/health')),
+      Array.from({ length: GLOBAL_RATE_LIMIT.limit + 10 }, () => request(app).get('/health')),
     );
 
     expect((await request(app).get('/health')).status).toBe(200);

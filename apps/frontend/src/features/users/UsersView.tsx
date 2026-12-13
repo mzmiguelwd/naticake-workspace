@@ -7,8 +7,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
-import { toApiError } from '../../hooks/useRequest';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
+import { toApiError } from '../../lib/api-error';
 import { toast } from '../../lib/toast.store';
 import { useAuthStore } from '../auth/auth.store';
 import { UserCard } from './components/UserCard';
@@ -16,16 +16,14 @@ import { UserFormDialog } from './components/UserFormDialog';
 import { UsersFilters } from './components/UsersFilters';
 import { usersApi } from './users.api';
 import { DeleteUserDialog } from './components/DeleteUserDialog';
-import { USERS_MESSAGES } from './users.constants';
+import { USERS_MESSAGES, USERS_VIEW_MESSAGES } from './users.constants';
 import { useUsersList } from './users.hooks';
 import type { CreateUserInput, UpdateUserInput, User } from './users.types';
+import { canChangeUserStatus, canEditUser, filterUsersOnPage } from './users.utils';
 
-/** Technical support accounts (DEV) are not managed from the staff UI. */
-const canEditUser = (user: User): boolean => user.role.systemRole !== 'DEV';
+const M = USERS_VIEW_MESSAGES;
 
-const canToggleUserStatus = (user: User, currentUserId: string | undefined): boolean =>
-  canEditUser(user) && user.id !== currentUserId;
-
+/** The team's accounts: create, edit, activate or deactivate and delete (when there is no activity). */
 export function UsersView() {
   const currentUser = useAuthStore((state) => state.user);
   const { users, filters, isLoading, error, reload, setStatus, setRole, setPage, goToFirstPage } =
@@ -86,24 +84,16 @@ export function UsersView() {
 
   const hasResults = !isLoading && !error && users !== null;
   const total = users?.pagination.total ?? 0;
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isSearching = searchQuery.trim().length > 0;
   const hasActiveFilters =
-    normalizedQuery.length > 0 || filters.status !== undefined || filters.roleId !== undefined;
+    isSearching || filters.status !== undefined || filters.roleId !== undefined;
+  const visibleUsers = useMemo(
+    () => filterUsersOnPage(users?.data ?? [], searchQuery),
+    [users, searchQuery],
+  );
+  const countLabel = isSearching ? M.pageResults(visibleUsers.length) : M.count(total);
 
-  const visibleUsers = useMemo(() => {
-    const items = users?.data ?? [];
-    if (!normalizedQuery) return items;
-
-    return items.filter((user) => {
-      const haystack = [user.name, user.username, user.email ?? ''].join(' ').toLowerCase();
-      return haystack.includes(normalizedQuery);
-    });
-  }, [users, normalizedQuery]);
-
-  let countLabel = `${total} usuario${total === 1 ? '' : 's'}`;
-  if (normalizedQuery) {
-    countLabel = `${visibleUsers.length} resultado${visibleUsers.length === 1 ? '' : 's'} en esta página`;
-  }
+  const question = userToToggle?.isActive ? M.toggle.deactivateQuestion : M.toggle.activateQuestion;
 
   function handleClearFilters() {
     setSearchQuery('');
@@ -114,11 +104,11 @@ export function UsersView() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
-        title="Equipo de trabajo"
-        description="Administra los accesos y cargos del equipo."
+        title={M.title}
+        description={M.description}
         actions={
           <Button icon={Plus} onClick={openCreate} className="w-full sm:w-auto">
-            Nuevo usuario
+            {M.create}
           </Button>
         }
       />
@@ -138,27 +128,19 @@ export function UsersView() {
       )}
 
       <div className="flex flex-col gap-3">
-        {isLoading && <LoadingState rows={6} />}
+        {isLoading && <ListSkeleton variant="row" rows={6} label={M.loading} />}
 
         {!isLoading && error && <ErrorState message={error} onRetry={reload} />}
 
         {hasResults && visibleUsers.length === 0 && (
           <EmptyState
             icon={Users}
-            title={
-              hasActiveFilters
-                ? 'No se encontraron usuarios con los filtros aplicados.'
-                : 'Aún no hay usuarios registrados'
-            }
-            description={
-              hasActiveFilters
-                ? 'Prueba ajustando la búsqueda, el cargo o el estado.'
-                : 'Crea el primer usuario para asignar accesos al sistema.'
-            }
+            title={hasActiveFilters ? M.noMatchesTitle : M.emptyTitle}
+            description={hasActiveFilters ? M.noMatchesDescription : M.emptyDescription}
             action={
               hasActiveFilters && (
                 <Button size="sm" variant="secondary" onClick={handleClearFilters}>
-                  Limpiar filtros
+                  {M.clearFilters}
                 </Button>
               )
             }
@@ -172,13 +154,13 @@ export function UsersView() {
               user={user}
               isCurrentUser={user.id === currentUser?.id}
               canEdit={canEditUser(user)}
-              canToggleStatus={canToggleUserStatus(user, currentUser?.id)}
+              canToggleStatus={canChangeUserStatus(user, currentUser?.id)}
               onEdit={() => openEdit(user)}
               onToggleStatus={() => {
                 setToggleError(null);
                 setUserToToggle(user);
               }}
-              canDelete={canToggleUserStatus(user, currentUser?.id)}
+              canDelete={canChangeUserStatus(user, currentUser?.id)}
               onDelete={() => {
                 setUserToDelete(user);
               }}
@@ -204,23 +186,15 @@ export function UsersView() {
 
       {userToToggle && (
         <ConfirmDialog
-          title={userToToggle.isActive ? 'Desactivar usuario' : 'Activar usuario'}
+          title={userToToggle.isActive ? M.toggle.deactivateTitle : M.toggle.activateTitle}
           description={
-            userToToggle.isActive ? (
-              <>
-                ¿Desactivar a{' '}
-                <strong className="font-bold text-on-surface">{userToToggle.name}</strong>? Perderá
-                el acceso al sistema.
-              </>
-            ) : (
-              <>
-                ¿Activar a{' '}
-                <strong className="font-bold text-on-surface">{userToToggle.name}</strong>? Podrá
-                volver a ingresar al sistema.
-              </>
-            )
+            <>
+              {question.before}{' '}
+              <strong className="font-bold text-on-surface">{userToToggle.name}</strong>
+              {question.after}
+            </>
           }
-          confirmLabel={userToToggle.isActive ? 'Desactivar' : 'Activar'}
+          confirmLabel={userToToggle.isActive ? M.toggle.deactivate : M.toggle.activate}
           variant={userToToggle.isActive ? 'danger' : 'primary'}
           isConfirming={isToggling}
           error={toggleError}

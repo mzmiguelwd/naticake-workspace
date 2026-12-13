@@ -11,23 +11,19 @@ import { useAuthStore } from '../../../auth/auth.store';
 import type { MenuProduct } from '../../../catalog/catalog.types';
 import { formatCatalogPrice } from '../../../catalog/catalog.utils';
 import type { CreatedOrder } from '../../../orders/orders.types';
+import { CURRENCY_SYMBOL } from '../../../../utils/currency';
 import {
-  CURRENCY_SYMBOL,
   MENU_SKELETON_CARDS,
   POS_MESSAGES,
   POS_TAB_PARAM,
+  CHECKOUT_MESSAGES,
+  MAX_QUANTITY_PER_PRODUCT,
+  MAX_TOTAL_QUANTITY,
 } from '../../pos.constants';
 import { useMenu, useMenuSections } from '../../pos.hooks';
-import { CheckoutDialog } from './CheckoutDialog';
+import type { CartLine } from './checkout.types';
+import { CheckoutPanel } from './CheckoutPanel';
 import { MenuProductCard } from './MenuProductCard';
-
-const MAX_QUANTITY_PER_PRODUCT = 50;
-const MAX_TOTAL_QUANTITY = 99;
-
-export type CartLine = {
-  product: MenuProduct;
-  quantity: number;
-};
 
 function MenuSkeleton() {
   return (
@@ -113,9 +109,9 @@ export function LiveCheckoutTab() {
   const handleOrderCreated = (order: CreatedOrder) => {
     setIsCartOpen(false);
     clearCart();
-    toast.success(`Pedido #${order.orderNumber} registrado`, {
+    toast.success(CHECKOUT_MESSAGES.created(order.orderNumber), {
       action: {
-        label: 'Ver pedidos',
+        label: CHECKOUT_MESSAGES.viewOrders,
         onClick: () => {
           void navigate(`/pos?${POS_TAB_PARAM}=orders`, { replace: true });
           window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -163,7 +159,7 @@ export function LiveCheckoutTab() {
 
         {allSections.length > 1 && (
           <fieldset
-            aria-label="Filtrar por categoría"
+            aria-label={CHECKOUT_MESSAGES.filterByCategory}
             className="-mx-4 flex gap-2 overflow-x-auto border-0 px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
           >
             <button
@@ -176,7 +172,7 @@ export function LiveCheckoutTab() {
                   : 'border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
               }`}
             >
-              Todas
+              {CHECKOUT_MESSAGES.allCategories}
             </button>
 
             {allSections.map((section) => {
@@ -248,7 +244,7 @@ export function LiveCheckoutTab() {
                   {totalItems}
                 </span>
               </span>
-              <span>Ver pedido</span>
+              <span>{CHECKOUT_MESSAGES.viewOrder}</span>
             </span>
             <span className="text-base tracking-wide tabular-nums">
               {CURRENCY_SYMBOL}
@@ -259,7 +255,7 @@ export function LiveCheckoutTab() {
       )}
 
       {isCartOpen && (
-        <CheckoutDialog
+        <CheckoutPanel
           cart={cart}
           subtotal={subtotal}
           onChangeQuantity={changeQuantity}

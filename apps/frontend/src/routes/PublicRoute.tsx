@@ -1,12 +1,13 @@
 import { Navigate, Outlet } from 'react-router-dom';
 
-import { getLandingRoute, useAuthStore } from '../features/auth/auth.store';
+import { useAuthStore } from '../features/auth/auth.store';
+import { getLandingRoute } from './navigation';
 
 export function PublicRoute() {
-  const { accessToken, user } = useAuthStore();
+  const state = useAuthStore();
 
-  if (accessToken && user) {
-    return <Navigate to={getLandingRoute(user)} replace />;
+  if (state.accessToken && state.user) {
+    return <Navigate to={getLandingRoute(state)} replace />;
   }
 
   return <Outlet />;

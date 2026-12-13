@@ -10,8 +10,9 @@ import {
 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
-import { roleLabel } from '../users.constants';
+import { roleLabel, USERS_VIEW_MESSAGES } from '../users.constants';
 import type { User } from '../users.types';
+import { getInitials } from '../users.utils';
 
 interface UserCardProps {
   user: User;
@@ -30,18 +31,9 @@ const ROLE_ICONS: Record<string, LucideIcon> = {
   Cashier: CreditCard,
 };
 
-function getInitials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'U'
-  );
-}
+const M = USERS_VIEW_MESSAGES.card;
 
+/** A team member: initials, name, username, email, role, status and the allowed actions. */
 export function UserCard({
   user,
   isCurrentUser,
@@ -75,7 +67,7 @@ export function UserCard({
               <p className="truncate text-base font-bold text-on-surface">{user.name}</p>
               {isCurrentUser && (
                 <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
-                  Tú
+                  {M.you}
                 </span>
               )}
             </div>
@@ -86,7 +78,7 @@ export function UserCard({
                   : 'border border-error/20 bg-error/10 text-error'
               }`}
             >
-              {user.isActive ? 'Activo' : 'Inactivo'}
+              {user.isActive ? M.active : M.inactive}
             </span>
           </div>
           <p className="mt-0.5 truncate text-sm font-medium text-on-surface-variant">
@@ -107,7 +99,7 @@ export function UserCard({
         <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-surface-variant/20 pt-3">
           {canEdit && (
             <Button size="sm" variant="secondary" icon={Pencil} onClick={onEdit}>
-              Editar
+              {M.edit}
             </Button>
           )}
           {canToggleStatus && (
@@ -117,12 +109,12 @@ export function UserCard({
               icon={Power}
               onClick={onToggleStatus}
             >
-              {user.isActive ? 'Desactivar' : 'Activar'}
+              {user.isActive ? M.deactivate : M.activate}
             </Button>
           )}
           {canDelete && (
             <Button size="sm" variant="dangerGhost" icon={Trash2} onClick={onDelete}>
-              Eliminar
+              {M.remove}
             </Button>
           )}
         </div>

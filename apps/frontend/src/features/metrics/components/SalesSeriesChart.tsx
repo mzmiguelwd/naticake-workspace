@@ -10,6 +10,7 @@ import {
 
 import type { SalesGroupBy, SalesSeriesPoint } from '../metrics.types';
 import { formatCop, formatShortBucket } from '../metrics.utils';
+import { METRICS_MESSAGES } from '../metrics.constants';
 
 interface SalesSeriesChartProps {
   series: SalesSeriesPoint[];
@@ -41,11 +42,11 @@ function SalesTooltip({ active, payload }: Readonly<CustomTooltipProps>) {
       </p>
       {point.deliveryFees > 0 && (
         <p className="text-xs tabular-nums text-on-surface-variant">
-          Domicilios: {formatCop(point.deliveryFees)}
+          {METRICS_MESSAGES.series.deliveryFees(formatCop(point.deliveryFees))}
         </p>
       )}
       <p className="text-xs text-on-surface-variant">
-        {point.ordersCount} {point.ordersCount === 1 ? 'pedido' : 'pedidos'}
+        {METRICS_MESSAGES.orders(point.ordersCount)}
       </p>
     </div>
   );
@@ -61,7 +62,7 @@ export function SalesSeriesChart({ series, groupBy }: Readonly<SalesSeriesChartP
   if (series.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-surface-variant/40 p-8 text-center text-sm text-on-surface-variant">
-        No hay ventas registradas en este periodo.
+        {METRICS_MESSAGES.series.empty}
       </p>
     );
   }

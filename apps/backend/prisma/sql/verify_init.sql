@@ -1,8 +1,9 @@
 -- ============================================================
 -- Naticake: integrity checks for the database rules Prisma cannot express
--- (CHECK constraints, the isTest trigger, the partial KDS index and RLS).
+-- (CHECK constraints, the isTest triggers, partial and unique partial indexes, default data
+-- and RLS).
 --
--- Apply ALL migrations first, then run:
+-- Apply the migrations first, then run:
 --   psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f apps/backend/prisma/sql/verify_init.sql
 -- CI does exactly that on every push, against an empty Postgres.
 --
@@ -215,7 +216,94 @@ BEGIN
     INSERT INTO _verify VALUES ('Order discount amount 0', 'OK: rejected');
   END;
 
+  -- 13) A test chat session for a real customer must fail (chat_sessions isTest trigger)
+  BEGIN
+    INSERT INTO chat_sessions (id, "customerPhone", "isTest", "lastCustomerMessageAt", "expiresAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', true, now(), now() + interval '1 day', now());
+    INSERT INTO _verify VALUES ('Chat session isTest differs from customer', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Chat session isTest differs from customer', 'OK: rejected');
+  END;
+
+  -- 14) One open (ACTIVE or HANDOFF) session per customer; closed sessions do not count
+  BEGIN
+    INSERT INTO chat_sessions (id, "customerPhone", "lastCustomerMessageAt", "expiresAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', now(), now() + interval '1 day', now());
+    INSERT INTO chat_sessions (id, "customerPhone", status, "closedAt", "lastCustomerMessageAt", "expiresAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'CLOSED', now(), now(), now(), now());
+    INSERT INTO _verify VALUES ('Open + closed session (control)', 'OK: accepted');
+  EXCEPTION WHEN OTHERS THEN
+    INSERT INTO _verify VALUES ('Open + closed session (control)', 'FAIL: ' || SQLERRM);
+  END;
+  BEGIN
+    INSERT INTO chat_sessions (id, "customerPhone", status, "handoffAt", "lastCustomerMessageAt", "expiresAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, '570000000001', 'HANDOFF', now(), now(), now() + interval '1 day', now());
+    INSERT INTO _verify VALUES ('Second open session for a customer', 'FAIL: allowed');
+  EXCEPTION WHEN unique_violation THEN
+    INSERT INTO _verify VALUES ('Second open session for a customer', 'OK: rejected');
+  END;
+
+  -- 15) A test payment link for a real order must fail (payment_links isTest trigger)
+  BEGIN
+    INSERT INTO payment_links (id, "orderId", provider, "providerLinkId", url, amount, "expiresAt", "isTest", "updatedAt")
+    VALUES (gen_random_uuid()::text, v_order_id, 'fake', 'verify-test', 'https://example.test/pay', 10000, now() + interval '1 hour', true, now());
+    INSERT INTO _verify VALUES ('Payment link isTest differs from order', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Payment link isTest differs from order', 'OK: rejected');
+  END;
+
+  -- 16) One ACTIVE payment link per order
+  BEGIN
+    INSERT INTO payment_links (id, "orderId", provider, "providerLinkId", url, amount, "expiresAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, v_order_id, 'fake', 'verify-1', 'https://example.test/pay/1', 10000, now() + interval '1 hour', now());
+    INSERT INTO _verify VALUES ('Active payment link (control)', 'OK: accepted');
+  EXCEPTION WHEN OTHERS THEN
+    INSERT INTO _verify VALUES ('Active payment link (control)', 'FAIL: ' || SQLERRM);
+  END;
+  BEGIN
+    INSERT INTO payment_links (id, "orderId", provider, "providerLinkId", url, amount, "expiresAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, v_order_id, 'fake', 'verify-2', 'https://example.test/pay/2', 10000, now() + interval '1 hour', now());
+    INSERT INTO _verify VALUES ('Second active payment link for an order', 'FAIL: allowed');
+  EXCEPTION WHEN unique_violation THEN
+    INSERT INTO _verify VALUES ('Second active payment link for an order', 'OK: rejected');
+  END;
+
+  -- 17) A PAID link without paidAt and transaction id must fail
+  BEGIN
+    INSERT INTO payment_links (id, "orderId", provider, "providerLinkId", url, amount, status, "expiresAt", "updatedAt")
+    VALUES (gen_random_uuid()::text, v_order_id, 'fake', 'verify-3', 'https://example.test/pay/3', 10000, 'PAID', now() + interval '1 hour', now());
+    INSERT INTO _verify VALUES ('PAID payment link without transaction', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('PAID payment link without transaction', 'OK: rejected');
+  END;
+
+  -- 18) Time to pay outside 10-1440 minutes must fail
+  BEGIN
+    UPDATE business_settings SET "paymentWindowMinutes" = 5 WHERE id = 1;
+    INSERT INTO _verify VALUES ('Payment window under 10 minutes', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Payment window under 10 minutes', 'OK: rejected');
+  END;
+
+  -- 19) Business settings is a single row (id = 1)
+  BEGIN
+    INSERT INTO business_settings (id, "updatedAt") VALUES (2, now());
+    INSERT INTO _verify VALUES ('Second business settings row', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Second business settings row', 'OK: rejected');
+  END;
+
+  -- 20) Opening hours: valid weekday and opening before closing
+  BEGIN
+    UPDATE business_hours SET "opensAtMinute" = 1080, "closesAtMinute" = 720 WHERE weekday = 1;
+    INSERT INTO _verify VALUES ('Opening hours closing before opening', 'FAIL: allowed');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO _verify VALUES ('Opening hours closing before opening', 'OK: rejected');
+  END;
+
   -- Cleanup (only the rows created above)
+  DELETE FROM payment_links WHERE "orderId" = v_order_id;
+  DELETE FROM chat_sessions WHERE "customerPhone" IN ('570000000001', '570000000002');
   DELETE FROM order_items WHERE "orderId" = v_order_id;
   DELETE FROM orders WHERE "customerPhone" IN ('570000000001', '570000000002');
   DELETE FROM products WHERE id = v_prod_id;
@@ -241,6 +329,13 @@ SELECT 'Partial KDS index',
                 AND indexdef LIKE '%''PENDING''%'
                 AND indexdef LIKE '%''IN_PREPARATION''%'
                 AND indexdef LIKE '%"isTest" = false%')
+            THEN 'OK' ELSE 'FAIL' END;
+
+-- The initial migration seeds the opening hours (7 days) and the settings row.
+INSERT INTO _verify
+SELECT 'Default business data',
+       CASE WHEN (SELECT count(*) FROM business_hours) = 7
+             AND (SELECT count(*) FROM business_settings WHERE id = 1) = 1
             THEN 'OK' ELSE 'FAIL' END;
 
 -- Reset the order numbering, but only when there are no orders (never on real data)

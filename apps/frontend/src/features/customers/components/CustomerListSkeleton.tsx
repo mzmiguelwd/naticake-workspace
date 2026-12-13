@@ -1,11 +1,13 @@
-﻿interface CustomerListSkeletonProps {
+import { CUSTOMERS_MESSAGES } from '../customers.constants';
+
+interface CustomerListSkeletonProps {
   rows?: number;
 }
 
 export function CustomerListSkeleton({ rows = 6 }: Readonly<CustomerListSkeletonProps>) {
   return (
     <output
-      aria-label="Cargando lista de clientes"
+      aria-label={CUSTOMERS_MESSAGES.loadingList}
       data-testid="customer-list-skeleton"
       className="flex flex-col gap-3 w-full animate-pulse"
     >
@@ -27,7 +29,7 @@ export function CustomerListSkeleton({ rows = 6 }: Readonly<CustomerListSkeleton
           <div className="w-16 h-6 rounded-lg bg-surface-variant/20 shrink-0" />
         </div>
       ))}
-      <span className="sr-only">Cargando clientes...</span>
+      <span className="sr-only">{CUSTOMERS_MESSAGES.loadingListHint}</span>
     </output>
   );
 }

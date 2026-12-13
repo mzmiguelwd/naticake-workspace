@@ -28,7 +28,13 @@ export const DUMMY_PASSWORD_HASH =
 
 export const BEARER_PREFIX = 'Bearer ';
 
+/** Failed sign-ins per client IP and username. */
 export const LOGIN_RATE_LIMIT = { windowMs: 15 * MINUTE_MS, limit: 5 } as const;
+/**
+ * Failed sign-ins per username from any IP. Caps guessing even if a caller reaches the API
+ * directly and forges X-Forwarded-For to look like many clients.
+ */
+export const LOGIN_ACCOUNT_RATE_LIMIT = { windowMs: 15 * MINUTE_MS, limit: 20 } as const;
 export const REFRESH_RATE_LIMIT = { windowMs: MINUTE_MS, limit: 60 } as const;
 
 export const RATE_LIMIT_ERROR_CODES = {

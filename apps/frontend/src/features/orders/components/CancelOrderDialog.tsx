@@ -6,11 +6,13 @@ import { Dialog } from '../../../components/ui/Dialog';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { formatCurrency } from '../../../utils/currency';
-import { CANCEL_REASON_MAX_LENGTH } from '../orders.constants';
+import {
+  CANCEL_ORDER_MESSAGES as M,
+  CANCEL_REASON_MAX_LENGTH,
+  CANCEL_REASON_MIN_LENGTH,
+} from '../orders.constants';
 import type { OrderStatus } from '../orders.types';
 import { OrderStatusBadge } from './OrderBadges';
-
-const MIN_REASON_LENGTH = 5;
 
 interface CancelOrderDialogProps {
   orderNumber: number;
@@ -23,6 +25,7 @@ interface CancelOrderDialogProps {
   onConfirm: (reason: string, refundConfirmed: boolean) => void;
 }
 
+/** Asks for a reason and, when money was paid, confirmation that it went back. */
 export function CancelOrderDialog({
   orderNumber,
   status,
@@ -37,7 +40,9 @@ export function CancelOrderDialog({
   const [refundConfirmed, setRefundConfirmed] = useState(false);
 
   const trimmedReason = reason.trim();
-  const isReasonValid = trimmedReason.length >= MIN_REASON_LENGTH;
+  const refundLabel =
+    refundAmount !== undefined && refundAmount > 0 ? formatCurrency(refundAmount) : null;
+  const isReasonValid = trimmedReason.length >= CANCEL_REASON_MIN_LENGTH;
   const isRefundValid = !requiresRefundConfirmation || refundConfirmed;
   const isDisabled = isCanceling || !isReasonValid || !isRefundValid;
 
@@ -53,11 +58,11 @@ export function CancelOrderDialog({
   };
 
   return (
-    <Dialog title={`Anular pedido #${orderNumber}`} size="md" onClose={handleClose}>
+    <Dialog title={M.title(orderNumber)} size="md" onClose={handleClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {status && (
           <div className="flex items-center justify-between rounded-xl border border-surface-variant/25 bg-surface-container-low/60 px-3.5 py-2.5">
-            <span className="text-xs font-semibold text-on-surface-variant">Estado actual</span>
+            <span className="text-xs font-semibold text-on-surface-variant">{M.currentStatus}</span>
             <OrderStatusBadge status={status} />
           </div>
         )}
@@ -65,27 +70,23 @@ export function CancelOrderDialog({
         <div className="flex items-start gap-3 rounded-xl border border-error/20 bg-error/10 p-3.5">
           <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
           <p className="text-xs leading-relaxed text-on-surface">
-            Esta acción <strong className="font-bold">no se puede deshacer</strong>. El pedido
-            quedará anulado y se excluirá de los ingresos y reportes de ventas.
+            {M.warning.before} <strong className="font-bold">{M.warning.strong}</strong>
+            {M.warning.after}
           </p>
         </div>
 
-        <FormField
-          id="cancel-order-reason"
-          label="Motivo de la anulación *"
-          hint={`Mínimo ${MIN_REASON_LENGTH} caracteres`}
-        >
+        <FormField id="cancel-order-reason" label={M.reasonLabel} hint={M.reasonHint}>
           {(aria) => (
             <textarea
               id="cancel-order-reason"
               {...aria}
               required
-              minLength={MIN_REASON_LENGTH}
+              minLength={CANCEL_REASON_MIN_LENGTH}
               maxLength={CANCEL_REASON_MAX_LENGTH}
               rows={3}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="Ej. El cliente desistió del pedido, producto agotado…"
+              placeholder={M.reasonPlaceholder}
               disabled={isCanceling}
               className={`${FORM_CONTROL_CLASS} resize-none`}
             />
@@ -99,13 +100,7 @@ export function CancelOrderDialog({
                 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
                 aria-hidden="true"
               />
-              <p className="text-xs font-medium leading-relaxed">
-                Este pedido ya tiene pagos confirmados
-                {refundAmount !== undefined && refundAmount > 0
-                  ? ` por ${formatCurrency(refundAmount)}`
-                  : ''}
-                . Confirma que devolviste el dinero al cliente antes de anularlo.
-              </p>
+              <p className="text-xs font-medium leading-relaxed">{M.paidWarning(refundLabel)}</p>
             </div>
 
             <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold">
@@ -116,13 +111,7 @@ export function CancelOrderDialog({
                 disabled={isCanceling}
                 className="mt-0.5 h-4 w-4 rounded border-amber-400 accent-primary"
               />
-              <span>
-                Confirmo que entregué la devolución
-                {refundAmount !== undefined && refundAmount > 0
-                  ? ` de ${formatCurrency(refundAmount)}`
-                  : ''}{' '}
-                al cliente
-              </span>
+              <span>{M.refundCheckbox(refundLabel)}</span>
             </label>
           </div>
         )}
@@ -131,16 +120,16 @@ export function CancelOrderDialog({
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button type="button" variant="secondary" disabled={isCanceling} onClick={handleClose}>
-            Volver
+            {M.back}
           </Button>
           <Button
             type="submit"
             variant="danger"
             disabled={isDisabled}
             isLoading={isCanceling}
-            loadingText="Anulando…"
+            loadingText={M.submitting}
           >
-            Confirmar anulación
+            {M.confirm}
           </Button>
         </div>
       </form>

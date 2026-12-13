@@ -1,15 +1,99 @@
-# Naticake Workspace
+# Naticake
 
-Full-stack TypeScript monorepo for **Naticake**, an order management, POS, kitchen display (KDS), catalog, events, and customer operations platform.
+**Order management for a real cookie business, built mobile first.** Counter sales, a live
+kitchen screen and a WhatsApp ordering bot, in one app the owner runs from her phone.
 
-## Tech Stack
+Before Naticake, every daily sale was written by hand into a WhatsApp chat and orders arrived as
+free-form messages. This app replaces that with:
+
+- **Caja (POS):** a checkout designed for one hand on a phone: products, combos, discounts,
+  customer, delivery or pickup, scheduling and split payments.
+- **Cocina (KDS):** the kitchen sees today's orders live (Server-Sent Events) and moves them
+  through _pendiente → en preparación → listo → entregado_.
+- **WhatsApp bot:** customers order from WhatsApp with buttons, lists and the native WhatsApp
+  cart; an LLM answers free text; staff take over any conversation from an inbox in the app.
+- **Online payments:** a single-use payment link per order (Wompi), confirmed by webhook and
+  re-read from the gateway before an order reaches the kitchen.
+- **Bank transfers:** without a gateway, the bot sends the payment instructions, the customer
+  sends the receipt, and staff confirm the money in the bank from the chat before the kitchen
+  sees it. Receipts stay in WhatsApp: the app keeps no copy.
+- **Back office:** orders, customers, catalog, combos, events and fairs, opening hours, staff and
+  sales metrics.
+
+> Source-visible for evaluation. All rights reserved: see [License](#license).
+
+## Screenshots
+
+The app is used mostly on a phone, so that is how it is shown. Taken with test data.
+
+<p align="center">
+  <img src="docs/screenshots/caja-checkout.jpeg" alt="Caja: checkout on a phone" width="240" />
+  <img src="docs/screenshots/pedidos-del-dia.jpeg" alt="Pedidos del día with the next action per order" width="240" />
+  <img src="docs/screenshots/whatsapp-bot.jpeg" alt="WhatsApp bot with the native cart" width="240" />
+  <img src="docs/screenshots/chats.jpeg" alt="Chats: staff answering a customer" width="240" />
+</p>
+
+## How it is built
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    PWA["React PWA<br/>(Vercel)"]
+    WA["WhatsApp<br/>customers"]
+  end
+  subgraph API["Express API (Render)"]
+    Orders["orders<br/>state machine"]
+    Bot["bot<br/>guided flow + LLM"]
+    KDS["kds<br/>SSE hub"]
+    Pay["online-payments"]
+    Transfer["transfer-payments<br/>proofs + staff review"]
+  end
+  DB[("PostgreSQL 17<br/>Supabase")]
+  Meta["Meta Cloud API"]
+  Wompi["Wompi"]
+  Gemini["Gemini"]
+
+  PWA -->|"/api, same origin"| Orders
+  KDS -.->|"live queue, SSE"| PWA
+  WA <--> Meta
+  Meta <-->|"webhook, messages"| Bot
+  Bot --> Orders
+  Bot --> Gemini
+  Pay <-->|"payment links, webhook"| Wompi
+  Pay --> Orders
+  Bot -->|"transfer proofs"| Transfer
+  Transfer --> Orders
+  Orders --> DB
+```
+
+- **Modular monolith:** each backend module is `routes → controller → service → repository`, and
+  modules only talk through their `index.ts`, enforced by a custom ESLint rule. Only repositories
+  touch the database; only one repository can change an order's status.
+- **Correct money:** integer cents everywhere; order transitions, edits and payments run in
+  `Serializable` transactions; the bot never computes prices, the server does.
+- **Test in production safely:** every read and write is scoped by `DataScope` (`isTest`). A
+  developer role and registered test phones create test data that never mixes with real sales,
+  so the WhatsApp bot can be tried end to end on the real number.
+- **Permissions, not roles, in code:** fine-grained permissions on every route; money and phone
+  numbers are stripped from responses when the user may not see them.
+- **Mobile-first UI rules:** a written guide decides page vs panel vs dialog, skeletons, copy and
+  16 px inputs ([UI patterns](docs/architecture/ui-patterns.md)).
+- **Quality gate:** 980+ automated tests (Vitest, Supertest); `npm run check` runs format, lint,
+  types, tests and build; CI applies migrations and deploys from `main` only, with actions pinned
+  to commit SHAs, CodeQL and Dependabot.
+
+More: [case study](docs/case-study.md) · [architecture](docs/architecture/backend.md) ·
+[decisions (ADRs)](docs/decisions/README.md) · [enterprise audit](docs/audit/README.md) ·
+[all docs](docs/README.md).
+
+## Tech stack
 
 - **Runtime:** Node.js 24 (`.nvmrc`) with npm workspaces (`ESM`)
 - **Backend (`@naticake/backend`):** Express 5, TypeScript, Prisma 7, PostgreSQL 17, Zod, Pino, Argon2, JWT, Vitest + Supertest
 - **Frontend (`@naticake/frontend`):** React 19, Vite, Tailwind CSS v4, React Router (lazy-loaded routes), Zustand, Vite PWA, Vitest
 - **Infrastructure & CI/CD:** Docker Compose (local Postgres), GitHub Actions, Render (API), Vercel (PWA), Supabase (PostgreSQL + Storage)
 
-## Repository Structure
+## Repository structure
 
 ```text
 naticake-workspace/
@@ -27,7 +111,7 @@ naticake-workspace/
 - **Node.js** `>= 24`
 - **Docker** & **Docker Compose** (for local PostgreSQL)
 
-## Local Development
+## Local development
 
 1. **Install dependencies**
 
@@ -43,14 +127,21 @@ naticake-workspace/
 
 3. **Configure environment variables**
 
-   Copy `.env.example` to `.env` inside `apps/backend/` (and `apps/frontend/` if applicable) and fill in the local values.
+   Copy `apps/backend/.env.example` to `apps/backend/.env` and fill in the values tagged `[local]`.
+   Set `INITIAL_ADMIN_USERNAME` and `INITIAL_ADMIN_PASSWORD` (12+ characters) for the first admin.
+   The frontend needs no `.env`: it calls `/api`, which Vite proxies to the backend.
 
-4. **Generate Prisma client and apply migrations**
+4. **Generate Prisma client, apply migrations and seed**
 
    ```bash
    npm run db:generate
    npm run db:migrate:dev
+   npm run db:seed --workspace=@naticake/backend
    ```
+
+   The seed creates the permissions, the roles and the first admin only where missing, so it is
+   safe to run again. To start over, run
+   `npx prisma migrate reset` in `apps/backend/` (it drops the local data, then migrates and seeds).
 
 5. **Run backend and frontend**
 
@@ -59,7 +150,7 @@ naticake-workspace/
    npm run dev:frontend
    ```
 
-## Root Scripts
+## Root scripts
 
 | Command                     | Description                                                                         |
 | --------------------------- | ----------------------------------------------------------------------------------- |
@@ -72,9 +163,20 @@ naticake-workspace/
 | `npm run db:up` / `db:down` | Starts or stops the local PostgreSQL container                                      |
 | `npm run db:status`         | Checks Prisma migration status                                                      |
 
-## Architecture Highlights
+## Team
 
-- **Test/Live Data Isolation:** Every domain read and write is scoped via `DataScope` (`isTest`), isolating `DEV` test data from live production data.
-- **RBAC & Financial Access:** Fine-grained permissions enforced at route and domain levels; monetary fields and payment logs are stripped when `orders:view_financials` is absent.
-- **Transactional Integrity:** Order state transitions, edits, and split payments run inside `Serializable` transactions with integer-cent monetary arithmetic.
-- **CI/CD Gate:** Merges to `main` run the full `check` suite, apply Prisma migrations (`prisma migrate deploy`), sync RBAC roles/permissions, and trigger the Render production deployment.
+Built by students of the Software Development Technology program at Universidad del Valle
+(Cali, Colombia), for a real client:
+
+- **Miguel Zuluaga:** developer, product owner (requirements and every decision with the client)
+  and work distribution across the team.
+- Leonardo Ríos
+- Emerson Albornoz
+- Laura Berrío
+- Felipe García
+- Keyner Meneses
+
+## License
+
+All rights reserved. The code is public so it can be read and evaluated; using it requires
+written permission. See [`LICENSE`](LICENSE). Security issues: see [`SECURITY.md`](SECURITY.md).

@@ -47,31 +47,6 @@ const adminSession = {
   },
 };
 
-describe('getLandingRoute', () => {
-  it.each([
-    ['Kitchen', null, '/kitchen'],
-    ['Cashier', null, '/pos'],
-    ['Admin', 'ADMIN', '/pos'],
-    ['Dev', 'DEV', '/dev'],
-  ] as const)('maps %s to %s', async (roleName, systemRole, expectedRoute) => {
-    const { getLandingRoute } = await import('../auth.store');
-
-    const route = getLandingRoute({
-      id: `${roleName}-id`,
-      username: roleName.toLowerCase(),
-      email: `${roleName.toLowerCase()}@naticake.test`,
-      name: roleName,
-      role: {
-        id: `${roleName}-role-id`,
-        name: roleName,
-        systemRole,
-      },
-    });
-
-    expect(route).toBe(expectedRoute);
-  });
-});
-
 describe('authStore session restoration', () => {
   beforeEach(() => {
     refreshRequest.mockReset();

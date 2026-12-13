@@ -13,9 +13,21 @@ export default defineConfig({
       manifest: {
         name: 'Naticake',
         short_name: 'Naticake',
-        description: 'Gestión de Naticake',
+        description: 'Pedidos, cocina, caja y WhatsApp de Naticake.',
         lang: 'es',
-        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+        // PNGs for installability (Android needs 192 and 512) and a full-bleed maskable icon
+        // whose cookie stays inside the safe zone; the SVG serves every other size.
+        icons: [
+          { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: '/pwa-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
         start_url: '/',
         scope: '/',
         display: 'standalone',

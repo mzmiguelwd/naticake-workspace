@@ -3,7 +3,6 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { Env } from '../../config/env.js';
-import { env } from '../../config/index.js';
 import { HTTP_STATUS } from '../../shared/http/http-status.js';
 import {
   IMAGE_EXTENSIONS,
@@ -26,13 +25,13 @@ export interface ImageStorage {
   remove(url: string): Promise<void>;
 }
 
-type StorageEnv = Pick<
+export type ImageStorageEnv = Pick<
   Env,
   | 'IMAGE_STORAGE_DRIVER'
   | 'IMAGE_STORAGE_LOCAL_DIR'
-  | 'SUPABASE_URL'
-  | 'SUPABASE_SERVICE_ROLE_KEY'
-  | 'SUPABASE_STORAGE_BUCKET'
+  | 'IMAGE_STORAGE_SUPABASE_URL'
+  | 'IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY'
+  | 'IMAGE_STORAGE_SUPABASE_BUCKET'
 >;
 
 const objectNameFor = (mimeType: ImageMimeType): string =>
@@ -129,7 +128,8 @@ export function createImageStorage(config: ImageStorageConfig): ImageStorage {
     : createSupabaseStorage(config);
 }
 
-function resolveImageStorageConfig(source: StorageEnv): ImageStorageConfig {
+/** Reads the storage settings from the validated env. Called by the composition root only. */
+export function resolveImageStorageConfig(source: ImageStorageEnv): ImageStorageConfig {
   if (source.IMAGE_STORAGE_DRIVER === 'local') {
     return {
       driver: 'local',
@@ -138,21 +138,20 @@ function resolveImageStorageConfig(source: StorageEnv): ImageStorageConfig {
   }
 
   // env.ts already rejects a supabase driver without these two values.
-  if (!source.SUPABASE_URL || !source.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!source.IMAGE_STORAGE_SUPABASE_URL || !source.IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error('Supabase image storage is not configured');
   }
 
   return {
     driver: 'supabase',
-    url: source.SUPABASE_URL,
-    serviceRoleKey: source.SUPABASE_SERVICE_ROLE_KEY,
-    bucket: source.SUPABASE_STORAGE_BUCKET,
+    url: source.IMAGE_STORAGE_SUPABASE_URL,
+    serviceRoleKey: source.IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY,
+    bucket: source.IMAGE_STORAGE_SUPABASE_BUCKET,
   };
 }
 
-export function getLocalImageDirectory(): string {
-  return path.resolve(process.cwd(), env.IMAGE_STORAGE_LOCAL_DIR);
-}
-
-/** Shared instance used by the service. */
-export const imageStorage: ImageStorage = createImageStorage(resolveImageStorageConfig(env));
+/** Used when no storage is configured (tests): uploads fail, removals are ignored. */
+export const unconfiguredImageStorage: ImageStorage = {
+  save: () => Promise.reject(catalogErrors.imageUploadFailed()),
+  remove: () => Promise.resolve(),
+};

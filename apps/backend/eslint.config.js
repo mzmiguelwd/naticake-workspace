@@ -1,6 +1,7 @@
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 
 import base from '../../eslint.config.base.js';
+import naticake from './eslint-rules/module-boundaries.js';
 
 // Backend ESLint config: shared base + backend-specific architecture rules.
 
@@ -15,7 +16,8 @@ const CONFIG_IMPORT_PATTERN = {
   message: 'Business layers receive configuration as parameters. Only composition roots read env.',
 };
 
-const RAW_SQL_MESSAGE = 'Raw SQL is only allowed in src/shared/db/raw.';
+const RAW_SQL_MESSAGE =
+  'Raw SQL is only allowed in src/shared/db/raw (shared helpers) and *.queries.ts files of a module.';
 const RAW_SQL_RESTRICTIONS = [
   '$queryRaw',
   '$executeRaw',
@@ -37,6 +39,13 @@ export default [
       'simple-import-sort/imports': 'error',
       'simple-import-sort/exports': 'error',
     },
+  },
+  {
+    // Modules depend on each other only through their index.ts (tests may reach inside).
+    files: ['src/modules/**/*.ts'],
+    ignores: ['src/**/__tests__/**'],
+    plugins: { naticake },
+    rules: { 'naticake/module-boundaries': 'error' },
   },
   {
     files: ['src/**/*.ts'],
@@ -69,8 +78,9 @@ export default [
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
   {
-    // Raw SQL is allowed here, but reading process.env still is not.
-    files: ['src/shared/db/raw/**/*.ts'],
+    // Raw SQL is allowed here, but reading process.env still is not. Helpers several modules use
+    // live in shared/db/raw; SQL only one module needs stays in that module's *.queries.ts.
+    files: ['src/shared/db/raw/**/*.ts', 'src/modules/**/*.queries.ts'],
     rules: { 'no-restricted-properties': ['error', PROCESS_ENV_RESTRICTION] },
   },
   {
@@ -79,17 +89,24 @@ export default [
     rules: { 'no-restricted-properties': ['error', ...RAW_SQL_RESTRICTIONS] },
   },
   {
-    // Order.status changes only through the state machine, whose single writer is
-    // orders.repository.ts. Cancelling payments and writing the history live there too.
+    // Order rows are written only by the orders module's repositories. Order.status changes
+    // only through the state machine, whose single writer is order-transitions.repository.ts;
+    // the editing and payments repositories write other fields and never status.
     files: ['src/**/*.ts'],
-    ignores: ['src/modules/orders/orders.repository.ts', 'src/**/__tests__/**'],
+    ignores: [
+      'src/modules/orders/transitions/order-transitions.repository.ts',
+      'src/modules/orders/editing/order-editing.repository.ts',
+      'src/modules/orders/payments/order-payments.repository.ts',
+      'src/**/__tests__/**',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
           selector:
             "CallExpression[callee.object.property.name='order'][callee.property.name=/^(update|updateMany|upsert)$/]",
-          message: 'Order.status is written only by orders.repository.ts. Use transitionOrder.',
+          message:
+            'Orders are written only by the orders repositories. Use transitionOrder to change status.',
         },
       ],
     },

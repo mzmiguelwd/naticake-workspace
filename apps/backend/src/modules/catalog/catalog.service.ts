@@ -1,40 +1,26 @@
 import { logger } from '../../shared/logger/index.js';
 import { catalogErrors } from './catalog.errors.js';
+import { CATALOG_EVENTS, catalogEvents } from './catalog.events.js';
+import { createImageLifecycle } from './catalog.images.js';
 import * as catalogRepository from './catalog.repository.js';
-import { imageStorage } from './catalog.storage.js';
+import type { ImageStorage } from './catalog.storage.js';
 import type {
   CreateCategoryInput,
   CreateProductInput,
-  ProductImageInput,
   UpdateCategoryInput,
   UpdateProductInput,
 } from './catalog.types.js';
 
-/** `isNew` marks files this request wrote, so a failed save can clean them up. */
-type StoredImage = { url: string | null; isNew: boolean };
-
 const IMAGE_CLEANUP_FAILED = 'Could not remove a product image';
 
-async function storeImage(image: ProductImageInput | null): Promise<StoredImage> {
-  if (image === null) return { url: null, isNew: false };
-  if (image.type === 'url') return { url: image.url, isNew: false };
-
-  return { url: await imageStorage.save(image), isNew: true };
-}
-
-/** Best effort: a leftover file must never fail a request that already succeeded. */
-async function removeImage(url: string | null): Promise<void> {
-  if (!url) return;
-
+/** Listener failures must never fail a request that already saved its change. */
+function publish(emit: () => void): void {
   try {
-    await imageStorage.remove(url);
+    emit();
   } catch (error) {
-    logger.warn({ err: error, imageUrl: url }, IMAGE_CLEANUP_FAILED);
+    logger.error({ err: error }, 'A catalog event listener failed');
   }
 }
-
-const discardImage = (stored: StoredImage): Promise<void> =>
-  stored.isNew ? removeImage(stored.url) : Promise.resolve();
 
 export function listCategories() {
   return catalogRepository.findCategories();
@@ -45,8 +31,14 @@ export function listProducts() {
 }
 
 /** The current menu. Also used by the bot, so it never depends on the HTTP request. */
+/** What the POS sells: every active product. */
 export function getMenu() {
   return catalogRepository.findMenu();
+}
+
+/** What the WhatsApp bot (guided flow and LLM) sells: active products not kept for the store. */
+export function getWhatsAppMenu() {
+  return catalogRepository.findMenu({ whatsAppOnly: true });
 }
 
 export async function createCategory(input: CreateCategoryInput) {
@@ -74,52 +66,64 @@ export async function deleteCategory(id: number): Promise<void> {
   if (result.status === 'has_products') throw catalogErrors.categoryHasProducts();
 }
 
-export async function createProduct({ image, ...data }: CreateProductInput) {
-  const stored = await storeImage(image);
+/** Product writes, which also store and clean up images. */
+export function createProductService(storage: ImageStorage) {
+  const images = createImageLifecycle(storage, { cleanupFailedMessage: IMAGE_CLEANUP_FAILED });
 
-  try {
-    const result = await catalogRepository.createProduct({ ...data, imageUrl: stored.url });
+  return {
+    async createProduct({ image, ...data }: CreateProductInput) {
+      const stored = await images.store(image);
 
-    if (result.status === 'category_not_found') throw catalogErrors.categoryNotFound();
+      try {
+        const result = await catalogRepository.createProduct({ ...data, imageUrl: stored.url });
 
-    return result.product;
-  } catch (error) {
-    await discardImage(stored);
+        if (result.status === 'category_not_found') throw catalogErrors.categoryNotFound();
 
-    throw error;
-  }
+        publish(() => catalogEvents.emit(CATALOG_EVENTS.productSaved, result.product));
+        return result.product;
+      } catch (error) {
+        await images.discard(stored);
+
+        throw error;
+      }
+    },
+
+    /** `image` undefined leaves the current image untouched; null removes it. */
+    async updateProduct(id: string, { image, ...changes }: UpdateProductInput) {
+      const stored = image === undefined ? undefined : await images.store(image);
+
+      try {
+        const result = await catalogRepository.updateProduct(
+          id,
+          stored === undefined ? changes : { ...changes, imageUrl: stored.url },
+        );
+
+        if (result.status === 'not_found') throw catalogErrors.productNotFound();
+        if (result.status === 'category_not_found') throw catalogErrors.categoryNotFound();
+
+        if (stored && result.previousImageUrl !== stored.url) {
+          await images.remove(result.previousImageUrl);
+        }
+
+        publish(() => catalogEvents.emit(CATALOG_EVENTS.productSaved, result.product));
+        return result.product;
+      } catch (error) {
+        if (stored) await images.discard(stored);
+
+        throw error;
+      }
+    },
+
+    async deleteProduct(id: string): Promise<void> {
+      const result = await catalogRepository.deleteProduct(id);
+
+      if (result.status === 'not_found') throw catalogErrors.productNotFound();
+      if (result.status === 'has_order_items') throw catalogErrors.productHasOrderItems();
+
+      await images.remove(result.imageUrl);
+      publish(() => catalogEvents.emit(CATALOG_EVENTS.productDeleted, { id }));
+    },
+  };
 }
 
-/** `image` undefined leaves the current image untouched; null removes it. */
-export async function updateProduct(id: string, { image, ...changes }: UpdateProductInput) {
-  const stored = image === undefined ? undefined : await storeImage(image);
-
-  try {
-    const result = await catalogRepository.updateProduct(
-      id,
-      stored === undefined ? changes : { ...changes, imageUrl: stored.url },
-    );
-
-    if (result.status === 'not_found') throw catalogErrors.productNotFound();
-    if (result.status === 'category_not_found') throw catalogErrors.categoryNotFound();
-
-    if (stored && result.previousImageUrl !== stored.url) {
-      await removeImage(result.previousImageUrl);
-    }
-
-    return result.product;
-  } catch (error) {
-    if (stored) await discardImage(stored);
-
-    throw error;
-  }
-}
-
-export async function deleteProduct(id: string): Promise<void> {
-  const result = await catalogRepository.deleteProduct(id);
-
-  if (result.status === 'not_found') throw catalogErrors.productNotFound();
-  if (result.status === 'has_order_items') throw catalogErrors.productHasOrderItems();
-
-  await removeImage(result.imageUrl);
-}
+export type ProductService = ReturnType<typeof createProductService>;

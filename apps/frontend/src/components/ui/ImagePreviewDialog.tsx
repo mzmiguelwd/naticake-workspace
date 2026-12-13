@@ -1,4 +1,5 @@
 import { Dialog } from './Dialog';
+import { UI_MESSAGES } from './ui.messages';
 
 interface ImagePreviewDialogProps {
   src: string;
@@ -10,7 +11,7 @@ interface ImagePreviewDialogProps {
 export function ImagePreviewDialog({
   src,
   alt,
-  title = 'Vista completa',
+  title = UI_MESSAGES.fullView,
   onClose,
 }: Readonly<ImagePreviewDialogProps>) {
   return (

@@ -35,6 +35,8 @@ export type ProductDto = {
   imageUrl: string | null;
   prepTimeMinutes: number;
   isActive: boolean;
+  /** false: sold only at the store; the WhatsApp bot and the Meta catalog skip it. */
+  availableOnWhatsApp: boolean;
   categoryId: number;
   category: CategoryDto;
   createdAt: Date;

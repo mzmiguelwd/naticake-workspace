@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api-error';
 import { toast } from '../../../lib/toast.store';
 import { kitchenApi } from '../kitchen.api';
+import { KDS_MESSAGES } from '../kitchen.constants';
 import type { KdsQueueItem } from '../kitchen.types';
 import { KitchenView } from '../KitchenView';
 
@@ -17,8 +18,10 @@ const pendingOrder: KdsQueueItem = {
   orderNumber: 101,
   isTest: false,
   status: 'PENDING',
+  source: 'POS',
   deliveryMethod: 'PICKUP',
   scheduledFor: '2026-11-27T20:00:00.000Z',
+  readyNotifiedAt: null,
   preparationStartedAt: null,
   maxPrepTimeMinutes: 40,
   customerName: null,
@@ -57,12 +60,15 @@ describe('KitchenView', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders empty state when queue has no active orders', async () => {
+  it('keeps the three columns and the filters visible when there are no orders', async () => {
     vi.spyOn(kitchenApi, 'getQueue').mockResolvedValue({ data: [] });
 
     render(<KitchenView />);
 
-    expect(await screen.findByText('No hay pedidos por preparar')).toBeTruthy();
+    expect(await screen.findByText('Sin pedidos pendientes')).toBeTruthy();
+    expect(screen.getByText('Sin pedidos en preparación')).toBeTruthy();
+    expect(screen.getByText('Sin pedidos listos')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Todos (0)' })).toBeTruthy();
   });
 
   it('renders all three columns, marks an order ready, and delivers a ready order', async () => {
@@ -78,14 +84,14 @@ describe('KitchenView', () => {
     expect(screen.getByText('#102')).toBeTruthy();
     expect(screen.getByText('#103')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como listo' }));
 
     await waitFor(() => {
       expect(transitionSpy).toHaveBeenCalledWith('o-2', 'READY');
     });
     expect(toastSpy).toHaveBeenCalledWith('Pedido #102 listo');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Marcar entregado' }));
+    fireEvent.click(screen.getByRole('button', { name: KDS_MESSAGES.card.deliver }));
 
     await waitFor(() => {
       expect(transitionSpy).toHaveBeenCalledWith('o-3', 'DELIVERED');
@@ -124,5 +130,44 @@ describe('KitchenView', () => {
 
     expect(await screen.findByText('Este registro cambió mientras lo editabas')).toBeTruthy();
     expect(getQueueSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows later days in a collapsible section, outside the counts of today', async () => {
+    const upcomingOrder: KdsQueueItem = {
+      ...pendingOrder,
+      id: 'o-9',
+      orderNumber: 109,
+      scheduledFor: new Date(Date.now() + 3 * 24 * 60 * 60_000).toISOString(),
+    };
+    vi.spyOn(kitchenApi, 'getQueue').mockResolvedValue({ data: [pendingOrder, upcomingOrder] });
+
+    render(<KitchenView />);
+
+    expect(await screen.findByText('#101')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Todos (1)' })).toBeTruthy();
+    expect(screen.getByText('Próximos días')).toBeTruthy();
+    expect(screen.getByText('#109')).toBeTruthy();
+  });
+
+  it('lets the operator tell a WhatsApp customer, then shows it was done', async () => {
+    const whatsappReady: KdsQueueItem = {
+      ...readyOrder,
+      source: 'WHATSAPP',
+      deliveryMethod: 'DELIVERY',
+    };
+    vi.spyOn(kitchenApi, 'getQueue').mockResolvedValue({ data: [whatsappReady] });
+    const notifySpy = vi
+      .spyOn(kitchenApi, 'notifyCustomer')
+      .mockResolvedValue({ readyNotifiedAt: '2026-11-27T19:40:00.000Z' });
+
+    render(<KitchenView />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Avisar que salió' }));
+
+    await waitFor(() => {
+      expect(notifySpy).toHaveBeenCalledWith('o-3');
+    });
+    expect(await screen.findByTestId('customer-notified')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Avisar que salió' })).toBeNull();
   });
 });

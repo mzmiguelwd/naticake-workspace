@@ -1,5 +1,5 @@
 import { jsonRequest, request } from '../../lib/http';
-import { FIRST_PAGE, ORDERS_PATH, READY_ORDERS_STATUS } from './orders.constants';
+import { ORDER_NOTICES_PATH, ORDERS_PATH } from './orders.constants';
 import type {
   CancelOrderInput,
   CancellationContext,
@@ -24,13 +24,24 @@ export const ordersApi = {
       jsonRequest('POST', input),
     ),
 
-  listReady: (page = FIRST_PAGE) =>
-    request<PaginatedOrders>(`${ORDERS_PATH}?status=${READY_ORDERS_STATUS}&page=${page}`),
+  /** Kitchen steps from Caja: start preparation, mark ready (the state machine checks the rest). */
+  transition: (id: string, to: 'IN_PREPARATION' | 'READY') =>
+    request<OrderTransition>(
+      `${ORDERS_PATH}/${encodeURIComponent(id)}/transition`,
+      jsonRequest('POST', { to }),
+    ),
 
   deliver: (id: string) =>
     request<OrderTransition>(
       `${ORDERS_PATH}/${encodeURIComponent(id)}/transition`,
       jsonRequest('POST', { to: 'DELIVERED' }),
+    ),
+
+  /** Tells a WhatsApp customer their READY order is ready / on its way (once). */
+  notifyCustomer: (id: string) =>
+    request<{ readyNotifiedAt: string }>(
+      `${ORDER_NOTICES_PATH}/${encodeURIComponent(id)}`,
+      jsonRequest('POST', {}),
     ),
 
   create: (input: CreateOrderInput) =>

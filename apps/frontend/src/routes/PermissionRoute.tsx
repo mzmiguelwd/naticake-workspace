@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { ErrorState } from '../components/ui/states/ErrorState';
 import { authStore, can, useAuthStore } from '../features/auth/auth.store';
 import { AccessDeniedView } from '../features/error/AccessDeniedView';
+import { AUTH_MESSAGES } from '../features/auth/auth.constants';
 
 interface PermissionRouteProps {
   permission: string;
@@ -15,7 +16,7 @@ export function PermissionRoute({ permission }: Readonly<PermissionRouteProps>) 
   if (state.permissionsError && state.user?.role.systemRole !== 'ADMIN') {
     return (
       <ErrorState
-        message="No pudimos cargar tus permisos."
+        message={AUTH_MESSAGES.permissionsFailed}
         onRetry={() => void authStore.reloadPermissions()}
       />
     );

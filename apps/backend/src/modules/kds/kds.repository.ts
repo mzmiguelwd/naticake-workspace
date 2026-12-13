@@ -1,3 +1,4 @@
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 import { prisma } from '../../shared/db/prisma.js';
 import { KDS_ACTIVE_STATUSES } from './kds.constants.js';
@@ -8,10 +9,12 @@ const KDS_ORDER_SELECT = {
   orderNumber: true,
   isTest: true,
   status: true,
+  source: true,
   deliveryMethod: true,
   deliveryNotes: true,
   scheduledFor: true,
   preparationStartedAt: true,
+  readyNotifiedAt: true,
   customer: {
     select: { name: true },
   },
@@ -39,10 +42,12 @@ type RawKdsOrder = {
   orderNumber: number;
   isTest: boolean;
   status: KdsQueueItem['status'];
+  source: KdsQueueItem['source'];
   deliveryMethod: KdsQueueItem['deliveryMethod'];
   deliveryNotes: string | null;
   scheduledFor: Date;
   preparationStartedAt: Date | null;
+  readyNotifiedAt: Date | null;
   customer: { name: string | null } | null;
   event: { name: string } | null;
   items: Array<{
@@ -64,9 +69,11 @@ function toKdsQueueItem(order: RawKdsOrder): KdsQueueItem {
     orderNumber: order.orderNumber,
     isTest: order.isTest,
     status: order.status,
+    source: order.source,
     deliveryMethod: order.deliveryMethod,
     scheduledFor: order.scheduledFor.toISOString(),
     preparationStartedAt: order.preparationStartedAt?.toISOString() ?? null,
+    readyNotifiedAt: order.readyNotifiedAt?.toISOString() ?? null,
     maxPrepTimeMinutes,
     customerName: order.customer?.name ?? null,
     deliveryNotes: order.deliveryNotes,
@@ -80,12 +87,21 @@ function toKdsQueueItem(order: RawKdsOrder): KdsQueueItem {
   };
 }
 
+/**
+ * WhatsApp orders reach the kitchen only once fully paid (online payment confirmed by the
+ * gateway). POS orders follow the counter's own decision and are always shown.
+ */
+const RELEASED_TO_KITCHEN = {
+  NOT: { source: 'WHATSAPP', paymentStatus: { not: 'PAID' } },
+} as const satisfies Prisma.OrderWhereInput;
+
 export class KdsRepository {
   async findActiveQueue(scope: DataScope): Promise<KdsQueueItem[]> {
     const orders = await prisma.order.findMany({
       where: {
         isTest: scope.isTest,
         status: { in: [...KDS_ACTIVE_STATUSES] },
+        ...RELEASED_TO_KITCHEN,
       },
       select: KDS_ORDER_SELECT,
       orderBy: [{ scheduledFor: 'asc' }, { createdAt: 'asc' }],
@@ -96,7 +112,7 @@ export class KdsRepository {
 
   async findQueueItemById(orderId: string, scope: DataScope): Promise<KdsQueueItem | null> {
     const order = await prisma.order.findFirst({
-      where: { id: orderId, isTest: scope.isTest },
+      where: { id: orderId, isTest: scope.isTest, ...RELEASED_TO_KITCHEN },
       select: KDS_ORDER_SELECT,
     });
 

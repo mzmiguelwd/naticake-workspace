@@ -3,6 +3,10 @@ import { Pencil, Power, Trash2 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { formatCatalogPrice } from '../../catalog/catalog.utils';
 import type { ComboItem } from '../combos.types';
+import { COMBOS_MESSAGES } from '../combos.constants';
+import { CURRENCY_SYMBOL } from '../../../utils/currency';
+
+const M = COMBOS_MESSAGES.card;
 
 interface ComboCardProps {
   combo: ComboItem;
@@ -13,6 +17,7 @@ interface ComboCardProps {
   onDelete: (combo: ComboItem) => void;
 }
 
+/** A combo: name, status, description, discount and, for managers, edit, activate and delete. */
 export function ComboCard({
   combo,
   canManage,
@@ -42,7 +47,7 @@ export function ComboCard({
                   : 'border border-error/20 bg-error/10 text-error'
               }`}
             >
-              {combo.isActive ? 'Activo' : 'Inactivo'}
+              {combo.isActive ? M.active : M.inactive}
             </span>
           </div>
           {combo.description && (
@@ -51,7 +56,8 @@ export function ComboCard({
         </div>
 
         <p className="shrink-0 text-lg font-black tabular-nums text-primary">
-          -${formatCatalogPrice(combo.discountAmount)}
+          -{CURRENCY_SYMBOL}
+          {formatCatalogPrice(combo.discountAmount)}
         </p>
       </div>
 
@@ -64,7 +70,7 @@ export function ComboCard({
             disabled={isBusy}
             onClick={() => onEdit(combo)}
           >
-            Editar
+            {M.edit}
           </Button>
           <Button
             size="sm"
@@ -73,7 +79,7 @@ export function ComboCard({
             disabled={isBusy}
             onClick={() => onToggleActive(combo)}
           >
-            {combo.isActive ? 'Desactivar' : 'Activar'}
+            {combo.isActive ? M.deactivate : M.activate}
           </Button>
           <Button
             size="sm"
@@ -82,7 +88,7 @@ export function ComboCard({
             disabled={isBusy}
             onClick={() => onDelete(combo)}
           >
-            Eliminar
+            {M.remove}
           </Button>
         </div>
       )}

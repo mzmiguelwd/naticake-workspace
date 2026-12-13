@@ -1,7 +1,6 @@
 import { jsonRequest, request } from '../../lib/http';
+import { EVENTS_PATH } from './events.constants';
 import type { CreateEventInput, EventItem, EventStatus, UpdateEventInput } from './events.types';
-
-const EVENTS_PATH = '/events';
 
 export const eventsApi = {
   list: (options?: { status?: EventStatus; onlyActive?: boolean }) => {

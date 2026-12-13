@@ -3,14 +3,9 @@ import { CalendarDays } from 'lucide-react';
 import { FilterPills } from '../../../components/ui/FilterPills';
 import { FilterSelect } from '../../../components/ui/FilterSelect';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import { EVENT_STATUS_FILTERS, EVENTS_MESSAGES, type EventStatusFilter } from '../events.constants';
 
-export type StatusFilter = 'ALL' | 'ACTIVE' | 'CLOSED';
-
-const FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: 'ALL', label: 'Todos' },
-  { value: 'ACTIVE', label: 'Activos' },
-  { value: 'CLOSED', label: 'Cerrados' },
-];
+const M = EVENTS_MESSAGES.filters;
 
 interface EventFiltersBarProps {
   searchQuery: string;
@@ -18,10 +13,11 @@ interface EventFiltersBarProps {
   selectedMonth: string;
   onMonthChange: (value: string) => void;
   monthOptions: { value: string; label: string }[];
-  statusFilter: StatusFilter;
-  onStatusChange: (value: StatusFilter) => void;
+  statusFilter: EventStatusFilter;
+  onStatusChange: (value: EventStatusFilter) => void;
 }
 
+/** Search, month and status filters above the event list. */
 export function EventFiltersBar({
   searchQuery,
   onSearchChange,
@@ -37,8 +33,8 @@ export function EventFiltersBar({
         <SearchInput
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="Buscar por nombre, ubicación o notas…"
-          ariaLabel="Buscar eventos"
+          placeholder={M.searchPlaceholder}
+          ariaLabel={M.searchLabel}
         />
 
         <FilterSelect
@@ -46,8 +42,8 @@ export function EventFiltersBar({
           value={selectedMonth}
           onChange={onMonthChange}
           options={monthOptions}
-          placeholder="Todos los meses"
-          ariaLabel="Filtrar por mes y año"
+          placeholder={M.allMonths}
+          ariaLabel={M.monthLabel}
           className="sm:w-56"
         />
       </div>
@@ -55,8 +51,8 @@ export function EventFiltersBar({
       <FilterPills
         value={statusFilter}
         onChange={onStatusChange}
-        options={FILTER_OPTIONS}
-        ariaLabel="Filtrar eventos por estado"
+        options={EVENT_STATUS_FILTERS}
+        ariaLabel={M.statusLabel}
       />
     </div>
   );

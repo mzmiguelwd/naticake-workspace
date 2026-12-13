@@ -54,12 +54,11 @@ function createApp({
   });
   app.use(
     '/customers',
-    createCustomersRouter(
-      createCustomersController(),
+    createCustomersRouter(createCustomersController(), {
       authenticate,
-      requireCustomersView,
-      requireCustomersEdit,
-    ),
+      requireView: requireCustomersView,
+      requireEdit: requireCustomersEdit,
+    }),
   );
   app.use(errorHandler);
 
