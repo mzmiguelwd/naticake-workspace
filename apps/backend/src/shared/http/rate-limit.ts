@@ -5,7 +5,11 @@ import { httpErrors } from '../errors/app-error.js';
 import { COMMON_ERROR_CODES, ERROR_MESSAGES } from '../errors/errors.constants.js';
 import { MINUTE_MS } from '../time/time.constants.js';
 
-export const GLOBAL_RATE_LIMIT = { windowMs: MINUTE_MS, limit: 100 } as const;
+/**
+ * Per client IP. Every device in the shop shares one public IP and Chats refreshes on its own
+ * every few seconds, so the cap leaves room for several staff devices at once.
+ */
+export const GLOBAL_RATE_LIMIT = { windowMs: MINUTE_MS, limit: 300 } as const;
 export const GLOBAL_RATE_LIMIT_ERROR_CODE = COMMON_ERROR_CODES.tooManyRequests;
 
 /** Message shown to the end user (Spanish). */

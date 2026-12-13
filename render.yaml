@@ -31,8 +31,10 @@ services:
         value: info
       - key: JWT_SECRET
         generateValue: true
+      # Vercel writes the client IP in X-Forwarded-For and Render appends Vercel's: 2 hops.
+      # Confirm with forwardedHops in the request logs (docs/operations/deployment.md).
       - key: TRUST_PROXY_HOPS
-        value: '1'
+        value: '2'
       - key: ALLOWED_ORIGINS
         sync: false
       - key: DATABASE_URL # Supabase: Session pooler (port 5432)
@@ -64,6 +66,9 @@ services:
         sync: false
       - key: WHATSAPP_CATALOG_PRODUCT_LINK
         value: https://naticake.vercel.app
+      # Linked from the bot's greeting (Ley 1581 de 2012).
+      - key: PRIVACY_POLICY_URL
+        value: https://naticake.vercel.app/privacidad
       # Free-text fallback of the bot (Google Gemini).
       - key: GEMINI_API_KEY
         sync: false

@@ -9,6 +9,12 @@ export const WEBHOOK_PATHS = {
   fakeCheckout: 'fake-pay',
 } as const;
 
+/**
+ * Webhooks skip the global limiter (they come from a few provider IPs), so each payment router
+ * has its own. Wompi retries a few times per event; the simulated checkout is a browser page.
+ */
+export const PAYMENT_ROUTES_RATE_LIMIT = { windowMs: MINUTE_MS, limit: 120 } as const;
+
 export const WOMPI_WEBHOOK = {
   rawBodyLimit: '256kb',
   checksumHeader: 'x-event-checksum',

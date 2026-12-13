@@ -18,7 +18,7 @@ Online payment of WhatsApp orders through a payment gateway: Wompi in sandbox/pr
 - `online-payments.service.ts`: Link creation, confirmation and expiration. It talks to orders only through `OrdersPort` (`online-payments.types.ts`).
 - `online-payments.orders-port.ts`: The real port, built on the orders public API (record payment, release to the kitchen, cancel unpaid).
 - `gateways/`: `PaymentGateway` implementations: `wompi.gateway.ts` (links, transaction reads, event checksum) and `fake.gateway.ts` (development).
-- `wompi-webhook.routes.ts` and `fake-checkout.routes.ts`: The public endpoints under `/webhooks`.
+- `wompi-webhook.routes.ts` and `fake-checkout.routes.ts`: The public endpoints under `/webhooks`. They skip the global rate limiter, so the module puts each one behind its own (`PAYMENT_ROUTES_RATE_LIMIT`).
 - `online-payments.constants.ts` / `online-payments.errors.ts`: Customer messages, the checkout page copy and error codes.
 
 Adding a gateway means implementing `PaymentGateway` and adding its webhook route; the service does not change.
@@ -29,6 +29,6 @@ Adding a gateway means implementing `PaymentGateway` and adding its webhook rout
 - Idempotent: an already `PAID` link or an already paid order never records a second payment or notification. Confirmations of the same link are serialized in-process.
 - A gateway amount different from the link is never recorded (logged as an error for review).
 - Money received for an order that was already cancelled is logged for a manual refund.
-- The fake gateway (`PAYMENT_GATEWAY=fake`, served at `PUBLIC_API_URL`) serves `GET/POST /webhooks/fake-pay/:linkId` and is refused in production by the environment validation.
+- The fake gateway serves `GET/POST /webhooks/fake-pay/:linkId` at `PUBLIC_API_URL`. As the main gateway (`PAYMENT_GATEWAY=fake`) it is refused in production; for test orders only it is allowed (next point).
 - `TEST_PAYMENT_GATEWAY=fake` builds a second runtime with `testOrdersOnly`: test orders (test phones, Dev role) get simulated links, also in production, while real orders keep Wompi or bank transfers. That runtime refuses to create a link for a real order and ignores any approval of one. One expiration job serves every link, whichever checkout created it.
 - Fake links live in memory: a restart forgets them, and paying an old link answers "not found" (the bot can create a new order).

@@ -52,6 +52,15 @@ function resolveLogLevel(statusCode: number, path: string): RequestLogLevel {
 }
 
 /**
+ * How many addresses X-Forwarded-For carries (never the addresses themselves). Read from the
+ * logs once in production to set TRUST_PROXY_HOPS: Vercel writes the client, Render appends.
+ */
+export function forwardedHops(header: string | undefined): number | undefined {
+  if (!header) return undefined;
+  return header.split(',').filter((entry) => entry.trim() !== '').length;
+}
+
+/**
  * Assigns a requestId to every request, returns it in the X-Request-Id header,
  * creates req.log (with the requestId on every line) and logs the request when it ends.
  * It does not create the AsyncLocalStorage context: that is done by `authenticate`.
@@ -82,6 +91,7 @@ export function requestLogging(logger: Logger, redactedRoutes: readonly string[]
           status: res.statusCode,
           durationMs,
           errorCode: res.locals.errorCode as string | undefined,
+          forwardedHops: forwardedHops(req.get('x-forwarded-for')),
         },
         'request completed',
       );

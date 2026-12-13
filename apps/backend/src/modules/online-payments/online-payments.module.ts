@@ -1,11 +1,17 @@
-import type { Router } from 'express';
+import { Router } from 'express';
 import type { Logger } from 'pino';
 
+import { createRouteRateLimiter } from '../../shared/http/rate-limit.js';
 import { settingsService } from '../settings/index.js';
 import { createFakeCheckoutRouter } from './fake-checkout.routes.js';
 import { createFakeGateway, type FakeGateway } from './gateways/fake.gateway.js';
 import { createWompiGateway } from './gateways/wompi.gateway.js';
-import { EXPIRATION_INTERVAL_MS, WEBHOOK_PATHS } from './online-payments.constants.js';
+import {
+  EXPIRATION_INTERVAL_MS,
+  PAYMENT_ROUTES_RATE_LIMIT,
+  WEBHOOK_PATHS,
+} from './online-payments.constants.js';
+import { ONLINE_PAYMENTS_ERROR_CODES, onlinePaymentsErrors } from './online-payments.errors.js';
 import { ordersPort } from './online-payments.orders-port.js';
 import { onlinePaymentsRepository } from './online-payments.repository.js';
 import {
@@ -14,6 +20,21 @@ import {
 } from './online-payments.service.js';
 import type { OrderCustomerNotifier, PaymentGateway } from './online-payments.types.js';
 import { createWompiWebhookRouter } from './wompi-webhook.routes.js';
+
+/** Puts a payment router behind its own rate limiter (webhooks skip the global one). */
+function withRateLimit(router: Router): Router {
+  const limited = Router();
+  limited.use(
+    createRouteRateLimiter({
+      ...PAYMENT_ROUTES_RATE_LIMIT,
+      errorCode: ONLINE_PAYMENTS_ERROR_CODES.rateLimited,
+      message: onlinePaymentsErrors.rateLimitedMessage,
+      skipSuccessfulRequests: false,
+    }),
+  );
+  limited.use(router);
+  return limited;
+}
 
 export type OnlinePaymentsConfig =
   | { kind: 'wompi'; privateKey: string; eventsSecret: string; apiUrl?: string }
@@ -65,17 +86,21 @@ export function createOnlinePayments(
       ? [
           {
             path: WEBHOOK_PATHS.wompi,
-            router: createWompiWebhookRouter({
-              service,
-              eventsSecret: config.eventsSecret,
-              logger: paymentsLogger,
-            }),
+            router: withRateLimit(
+              createWompiWebhookRouter({
+                service,
+                eventsSecret: config.eventsSecret,
+                logger: paymentsLogger,
+              }),
+            ),
           },
         ]
       : [
           {
             path: WEBHOOK_PATHS.fakeCheckout,
-            router: createFakeCheckoutRouter({ gateway: gateway as FakeGateway, service }),
+            router: withRateLimit(
+              createFakeCheckoutRouter({ gateway: gateway as FakeGateway, service }),
+            ),
           },
         ];
 

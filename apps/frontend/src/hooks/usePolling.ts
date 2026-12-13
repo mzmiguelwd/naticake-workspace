@@ -4,8 +4,9 @@ import { toApiError } from '../lib/api-error';
 
 /**
  * Data that refreshes on its own (inbox, conversation). Refreshes keep the current data, so a
- * skeleton shows only on the first load. Calls `load` now and every `intervalMs`; answers of
- * older calls are ignored. `load` null pauses it.
+ * skeleton shows only on the first load. Calls `load` now and every `intervalMs` while the page
+ * is visible, and again as soon as it becomes visible; answers of older calls are ignored.
+ * `load` null pauses it.
  */
 export function usePolling<T>(
   load: (() => Promise<T>) | null,
@@ -39,9 +40,17 @@ export function usePolling<T>(
       await refresh();
     };
     void initial();
-    const timer = setInterval(() => void refresh(), intervalMs);
+    // A hidden tab (phone locked, another app open) does not poll; it catches up when shown.
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') void refresh();
+    }, intervalMs);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       latest.current += 1;
     };
   }, [load, refresh, intervalMs]);
