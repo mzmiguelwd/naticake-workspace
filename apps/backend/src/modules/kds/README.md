@@ -16,7 +16,7 @@ Provides the real-time Kitchen Display System (KDS) queue and Server-Sent Events
 - `kds.routes.ts` -> `kds.controller.ts`, with the stream query in `kds.schemas.ts`.
 
 `kds:view` is the permission of the Cocina screen. Kitchen does not hold `orders:view` (the
-order list is an admin view); see migration `20261209010000_kitchen_without_orders_view`.
+order list is an admin view); see the role defaults in `prisma/seed.logic.ts`.
 
 ## SSE Events
 
