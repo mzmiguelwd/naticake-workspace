@@ -2,7 +2,7 @@ import { ShieldCheck } from 'lucide-react';
 
 import { PRIVACY_MESSAGES as M } from './privacy.constants';
 
-/** Public privacy policy (Ley 1581 de 2012). Linked from the bot's greeting. */
+/** Public privacy policy (Ley 1581 de 2012). Linked from the login page; shared with customers. */
 export function PrivacyView() {
   return (
     <main className="pt-safe pb-safe min-h-dvh bg-surface px-4 py-10">

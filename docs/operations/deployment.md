@@ -121,7 +121,8 @@ production held no real data. The production schema is dropped and rebuilt once,
    `TRUST_PROXY_HOPS=4` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
    the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID`, `WHATSAPP_CATALOG_PRODUCT_LINK` and
    `GEMINI_API_KEY` (from a Google Cloud project with billing enabled, so the paid terms apply to
-   customers' messages). `PRIVACY_POLICY_URL` comes from `render.yaml`. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
+   customers' messages). Leave `PRIVACY_POLICY_URL` unset: the greeting stays short and the `/privacidad`
+   page is shared when a customer asks. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
    activates Wompi: WhatsApp orders are paid by bank transfer meanwhile. The client pastes the
    Wompi keys in Render herself. `TEST_PAYMENT_GATEWAY=fake` comes from `render.yaml`.
    If the service still has the old names, rename them with the same values:

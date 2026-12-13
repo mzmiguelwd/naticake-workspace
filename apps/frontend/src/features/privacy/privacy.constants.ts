@@ -1,4 +1,4 @@
-/** Public route of the privacy policy. The bot links to it (PRIVACY_POLICY_URL in the backend). */
+/** Public route of the privacy policy. The bot can link to it (PRIVACY_POLICY_URL, optional). */
 export const PRIVACY_ROUTE = '/privacidad';
 
 /**
