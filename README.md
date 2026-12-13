@@ -78,7 +78,7 @@ flowchart LR
   numbers are stripped from responses when the user may not see them.
 - **Mobile-first UI rules:** a written guide decides page vs panel vs dialog, skeletons, copy and
   16 px inputs ([UI patterns](docs/architecture/ui-patterns.md)).
-- **Quality gate:** 790+ automated tests (Vitest, Supertest); `npm run check` runs format, lint,
+- **Quality gate:** 970+ automated tests (Vitest, Supertest); `npm run check` runs format, lint,
   types, tests and build; CI applies migrations and deploys from `main` only, with actions pinned
   to commit SHAs, CodeQL and Dependabot.
 

@@ -46,6 +46,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
   BANK_TRANSFER: 'Transferencia',
   CARD: 'Tarjeta',
+  PAYMENT_GATEWAY: 'Pago en línea',
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {

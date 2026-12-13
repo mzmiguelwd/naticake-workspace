@@ -1,3 +1,5 @@
+import type { OrderSource } from '../orders/orders.types';
+
 export type SalesGroupBy = 'day' | 'week' | 'month';
 export type MetricsPreset = 'day' | 'week' | 'month' | 'custom';
 export type MetricsTab = 'sales' | 'retention' | 'prep';
@@ -56,7 +58,9 @@ export interface ComboSalesMetric {
   totalDiscount: string;
 }
 
-export interface EventSalesMetric {
+/** One sales channel: the store counter, WhatsApp, or one event. */
+export interface ChannelSalesMetric {
+  source: OrderSource;
   eventId: string | null;
   eventName: string | null;
   ordersCount: number;
@@ -73,7 +77,7 @@ export interface SalesReportData {
   byCategory: CategorySalesMetric[];
   byPaymentMethod: PaymentMethodSalesMetric[];
   byCombo: ComboSalesMetric[];
-  byEvent: EventSalesMetric[];
+  byChannel: ChannelSalesMetric[];
   byDiscountReason?: DiscountReasonSalesRow[];
 }
 

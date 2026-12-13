@@ -6,7 +6,8 @@ export type OrderPaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 
 export type DeliveryMethod = 'PICKUP' | 'DELIVERY';
 export type OrderSource = 'WHATSAPP' | 'POS';
-export type PaymentMethod = 'UNSPECIFIED' | 'BANK_TRANSFER' | 'CARD' | 'CASH';
+/** PAYMENT_GATEWAY is set only by the online payment webhook, never chosen by staff. */
+export type PaymentMethod = 'UNSPECIFIED' | 'BANK_TRANSFER' | 'CARD' | 'CASH' | 'PAYMENT_GATEWAY';
 export type PaymentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'REFUNDED';
 export type InitialOrderStatus = 'PENDING' | 'DELIVERED';
 

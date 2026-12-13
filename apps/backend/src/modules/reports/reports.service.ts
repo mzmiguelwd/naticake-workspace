@@ -20,7 +20,7 @@ export const reportsService = {
       byCategory,
       byPaymentMethod,
       byCombo,
-      byEvent,
+      byChannel,
       byDiscountReason,
     ] = await Promise.all([
       reportsRepository.getSalesSummary(isTest, fromDate, toDate),
@@ -29,7 +29,7 @@ export const reportsService = {
       reportsRepository.getSalesByCategory(isTest, fromDate, toDate),
       reportsRepository.getSalesByPaymentMethod(isTest, fromDate, toDate),
       reportsRepository.getSalesByCombo(isTest, fromDate, toDate),
-      reportsRepository.getSalesByEvent(isTest, fromDate, toDate),
+      reportsRepository.getSalesByChannel(isTest, fromDate, toDate),
       reportsRepository.getSalesByDiscountReason(isTest, fromDate, toDate),
     ]);
 
@@ -41,7 +41,7 @@ export const reportsService = {
       byCategory,
       byPaymentMethod,
       byCombo,
-      byEvent,
+      byChannel,
       byDiscountReason,
     };
   },

@@ -28,7 +28,9 @@ export interface ComboSalesRow {
   totalDiscount: string;
 }
 
-export interface EventSalesRow {
+/** One sales channel: the counter, WhatsApp, or one event (events are always counter sales). */
+export interface ChannelSalesRow {
+  source: 'POS' | 'WHATSAPP';
   eventId: string | null;
   eventName: string | null;
   ordersCount: number;
@@ -374,16 +376,17 @@ export async function getSalesByComboRaw(
   `;
 }
 
-export async function getSalesByEventRaw(
+export async function getSalesByChannelRaw(
   executor: RawQueryExecutor,
   isTest: boolean,
   from: Date,
   to: Date,
-): Promise<EventSalesRow[]> {
-  return executor.$queryRaw<EventSalesRow[]>`
+): Promise<ChannelSalesRow[]> {
+  return executor.$queryRaw<ChannelSalesRow[]>`
     WITH period_orders AS (
       SELECT
         o."id",
+        o."source",
         o."eventId",
         o."total",
         COALESCE(SUM(p."amount") FILTER (WHERE p."status"::text = 'CONFIRMED'), 0) AS paid_amount
@@ -396,6 +399,7 @@ export async function getSalesByEventRaw(
       GROUP BY o."id"
     )
     SELECT
+      po."source"::text AS "source",
       po."eventId" AS "eventId",
       e."name" AS "eventName",
       COUNT(po."id")::int AS "ordersCount",
@@ -404,7 +408,7 @@ export async function getSalesByEventRaw(
       COALESCE(SUM(GREATEST(0, po."total" - po.paid_amount)), 0)::text AS "pendingBalance"
     FROM period_orders po
     LEFT JOIN "events" e ON e."id" = po."eventId"
-    GROUP BY po."eventId", e."name"
+    GROUP BY po."source", po."eventId", e."name"
     ORDER BY SUM(po."total") DESC
   `;
 }

@@ -7,6 +7,8 @@ import {
   formatMinutes,
   getPresetRange,
   percentOf,
+  salesChannelKey,
+  salesChannelKind,
   sortProducts,
   stepPeriod,
 } from '../metrics.utils';
@@ -89,5 +91,14 @@ describe('breakdown helpers', () => {
   it('rounds shares and avoids dividing by zero', () => {
     expect(percentOf(1, 3)).toBe(33);
     expect(percentOf(5, 0)).toBe(0);
+  });
+
+  it('keeps WhatsApp, store and event sales in separate channels', () => {
+    expect(salesChannelKind({ source: 'WHATSAPP', eventId: null })).toBe('whatsapp');
+    expect(salesChannelKind({ source: 'POS', eventId: null })).toBe('store');
+    expect(salesChannelKind({ source: 'POS', eventId: 'event-1' })).toBe('event');
+    expect(salesChannelKey({ source: 'WHATSAPP', eventId: null })).not.toBe(
+      salesChannelKey({ source: 'POS', eventId: null }),
+    );
   });
 });

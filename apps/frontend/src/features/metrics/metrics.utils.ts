@@ -1,5 +1,11 @@
 import type { ProductSortMode } from './metrics.constants';
-import type { DateRange, MetricsPreset, SalesGroupBy, TopProductMetric } from './metrics.types';
+import type {
+  ChannelSalesMetric,
+  DateRange,
+  MetricsPreset,
+  SalesGroupBy,
+  TopProductMetric,
+} from './metrics.types';
 import { BOGOTA_TIME_ZONE, bogotaDateKey } from '../../utils/date';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -180,4 +186,19 @@ export function sortProducts(products: TopProductMetric[], mode: ProductSortMode
 /** The value a product bar is drawn with, for the current sort. */
 export function productBarValue(product: TopProductMetric, mode: ProductSortMode): number {
   return mode === 'revenue' ? Number(product.grossAmount) || 0 : product.unitsSold;
+}
+
+export type SalesChannelKind = 'event' | 'whatsapp' | 'store';
+
+/** Events first by name; outside events, WhatsApp and the store counter are separate channels. */
+export function salesChannelKind(
+  row: Pick<ChannelSalesMetric, 'source' | 'eventId'>,
+): SalesChannelKind {
+  if (row.eventId) return 'event';
+  return row.source === 'WHATSAPP' ? 'whatsapp' : 'store';
+}
+
+/** Stable React key: one row per channel and event. */
+export function salesChannelKey(row: Pick<ChannelSalesMetric, 'source' | 'eventId'>): string {
+  return `${row.source}:${row.eventId ?? 'none'}`;
 }

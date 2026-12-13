@@ -44,7 +44,29 @@ describe('reports.service', () => {
     ]);
     vi.spyOn(reportsRepository, 'getSalesByPaymentMethod').mockResolvedValue([]);
     vi.spyOn(reportsRepository, 'getSalesByCombo').mockResolvedValue([]);
-    vi.spyOn(reportsRepository, 'getSalesByEvent').mockResolvedValue([]);
+    const channelRows = [
+      {
+        source: 'POS' as const,
+        eventId: null,
+        eventName: null,
+        ordersCount: 8,
+        totalRevenue: '160000',
+        totalPaid: '160000',
+        pendingBalance: '0',
+      },
+      {
+        source: 'WHATSAPP' as const,
+        eventId: null,
+        eventName: null,
+        ordersCount: 4,
+        totalRevenue: '90000',
+        totalPaid: '90000',
+        pendingBalance: '0',
+      },
+    ];
+    const channelSpy = vi
+      .spyOn(reportsRepository, 'getSalesByChannel')
+      .mockResolvedValue(channelRows);
     vi.spyOn(reportsRepository, 'getSalesByDiscountReason').mockResolvedValue([]);
 
     const result = await reportsService.getSalesReport(false, {
@@ -64,6 +86,13 @@ describe('reports.service', () => {
     expect(result.byCategory).toHaveLength(1);
     expect(result.byPaymentMethod).toEqual([]);
     expect(result.byDiscountReason).toEqual([]);
+    // WhatsApp and counter sales stay in separate rows, scoped like every other block.
+    expect(channelSpy).toHaveBeenCalledWith(
+      false,
+      new Date('2026-11-01T00:00:00.000-05:00'),
+      new Date('2026-11-28T23:59:59.999-05:00'),
+    );
+    expect(result.byChannel).toEqual(channelRows);
   });
 
   it('masks customer phones when caller lacks customers:view permission', async () => {

@@ -50,7 +50,7 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <ChannelsCard rows={data.byEvent} />
+        <ChannelsCard rows={data.byChannel} />
         <PaymentMethodsCard
           methods={data.byPaymentMethod}
           totalPaid={Number(summary.totalPaid) || 0}
