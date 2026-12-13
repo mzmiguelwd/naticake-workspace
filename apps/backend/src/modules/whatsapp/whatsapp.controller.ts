@@ -36,9 +36,14 @@ export function createWhatsAppController({
       const query = verificationQuerySchema.parse(req.query);
       const isValid =
         query['hub.mode'] === SUBSCRIBE_MODE && query['hub.verify_token'] === config.verifyToken;
-      if (!isValid || !query['hub.challenge']) throw whatsappErrors.verificationFailed();
+      // Meta's challenge is a number. Echoing it back as a parsed integer (never the raw
+      // string) means nothing a caller sends can be reflected in the response.
+      const challenge = Number.parseInt(query['hub.challenge'] ?? '', 10);
+      if (!isValid || !Number.isSafeInteger(challenge) || challenge < 0) {
+        throw whatsappErrors.verificationFailed();
+      }
 
-      res.status(HTTP_STATUS.ok).type('text/plain').send(query['hub.challenge']);
+      res.status(HTTP_STATUS.ok).type('text/plain').send(String(challenge));
     },
 
     /**

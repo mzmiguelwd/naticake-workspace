@@ -73,7 +73,11 @@ export const webhookPayloadSchema = z.object({
 export const verificationQuerySchema = z.object({
   'hub.mode': z.string().optional(),
   'hub.verify_token': z.string().optional(),
-  'hub.challenge': z.string().optional(),
+  // Digits only: it is echoed back to Meta.
+  'hub.challenge': z
+    .string()
+    .regex(/^\d{1,15}$/)
+    .optional(),
 });
 
 export type WebhookPayload = z.infer<typeof webhookPayloadSchema>;

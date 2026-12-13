@@ -1,5 +1,6 @@
 import { type RequestHandler, Router } from 'express';
 
+import { createRequestRateLimiter, STAFF_ROUTE_RATE_LIMITS } from '../../shared/http/rate-limit.js';
 import { createTransferPaymentsController } from './transfer-payments.controller.js';
 import type { TransferPaymentsService } from './transfer-payments.service.js';
 
@@ -23,7 +24,11 @@ export function createTransferPaymentsRouter(
 ): Router {
   const router = Router();
   const controller = createTransferPaymentsController(service);
-  const verifiers = [guards.authenticate, guards.requireVerify];
+  const verifiers = [
+    createRequestRateLimiter(STAFF_ROUTE_RATE_LIMITS.transfers),
+    guards.authenticate,
+    guards.requireVerify,
+  ];
 
   router.get(TRANSFER_PATHS.forSession, ...verifiers, controller.listForSession);
   router.get(TRANSFER_PATHS.proof, ...verifiers, controller.getProof);

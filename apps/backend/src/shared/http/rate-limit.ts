@@ -63,6 +63,32 @@ export function createRouteRateLimiter({
  * General API limit per IP. /health is excluded: Render probes it and must never get a 429.
  * Webhooks are excluded too: each webhook router applies its own limiter.
  */
+/**
+ * Per-route budgets for staff endpoints, on top of the global limiter. They keep a stolen or
+ * buggy session from hammering an expensive endpoint (Meta calls, the database).
+ */
+export const STAFF_ROUTE_RATE_LIMITS = {
+  /** Chats refresh on their own every few seconds on several devices. */
+  inbox: { windowMs: MINUTE_MS, limit: 300 },
+  transfers: { windowMs: MINUTE_MS, limit: 120 },
+  orderNotices: { windowMs: MINUTE_MS, limit: 30 },
+  /** Each sync calls Meta for every product. */
+  catalogSync: { windowMs: MINUTE_MS, limit: 5 },
+} as const;
+
+/** Counts every request (successful or not) under the standard 429 envelope. */
+export function createRequestRateLimiter(budget: {
+  windowMs: number;
+  limit: number;
+}): RateLimitRequestHandler {
+  return createRouteRateLimiter({
+    ...budget,
+    errorCode: GLOBAL_RATE_LIMIT_ERROR_CODE,
+    message: TOO_MANY_REQUESTS_MESSAGE,
+    skipSuccessfulRequests: false,
+  });
+}
+
 export function createGlobalRateLimiter(): RateLimitRequestHandler {
   return createRouteRateLimiter({
     ...GLOBAL_RATE_LIMIT,

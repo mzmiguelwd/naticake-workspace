@@ -55,6 +55,17 @@ describe('GET /webhooks/whatsapp (verification)', () => {
     expect(res.text).toBe('12345');
   });
 
+  it('never reflects a challenge that is not a number', async () => {
+    const res = await request(createApp()).get('/webhooks/whatsapp').query({
+      'hub.mode': 'subscribe',
+      'hub.verify_token': 'verify-me',
+      'hub.challenge': '<script>alert(1)</script>',
+    });
+
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.text).not.toContain('<script>');
+  });
+
   it('answers 403 with a wrong token', async () => {
     const res = await request(createApp())
       .get('/webhooks/whatsapp')
