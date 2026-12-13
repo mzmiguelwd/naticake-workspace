@@ -84,6 +84,11 @@ Migrations run **before** the new code goes live, so every migration must remain
 1. Root Directory: `apps/frontend`
 2. Node.js Version: `24.x` (matches `.nvmrc`)
 3. No environment variables (the API path is fixed to `/api`; `vercel.json` rewrites it to Render).
+4. `vercel.json` also sets the security headers (`nosniff`, `X-Frame-Options: DENY`,
+   `Referrer-Policy`, `Permissions-Policy`), long-lived caching for the hashed `/assets/*` and
+   no caching for the service worker. The Content Security Policy ships as
+   `Content-Security-Policy-Report-Only`: once the browser console shows no violations on the
+   live site, rename the header to `Content-Security-Policy` to enforce it.
 
 ---
 
@@ -99,6 +104,12 @@ Migrations run **before** the new code goes live, so every migration must remain
 ## 7. Next Release: EP-09 (WhatsApp bot, online payments, inbox)
 
 The variables were renamed during the December 2026 audit. Apply this in the same release:
+
+> This release renames two columns (`business_settings.paymentLinkTtlMinutes` →
+> `paymentWindowMinutes`, `payments.proofUrl` → `proofMediaId`), against the "add before you
+> remove" rule. It is safe only because production has no WhatsApp customers yet: the old code
+> may fail on those columns for the minute between the migration and the new deploy. Release
+> at a quiet time; future migrations must stay backward compatible.
 
 1. **Render, rename** (same values): `SUPABASE_URL` → `IMAGE_STORAGE_SUPABASE_URL`,
    `SUPABASE_SERVICE_ROLE_KEY` → `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`,
@@ -116,4 +127,5 @@ The variables were renamed during the December 2026 audit. Apply this in the sam
    (registered test phones, Dev role) get a simulated checkout while real customers pay by
    transfer or Wompi. Remove the variable to turn the demo off.
 8. **Render plan:** move to Starter before real customers use the bot; on the free plan the
-   first webhook after 15 idle minutes waits about a minute for the service to wake up.
+   first webhook after 15 idle minutes waits about a minute for the service to wake up (open
+   `/api/health` a minute before a demo).

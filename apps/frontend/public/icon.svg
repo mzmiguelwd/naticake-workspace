@@ -1,4 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22" fill="#fff8f6" />
-  <text x="50%" y="54%" dominant-baseline="central" text-anchor="middle" font-size="72">🍪</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#98443e"/>
+  <g>
+    <circle cx="256" cy="262" r="152" fill="#e7b16f"/>
+    <circle cx="256" cy="262" r="152" fill="none" stroke="#c98a4b" stroke-width="10"/>
+    <circle cx="200" cy="200" r="20" fill="#5b2c20"/>
+    <circle cx="300" cy="228" r="17" fill="#5b2c20"/>
+    <circle cx="176" cy="292" r="18" fill="#5b2c20"/>
+    <circle cx="258" cy="318" r="21" fill="#5b2c20"/>
+    <circle cx="336" cy="320" r="16" fill="#5b2c20"/>
+    <circle cx="226" cy="370" r="14" fill="#5b2c20"/>
+    <circle cx="318" cy="380" r="12" fill="#5b2c20"/>
+  </g>
+  <!-- The bite: background-colored circles over the edge (flat background, so it reads as cut). -->
+  <circle cx="384" cy="150" r="52" fill="#98443e"/>
+  <circle cx="414" cy="222" r="40" fill="#98443e"/>
 </svg>
