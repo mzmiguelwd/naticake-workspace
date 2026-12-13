@@ -640,9 +640,6 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_delivery_requires_address"
   CHECK ("deliveryMethod" <> 'DELIVERY' OR "deliveryAddress" IS NOT NULL);
 
 -- Valid amounts, quantities and dates
-ALTER TABLE "orders" ADD CONSTRAINT "orders_total_positive"
-  CHECK ("total" > 0);
-
 ALTER TABLE "orders" ADD CONSTRAINT "orders_amounts_valid"
   CHECK (
     "subtotal" >= 0
