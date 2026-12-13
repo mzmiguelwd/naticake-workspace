@@ -118,7 +118,7 @@ production held no real data. The production schema is dropped and rebuilt once,
    ```
 
 2. **Render, environment** (see [`environment.md`](environment.md)): database, `ALLOWED_ORIGINS`,
-   `TRUST_PROXY_HOPS=2` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
+   `TRUST_PROXY_HOPS=4` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
    the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID`, `WHATSAPP_CATALOG_PRODUCT_LINK` and
    `GEMINI_API_KEY` (from a Google Cloud project with billing enabled, so the paid terms apply to
    customers' messages). `PRIVACY_POLICY_URL` comes from `render.yaml`. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
@@ -144,7 +144,7 @@ production held no real data. The production schema is dropped and rebuilt once,
 7. **Smoke test:** sign in, register a test phone in `/dev`, place a WhatsApp order from it and
    pay it in the simulated checkout; confirm it reaches Cocina with the `T-` prefix. In the
    Render logs, the `request completed` lines of requests that came through Vercel must show
-   `forwardedHops` equal to `TRUST_PROXY_HOPS` (2); if not, set it to the logged value, or the
+   `forwardedHops` equal to `TRUST_PROXY_HOPS` (4, measured on the first deploy); if not, set it to the logged value, or the
    rate limits would key on a proxy instead of each client.
 8. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
    holder) and checks the opening hours. Until then, the bot says the team will send how to pay.

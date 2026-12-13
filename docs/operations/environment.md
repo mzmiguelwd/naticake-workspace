@@ -29,7 +29,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `DIRECT_URL`                                                                | Docker                    | dummy         | ✅ 🔒 Supabase pooler         | ✅ 🔒 (migrations)  |
 | `JWT_SECRET`                                                                | ✅ 🔒 your own            | dummy         | auto-generated 🔒             | —                   |
 | `ALLOWED_ORIGINS`                                                           | optional                  | —             | ✅ required (Vercel URL)      | —                   |
-| `TRUST_PROXY_HOPS`                                                          | `0`                       | —             | ✅ required (`2`)             | —                   |
+| `TRUST_PROXY_HOPS`                                                          | `0`                       | —             | ✅ required (`4`)             | —                   |
 | `IMAGE_STORAGE_DRIVER`                                                      | `local` or `supabase`     | —             | `supabase` (required)         | —                   |
 | `IMAGE_STORAGE_LOCAL_DIR`                                                   | optional (`uploads`)      | —             | —                             | —                   |
 | `IMAGE_STORAGE_SUPABASE_URL`                                                | with `supabase`           | —             | ✅                            | —                   |

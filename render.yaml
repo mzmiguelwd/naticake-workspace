@@ -31,10 +31,11 @@ services:
         value: info
       - key: JWT_SECRET
         generateValue: true
-      # Vercel writes the client IP in X-Forwarded-For and Render appends Vercel's: 2 hops.
-      # Confirm with forwardedHops in the request logs (docs/operations/deployment.md).
+      # Measured in production: X-Forwarded-For arrives with 4 addresses. Vercel writes the client
+      # first and the proxies in front of Render append theirs. Re-check forwardedHops in the logs
+      # if the hosting changes (docs/operations/deployment.md).
       - key: TRUST_PROXY_HOPS
-        value: '2'
+        value: '4'
       - key: ALLOWED_ORIGINS
         sync: false
       - key: DATABASE_URL # Supabase: Session pooler (port 5432)

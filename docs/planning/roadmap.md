@@ -66,7 +66,7 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 - [ ] Enforce the frontend Content Security Policy (shipped report-only)
 - [ ] Scheduled `maintenance.purge-test-data` job
 - [ ] Observability & basic alerts (error tracking, external `/health` monitor, webhook abuse alerts)
-- [x] `TRUST_PROXY_HOPS=2` behind Vercel + Render, confirmed from `forwardedHops` in the request logs on the first deploy
+- [x] `TRUST_PROXY_HOPS=4` behind Vercel + Render, measured from `forwardedHops` in the request logs on the first deploy
 - [x] Login limited per username as well as per IP and username
 - [x] Public privacy policy (`/privacidad`, Ley 1581 de 2012) linked from the bot's greeting
 - [x] App error screen that reloads once when a newer version replaced the open one

@@ -132,7 +132,7 @@ Changes made with the client while preparing the first production release:
   the seed and the deploy-time RBAC sync, not in migrations.
 - **Metrics by channel:** sales split into Tienda, WhatsApp and each event (WhatsApp orders were
   counted as store sales); gateway payments read "Pago en línea".
-- **Client IP behind two proxies:** `TRUST_PROXY_HOPS=2` (Vercel, then Render), so rate limits key
+- **Client IP behind two proxies:** `TRUST_PROXY_HOPS=4` (Vercel, then the proxies in front of Render; measured in production), so rate limits key
   on each client instead of on Vercel; logs carry `forwardedHops` (never the addresses) to confirm
   it. Login is also limited per username from any IP, the global limit is 300 requests per minute
   for a shop whose devices share one IP, polling pauses in hidden tabs, and the payment webhooks
