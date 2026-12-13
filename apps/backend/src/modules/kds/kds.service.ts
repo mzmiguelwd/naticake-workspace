@@ -2,13 +2,13 @@ import type { Logger } from 'pino';
 
 import { getDataScope } from '../../shared/context/index.js';
 import { logger as defaultLogger } from '../../shared/logger/index.js';
-import { ORDER_EVENTS } from '../orders/orders.constants.js';
 import {
+  ORDER_EVENTS,
   type OrderCreatedEvent,
   orderEvents,
   type OrderRemovedEvent,
   type OrderStatusChangedEvent,
-} from '../orders/orders.events.js';
+} from '../orders/index.js';
 import { KDS_ACTIVE_STATUSES, KDS_SSE_EVENTS, KDS_TICKET_TTL_SECONDS } from './kds.constants.js';
 import { kdsErrors } from './kds.errors.js';
 import { type KdsStreamHub, kdsStreamHub } from './kds.hub.js';

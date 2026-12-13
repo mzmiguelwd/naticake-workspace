@@ -1,52 +1,34 @@
-import { httpErrors } from '../../shared/errors/app-error.js';
+import { combosErrors } from './combos.errors.js';
 import { combosRepository } from './combos.repository.js';
 import type { CreateComboInput, ListCombosQuery, UpdateComboInput } from './combos.schemas.js';
+import type { ComboDto } from './combos.types.js';
 
-function serializeCombo(combo: Awaited<ReturnType<typeof combosRepository.findMany>>[number]) {
-  return {
-    id: combo.id,
-    name: combo.name,
-    description: combo.description,
-    discountAmount: Number(combo.discountAmount),
-    isActive: combo.isActive,
-    createdAt: combo.createdAt.toISOString(),
-    updatedAt: combo.updatedAt.toISOString(),
-  };
+async function requireCombo(id: string): Promise<ComboDto> {
+  const combo = await combosRepository.findById(id);
+  if (!combo) throw combosErrors.comboNotFound();
+  return combo;
 }
 
 export const combosService = {
-  async list(query: ListCombosQuery) {
-    const combos = await combosRepository.findMany(query.onlyActive);
-    return combos.map(serializeCombo);
+  list(query: ListCombosQuery): Promise<ComboDto[]> {
+    return combosRepository.findMany(query.onlyActive);
   },
 
-  async getById(id: string) {
-    const combo = await combosRepository.findById(id);
-    if (!combo) {
-      throw httpErrors.notFound('COMBO_NOT_FOUND', 'Combo no encontrado.');
-    }
-    return serializeCombo(combo);
+  getById(id: string): Promise<ComboDto> {
+    return requireCombo(id);
   },
 
-  async create(input: CreateComboInput) {
-    const created = await combosRepository.create(input);
-    return serializeCombo(created);
+  create(input: CreateComboInput): Promise<ComboDto> {
+    return combosRepository.create(input);
   },
 
-  async update(id: string, input: UpdateComboInput) {
-    const existing = await combosRepository.findById(id);
-    if (!existing) {
-      throw httpErrors.notFound('COMBO_NOT_FOUND', 'Combo no encontrado.');
-    }
-    const updated = await combosRepository.update(id, input);
-    return serializeCombo(updated);
+  async update(id: string, input: UpdateComboInput): Promise<ComboDto> {
+    await requireCombo(id);
+    return combosRepository.update(id, input);
   },
 
-  async remove(id: string) {
-    const existing = await combosRepository.findById(id);
-    if (!existing) {
-      throw httpErrors.notFound('COMBO_NOT_FOUND', 'Combo no encontrado.');
-    }
+  async remove(id: string): Promise<void> {
+    await requireCombo(id);
     await combosRepository.delete(id);
   },
 };

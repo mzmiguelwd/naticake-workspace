@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { errorHandler } from '../../../shared/errors/error-handler.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
+  LOGIN_ACCOUNT_RATE_LIMIT,
   LOGIN_RATE_LIMIT,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_PATH,
@@ -214,6 +215,22 @@ describe('login rate limit', () => {
 
     expect(otherUser.status).toBe(401);
     expect(otherUser.headers['retry-after']).toBeUndefined();
+  });
+
+  it('caps failed attempts per username even when every request comes from another IP', async () => {
+    const { limit: accountLimit } = LOGIN_ACCOUNT_RATE_LIMIT;
+    const app = createApp(buildService({ login: failingLogin() }));
+
+    for (let attempt = 0; attempt < accountLimit; attempt += 1) {
+      await failLogins(app, 1, { 'X-Forwarded-For': `203.0.113.${attempt + 1}` });
+    }
+    const blocked = await request(app)
+      .post('/auth/login')
+      .set('X-Forwarded-For', '198.51.100.1')
+      .send(loginInput);
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('TOO_MANY_LOGIN_ATTEMPTS');
   });
 
   it('does not count successful requests against the failed attempts', async () => {

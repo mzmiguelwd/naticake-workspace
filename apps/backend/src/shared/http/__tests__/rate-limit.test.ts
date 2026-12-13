@@ -13,6 +13,9 @@ import {
   TOO_MANY_REQUESTS_MESSAGE,
 } from '../rate-limit.js';
 
+/** Reaching the global limit takes hundreds of requests. */
+const MANY_REQUESTS_TIMEOUT_MS = 20_000;
+
 const ROUTE_LIMIT = 2;
 const ROUTE_CONFIG = {
   windowMs: 60_000,
@@ -116,27 +119,35 @@ describe('createRouteRateLimiter', () => {
 });
 
 describe('createGlobalRateLimiter', () => {
-  it('counts every request and answers 429 with the global code after the limit', async () => {
-    const app = buildApp(createGlobalRateLimiter());
+  it(
+    'counts every request and answers 429 with the global code after the limit',
+    { timeout: MANY_REQUESTS_TIMEOUT_MS },
+    async () => {
+      const app = buildApp(createGlobalRateLimiter());
 
-    const statuses = await hit(app, '/ok', GLOBAL_RATE_LIMIT.limit);
-    const res = await request(app).get('/ok');
+      const statuses = await hit(app, '/ok', GLOBAL_RATE_LIMIT.limit);
+      const res = await request(app).get('/ok');
 
-    expect(statuses.every((status) => status === 200)).toBe(true);
-    expect(res.status).toBe(429);
-    expect(res.body.error).toMatchObject({
-      code: GLOBAL_RATE_LIMIT_ERROR_CODE,
-      message: TOO_MANY_REQUESTS_MESSAGE,
-    });
-  });
+      expect(statuses.every((status) => status === 200)).toBe(true);
+      expect(res.status).toBe(429);
+      expect(res.body.error).toMatchObject({
+        code: GLOBAL_RATE_LIMIT_ERROR_CODE,
+        message: TOO_MANY_REQUESTS_MESSAGE,
+      });
+    },
+  );
 
-  it('never limits /health, so deployment probes do not get a 429', async () => {
-    const app = buildApp(createGlobalRateLimiter());
+  it(
+    'never limits /health, so deployment probes do not get a 429',
+    { timeout: MANY_REQUESTS_TIMEOUT_MS },
+    async () => {
+      const app = buildApp(createGlobalRateLimiter());
 
-    const statuses = await hit(app, '/health', GLOBAL_RATE_LIMIT.limit + 5);
+      const statuses = await hit(app, '/health', GLOBAL_RATE_LIMIT.limit + 5);
 
-    expect(statuses.every((status) => status === 200)).toBe(true);
-  });
+      expect(statuses.every((status) => status === 200)).toBe(true);
+    },
+  );
 });
 
 describe('clientIp', () => {

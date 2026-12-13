@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ApiError } from '../../lib/api-error';
+import { ApiError, apiErrorMessage } from '../../lib/api-error';
 import { toast } from '../../lib/toast.store';
 import { kitchenApi } from './kitchen.api';
 import {
@@ -19,14 +19,11 @@ import type {
   KdsTransitionTarget,
 } from './kitchen.types';
 import { formatOrderNumber, removeQueueItem, sortQueue, upsertQueueItem } from './kitchen.utils';
+import { useInterval } from '../../hooks/useInterval';
 
 export function useLiveClock(intervalMs = KDS_TIMER_TICK_MS): number {
   const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
+  useInterval(() => setNowMs(Date.now()), intervalMs);
 
   return nowMs;
 }
@@ -41,6 +38,7 @@ export function useKitchenQueue() {
     target: KdsTransitionTarget;
   } | null>(null);
   const [conflictOrderId, setConflictOrderId] = useState<string | null>(null);
+  const [notifyingId, setNotifyingId] = useState<string | null>(null);
 
   const hasLoadedRef = useRef(false);
 
@@ -51,7 +49,7 @@ export function useKitchenQueue() {
       setError(null);
       hasLoadedRef.current = true;
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : KDS_MESSAGES.loadError;
+      const message = apiErrorMessage(err, KDS_MESSAGES.loadError);
       if (!hasLoadedRef.current) {
         setError(message);
       } else {
@@ -75,7 +73,7 @@ export function useKitchenQueue() {
         hasLoadedRef.current = true;
       } catch (err) {
         if (!active) return;
-        const message = err instanceof ApiError ? err.message : KDS_MESSAGES.loadError;
+        const message = apiErrorMessage(err, KDS_MESSAGES.loadError);
         if (!hasLoadedRef.current) {
           setError(message);
         } else {
@@ -190,7 +188,7 @@ export function useKitchenQueue() {
           toast.warning(KDS_MESSAGES.conflict);
           await fetchQueue();
         } else {
-          const message = err instanceof ApiError ? err.message : KDS_MESSAGES.transitionError;
+          const message = apiErrorMessage(err, KDS_MESSAGES.transitionError);
           toast.error(message);
         }
       } finally {
@@ -199,6 +197,25 @@ export function useKitchenQueue() {
     },
     [fetchQueue],
   );
+
+  const notifyCustomer = useCallback(async (order: KdsQueueItem) => {
+    setNotifyingId(order.id);
+
+    try {
+      const { readyNotifiedAt } = await kitchenApi.notifyCustomer(order.id);
+      setOrders((prev) =>
+        prev.map((item) => (item.id === order.id ? { ...item, readyNotifiedAt } : item)),
+      );
+      toast.success(
+        KDS_MESSAGES.customerNotified(formatOrderNumber(order.orderNumber, order.isTest)),
+      );
+    } catch (err) {
+      // The backend says what to do instead (e.g. call the customer outside WhatsApp's window).
+      toast.error(apiErrorMessage(err, KDS_MESSAGES.notifyError));
+    } finally {
+      setNotifyingId(null);
+    }
+  }, []);
 
   return {
     orders,
@@ -213,5 +230,7 @@ export function useKitchenQueue() {
       void fetchQueue();
     },
     transitionOrder,
+    notifyingId,
+    notifyCustomer,
   };
 }

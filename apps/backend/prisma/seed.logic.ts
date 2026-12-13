@@ -22,17 +22,29 @@ const CASHIER_PERMISSIONS: PermissionKey[] = [
   PERMISSIONS.ordersCancel,
   PERMISSIONS.ordersEdit,
   PERMISSIONS.ordersDeliver,
+  // Caja runs the whole cycle from its own view (start, ready, notify, deliver), without Cocina.
+  PERMISSIONS.ordersAdvanceKitchen,
   PERMISSIONS.ordersViewFinancials,
   PERMISSIONS.paymentsConfirm,
   PERMISSIONS.paymentsVoid,
   PERMISSIONS.customersView,
   PERMISSIONS.eventsView,
   PERMISSIONS.combosView,
+  PERMISSIONS.chatsView,
+  PERMISSIONS.chatsHandoff,
+  PERMISSIONS.transfersVerify,
 ];
 
+// Cocina also hands orders over and tells the customer: in a small shop roles overlap.
+// No orders:view: the kitchen screen has its own API (kds:view) and the order list is admin only.
 const KITCHEN_PERMISSIONS: PermissionKey[] = [
-  PERMISSIONS.ordersView,
+  PERMISSIONS.kdsView,
   PERMISSIONS.ordersAdvanceKitchen,
+  PERMISSIONS.ordersDeliver,
+  // Either view can answer a customer waiting for a person, and verify a transfer there.
+  PERMISSIONS.chatsView,
+  PERMISSIONS.chatsHandoff,
+  PERMISSIONS.transfersVerify,
 ];
 
 /**
@@ -98,7 +110,6 @@ export interface SeedClient extends RbacSyncClient {
 
 export interface SeedConfig {
   initialAdminUsername: string;
-  initialAdminEmail?: string | null;
   initialAdminPassword: string;
 }
 
@@ -172,7 +183,6 @@ export async function bootstrapAdmin(
     await prisma.user.create({
       data: {
         username: config.initialAdminUsername,
-        email: config.initialAdminEmail ?? null,
         name: 'Administrador inicial',
         passwordHash: await hashPassword(config.initialAdminPassword),
         isActive: true,

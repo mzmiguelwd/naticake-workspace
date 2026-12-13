@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { InlineAlert } from './InlineAlert';
+import { UI_MESSAGES } from './ui.messages';
 
 interface ConfirmDialogProps {
   title: string;
@@ -19,8 +20,8 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   description,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel = UI_MESSAGES.confirm,
+  cancelLabel = UI_MESSAGES.cancel,
   variant = 'primary',
   isConfirming = false,
   error,
@@ -46,7 +47,7 @@ export function ConfirmDialog({
             variant={variant}
             onClick={onConfirm}
             isLoading={isConfirming}
-            loadingText="Procesando…"
+            loadingText={UI_MESSAGES.processing}
           >
             {confirmLabel}
           </Button>

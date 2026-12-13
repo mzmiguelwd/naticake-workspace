@@ -1,8 +1,10 @@
+import { KDS_MESSAGES } from '../kitchen.constants';
+
 export function KitchenSkeleton() {
   return (
     <div
       aria-busy="true"
-      aria-label="Cargando cola de cocina"
+      aria-label={KDS_MESSAGES.loading}
       className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
     >
       {[0, 1, 2].map((col) => (

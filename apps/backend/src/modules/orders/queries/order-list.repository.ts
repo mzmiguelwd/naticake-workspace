@@ -7,7 +7,11 @@ import {
   ORDERS_PAGE_SIZE,
   POSITIVE_INTEGER_PATTERN,
 } from '../orders.constants.js';
-import type { ListOrdersQuery, OrderListItemDto, PaginatedOrdersDto } from '../orders.types.js';
+import type {
+  ListOrdersQuery,
+  OrderListItemDto,
+  PaginatedOrdersDto,
+} from './order-queries.types.js';
 
 /** Shared with the detail query, which extends it. */
 export const listSelect = {
@@ -19,6 +23,7 @@ export const listSelect = {
   paymentStatus: true,
   isTest: true,
   isBulkEntry: true,
+  source: true,
   deliveryMethod: true,
   deliveryAddress: true,
   deliveryNotes: true,

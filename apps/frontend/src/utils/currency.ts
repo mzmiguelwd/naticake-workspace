@@ -1,3 +1,6 @@
+/** Shown before amounts in inputs (`$ 11.000`). */
+export const CURRENCY_SYMBOL = '$';
+
 const COP_CURRENCY_FORMATTER = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',

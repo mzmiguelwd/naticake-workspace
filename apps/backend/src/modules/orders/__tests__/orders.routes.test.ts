@@ -11,9 +11,12 @@ vi.mock('../../../shared/context/index.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../orders.service.js', () => ({
+vi.mock('../queries/order-queries.service.js', () => ({
   listOrders: vi.fn(),
   getOrderDetail: vi.fn(),
+}));
+
+vi.mock('../transitions/order-transitions.service.js', () => ({
   getCancellationContext: vi.fn(),
   transitionOrder: vi.fn(),
 }));
@@ -34,8 +37,9 @@ import type { createOrderCreationService } from '../creation/order-creation.serv
 import { updateOrder } from '../editing/order-editing.service.js';
 import { createOrdersController } from '../orders.controller.js';
 import { createOrdersRouter } from '../orders.routes.js';
-import * as ordersService from '../orders.service.js';
 import * as orderPaymentsService from '../payments/order-payments.service.js';
+import * as orderQueriesService from '../queries/order-queries.service.js';
+import * as orderTransitionsService from '../transitions/order-transitions.service.js';
 
 const ORDER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 
@@ -103,7 +107,7 @@ beforeEach(() => {
 
 describe('GET /orders', () => {
   it('passes includeFinancials=false when user lacks orders:view_financials', async () => {
-    vi.mocked(ordersService.listOrders).mockResolvedValue({
+    vi.mocked(orderQueriesService.listOrders).mockResolvedValue({
       data: [],
       pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
     });
@@ -111,11 +115,14 @@ describe('GET /orders', () => {
     const response = await request(createApp(creationService)).get('/orders?status=PENDING');
 
     expect(response.status).toBe(200);
-    expect(ordersService.listOrders).toHaveBeenCalledWith({ status: ['PENDING'], page: 1 }, false);
+    expect(orderQueriesService.listOrders).toHaveBeenCalledWith(
+      { status: ['PENDING'], page: 1 },
+      false,
+    );
   });
 
   it('passes includeFinancials=true when user has orders:view_financials', async () => {
-    vi.mocked(ordersService.listOrders).mockResolvedValue({
+    vi.mocked(orderQueriesService.listOrders).mockResolvedValue({
       data: [],
       pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
     });
@@ -129,7 +136,7 @@ describe('GET /orders', () => {
     const response = await request(app).get('/orders');
 
     expect(response.status).toBe(200);
-    expect(ordersService.listOrders).toHaveBeenCalledWith({ page: 1 }, true);
+    expect(orderQueriesService.listOrders).toHaveBeenCalledWith({ page: 1 }, true);
   });
 
   it('rejects client-supplied scope fields like isTest and non-UUID eventId with 422', async () => {
@@ -137,7 +144,7 @@ describe('GET /orders', () => {
 
     expect((await request(app).get('/orders?isTest=true')).status).toBe(422);
     expect((await request(app).get('/orders?eventId=not-a-uuid')).status).toBe(422);
-    expect(ordersService.listOrders).not.toHaveBeenCalled();
+    expect(orderQueriesService.listOrders).not.toHaveBeenCalled();
   });
 });
 
@@ -158,7 +165,7 @@ describe('POST /orders', () => {
 
 describe('GET /orders/cancellation-context', () => {
   it('matches before /:id and validates orderNumber', async () => {
-    vi.mocked(ordersService.getCancellationContext).mockResolvedValue({
+    vi.mocked(orderTransitionsService.getCancellationContext).mockResolvedValue({
       id: ORDER_ID,
       orderNumber: 42,
       status: 'PENDING',
@@ -170,8 +177,8 @@ describe('GET /orders/cancellation-context', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(ordersService.getCancellationContext).toHaveBeenCalledWith(42);
-    expect(ordersService.getOrderDetail).not.toHaveBeenCalled();
+    expect(orderTransitionsService.getCancellationContext).toHaveBeenCalledWith(42);
+    expect(orderQueriesService.getOrderDetail).not.toHaveBeenCalled();
   });
 });
 
@@ -204,14 +211,14 @@ describe('PATCH /orders/:id', () => {
 
 describe('POST /orders/:id/cancel & /transition & /payments', () => {
   it('delegates cancel to transitionOrder with to=CANCELLED', async () => {
-    vi.mocked(ordersService.transitionOrder).mockResolvedValue({ id: ORDER_ID } as never);
+    vi.mocked(orderTransitionsService.transitionOrder).mockResolvedValue({ id: ORDER_ID } as never);
 
     const response = await request(createApp(creationService))
       .post(`/orders/${ORDER_ID}/cancel`)
       .send({ reason: 'Cliente canceló', refundConfirmed: true });
 
     expect(response.status).toBe(200);
-    expect(ordersService.transitionOrder).toHaveBeenCalledWith(
+    expect(orderTransitionsService.transitionOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         orderId: ORDER_ID,
         to: 'CANCELLED',
@@ -222,14 +229,14 @@ describe('POST /orders/:id/cancel & /transition & /payments', () => {
   });
 
   it('delegates transition to transitionOrder', async () => {
-    vi.mocked(ordersService.transitionOrder).mockResolvedValue({ id: ORDER_ID } as never);
+    vi.mocked(orderTransitionsService.transitionOrder).mockResolvedValue({ id: ORDER_ID } as never);
 
     const response = await request(createApp(creationService))
       .post(`/orders/${ORDER_ID}/transition`)
       .send({ to: 'READY' });
 
     expect(response.status).toBe(200);
-    expect(ordersService.transitionOrder).toHaveBeenCalledWith(
+    expect(orderTransitionsService.transitionOrder).toHaveBeenCalledWith(
       expect.objectContaining({ orderId: ORDER_ID, to: 'READY' }),
     );
   });
@@ -277,9 +284,9 @@ describe('access control', () => {
     await request(app).patch(`/orders/${ORDER_ID}`).send({ deliveryNotes: 'X' });
     await request(app).post(`/orders/${ORDER_ID}/payments`).send({ payments: [] });
 
-    expect(ordersService.listOrders).not.toHaveBeenCalled();
+    expect(orderQueriesService.listOrders).not.toHaveBeenCalled();
     expect(creationService.create).not.toHaveBeenCalled();
-    expect(ordersService.getCancellationContext).not.toHaveBeenCalled();
+    expect(orderTransitionsService.getCancellationContext).not.toHaveBeenCalled();
     expect(updateOrder).not.toHaveBeenCalled();
     expect(orderPaymentsService.recordOrderPayments).not.toHaveBeenCalled();
   });

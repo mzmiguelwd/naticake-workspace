@@ -66,6 +66,16 @@ describe('requestLogging', () => {
     expect(serverError.level).toBe(50); // error
   });
 
+  it('logs how many proxies forwarded the request, never the addresses', async () => {
+    const { app, completedLogs } = buildApp();
+    await request(app).get('/items').set('X-Forwarded-For', '203.0.113.7, 198.51.100.2');
+    await request(app).get('/items');
+    const [forwarded, direct] = await completedLogs();
+    expect(forwarded.forwardedHops).toBe(2);
+    expect(JSON.stringify(forwarded)).not.toContain('203.0.113.7');
+    expect(direct.forwardedHops).toBeUndefined();
+  });
+
   it('drops the query string from the logged path', async () => {
     const { app, completedLogs } = buildApp();
     await request(app).get('/items?token=super-secret');

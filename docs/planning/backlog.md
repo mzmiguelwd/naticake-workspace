@@ -1,8 +1,8 @@
-# Naticake — Active Product Backlog (Post-`v1.0.0`)
+# Naticake — Product Backlog (EP-08 to EP-10)
 
 | Field          | Value                                                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Baseline       | `v1.0.0` (M1 & Core M2 delivered — see [`backlog-v1-archive.md`](backlog-v1-archive.md))                                  |
+| Baseline       | Core POS baseline (M1 & core M2 — see [`backlog-core-pos-archive.md`](backlog-core-pos-archive.md))                       |
 | Base Documents | `schema.prisma` · [`docs/architecture/backend.md`](../architecture/backend.md) · [`docs/planning/roadmap.md`](roadmap.md) |
 | Active Scope   | Realtime KDS (EP-08), WhatsApp AI Bot (EP-09), Reports & Operations (EP-10)                                               |
 | Estimation     | Story Points (Fibonacci). Preliminary estimates refined during planning poker                                             |
@@ -13,7 +13,7 @@
 
 ### 1.1 Purpose
 
-This document specifies all **remaining** epics, user stories (`HU`), and technical stories (`HT`) to be built after the `v1.0.0` baseline. Stories completed in `v1.0.0` (EP-01 through EP-07 core, plus partial order editing and sales events) are archived in [`backlog-v1-archive.md`](backlog-v1-archive.md).
+This document specifies all **remaining** epics, user stories (`HU`), and technical stories (`HT`) to be built after the core POS baseline. Stories completed in the baseline (EP-01 through EP-07 core, plus partial order editing and sales events) are archived in [`backlog-core-pos-archive.md`](backlog-core-pos-archive.md). EP-08 to EP-10 shipped in `v1.0.0`; the code and module READMEs are the source of truth where they differ from this specification.
 
 ### 1.2 Specification Convention (IEEE 830 / ISO 29148)
 
@@ -46,7 +46,7 @@ Every story includes requirements written to IEEE 830 / ISO/IEC/IEEE 29148 quali
 | **24 h Window** | Period after the customer's last WhatsApp message during which Meta allows free-text replies |
 | **SP**          | Story Points                                                                                 |
 
-### 1.5 Business Rules (Aligned with `v1.0.0` Code)
+### 1.5 Business Rules (Aligned with the Core POS Baseline)
 
 | ID        | Rule                                                                                                                                                                                                                                                                                                                                                            |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -143,7 +143,7 @@ Every story includes requirements written to IEEE 830 / ISO/IEC/IEEE 29148 quali
 | Actor         | System                                                     |
 | Priority / SP | Must · 5                                                   |
 | Scope         | BE                                                         |
-| **Requires**  | `v1.0.0` (`DataScope`, `orders.events.ts`, `authenticate`) |
+| **Requires**  | Baseline (`DataScope`, `orders.events.ts`, `authenticate`) |
 | **Enables**   | HU-17, HU-18, HU-19                                        |
 
 **Story:** As an architect, I want an authenticated realtime event channel filtered by `DataScope` and permissions, so KDS and counter screens reflect order changes without manual reloads.
@@ -259,7 +259,7 @@ Scenario: Connection loss and resync
 **Requirements (IEEE 830)**
 
 - **RF-HU18-1** The UI shall invoke `POST /orders/:id/transition` with `to: "IN_PREPARATION"` (requires `orders:advance_kitchen`).
-- **RF-HU18-2** The backend records `preparationStartedAt` and `OrderStatusHistory` (already implemented in `v1.0.0`) and broadcasts `order.status_changed` via SSE.
+- **RF-HU18-2** The backend records `preparationStartedAt` and `OrderStatusHistory` (already implemented in the core POS baseline) and broadcasts `order.status_changed` via SSE.
 - **RF-HU18-3** The UI shall render an elapsed timer from `preparationStartedAt` and highlight it once it exceeds the order's max `prepTimeMinutes`.
 - **RF-HU18-4** On `409 STATE_CONFLICT`, the UI shall display "Este pedido ya fue tomado por otro usuario" (`EC-09`) and refresh the queue.
 
@@ -342,7 +342,7 @@ Scenario: Queue outage does not roll back order
 | Actor         | System                                   |
 | Priority / SP | Must · 5                                 |
 | Scope         | BE                                       |
-| **Requires**  | `v1.0.0`                                 |
+| **Requires**  | Baseline                                 |
 | **Enables**   | HU-19, HT-14, HT-15, HU-26, HT-16, HT-17 |
 
 **Story:** As an architect, I want a PostgreSQL-backed job queue with retries and cron scheduling, so background tasks run reliably without introducing Redis.
@@ -807,7 +807,7 @@ Scenario: Release back to bot
 | Actor         | Admin (`reports:view`) |
 | Priority / SP | Should · 5             |
 | Scope         | BE + FE                |
-| **Requires**  | `v1.0.0`               |
+| **Requires**  | Baseline               |
 | **Enables**   | —                      |
 
 **Story:** As the owner, I want to see revenue, order counts, and top products by period, so I can plan production and purchasing.
@@ -845,7 +845,7 @@ Scenario: Range exceeding 366 days
 | Actor         | Admin (`reports:view`) |
 | Priority / SP | Should · 3             |
 | Scope         | BE + FE                |
-| **Requires**  | `v1.0.0`               |
+| **Requires**  | Baseline               |
 | **Enables**   | —                      |
 
 **Story:** As the owner, I want to measure new vs. returning customers and repeat frequency, so I know whether customers come back.
@@ -958,11 +958,11 @@ Scenario: Real data untouched
 
 | ID    | Title                             | Epic  | Priority | SP  | Requires            | Enables                                  |
 | ----- | --------------------------------- | ----- | -------- | --- | ------------------- | ---------------------------------------- |
-| HT-12 | Realtime Event Hub (SSE)          | EP-08 | Must     | 5   | `v1.0.0`            | HU-17, HU-18, HU-19                      |
+| HT-12 | Realtime Event Hub (SSE)          | EP-08 | Must     | 5   | Baseline            | HU-17, HU-18, HU-19                      |
 | HU-17 | Live Kitchen Queue                | EP-08 | Must     | 5   | HT-12               | HU-18                                    |
 | HU-18 | Start Order Preparation           | EP-08 | Must     | 2   | HU-17               | HU-19, HU-30                             |
 | HU-19 | Mark Order Ready                  | EP-08 | Must     | 3   | HU-18, HT-13        | HU-26, HU-30                             |
-| HT-13 | Background Jobs (`pg-boss`)       | EP-09 | Must     | 5   | `v1.0.0`            | HU-19, HT-14, HT-15, HU-26, HT-16, HT-17 |
+| HT-13 | Background Jobs (`pg-boss`)       | EP-09 | Must     | 5   | Baseline            | HU-19, HT-14, HT-15, HU-26, HT-16, HT-17 |
 | HT-14 | WhatsApp Webhook & Client         | EP-09 | Must     | 5   | HT-13               | HT-15, HU-24, HU-26                      |
 | HT-15 | LLM Orchestrator                  | EP-09 | Must     | 8   | HT-13, HT-14        | HU-20 to HU-25, HU-27                    |
 | HU-20 | Browse Menu via WhatsApp          | EP-09 | Must     | 3   | HT-15               | HU-21                                    |
@@ -973,13 +973,13 @@ Scenario: Real data untouched
 | HU-25 | Order Status via WhatsApp         | EP-09 | Should   | 3   | HU-23               | —                                        |
 | HU-26 | "Order Ready" Notification        | EP-09 | Must     | 5   | HU-19, HT-13, HT-14 | —                                        |
 | HU-27 | Human Handoff Inbox               | EP-09 | Must     | 8   | HT-15               | —                                        |
-| HU-28 | Sales Report                      | EP-10 | Should   | 5   | `v1.0.0`            | —                                        |
-| HU-29 | Customer Retention Metrics        | EP-10 | Should   | 3   | `v1.0.0`            | —                                        |
+| HU-28 | Sales Report                      | EP-10 | Should   | 5   | Baseline            | —                                        |
+| HU-29 | Customer Retention Metrics        | EP-10 | Should   | 3   | Baseline            | —                                        |
 | HU-30 | Preparation Times Report          | EP-10 | Should   | 3   | HU-18, HU-19        | —                                        |
 | HT-16 | Scheduled Test Data Purge         | EP-10 | Should   | 3   | HT-13               | —                                        |
 | HT-17 | Observability & Basic Alerts      | EP-10 | Should   | 3   | HT-13               | —                                        |
 
-**Critical Path (Post-`v1.0.0`):** `HT-13 -> HT-14 -> HT-15 -> HU-20 -> HU-21 -> HU-22 -> HU-23 -> HU-24` (and `HT-12 -> HU-17 -> HU-18 -> HU-19 -> HU-26` for live kitchen-to-customer notifications).
+**Critical Path (post-baseline):** `HT-13 -> HT-14 -> HT-15 -> HU-20 -> HU-21 -> HU-22 -> HU-23 -> HU-24` (and `HT-12 -> HU-17 -> HU-18 -> HU-19 -> HU-26` for live kitchen-to-customer notifications).
 
 ---
 

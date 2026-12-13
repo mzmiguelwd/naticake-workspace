@@ -1,6 +1,8 @@
+import { METRICS_MESSAGES } from '../metrics.constants';
+
 export function MetricsSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Cargando métricas">
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label={METRICS_MESSAGES.loading}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {['kpi-1', 'kpi-2', 'kpi-3', 'kpi-4'].map((key) => (
           <div

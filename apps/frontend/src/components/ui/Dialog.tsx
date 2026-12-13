@@ -1,6 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
+import { lockBodyScroll } from '../../lib/scroll-lock';
+import { UI_MESSAGES } from './ui.messages';
+
 const SIZE_CLASSES = {
   md: 'max-w-md',
   lg: 'max-w-lg',
@@ -34,8 +37,7 @@ export function Dialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = lockBodyScroll();
 
     if (!dialog.open) {
       dialog.showModal();
@@ -50,7 +52,7 @@ export function Dialog({
     return () => {
       dialog.removeEventListener('click', handleBackdropClick);
       if (dialog.open) dialog.close();
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
     };
   }, []);
 
@@ -73,7 +75,7 @@ export function Dialog({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={UI_MESSAGES.close}
           className="-mr-1.5 shrink-0 rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-variant/20 active:scale-95"
         >
           <X className="h-4 w-4" aria-hidden="true" />

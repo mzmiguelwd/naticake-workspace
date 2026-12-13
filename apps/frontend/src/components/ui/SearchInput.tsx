@@ -1,4 +1,5 @@
 import { Search, X } from 'lucide-react';
+import { UI_MESSAGES } from './ui.messages';
 
 interface SearchInputProps {
   value: string;
@@ -12,7 +13,7 @@ interface SearchInputProps {
 export function SearchInput({
   value,
   onChange,
-  placeholder = 'Buscar…',
+  placeholder = UI_MESSAGES.search,
   ariaLabel,
   className = '',
 }: Readonly<SearchInputProps>) {
@@ -34,7 +35,7 @@ export function SearchInput({
         <button
           type="button"
           onClick={() => onChange('')}
-          aria-label="Limpiar búsqueda"
+          aria-label={UI_MESSAGES.clearSearch}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-on-surface-variant hover:bg-surface-variant/20 hover:text-on-surface"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />

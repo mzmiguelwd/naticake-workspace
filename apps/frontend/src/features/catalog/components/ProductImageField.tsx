@@ -3,7 +3,9 @@ import type { ChangeEvent } from 'react';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import {
   CATALOG_MESSAGES,
+  CATALOG_VIEW_MESSAGES,
   PRODUCT_IMAGE_MAX_BYTES,
+  PRODUCT_IMAGE_MAX_MB,
   PRODUCT_IMAGE_TYPES,
 } from '../catalog.constants';
 
@@ -16,8 +18,9 @@ type ProductImageFieldProps = {
 };
 
 const ACCEPTED_TYPES = PRODUCT_IMAGE_TYPES.join(',');
-const MAX_SIZE_MB = Math.round(PRODUCT_IMAGE_MAX_BYTES / (1024 * 1024));
+const F = CATALOG_VIEW_MESSAGES.form;
 
+/** Optional product photo (JPG, PNG or WebP up to 2 MB) with its preview. */
 export function ProductImageField({
   imageData,
   imageUrl,
@@ -47,18 +50,14 @@ export function ProductImageField({
     reader.onload = () => onSelect(typeof reader.result === 'string' ? reader.result : '');
     reader.onerror = () => {
       event.target.value = '';
-      onError('No pudimos leer la imagen seleccionada.');
+      onError(F.imageReadFailed);
     };
     reader.readAsDataURL(file);
   };
 
   return (
     <div>
-      <FormField
-        id="product-image"
-        label="Imagen (opcional)"
-        hint={`Formatos permitidos: JPG, PNG o WebP. Máximo ${MAX_SIZE_MB} MB.`}
-      >
+      <FormField id="product-image" label={F.image} hint={F.imageHint(PRODUCT_IMAGE_MAX_MB)}>
         {(aria) => (
           <input
             id="product-image"
@@ -74,7 +73,7 @@ export function ProductImageField({
       {preview && (
         <img
           src={preview}
-          alt={imageData ? 'Vista previa' : 'Imagen actual'}
+          alt={imageData ? F.imagePreview : F.imageCurrent}
           className="mt-3 h-28 w-full rounded-xl border border-surface-variant/25 object-cover"
         />
       )}

@@ -1,20 +1,27 @@
 import { type RequestHandler, Router } from 'express';
 
+import { CUSTOMERS_PATHS } from './customers.constants.js';
 import type { CustomersController } from './customers.controller.js';
+
+export interface CustomersRouteGuards {
+  authenticate: RequestHandler;
+  /** Every route requires `customers:view`. */
+  requireView: RequestHandler;
+  /** Editing requires `customers:manage` too. */
+  requireEdit: RequestHandler;
+}
 
 export function createCustomersRouter(
   controller: CustomersController,
-  authenticate: RequestHandler,
-  requireCustomersView: RequestHandler,
-  requireCustomersEdit: RequestHandler,
+  { authenticate, requireView, requireEdit }: CustomersRouteGuards,
 ): Router {
   const router = Router();
 
-  router.use(authenticate, requireCustomersView);
+  router.use(authenticate, requireView);
 
-  router.get('/', controller.search);
-  router.get('/:phone', controller.getDetail);
-  router.patch('/:phone', requireCustomersEdit, controller.update);
+  router.get(CUSTOMERS_PATHS.search, controller.search);
+  router.get(CUSTOMERS_PATHS.detail, controller.getDetail);
+  router.patch(CUSTOMERS_PATHS.detail, requireEdit, controller.update);
 
   return router;
 }

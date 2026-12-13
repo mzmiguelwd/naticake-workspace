@@ -7,14 +7,18 @@ vi.mock('../../../shared/context/index.js', () => ({
   tryGetRequestContext: vi.fn(),
 }));
 
-vi.mock('../customers.repository.js', () => ({
+vi.mock('../customers.identity.repository.js', () => ({
   withPhoneIdentity: vi.fn(),
   withPhoneIdentityInTransaction: vi.fn(),
+}));
+
+vi.mock('../customers.repository.js', () => ({
   findCustomers: vi.fn(),
   findCustomerDetail: vi.fn(),
 }));
 
 import { getDataScope, tryGetRequestContext } from '../../../shared/context/index.js';
+import * as identityRepository from '../customers.identity.repository.js';
 import * as customersRepository from '../customers.repository.js';
 import {
   findOrCreateCustomer,
@@ -61,13 +65,13 @@ beforeEach(() => {
 describe('findOrCreateCustomer', () => {
   it('creates a real customer for a system caller when the phone is not a test phone', async () => {
     const identity = createIdentitySession();
-    vi.mocked(customersRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
+    vi.mocked(identityRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
       op(identity),
     );
 
     const result = await findOrCreateCustomer('+57 300 123 4567', '  Ana Pérez  ');
 
-    expect(customersRepository.withPhoneIdentity).toHaveBeenCalledWith(PHONE, expect.any(Function));
+    expect(identityRepository.withPhoneIdentity).toHaveBeenCalledWith(PHONE, expect.any(Function));
     expect(identity.create).toHaveBeenCalledWith('Ana Pérez', false);
     expect(result).toMatchObject({ phone: PHONE, name: 'Ana Pérez', isTest: false });
   });
@@ -76,7 +80,7 @@ describe('findOrCreateCustomer', () => {
     const identity = createIdentitySession({
       isTestPhone: vi.fn().mockResolvedValue(true),
     });
-    vi.mocked(customersRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
+    vi.mocked(identityRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
       op(identity),
     );
 
@@ -95,7 +99,7 @@ describe('findOrCreateCustomer', () => {
       actor: 'user',
     });
     const identity = createIdentitySession();
-    vi.mocked(customersRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
+    vi.mocked(identityRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
       op(identity),
     );
 
@@ -116,7 +120,7 @@ describe('findOrCreateCustomer', () => {
     const identity = createIdentitySession({
       isTestPhone: vi.fn().mockResolvedValue(true),
     });
-    vi.mocked(customersRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
+    vi.mocked(identityRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
       op(identity),
     );
 
@@ -138,7 +142,7 @@ describe('findOrCreateCustomer', () => {
     const identity = createIdentitySession({
       find: vi.fn().mockResolvedValue(buildCustomer({ isTest: false })),
     });
-    vi.mocked(customersRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
+    vi.mocked(identityRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
       op(identity),
     );
 
@@ -153,7 +157,7 @@ describe('findOrCreateCustomer', () => {
     const identity = createIdentitySession({
       find: vi.fn().mockResolvedValue(buildCustomer({ name: null })),
     });
-    vi.mocked(customersRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
+    vi.mocked(identityRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
       op(identity),
     );
 
@@ -168,7 +172,7 @@ describe('findOrCreateCustomer', () => {
     const identity = createIdentitySession({
       find: vi.fn().mockResolvedValue(existing),
     });
-    vi.mocked(customersRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
+    vi.mocked(identityRepository.withPhoneIdentity).mockImplementation((_phone, op) =>
       op(identity),
     );
 
@@ -183,7 +187,7 @@ describe('findOrCreateCustomerInTransaction', () => {
   it('resolves the customer inside the provided transaction and scope', async () => {
     const fakeTx = {} as Prisma.TransactionClient;
     const identity = createIdentitySession();
-    vi.mocked(customersRepository.withPhoneIdentityInTransaction).mockImplementation(
+    vi.mocked(identityRepository.withPhoneIdentityInTransaction).mockImplementation(
       (_tx, _phone, op) => op(identity),
     );
 
@@ -191,7 +195,7 @@ describe('findOrCreateCustomerInTransaction', () => {
       isTest: true,
     });
 
-    expect(customersRepository.withPhoneIdentityInTransaction).toHaveBeenCalledWith(
+    expect(identityRepository.withPhoneIdentityInTransaction).toHaveBeenCalledWith(
       fakeTx,
       PHONE,
       expect.any(Function),

@@ -1,10 +1,10 @@
-import { KDS_URGENT_THRESHOLD_MINUTES } from './kitchen.constants';
+import { KDS_MESSAGES, KDS_URGENT_THRESHOLD_MINUTES } from './kitchen.constants';
 import type { KdsQueueItem } from './kitchen.types';
+import { BOGOTA_TIME_ZONE, bogotaDateKey } from '../../utils/date';
 
 const ACTIVE_KDS_STATUSES = new Set(['PENDING', 'IN_PREPARATION', 'READY']);
 const MINUTE_MS = 60_000;
 const DAY_MINUTES = 24 * 60;
-const BOGOTA_TZ = 'America/Bogota';
 
 export type ScheduleUrgency = 'overdue' | 'urgent' | 'normal';
 
@@ -48,17 +48,11 @@ export function getElapsedMinutes(preparationStartedAt: string | null, nowMs: nu
 }
 
 function formatDuration(totalMinutes: number): string {
+  const D = KDS_MESSAGES.duration;
   const mins = Math.max(1, Math.round(totalMinutes));
-  if (mins < 60) return `${mins} min`;
-
-  if (mins < DAY_MINUTES) {
-    const hours = Math.floor(mins / 60);
-    const rem = mins % 60;
-    return rem > 0 ? `${hours} h ${rem} min` : `${hours} h`;
-  }
-
-  const days = Math.floor(mins / DAY_MINUTES);
-  return days === 1 ? '1 día' : `${days} días`;
+  if (mins < 60) return D.minutes(mins);
+  if (mins < DAY_MINUTES) return D.hours(Math.floor(mins / 60), mins % 60);
+  return D.days(Math.floor(mins / DAY_MINUTES));
 }
 
 export function getScheduleCountdown(
@@ -66,34 +60,26 @@ export function getScheduleCountdown(
   maxPrepTimeMinutes: number,
   nowMs: number,
 ): ScheduleCountdown {
+  const C = KDS_MESSAGES.countdown;
   const diffMinutes = Math.round((Date.parse(scheduledFor) - nowMs) / MINUTE_MS);
 
   if (diffMinutes < 0) {
-    return { label: `Atrasado ${formatDuration(-diffMinutes)}`, urgency: 'overdue' };
+    return { label: C.overdue(formatDuration(-diffMinutes)), urgency: 'overdue' };
   }
 
   if (diffMinutes === 0) {
-    return { label: 'Entrega ahora', urgency: 'overdue' };
+    return { label: C.now, urgency: 'overdue' };
   }
 
   if (maxPrepTimeMinutes > 0 && diffMinutes <= maxPrepTimeMinutes) {
-    return { label: `Faltan ${formatDuration(diffMinutes)} · Iniciar ya`, urgency: 'urgent' };
+    return { label: C.startNow(formatDuration(diffMinutes)), urgency: 'urgent' };
   }
 
   if (diffMinutes <= KDS_URGENT_THRESHOLD_MINUTES) {
-    return { label: `Faltan ${formatDuration(diffMinutes)}`, urgency: 'urgent' };
+    return { label: C.remaining(formatDuration(diffMinutes)), urgency: 'urgent' };
   }
 
-  return { label: `En ${formatDuration(diffMinutes)}`, urgency: 'normal' };
-}
-
-function getBogotaDayKey(date: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: BOGOTA_TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
+  return { label: C.later(formatDuration(diffMinutes)), urgency: 'normal' };
 }
 
 export function formatScheduledDateTime(isoDate: string, nowMs: number): string {
@@ -102,21 +88,63 @@ export function formatScheduledDateTime(isoDate: string, nowMs: number): string 
   const tomorrow = new Date(nowMs + DAY_MINUTES * MINUTE_MS);
 
   const time = new Intl.DateTimeFormat('es-CO', {
-    timeZone: BOGOTA_TZ,
+    timeZone: BOGOTA_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
   }).format(target);
 
-  const targetKey = getBogotaDayKey(target);
-  if (targetKey === getBogotaDayKey(now)) return `Hoy, ${time}`;
-  if (targetKey === getBogotaDayKey(tomorrow)) return `Mañana, ${time}`;
+  const targetKey = bogotaDateKey(target);
+  if (targetKey === bogotaDateKey(now)) return KDS_MESSAGES.today(time);
+  if (targetKey === bogotaDateKey(tomorrow)) return KDS_MESSAGES.tomorrow(time);
 
   const dateLabel = new Intl.DateTimeFormat('es-CO', {
-    timeZone: BOGOTA_TZ,
+    timeZone: BOGOTA_TIME_ZONE,
     day: 'numeric',
     month: 'short',
   }).format(target);
 
   return `${dateLabel}, ${time}`;
+}
+
+/**
+ * Splits the queue into what Cocina works on today (including late orders from past days) and
+ * what is scheduled for later days, which can still be started early.
+ */
+export function splitByDay(
+  orders: KdsQueueItem[],
+  nowMs: number,
+): { today: KdsQueueItem[]; upcoming: KdsQueueItem[] } {
+  const todayKey = bogotaDateKey(new Date(nowMs));
+  const today: KdsQueueItem[] = [];
+  const upcoming: KdsQueueItem[] = [];
+
+  for (const order of orders) {
+    const key = bogotaDateKey(new Date(order.scheduledFor));
+    (key <= todayKey ? today : upcoming).push(order);
+  }
+  return { today, upcoming };
+}
+
+/** How a card is highlighted: by status, and while pending by how close its delivery is. */
+export type KitchenCardTone = 'ready' | 'prep' | 'prepOverdue' | 'overdue' | 'urgent' | 'normal';
+
+export function kitchenCardTone(
+  status: KdsQueueItem['status'],
+  urgency: ScheduleUrgency,
+  isPrepOverdue: boolean,
+): KitchenCardTone {
+  if (status === 'READY') return 'ready';
+  if (status === 'IN_PREPARATION') return isPrepOverdue ? 'prepOverdue' : 'prep';
+  return urgency;
+}
+
+/** Minutes in preparation and whether it already took longer than its slowest product. */
+export function preparationProgress(order: KdsQueueItem, nowMs: number) {
+  if (order.status !== 'IN_PREPARATION') return { elapsedMinutes: 0, isPrepOverdue: false };
+  const elapsedMinutes = getElapsedMinutes(order.preparationStartedAt, nowMs);
+  return {
+    elapsedMinutes,
+    isPrepOverdue: order.maxPrepTimeMinutes > 0 && elapsedMinutes > order.maxPrepTimeMinutes,
+  };
 }

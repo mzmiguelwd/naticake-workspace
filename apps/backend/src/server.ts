@@ -6,14 +6,30 @@
  */
 
 import type { Server } from 'node:http';
+import path from 'node:path';
 
-import { createApp } from './app.js';
-import { env } from './config/index.js';
+import { createApp, ROUTE_SEGMENTS } from './app.js';
+import {
+  appVersion,
+  env,
+  geminiConfig,
+  paymentsConfig,
+  testPaymentsConfig,
+  whatsappCatalogConfig,
+  whatsappConfig,
+} from './config/index.js';
+import { type BotPayments, createBotRuntime, createGeminiProvider } from './modules/bot/index.js';
+import { createImageStorage, resolveImageStorageConfig } from './modules/catalog/index.js';
 import { kdsStreamHub } from './modules/kds/index.js';
+import {
+  createOnlinePayments,
+  type OrderCustomerNotifier,
+} from './modules/online-payments/index.js';
+import { createTransferPayments } from './modules/transfer-payments/index.js';
+import { createWhatsAppClient } from './modules/whatsapp/index.js';
+import { createWhatsAppCatalog } from './modules/whatsapp-catalog/index.js';
 import { prisma } from './shared/db/prisma.js';
 import { logger } from './shared/logger/index.js';
-
-const LOCAL_VERSION = 'dev';
 
 // Must stay below the grace period the platform allows between SIGTERM and SIGKILL,
 // otherwise the forced-exit log would never be written.
@@ -35,11 +51,113 @@ process.on('uncaughtException', (error: Error) => {
   process.exit(1);
 });
 
+const whatsappMessenger = whatsappConfig ? createWhatsAppClient(whatsappConfig) : null;
+const llmProvider = geminiConfig ? createGeminiProvider(geminiConfig) : null;
+
+// Payments notify customers (and hand chats back) through the bot, and the bot starts payments:
+// these callbacks are bound once both exist.
+let notifyOrderCustomer: OrderCustomerNotifier = async () => undefined;
+let returnToAssistantAfterPayment: (orderId: string) => Promise<void> = async () => undefined;
+const onlinePayments = createOnlinePayments(paymentsConfig, {
+  notify: (orderId, text) => notifyOrderCustomer(orderId, text),
+  logger,
+});
+// Simulated checkout for test orders only (TEST_PAYMENT_GATEWAY): demos the online payment
+// in production without touching real customers, who keep the gateway or bank transfers.
+const testPayments = createOnlinePayments(testPaymentsConfig, {
+  notify: (orderId, text) => notifyOrderCustomer(orderId, text),
+  logger,
+  testOrdersOnly: true,
+});
+const transferPayments = createTransferPayments({
+  // Proofs stay in WhatsApp: staff open them through the API, nothing is stored here.
+  downloadMedia: whatsappMessenger ? (mediaId) => whatsappMessenger.downloadMedia(mediaId) : null,
+  notify: (orderId, text) => notifyOrderCustomer(orderId, text),
+  onFullyPaid: (orderId) => returnToAssistantAfterPayment(orderId),
+  logger,
+});
+
+// Test orders use the simulated checkout when it is on. Otherwise, with a gateway every
+// WhatsApp order gets a link (no transfers in the bot, by the Admin's choice); without one, the
+// bank transfer instructions from Ajustes, if she wrote them.
+const botPayments: BotPayments = {
+  async startForOrder(order) {
+    const linkPayments = order.isTest && testPayments ? testPayments : onlinePayments;
+    if (linkPayments) {
+      const link = await linkPayments.service.createForOrder(order.id);
+      return { kind: 'link', paymentUrl: link.paymentUrl, expiresAt: link.expiresAt };
+    }
+    const transfer = await transferPayments.service.startForOrder(order);
+    return transfer
+      ? { kind: 'transfer', instructions: transfer.instructions, dueAt: transfer.dueAt }
+      : null;
+  },
+};
+
+const whatsappCatalog = createWhatsAppCatalog(
+  whatsappCatalogConfig ? { ...whatsappCatalogConfig, logger } : null,
+);
+const unbindCatalogSync = whatsappCatalog?.bindCatalogEvents() ?? (() => undefined);
+if (whatsappCatalog) {
+  logger.info({ catalogId: whatsappCatalog.catalogId }, 'WhatsApp catalog sync enabled');
+}
+
+const botRuntime = createBotRuntime({
+  messenger: whatsappMessenger,
+  llm: llmProvider,
+  payments: botPayments,
+  // Proofs are always accepted: staff can review a transfer even when links are active.
+  proofs: transferPayments.service,
+  catalogId: whatsappCatalog?.catalogId ?? null,
+  privacyPolicyUrl: env.PRIVACY_POLICY_URL ?? null,
+  logger,
+});
+notifyOrderCustomer = botRuntime.notifyOrderCustomer;
+returnToAssistantAfterPayment = (orderId) => botRuntime.returnToAssistantAfterPayment(orderId);
+// One job expires every overdue link, whichever checkout created it.
+const stopPaymentExpiration =
+  (onlinePayments ?? testPayments)?.startExpirationJob() ?? (() => undefined);
+const stopTransferDueJob = transferPayments.startDueJob();
+
+if (onlinePayments) {
+  logger.info({ gateway: onlinePayments.service.gatewayName }, 'Online payments enabled');
+} else {
+  logger.warn('No payment gateway configured: WhatsApp orders are paid by bank transfer');
+}
+if (testPayments) {
+  logger.info('Simulated checkout enabled for test orders only');
+}
+
+if (!whatsappConfig) {
+  logger.warn('WhatsApp credentials not configured: the bot is disabled');
+} else if (!geminiConfig) {
+  logger.warn('GEMINI_API_KEY not configured: the bot answers a fixed greeting');
+}
+
+const imageStorage = createImageStorage(resolveImageStorageConfig(env));
+
 const app = createApp({
   logger,
-  version: env.RENDER_GIT_COMMIT ?? LOCAL_VERSION,
+  imageStorage,
+  // Served even with the Supabase driver, so images saved locally before keep working.
+  localImageDirectory: path.resolve(process.cwd(), env.IMAGE_STORAGE_LOCAL_DIR),
+  version: appVersion,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   allowedOrigins: env.ALLOWED_ORIGINS,
+  whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },
+  webhookRouters: [...(onlinePayments?.routers ?? []), ...(testPayments?.routers ?? [])],
+  extraRouters: [
+    ...(whatsappCatalog
+      ? [{ path: ROUTE_SEGMENTS.whatsappCatalog, router: whatsappCatalog.router }]
+      : []),
+    ...(botRuntime.orderNoticeRouter
+      ? [{ path: ROUTE_SEGMENTS.orderNotices, router: botRuntime.orderNoticeRouter }]
+      : []),
+    ...(botRuntime.inboxRouter
+      ? [{ path: ROUTE_SEGMENTS.chats, router: botRuntime.inboxRouter }]
+      : []),
+    { path: ROUTE_SEGMENTS.transferPayments, router: transferPayments.router },
+  ],
 });
 
 // Express 5 passes listen errors (e.g. EADDRINUSE) to this callback instead of throwing.
@@ -76,6 +194,10 @@ async function shutdown(signal: string): Promise<void> {
 
   try {
     kdsStreamHub.closeAll();
+    botRuntime.stop();
+    stopPaymentExpiration();
+    stopTransferDueJob();
+    unbindCatalogSync();
     await closeServer(server);
     await prisma.$disconnect();
     logger.info('Shutdown complete');

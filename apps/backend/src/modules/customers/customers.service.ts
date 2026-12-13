@@ -2,6 +2,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import type { DataScope } from '../../shared/context/index.js';
 import { getDataScope, tryGetRequestContext } from '../../shared/context/index.js';
 import { customersErrors } from './customers.errors.js';
+import * as identityRepository from './customers.identity.repository.js';
 import * as customersRepository from './customers.repository.js';
 import { findOrCreateCustomerSchema, type UpdateCustomerInput } from './customers.schemas.js';
 import type {
@@ -51,7 +52,7 @@ export async function findOrCreateCustomer(
   const input = findOrCreateCustomerSchema.parse({ phone, name });
   const actorIsTest = tryGetRequestContext()?.isTest;
 
-  return customersRepository.withPhoneIdentity(input.phone, (identity) =>
+  return identityRepository.withPhoneIdentity(input.phone, (identity) =>
     resolveCustomerIdentity(identity, input.name, actorIsTest),
   );
 }
@@ -68,7 +69,7 @@ export async function findOrCreateCustomerInTransaction(
 ): Promise<CustomerDto> {
   const input = findOrCreateCustomerSchema.parse({ phone, name });
 
-  return customersRepository.withPhoneIdentityInTransaction(tx, input.phone, (identity) =>
+  return identityRepository.withPhoneIdentityInTransaction(tx, input.phone, (identity) =>
     resolveCustomerIdentity(identity, input.name, scope.isTest),
   );
 }

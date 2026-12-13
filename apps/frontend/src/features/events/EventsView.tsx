@@ -5,61 +5,49 @@ import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/states/EmptyState';
 import { ErrorState } from '../../components/ui/states/ErrorState';
-import { LoadingState } from '../../components/ui/states/LoadingState';
-import { toApiError } from '../../hooks/useRequest';
+import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
+import { toApiError } from '../../lib/api-error';
 import { toast } from '../../lib/toast.store';
 import { can, useAuthStore } from '../auth/auth.store';
 import { DeleteEventDialog } from './components/DeleteEventDialog';
 import { EventCard } from './components/EventCard';
-import { EventFiltersBar, type StatusFilter } from './components/EventFiltersBar';
+import { EventFiltersBar } from './components/EventFiltersBar';
 import { EventFormDialog } from './components/EventFormDialog';
+import {
+  EVENT_STATUS_FILTERS,
+  EVENTS_MESSAGES,
+  EVENTS_PERMISSION_MANAGE,
+  type EventStatusFilter,
+} from './events.constants';
 import { useEvents } from './events.hooks';
 import type { CreateEventInput, EventItem } from './events.types';
-import { formatMonthLabel, getMonthKey } from './events.utils';
+import { buildMonthOptions, filterEvents } from './events.utils';
 
-const EMPTY_FILTER_MESSAGES: Record<StatusFilter, string> = {
-  ALL: 'No hay eventos registrados.',
-  ACTIVE: 'No hay eventos activos en este momento.',
-  CLOSED: 'No hay eventos cerrados.',
-};
+const M = EVENTS_MESSAGES;
 
+/** Events and fairs: filters, cards, and create, edit, close or delete for managers. */
 export function EventsView() {
   const auth = useAuthStore();
-  const canManage = can(auth, 'events:manage');
+  const canManage = can(auth, EVENTS_PERMISSION_MANAGE);
 
   const { events, loading, error, reload, createEvent, updateEvent, toggleStatus, deleteEvent } =
     useEvents();
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [statusFilter, setStatusFilter] = useState<EventStatusFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState('');
   const [dialogEvent, setDialogEvent] = useState<EventItem | null | undefined>(undefined);
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const monthOptions = useMemo(() => {
-    const keys = new Set(events.map((item) => getMonthKey(item.startsAt)));
-    return [...keys]
-      .sort((a, b) => b.localeCompare(a))
-      .map((key) => ({ value: key, label: formatMonthLabel(key) }));
-  }, [events]);
+  const monthOptions = useMemo(() => buildMonthOptions(events), [events]);
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const hasSearchFilter = normalizedQuery.length > 0 || selectedMonth !== '';
+  const hasSearchFilter = searchQuery.trim().length > 0 || selectedMonth !== '';
   const hasActiveFilters = hasSearchFilter || statusFilter !== 'ALL';
 
-  const filteredEvents = useMemo(() => {
-    return events.filter((item) => {
-      if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-      if (selectedMonth && getMonthKey(item.startsAt) !== selectedMonth) return false;
-
-      if (normalizedQuery) {
-        const haystack = [item.name, item.location ?? '', item.notes ?? ''].join(' ').toLowerCase();
-        if (!haystack.includes(normalizedQuery)) return false;
-      }
-
-      return true;
-    });
-  }, [events, statusFilter, selectedMonth, normalizedQuery]);
+  const filteredEvents = useMemo(
+    () => filterEvents(events, { status: statusFilter, month: selectedMonth, query: searchQuery }),
+    [events, statusFilter, selectedMonth, searchQuery],
+  );
 
   const handleSave = async (payload: CreateEventInput) => {
     if (dialogEvent) {
@@ -74,7 +62,7 @@ export function EventsView() {
     try {
       await toggleStatus(event);
     } catch (err) {
-      toast.error(toApiError(err, 'No se pudo actualizar el estado del evento.').message);
+      toast.error(toApiError(err, M.toggleFailed).message);
     } finally {
       setBusyId(null);
     }
@@ -86,42 +74,38 @@ export function EventsView() {
     setStatusFilter('ALL');
   };
 
-  let countLabel = `${events.length} evento${events.length === 1 ? '' : 's'}`;
-  if (hasActiveFilters) {
-    countLabel = `${filteredEvents.length} resultado${filteredEvents.length === 1 ? '' : 's'}`;
-  }
+  const countLabel = M.count(
+    hasActiveFilters ? filteredEvents.length : events.length,
+    hasActiveFilters,
+  );
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
       <PageHeader
-        title="Eventos y ferias"
-        description="Administra eventos y ferias para asociarlos a las ventas en caja."
+        title={M.title}
+        description={M.description}
         actions={
           canManage && (
             <Button icon={Plus} onClick={() => setDialogEvent(null)} className="w-full sm:w-auto">
-              Nuevo evento
+              {M.create}
             </Button>
           )
         }
       />
 
-      {loading && <LoadingState rows={4} />}
+      {loading && <ListSkeleton variant="card" rows={3} label={M.loading} />}
 
       {!loading && error && <ErrorState message={error} onRetry={() => void reload()} />}
 
       {!loading && !error && events.length === 0 && (
         <EmptyState
           icon={CalendarDays}
-          title="Aún no hay eventos registrados"
-          description={
-            canManage
-              ? 'Crea tu primer evento o feria para empezar a asociar pedidos.'
-              : 'Aún no hay eventos disponibles.'
-          }
+          title={M.emptyTitle}
+          description={canManage ? M.emptyManage : M.emptyView}
           action={
             canManage && (
               <Button size="sm" icon={Plus} onClick={() => setDialogEvent(null)}>
-                Nuevo evento
+                {M.create}
               </Button>
             )
           }
@@ -149,16 +133,14 @@ export function EventsView() {
               icon={CalendarDays}
               title={
                 hasSearchFilter
-                  ? 'No se encontraron eventos con los filtros aplicados.'
-                  : EMPTY_FILTER_MESSAGES[statusFilter]
+                  ? M.noMatchesTitle
+                  : (EVENT_STATUS_FILTERS.find((item) => item.value === statusFilter)?.empty ?? '')
               }
-              description={
-                hasActiveFilters ? 'Prueba ajustando la búsqueda, el mes o el estado.' : undefined
-              }
+              description={hasActiveFilters ? M.noMatchesDescription : undefined}
               action={
                 hasActiveFilters && (
                   <Button size="sm" variant="secondary" onClick={handleClearFilters}>
-                    Limpiar filtros
+                    {M.clearFilters}
                   </Button>
                 )
               }

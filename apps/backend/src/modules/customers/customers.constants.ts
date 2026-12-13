@@ -9,3 +9,8 @@ export const IDENTITY_MAX_RETRIES = 2;
 /** A search made only of these characters is a phone prefix; anything else is a name. */
 export const PHONE_SEARCH_PATTERN = /^[\d\s()+-]+$/;
 export const NON_DIGITS = /\D/g;
+
+export const CUSTOMERS_PATHS = {
+  search: '/',
+  detail: '/:phone',
+} as const;

@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/Button';
 import { Dialog } from '../../../components/ui/Dialog';
 import { FORM_CONTROL_CLASS, FormField } from '../../../components/ui/FormField';
 import { InlineAlert } from '../../../components/ui/InlineAlert';
-import { CATALOG_MESSAGES } from '../catalog.constants';
+import { CATALOG_MESSAGES, CATALOG_VIEW_MESSAGES } from '../catalog.constants';
 import {
   buildCategoryPayload,
   categoryToForm,
@@ -21,6 +21,9 @@ type CategoryFormDialogProps = {
   onClose: () => void;
 };
 
+const F = CATALOG_VIEW_MESSAGES.form;
+
+/** Create or rename a category. */
 export function CategoryFormDialog({
   category,
   onSave,
@@ -51,9 +54,9 @@ export function CategoryFormDialog({
   };
 
   return (
-    <Dialog title={category ? 'Editar categoría' : 'Nueva categoría'} onClose={onClose}>
+    <Dialog title={category ? F.editCategoryTitle : F.newCategoryTitle} onClose={onClose}>
       <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-        <FormField id="category-name" label="Nombre">
+        <FormField id="category-name" label={F.name}>
           {(aria) => (
             <input
               id="category-name"
@@ -63,7 +66,7 @@ export function CategoryFormDialog({
               required
               disabled={submitting}
               className={`${FORM_CONTROL_CLASS} text-base`}
-              placeholder="Ej. Bebidas"
+              placeholder={F.categoryPlaceholder}
             />
           )}
         </FormField>
@@ -72,10 +75,10 @@ export function CategoryFormDialog({
 
         <div className="flex justify-end gap-2.5 border-t border-surface-variant/20 pt-4">
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
-            Cancelar
+            {F.cancel}
           </Button>
-          <Button type="submit" isLoading={submitting} loadingText="Guardando…">
-            {category ? 'Guardar cambios' : 'Crear categoría'}
+          <Button type="submit" isLoading={submitting} loadingText={F.saving}>
+            {category ? F.save : F.createCategory}
           </Button>
         </div>
       </form>

@@ -19,13 +19,13 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending
 | #   | Phase                                                                                        | Status |
 | --- | -------------------------------------------------------------------------------------------- | ------ |
 | 0   | Baseline: branch, audit plan, ADR log                                                        | ✅     |
-| 1   | Public repository readiness: secrets, licensing, security policy, GitHub settings            | 🟡     |
-| 2   | Environment variables: naming, local/CI/production matrix, where each one lives              | ⬜     |
-| 3   | UI patterns guide: page vs panel vs dialog, skeletons, empty/error states, shared components | ⬜     |
-| 4   | Backend audit, module by module                                                              | ⬜     |
-| 5   | Frontend audit, feature by feature                                                           | ⬜     |
-| 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ⬜     |
-| 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | ⬜     |
+| 1   | Public repository readiness: secrets, licensing, security policy, GitHub settings            | ✅     |
+| 2   | Environment variables: naming, local/CI/production matrix, where each one lives              | ✅     |
+| 3   | UI patterns guide: page vs panel vs dialog, skeletons, empty/error states, shared components | ✅     |
+| 4   | Backend audit, module by module                                                              | ✅     |
+| 5   | Frontend audit, feature by feature                                                           | ✅     |
+| 6   | Cross-cutting: duplication, performance, lint rules that prevent regressions                 | ✅     |
+| 7   | Portfolio presentation: showcase README, screenshots, architecture diagram, case study       | ✅     |
 
 After the audit: production deployment (new environment matrix) and the Wompi payment gateway.
 
@@ -50,9 +50,103 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
   - `glob` / `minimatch` (moderate) inside `vite-plugin-pwa` → `workbox-build`, used only at
     build time. The only "fix" downgrades the plugin. Wait for an upstream release.
     Dependabot reports when the upstream fixes land.
-- **Pending (repository settings, done by an admin):** contributor and client consents; protect
-  `main` and `develop`; enable secret scanning with push protection, private vulnerability
-  reporting and Dependabot alerts; then switch visibility to public.
+- **Published (2026-12-08):** contributors and the business owner agreed; publication files
+  merged to `main`; repository switched to public. Rulesets `protect-main` and
+  `protect-develop` active (pull request + 1 approval with owner bypass for pull requests only,
+  required checks, no deletions or force pushes): a direct push to either branch is rejected
+  with `GH013`. Secret scanning with push protection, Dependabot alerts and security updates,
+  private vulnerability reporting on; issues and pull requests limited to collaborators;
+  production secrets only in the `production` environment, deployable from `main` only.
+
+## Phase 2 findings and changes
+
+- Naming rule recorded in `docs/operations/environment.md`: purpose first when providers are
+  interchangeable, provider in the name when the value is provider-specific.
+- `SUPABASE_*` → `IMAGE_STORAGE_SUPABASE_*` (they configure image storage, not Supabase at large).
+- `FAKE_PAYMENTS_PUBLIC_URL` removed: explicit `PAYMENT_GATEWAY=wompi|fake` plus one
+  `PUBLIC_API_URL`. Wompi keys alone no longer turn payments on.
+- `VITE_API_URL` removed (the frontend always calls `/api`, ADR 0003).
+- `APP_VERSION`, falling back to Render's `RENDER_GIT_COMMIT`, so the app does not depend on the
+  host's variable name.
+- `render.yaml` lists every production variable. `INITIAL_ADMIN_EMAIL` was later removed:
+  sign-in uses the username, and the email is optional in the profile.
+- Renames apply in Render with the first production release (`docs/operations/deployment.md`, section 7).
+
+## Phase 4–6 changes worth knowing
+
+- **Bug fixes found by the review:** the reports API returned validation errors with code and
+  message swapped; order creation allowed 100 units while every other path capped at 99; the
+  page could stay unable to scroll after a panel closed under an open dialog.
+- **Boundaries enforced:** a local ESLint rule (`apps/backend/eslint-rules/module-boundaries.js`)
+  rejects any import of another module's internals; modules talk through their `index.ts`.
+  Order rows can only be written by the three orders repositories (existing rule, updated).
+- **Shared code:** `shared/money` (cents, rounding, COP format), `shared/meta/graph.client.ts`
+  (Meta Graph calls), the image lifecycle in catalog; on the frontend, the order form sections,
+  `SidePanel`, `MasterDetailLayout`, `ListSkeleton`, `usePanelParam`, `usePolling`,
+  `useInterval`, the scroll lock and the Bogota date helpers.
+- **Supply chain:** GitHub Actions pinned to commit SHAs (Dependabot keeps them updated).
+- **Performance, accepted:** the Métricas chunk is about 424 KB (≈120 KB gzip) because of the
+  chart library. It is already loaded only on that route and only admins open it, so it stays
+  as is; the main bundle is about 337 KB.
+- **Docs:** broken links in the documentation index fixed.
+
+## Phase 5 changes worth knowing
+
+- **Size and structure:** every component is under 300 lines. Long screens were split into a thin
+  view, a hook with the state and calls, pure utils and small components (checkout, Registro en
+  bloque, order detail, Editar pedido, customer detail, event detail, Métricas, kitchen card,
+  layout).
+- **Copy:** all Spanish copy lives in `*.constants.ts` (and `components/ui/ui.messages.ts`,
+  `components/layout/layout.messages.ts`); none is left inline. Code comments are in English.
+- **Shared pieces instead of copies:** the order history of Clientes and Eventos
+  (`OrderHistorySection`), collect and deliver from a card (`useOrderQuickActions`,
+  `DeliverOrderDialog`), `SegmentedTabs` and `useTabParam` (Caja, Métricas), `Switch`,
+  `PasswordInput`, `StatusPage`, `UserProfileFields`, `getInitials`.
+- **Bugs found:** the customer name allowed 120 characters but the API accepts 100; the order
+  forms let the browser block the submit before the app's own validation (found by the checkout
+  interaction test); an empty delivery fee said "Tarifa inválida" instead of asking for the cost.
+- **Wording:** one label per action ("Entregar", "Cobrar"), status filters with the badge names.
+- **Tests:** pure rules of every feature, plus a checkout interaction test (counter sale,
+  blocked delivery with the section opened, API error, fee focus, free delivery).
+
+## Pre-release changes (after the phases)
+
+Changes made with the client while preparing the first production release:
+
+- **Catalog permission:** the catalog screen and its changes are guarded by `products:manage`
+  instead of an Admin-only check, so it can be given to other roles.
+- **Store-only products:** `availableOnWhatsApp` hides a product from the bot and the WhatsApp
+  cart while the counter keeps selling it; the catalog card says "Tienda y WhatsApp" or
+  "Solo en tienda" and can be filtered by channel.
+- **Bank transfers verified in Chats:** new permission `transfers:verify` (Cashier, Kitchen, Dev).
+  The proof stays in WhatsApp: only its media id is stored and staff open it streamed from Meta
+  without caching. A full confirmation releases the order to the kitchen, tells the customer and
+  returns the chat to the bot. Unpaid orders get one reminder and expire.
+- **Simulated checkout for test orders:** `TEST_PAYMENT_GATEWAY=fake` demos online payment in
+  production for test phones and the Dev role; real orders are refused by that gateway.
+- **Bot:** the delivery fee is announced during the order, not only at the end.
+- **PWA and headers:** a real app icon set and manifest; Vercel sends security headers, the CSP
+  as report-only first, and caching rules for hashed assets and the service worker.
+- **Migrations squashed:** production had no real data, so every migration became one `init`
+  (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
+  the seed and the deploy-time RBAC sync, not in migrations.
+- **Metrics by channel:** sales split into Tienda, WhatsApp and each event (WhatsApp orders were
+  counted as store sales); gateway payments read "Pago en línea".
+- **Client IP behind two proxies:** `TRUST_PROXY_HOPS=2` (Vercel, then Render), so rate limits key
+  on each client instead of on Vercel; logs carry `forwardedHops` (never the addresses) to confirm
+  it. Login is also limited per username from any IP, the global limit is 300 requests per minute
+  for a shop whose devices share one IP, polling pauses in hidden tabs, and the payment webhooks
+  have their own limiter.
+- **App error screen:** a crashed screen shows "Algo salió mal" with a reload button inside the
+  shell; a screen file removed by a new deploy reloads the app once on its own.
+- **Landing by permissions:** after sign-in, roles go to the first screen they can open, so a role
+  created by the Admin never lands on "no access".
+- **Privacy:** public `/privacidad` page (Ley 1581 de 2012), linked from the login page and from
+  the bot's greeting (`PRIVACY_POLICY_URL`).
+- **Database checks:** `verify_init.sql` also covers the chat and payment-link triggers, the
+  one-open-session and one-active-link indexes, the settings ranges and the default data; a
+  duplicated CHECK on `orders.total` was dropped from the init.
+- **Docs:** roadmap, architecture, deployment checklist and test counts brought up to date.
 
 ## Module checklists
 
@@ -70,7 +164,7 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 
 - [ ] Folder structure: `components/`, `*.api.ts`, `*.hooks.ts`, `*.types.ts`, `*.utils.ts`, `*.constants.ts`
 - [ ] Components under ~300 lines; logic in hooks/utils, not in the view
-- [ ] Page / panel / dialog chosen by the UI patterns guide
+- [ ] Page / panel / dialog chosen by the UI patterns guide; edit forms mirror create forms
 - [ ] Skeletons for content with a known shape; shared empty/error states
 - [ ] Shared UI components used instead of local copies
 - [ ] User copy in Spanish, centralized in constants; inputs at 16px or more
@@ -82,19 +176,19 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 
 | Backend module   | Status | Frontend feature | Status |
 | ---------------- | ------ | ---------------- | ------ |
-| orders           | ⬜     | orders           | ⬜     |
-| bot              | ⬜     | pos              | ⬜     |
-| catalog          | ⬜     | chats            | ⬜     |
-| customers        | ⬜     | customers        | ⬜     |
-| kds              | ⬜     | kitchen          | ⬜     |
-| online-payments  | ⬜     | catalog          | ⬜     |
-| whatsapp         | ⬜     | events           | ⬜     |
-| whatsapp-catalog | ⬜     | combos           | ⬜     |
-| settings         | ⬜     | settings         | ⬜     |
-| events           | ⬜     | metrics          | ⬜     |
-| combos           | ⬜     | users            | ⬜     |
-| users            | ⬜     | auth             | ⬜     |
-| auth             | ⬜     | profile          | ⬜     |
-| reports          | ⬜     | dev              | ⬜     |
-| test-phones      | ⬜     | error            | ⬜     |
-| health           | ⬜     |                  |        |
+| orders           | ✅     | orders           | ✅     |
+| bot              | ✅     | pos              | ✅     |
+| catalog          | ✅     | chats            | ✅     |
+| customers        | ✅     | customers        | ✅     |
+| kds              | ✅     | kitchen          | ✅     |
+| online-payments  | ✅     | catalog          | ✅     |
+| whatsapp         | ✅     | events           | ✅     |
+| whatsapp-catalog | ✅     | combos           | ✅     |
+| settings         | ✅     | settings         | ✅     |
+| events           | ✅     | metrics          | ✅     |
+| combos           | ✅     | users            | ✅     |
+| users            | ✅     | auth             | ✅     |
+| auth             | ✅     | profile          | ✅     |
+| reports          | ✅     | dev              | ✅     |
+| test-phones      | ✅     | error            | ✅     |
+| health           | ✅     |                  |        |

@@ -11,10 +11,8 @@ type CustomerCardProps = {
 };
 
 export function CustomerCard({ customer, isSelected, onSelect }: Readonly<CustomerCardProps>) {
-  const paidLabel = `${customer.totalOrders} ${customer.totalOrders === 1 ? 'pagado' : 'pagados'}`;
-  const deliveredLabel = `${customer.deliveredOrders} ${
-    customer.deliveredOrders === 1 ? 'entregado' : 'entregados'
-  }`;
+  const paidLabel = CUSTOMERS_MESSAGES.paidCount(customer.totalOrders);
+  const deliveredLabel = CUSTOMERS_MESSAGES.deliveredCount(customer.deliveredOrders);
 
   return (
     <button
@@ -53,7 +51,7 @@ export function CustomerCard({ customer, isSelected, onSelect }: Readonly<Custom
         </div>
 
         <span className="inline-flex shrink-0 items-center gap-0.5 pt-0.5 text-xs font-medium text-on-surface-variant transition-colors group-hover:text-on-surface">
-          <span>Ver detalle</span>
+          <span>{CUSTOMERS_MESSAGES.viewDetail}</span>
           <ChevronRight
             className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"
@@ -61,7 +59,7 @@ export function CustomerCard({ customer, isSelected, onSelect }: Readonly<Custom
         </span>
       </div>
 
-      {/* Fila inferior: pagados, entregados + último pedido */}
+      {/* Bottom row: paid, delivered and the last order */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-variant/15 pt-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <span

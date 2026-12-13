@@ -1,18 +1,25 @@
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 
-import { PERMISSIONS } from '../../shared/permissions/permissions.js';
-import { authenticate, requirePermission } from '../auth/auth.middleware.js';
-import { createReportsController } from './reports.controller.js';
+import { REPORTS_PATHS } from './reports.constants.js';
+import type { ReportsController } from './reports.controller.js';
 
-export function createReportsRouter(): Router {
+export interface ReportsRouteGuards {
+  authenticate: RequestHandler;
+  /** Every report requires `reports:view`. */
+  requireView: RequestHandler;
+}
+
+export function createReportsRouter(
+  controller: ReportsController,
+  { authenticate, requireView }: ReportsRouteGuards,
+): Router {
   const router = Router();
-  const controller = createReportsController();
 
-  router.use(authenticate, requirePermission(PERMISSIONS.reportsView));
+  router.use(authenticate, requireView);
 
-  router.get('/sales', controller.getSales);
-  router.get('/retention', controller.getRetention);
-  router.get('/preparation-times', controller.getPreparationTimes);
+  router.get(REPORTS_PATHS.sales, controller.getSales);
+  router.get(REPORTS_PATHS.retention, controller.getRetention);
+  router.get(REPORTS_PATHS.preparationTimes, controller.getPreparationTimes);
 
   return router;
 }

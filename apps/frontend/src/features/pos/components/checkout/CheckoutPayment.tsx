@@ -13,6 +13,8 @@ import {
 import { InlineAlert } from '../../../../components/ui/InlineAlert';
 import { formatCurrency } from '../../../../utils/currency';
 import type { PaymentEntry, PaymentMethod } from '../../../orders/orders.types';
+import { CURRENCY_SYMBOL } from '../../../../utils/currency';
+import { CHECKOUT_MESSAGES } from '../../pos.constants';
 
 interface CheckoutPaymentProps {
   total: number;
@@ -28,9 +30,9 @@ const PAYMENT_METHODS: {
   icon: LucideIcon;
   label: string;
 }[] = [
-  { id: 'CASH', icon: Banknote, label: 'Efectivo' },
-  { id: 'BANK_TRANSFER', icon: Building2, label: 'Transf.' },
-  { id: 'CARD', icon: CreditCard, label: 'Tarjeta' },
+  { id: 'CASH', icon: Banknote, label: CHECKOUT_MESSAGES.payment.methods.CASH },
+  { id: 'BANK_TRANSFER', icon: Building2, label: CHECKOUT_MESSAGES.payment.methods.BANK_TRANSFER },
+  { id: 'CARD', icon: CreditCard, label: CHECKOUT_MESSAGES.payment.methods.CARD },
 ];
 
 const METHOD_MAP = Object.fromEntries(PAYMENT_METHODS.map((item) => [item.id, item])) as Record<
@@ -93,10 +95,10 @@ export function CheckoutPayment({
     <div className={showHeader ? 'border-t border-surface-variant/30 pt-5' : ''}>
       {showHeader && (
         <div className="mb-3 flex items-baseline justify-between">
-          <h3 className="text-sm font-bold text-on-surface">Pago</h3>
+          <h3 className="text-sm font-bold text-on-surface">{CHECKOUT_MESSAGES.payment.title}</h3>
           <div className="text-right">
             <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-              Total a pagar
+              {CHECKOUT_MESSAGES.payment.totalToPay}
             </p>
             <p className="text-lg font-black leading-none tabular-nums text-primary">
               {formatCurrency(total)}
@@ -119,7 +121,7 @@ export function CheckoutPayment({
               }`}
             >
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Pagado</span>
+              <span>{CHECKOUT_MESSAGES.payment.paid}</span>
             </button>
 
             <button
@@ -132,19 +134,21 @@ export function CheckoutPayment({
               }`}
             >
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Pendiente</span>
+              <span>{CHECKOUT_MESSAGES.payment.pending}</span>
             </button>
           </div>
 
           {isDefaultUnspecified && !showMethodPicker && (
             <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
-              <p className="text-xs text-on-surface-variant">Método no especificado</p>
+              <p className="text-xs text-on-surface-variant">
+                {CHECKOUT_MESSAGES.payment.methodUnspecified}
+              </p>
               <button
                 type="button"
                 onClick={() => setShowMethodPicker(true)}
                 className="inline-flex items-center gap-1 text-xs font-bold text-primary transition-opacity hover:opacity-80 active:scale-95"
               >
-                <span>Especificar método</span>
+                <span>{CHECKOUT_MESSAGES.payment.specifyMethod}</span>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -152,7 +156,7 @@ export function CheckoutPayment({
 
           {isUnpaid && (
             <p className="mt-2.5 px-1 text-xs text-on-surface-variant">
-              El pedido quedará pendiente por cobrar.
+              {CHECKOUT_MESSAGES.payment.pendingNote}
             </p>
           )}
         </div>
@@ -163,7 +167,7 @@ export function CheckoutPayment({
           {payments.map((payment, index) => {
             const config =
               payment.method === 'UNSPECIFIED'
-                ? { icon: CheckCircle2, label: 'No especificado' }
+                ? { icon: CheckCircle2, label: CHECKOUT_MESSAGES.payment.unspecified }
                 : METHOD_MAP[payment.method];
             const Icon = config.icon;
 
@@ -187,7 +191,7 @@ export function CheckoutPayment({
                   </span>
                   <button
                     type="button"
-                    aria-label={`Eliminar pago de ${config.label}`}
+                    aria-label={CHECKOUT_MESSAGES.payment.removePayment(config.label)}
                     onClick={() => handleRemovePayment(index)}
                     className="rounded-lg p-1.5 text-on-surface-variant transition-colors hover:bg-error/10 hover:text-error active:scale-95"
                   >
@@ -199,7 +203,9 @@ export function CheckoutPayment({
           })}
 
           <div className="flex items-center justify-between px-1 pt-1">
-            <span className="text-xs font-bold text-on-surface-variant">Saldo pendiente:</span>
+            <span className="text-xs font-bold text-on-surface-variant">
+              {CHECKOUT_MESSAGES.payment.balance}
+            </span>
             <span
               className={`text-sm font-black tabular-nums ${
                 balance === 0 ? 'text-on-surface-variant' : 'text-primary'
@@ -211,7 +217,7 @@ export function CheckoutPayment({
 
           {overpayment > 0 && (
             <InlineAlert
-              message={`Los pagos registrados superan el total por ${formatCurrency(overpayment)}. Elimina y vuelve a agregar el pago.`}
+              message={CHECKOUT_MESSAGES.payment.overpaid(formatCurrency(overpayment))}
               className="p-3 text-xs"
             />
           )}
@@ -225,7 +231,7 @@ export function CheckoutPayment({
               htmlFor="checkout-payment-amount"
               className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant"
             >
-              Monto a abonar
+              {CHECKOUT_MESSAGES.payment.amountToPay}
             </label>
             {isDefaultUnspecified && (
               <button
@@ -233,7 +239,7 @@ export function CheckoutPayment({
                 onClick={() => setShowMethodPicker(false)}
                 className="text-[11px] font-semibold text-on-surface-variant hover:text-on-surface"
               >
-                Ocultar
+                {CHECKOUT_MESSAGES.payment.hide}
               </button>
             )}
           </div>
@@ -243,7 +249,7 @@ export function CheckoutPayment({
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-medium text-on-surface-variant"
             >
-              $
+              {CURRENCY_SYMBOL}
             </span>
             <input
               id="checkout-payment-amount"
@@ -282,7 +288,7 @@ export function CheckoutPayment({
               className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-surface-variant/40 bg-surface px-3 py-2 text-xs font-semibold text-on-surface-variant transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-[0.99] disabled:scale-100 disabled:opacity-50"
             >
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Sin especificar método</span>
+              <span>{CHECKOUT_MESSAGES.payment.withoutMethod}</span>
             </button>
           )}
         </div>

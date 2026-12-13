@@ -16,7 +16,6 @@ import { seedDatabase } from './seed.logic.js';
 const databaseUrlValue = process.env.DATABASE_URL;
 const initialAdminUsernameValue =
   process.env.INITIAL_ADMIN_USERNAME?.trim().toLowerCase() || 'admin';
-const initialAdminEmailValue = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase() || null;
 const initialAdminPasswordValue = process.env.INITIAL_ADMIN_PASSWORD;
 
 if (!databaseUrlValue) {
@@ -29,7 +28,6 @@ if (!initialAdminPasswordValue || initialAdminPasswordValue.length < 12) {
 
 const databaseUrl = databaseUrlValue;
 const initialAdminUsername = initialAdminUsernameValue;
-const initialAdminEmail = initialAdminEmailValue;
 const initialAdminPassword = initialAdminPasswordValue;
 
 const prisma = new PrismaClient({
@@ -41,7 +39,6 @@ export async function runSeed(): Promise<void> {
 
   const result = await seedDatabase(prisma, {
     initialAdminUsername,
-    initialAdminEmail,
     initialAdminPassword,
   });
 

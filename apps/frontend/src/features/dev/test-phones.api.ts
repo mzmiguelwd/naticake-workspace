@@ -1,12 +1,7 @@
 import { ApiError, jsonRequest, request } from '../../lib/http';
+import { DEV_MESSAGES, TEST_PHONES_PATH } from './dev.constants';
 import type { FieldError, TestPhone } from './test-phones.types';
-
-const TEST_PHONES_PATH = '/test-phones';
-const HTTP_FORBIDDEN = 403;
-
-const USER_MESSAGES = {
-  forbidden: 'No tienes permiso para gestionar teléfonos de prueba.',
-} as const;
+import { HTTP_STATUS } from '../../lib/http-status';
 
 function isFieldError(item: unknown): item is FieldError {
   const candidate = item as Partial<FieldError> | null;
@@ -19,7 +14,7 @@ export class TestPhonesApiError extends ApiError {
 
   constructor(source: ApiError) {
     super(
-      source.status === HTTP_FORBIDDEN ? USER_MESSAGES.forbidden : source.message,
+      source.status === HTTP_STATUS.forbidden ? DEV_MESSAGES.forbidden : source.message,
       source.status,
       source.code,
       source.details,

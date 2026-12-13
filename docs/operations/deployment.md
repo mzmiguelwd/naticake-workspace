@@ -15,13 +15,13 @@ There is **no staging environment**. Supabase is the real production database; t
 
 - `feature/* -> develop`: **Squash merge** after code review and green CI.
 - `develop -> main`: **Merge commit** after green CI; triggers the production deployment workflow.
-- **Releases:** Tag stable production baselines on `main` using annotated tags (e.g. `git tag -a v1.0.0 -m "Release v1.0.0: first stable production version"`).
+- **Releases:** Tag each production release on `main` with an annotated tag following [Semantic Versioning](https://semver.org): `v1.0.0` is the first production release, then `v1.1.0` for features and `v1.0.1` for fixes. Bump `version` in the three `package.json` files in the same pull request.
 
 ---
 
 ## 3. Single `/api` Path (No CORS)
 
-The browser always calls `/api/...` (`VITE_API_URL=/api`).
+The browser always calls `/api/...` (`API_BASE_PATH` in `apps/frontend/src/lib/http.ts`; see [ADR 0003](../decisions/0003-same-origin-api.md)). The frontend needs no environment variables.
 
 - **Local:** The Vite dev proxy (`apps/frontend/vite.config.ts`) forwards `/api` to `http://localhost:3000` (stripping `/api`) and `/uploads` to `http://localhost:3000`.
 - **Production:** The rewrite in `apps/frontend/vercel.json` forwards `/api/*` to Render and strips `/api`. The backend intentionally enables no CORS.
@@ -50,7 +50,7 @@ Runs inside GitHub environment `production` with `concurrency: deploy-production
 2. Applies pending database migrations (`npm run db:migrate:deploy --workspace=@naticake/backend`) using `secrets.DIRECT_URL`.
 3. Runs RBAC synchronization (`npm run db:sync-rbac --workspace=@naticake/backend`, which executes `prisma generate` first before running `prisma/sync-rbac.ts`).
 4. Triggers the Render deploy hook pinned to the exact commit (`curl -fsS -X POST "${HOOK_URL}&ref=${GITHUB_SHA}"`). Render auto-deploy is disabled in `render.yaml`.
-5. Polls `GET /health` (`vars.API_HEALTH_URL`) up to 40 times (15 s intervals, ~10 min max; 20 min job timeout) until `.version` matches `github.sha` (Render exposes it as `RENDER_GIT_COMMIT`). If Render's build fails, `/health` keeps reporting the old SHA and the workflow fails—check the **Events** tab in Render.
+5. Polls `GET /health` (`vars.API_HEALTH_URL`) up to 40 times (15 s intervals, ~10 min max; 20 min job timeout) until `.version` matches `github.sha` (the app reports `APP_VERSION`, else `RENDER_GIT_COMMIT`, which Render sets automatically). If Render's build fails, `/health` keeps reporting the old SHA and the workflow fails—check the **Events** tab in Render.
 
 ### Migration Safety Rule
 
@@ -64,10 +64,12 @@ Migrations run **before** the new code goes live, so every migration must remain
 
 1. **New -> Blueprint** -> connect repository -> **Apply**.
    Keep the service name `naticake-backend` (a different name creates a new, empty service).
-2. Populate environment variables marked `sync: false`:
+2. Populate the environment variables marked `sync: false`. The full list, with what each one
+   is and where it lives, is in [`environment.md`](environment.md):
    - `DATABASE_URL` and `DIRECT_URL` (Supabase Session pooler, port 5432)
-   - `ALLOWED_ORIGINS` (exact public frontend origins, comma-separated, no path or trailing slash, e.g. `https://naticake.vercel.app` — never the Render domain; Vercel preview domains are blocked unless explicitly listed)
-   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (production uses `IMAGE_STORAGE_DRIVER=supabase` and `SUPABASE_STORAGE_BUCKET=menu-images`)
+   - `ALLOWED_ORIGINS` (exact public frontend origins, comma-separated, no path or trailing slash, e.g. `https://naticake-workspace-frontend-three.vercel.app` — never the Render domain; Vercel preview domains are blocked unless explicitly listed)
+   - `IMAGE_STORAGE_SUPABASE_URL` and `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY` (production uses `IMAGE_STORAGE_DRIVER=supabase` and `IMAGE_STORAGE_SUPABASE_BUCKET=menu-images`)
+   - WhatsApp, Gemini and payments credentials when those features are turned on
 3. Copy the Deploy Hook URL from **Settings -> Deploy Hook**.
 
 ### GitHub
@@ -75,19 +77,90 @@ Migrations run **before** the new code goes live, so every migration must remain
 1. **Settings -> Environments -> `production`:**
    - Secrets: `DIRECT_URL`, `RENDER_DEPLOY_HOOK_URL`
    - Variables: `API_HEALTH_URL`
-2. **Settings -> Branches:** Protect `main` requiring pull requests and the `Lint, test and build` status check.
+2. **Settings -> Rules -> Rulesets:** `protect-main` and `protect-develop`. See [`github-repository-settings.md`](github-repository-settings.md).
 
 ### Vercel
 
 1. Root Directory: `apps/frontend`
 2. Node.js Version: `24.x` (matches `.nvmrc`)
-3. Environment Variable: `VITE_API_URL=/api`
+3. No environment variables (the API path is fixed to `/api`; `vercel.json` rewrites it to Render).
+4. `vercel.json` also sets the security headers (`nosniff`, `X-Frame-Options: DENY`,
+   `Referrer-Policy`, `Permissions-Policy`), long-lived caching for the hashed `/assets/*` and
+   no caching for the service worker. The Content Security Policy ships as
+   `Content-Security-Policy-Report-Only`: once the browser console shows no violations on the
+   live site, rename the header to `Content-Security-Policy` to enforce it.
 
 ---
 
 ## 6. Operations, Rollbacks & Secrets
 
-- **Render Free Plan Behavior:** Sleeps after 15 minutes without traffic; cold starts take ~1 minute (handled by the deploy polling loop). Upgrade to **Starter** ($7/month, always-on) before serving real customers or deploying Phase 4 (WhatsApp webhook + `pg-boss` workers).
+- **Render Free Plan Behavior:** Sleeps after 15 minutes without traffic; cold starts take ~1 minute (handled by the deploy polling loop). Upgrade to **Starter** ($7/month, always-on) before real customers rely on the WhatsApp bot (the first webhook after a sleep waits for the service to wake up).
 - **Rolling Back:** Revert the offending commit on `main` and let the pipeline redeploy the previous code. Migrations only move forward; fix database issues with a new incremental migration.
 - **Secret Rotation:** `DIRECT_URL` is stored in three places (Render `DIRECT_URL`, Render `DATABASE_URL`, and GitHub `production` secret `DIRECT_URL`). Rotate all three simultaneously whenever the Supabase password changes. Render's build also requires `DIRECT_URL` because `npm run build` runs `prisma generate` and `prisma.config.ts` requires it. `JWT_SECRET` is auto-generated by Render. Never commit secrets.
 - **Adding a Second Environment Later:** Requires its own Supabase project, its own Render service, and its own GitHub environment. Never point two backends at the same database.
+
+---
+
+## 7. First Production Release (Clean Database)
+
+The migrations were squashed into a single `init` before the first real release, because
+production held no real data. The production schema is dropped and rebuilt once, in this order:
+
+1. **Supabase, before merging to `main`:** in the SQL editor, drop and recreate the `public`
+   schema (this also removes `_prisma_migrations`; Storage lives in its own schema and keeps its
+   images):
+
+   ```sql
+   DROP SCHEMA public CASCADE;
+   CREATE SCHEMA public;
+   GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
+   GRANT ALL ON SCHEMA public TO postgres, service_role;
+   ```
+
+2. **Render, environment** (see [`environment.md`](environment.md)): database, `ALLOWED_ORIGINS`,
+   `TRUST_PROXY_HOPS=2` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
+   the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID`, `WHATSAPP_CATALOG_PRODUCT_LINK` and
+   `GEMINI_API_KEY` (from a Google Cloud project with billing enabled, so the paid terms apply to
+   customers' messages). `PRIVACY_POLICY_URL` comes from `render.yaml`. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
+   activates Wompi: WhatsApp orders are paid by bank transfer meanwhile. The client pastes the
+   Wompi keys in Render herself. `TEST_PAYMENT_GATEWAY=fake` comes from `render.yaml`.
+   If the service still has the old names, rename them with the same values:
+   `SUPABASE_URL` → `IMAGE_STORAGE_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` →
+   `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` →
+   `IMAGE_STORAGE_SUPABASE_BUCKET`. In Vercel, delete `VITE_API_URL` if it is still there.
+3. **Merge `develop` into `main`:** the pipeline applies the `init` migration, syncs the RBAC
+   catalog, deploys and waits for `/health` to report the new commit.
+4. **Seed once, from your machine:** with the production `DATABASE_URL` / `DIRECT_URL` and the
+   `INITIAL_ADMIN_*` values set only in that terminal session (never saved to a file), run
+   `npm run db:seed --workspace=@naticake/backend`. It creates the first Admin. Sign in and change
+   nothing else until step 7 passes.
+5. **Meta:** register the business number in the app (WhatsApp → API Setup; it leaves the
+   WhatsApp Business app on that phone), create a System User token that does not expire, set
+   the privacy policy URL (`/privacidad` on the web app) in App settings → Basic and switch the
+   app to Live. Then point the webhook to
+   `https://naticake-backend.onrender.com/webhooks/whatsapp` with the same
+   `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
+6. **Supabase Storage:** confirm the bucket `menu-images` exists and is public.
+7. **Smoke test:** sign in, register a test phone in `/dev`, place a WhatsApp order from it and
+   pay it in the simulated checkout; confirm it reaches Cocina with the `T-` prefix. In the
+   Render logs, the `request completed` lines of requests that came through Vercel must show
+   `forwardedHops` equal to `TRUST_PROXY_HOPS` (2); if not, set it to the logged value, or the
+   rate limits would key on a proxy instead of each client.
+8. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
+   holder) and checks the opening hours. Until then, the bot says the team will send how to pay.
+9. **Tag the release** on `main` and publish it on GitHub (Releases -> Draft a new release ->
+   choose the tag) with the highlights:
+
+   ```bash
+   git checkout main && git pull
+   git tag -a v1.0.0 -m "Naticake v1.0.0: first production release"
+   git push origin v1.0.0
+   ```
+
+10. **Headers:** open the live site with the browser console open; with no CSP violations,
+    rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json`.
+11. **Before a demo:** open `/api/health` a minute earlier, because the Free plan sleeps after
+    15 idle minutes. Move to Starter before real customers rely on the bot.
+
+From here on the migration safety rule in section 4 applies: every new migration must be
+backward compatible with the code that is running.

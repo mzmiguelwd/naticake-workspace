@@ -1,10 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ChevronRight, Clock, Phone, User } from 'lucide-react';
 
 import { formatCurrency } from '../../../utils/currency';
+import { ORDER_CARD_MESSAGES as M } from '../orders.constants';
 import type { OrderListItem } from '../orders.types';
-import { formatOrderNumber, formatScheduled, isOverdueNotification } from '../orders.utils';
+import {
+  formatOrderNumber,
+  formatScheduled,
+  isOverdueNotification,
+  orderBalance,
+  orderCustomerLabel,
+} from '../orders.utils';
 import { OrderBulkBadge, OrderPaymentBadge, OrderStatusBadge } from './OrderBadges';
+import { useInterval } from '../../../hooks/useInterval';
 
 const DELAY_CHECK_INTERVAL_MS = 60_000;
 
@@ -29,17 +37,16 @@ export function OrderCard({
   actions,
 }: Readonly<OrderCardProps>) {
   const needsDelayWatch =
-    order.status === 'READY' && !order.readyNotifiedAt && Boolean(order.readyAt);
+    order.source === 'WHATSAPP' &&
+    order.status === 'READY' &&
+    !order.readyNotifiedAt &&
+    Boolean(order.readyAt);
   const [isDelayed, setIsDelayed] = useState(() => needsDelayWatch && isOverdueNotification(order));
 
-  useEffect(() => {
-    if (!needsDelayWatch) return;
-
-    const checkDelay = () => setIsDelayed(isOverdueNotification(order));
-    const intervalId = setInterval(checkDelay, DELAY_CHECK_INTERVAL_MS);
-
-    return () => clearInterval(intervalId);
-  }, [needsDelayWatch, order]);
+  useInterval(
+    () => setIsDelayed(isOverdueNotification(order)),
+    needsDelayWatch ? DELAY_CHECK_INTERVAL_MS : null,
+  );
 
   const isCancelled = order.status === 'CANCELLED';
   const showDelayedBadge = needsDelayWatch && isDelayed;
@@ -48,11 +55,10 @@ export function OrderCard({
   const hasFinancials = showFinancials && order.total !== undefined;
   const total = order.total ?? 0;
   const paidAmount = order.paidAmount ?? 0;
-  const balance = Math.max(0, Math.round((total - paidAmount) * 100) / 100);
+  const balance = orderBalance(total, paidAmount);
   const showBalance = !isCancelled && balance > 0;
 
-  const customerLabel =
-    order.customerName ?? (order.isBulkEntry ? 'Registro en bloque' : 'Cliente mostrador');
+  const customerLabel = orderCustomerLabel(order);
 
   const cardStyle = isCancelled
     ? 'border-dashed border-surface-variant/40 bg-surface-container-low/60'
@@ -62,7 +68,7 @@ export function OrderCard({
     <div
       className={`flex w-full flex-col gap-3 transition-opacity ${isCancelled ? 'opacity-75' : ''}`}
     >
-      {/* Fila 1: Número de pedido + indicador de detalle */}
+      {/* Order number and the detail hint */}
       <header className="flex w-full items-center justify-between gap-2">
         <h3 className="font-display text-base font-black tracking-tight text-on-surface">
           {formatOrderNumber(order)}
@@ -70,7 +76,7 @@ export function OrderCard({
 
         {onClick && (
           <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-on-surface-variant transition-colors group-hover:text-on-surface">
-            <span>Ver detalle</span>
+            <span>{M.viewDetail}</span>
             <ChevronRight
               className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
@@ -79,19 +85,19 @@ export function OrderCard({
         )}
       </header>
 
-      {/* Fila 2: Badges en su propia línea */}
+      {/* Badges on their own line */}
       <div className="flex flex-wrap items-center gap-1.5">
         {order.isBulkEntry && <OrderBulkBadge />}
         <OrderStatusBadge status={order.status} />
         {!isCancelled && <OrderPaymentBadge paymentStatus={order.paymentStatus} />}
         {showDelayedBadge && (
           <span className="animate-pulse rounded-full border border-error/20 bg-error/10 px-2 py-0.5 text-[10px] font-bold text-error">
-            Sin notificar
+            {M.notNotified}
           </span>
         )}
       </div>
 
-      {/* Fila 3: Cliente, productos y fecha */}
+      {/* Customer, products and date */}
       <div className="space-y-1.5">
         {!hideCustomer && (
           <div className="flex flex-col gap-1 text-xs">
@@ -120,20 +126,20 @@ export function OrderCard({
             {timestampLabel ?? (
               <>
                 {scheduledLabel} <span className="opacity-50">•</span>{' '}
-                {order.deliveryMethod === 'PICKUP' ? 'Recoge' : 'Envío'}
+                {order.deliveryMethod === 'PICKUP' ? M.pickupShort : M.deliveryShort}
               </>
             )}
           </span>
         </p>
       </div>
 
-      {/* Fila 4: Resumen financiero escaneable */}
+      {/* Money at a glance */}
       {hasFinancials &&
         (showBalance ? (
           <div className="grid grid-cols-3 gap-2 rounded-xl border border-surface-variant/20 bg-surface-container-low/60 px-3 py-2 tabular-nums">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                Total
+                {M.total}
               </p>
               <p className="text-sm font-black text-on-surface">{formatCurrency(total)}</p>
             </div>
@@ -141,7 +147,7 @@ export function OrderCard({
             {order.paidAmount !== undefined && (
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                  Abonado
+                  {M.paid}
                 </p>
                 <p className="text-sm font-semibold text-on-surface-variant">
                   {formatCurrency(paidAmount)}
@@ -151,7 +157,7 @@ export function OrderCard({
 
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                Saldo
+                {M.balance}
               </p>
               <p className="text-sm font-bold text-primary">{formatCurrency(balance)}</p>
             </div>
@@ -159,7 +165,7 @@ export function OrderCard({
         ) : (
           <div className="flex items-center justify-between rounded-xl border border-surface-variant/20 bg-surface-container-low/60 px-3 py-2 tabular-nums">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-              Total
+              {M.total}
             </span>
             <span
               className={`text-sm font-black ${

@@ -20,6 +20,7 @@ const productA: OrderableProduct = {
   price: 50000,
   prepTimeMinutes: 40,
   isActive: true,
+  availableOnWhatsApp: true,
 };
 
 const productB: OrderableProduct = {
@@ -28,6 +29,7 @@ const productB: OrderableProduct = {
   price: 30000,
   prepTimeMinutes: 20,
   isActive: true,
+  availableOnWhatsApp: true,
 };
 
 const sampleCreatedOrder: CreatedOrder = {
@@ -164,6 +166,32 @@ describe('orderCreationService.create', () => {
     ).rejects.toMatchObject({ status: 422, code: 'PAYMENT_EXCEEDS_BALANCE' });
 
     expect(repository.createOrder).not.toHaveBeenCalled();
+  });
+
+  it('keeps products sold only at the store out of WhatsApp orders, not out of the POS', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.findProductsByIds).mockResolvedValue([
+      { ...productA, availableOnWhatsApp: false },
+    ]);
+    const service = createOrderCreationService(repository);
+    const input = {
+      items: [{ productId: PRODUCT_A, quantity: 1 }],
+      deliveryMethod: 'PICKUP' as const,
+      scheduledFor: futureIso(2),
+    };
+
+    await expect(
+      service.create(input, { createdById: null, source: 'WHATSAPP' }, { isTest: false }),
+    ).rejects.toMatchObject({
+      status: 422,
+      code: 'INVALID_ORDER',
+      message: 'Uno o más productos solo se venden en el local.',
+      details: { field: 'items' },
+    });
+    expect(repository.createOrder).not.toHaveBeenCalled();
+
+    await service.create(input, { createdById: 'user-1', source: 'POS' }, { isTest: false });
+    expect(repository.createOrder).toHaveBeenCalledOnce();
   });
 
   it('enforces minimum preparation time for non-POS sources', async () => {

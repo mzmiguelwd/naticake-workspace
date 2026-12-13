@@ -1,3 +1,5 @@
+import { HTTP_STATUS } from './http-status';
+
 /** Validation problem on one field, as sent by the API in `details`. */
 export type FieldError = {
   field: string;
@@ -29,4 +31,19 @@ export class ApiError extends Error {
     this.details = details;
     this.fieldErrors = parseFieldErrors(details);
   }
+}
+
+/** Any thrown value as an ApiError: API errors pass through, anything else gets `fallbackMessage`. */
+export function toApiError(error: unknown, fallbackMessage: string): ApiError {
+  return error instanceof ApiError ? error : new ApiError(fallbackMessage, HTTP_STATUS.noResponse);
+}
+
+/** The message to show for any thrown value: the API's, or `fallbackMessage`. */
+export function apiErrorMessage(error: unknown, fallbackMessage: string): string {
+  return toApiError(error, fallbackMessage).message;
+}
+
+/** For a form without per-field errors: the first field problem, or the general message. */
+export function apiErrorSummary(error: ApiError): string {
+  return error.fieldErrors[0]?.message ?? error.message;
 }

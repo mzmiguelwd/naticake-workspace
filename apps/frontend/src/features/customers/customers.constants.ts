@@ -1,3 +1,9 @@
+import {
+  OPEN_STATUSES,
+  type OrderHistoryFilter,
+  UNPAID_STATUSES,
+} from '../orders/components/order-history/order-history.constants';
+
 /** Mirrors the backend page size (apps/backend/src/modules/customers/customers.constants.ts). */
 export const CUSTOMERS_PAGE_SIZE = 20;
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -11,8 +17,6 @@ export const NEW_CUSTOMER_ORDERS = 1;
 export const LIST_SKELETON_ROWS = 6;
 
 export const DISPLAY_LOCALE = 'es-CO';
-/** Test orders (Dev) are shown as "T-105". */
-export const TEST_ORDER_PREFIX = 'T-';
 
 export const CUSTOMERS_ERROR_CODES = {
   customerNotFound: 'CUSTOMER_NOT_FOUND',
@@ -44,4 +48,107 @@ export const CUSTOMERS_MESSAGES = {
   historyTitle: 'Historial de pedidos',
   historyEmpty: 'Este cliente no tiene pedidos registrados en el historial.',
   closeDetail: 'Cerrar detalle',
+  searchLabel: 'Buscar clientes',
+  clearSearch: 'Limpiar búsqueda',
+  viewDetail: 'Ver detalle',
+  paidCount: (count: number) => `${count} ${count === 1 ? 'pagado' : 'pagados'}`,
+  deliveredCount: (count: number) => `${count} ${count === 1 ? 'entregado' : 'entregados'}`,
+  loadingList: 'Cargando lista de clientes',
+  loadingListHint: 'Cargando clientes...',
+  loadingDetail: 'Cargando detalle del cliente',
+  loadingDetailHint: 'Cargando información del cliente...',
+  backToList: 'Volver a clientes',
+  edit: 'Editar',
+  metrics: {
+    totalPaid: 'Total pagado',
+    toCollect: 'Por cobrar',
+    paid: 'Pagados',
+    delivered: 'Entregados',
+  },
+  ordersFilterLabel: 'Filtrar pedidos del cliente',
+  historyEmptyHint: 'Cuando registres pedidos asociados a este cliente, aparecerán aquí.',
+  historyFilteredHint: 'Prueba cambiando el filtro para ver el resto de pedidos del cliente.',
+  updated: 'Cliente actualizado correctamente.',
+  updateFailed: 'No fue posible actualizar el cliente.',
 } as const;
+
+/** Editar cliente dialog (Spanish copy). */
+export const EDIT_CUSTOMER_MESSAGES = {
+  title: 'Editar cliente',
+  name: 'Nombre',
+  namePlaceholder: 'Ej. María Gómez',
+  phone: 'Teléfono *',
+  phoneChangedHint:
+    'El nuevo número se actualizará automáticamente en todos sus pedidos asociados.',
+  dialCodeLabel: 'Indicativo de país',
+  localNumberPlaceholder: 'Número local',
+  colombianPlaceholder: '300 123 4567',
+  reason: 'Motivo del cambio (opcional)',
+  reasonPlaceholder: 'Ej. Corrección de dígito en caja',
+  cancel: 'Cancelar',
+  save: 'Guardar cambios',
+  saving: 'Guardando...',
+  validation: {
+    phoneRequired: 'Ingresa un número de teléfono.',
+    colombianPhone: 'Los números de Colombia (+57) deben tener 10 dígitos.',
+    internationalPhone: (min: number, max: number) =>
+      `Ingresa un número válido con indicativo de país (entre ${min} y ${max} dígitos).`,
+  },
+} as const;
+
+/** Phone rules of Editar cliente (stored as digits with the country code, e.g. 573001234567). */
+export const CUSTOMER_PHONE_RULES = {
+  defaultDialCode: '57',
+  usDialCode: '1',
+  maxDialCodeDigits: 4,
+  colombiaLocalDigits: 10,
+  usLocalDigits: 10,
+  maxLocalDigits: 14,
+  minE164Digits: 7,
+  maxE164Digits: 15,
+} as const;
+
+/** Same limits as the API (apps/backend/src/modules/customers/customers.constants.ts). */
+export const CUSTOMER_NAME_MAX_LENGTH = 100;
+export const CUSTOMER_REASON_MAX_LENGTH = 300;
+
+export type CustomerOrderFilter =
+  'ALL' | 'TO_COLLECT' | 'TO_DELIVER' | 'PAID' | 'DELIVERED' | 'CANCELLED';
+
+/** Filters of the customer's order history, with the empty message of each. */
+export const CUSTOMER_ORDER_FILTERS: OrderHistoryFilter<CustomerOrderFilter>[] = [
+  { value: 'ALL', label: 'Todos', empty: CUSTOMERS_MESSAGES.historyEmpty },
+  {
+    value: 'TO_COLLECT',
+    label: 'Por cobrar',
+    paymentStatuses: UNPAID_STATUSES,
+    empty: 'No hay pedidos pendientes por cobrar de este cliente.',
+  },
+  {
+    value: 'TO_DELIVER',
+    label: 'Por entregar',
+    statuses: OPEN_STATUSES,
+    empty: 'No hay pedidos pendientes por entregar de este cliente.',
+  },
+  {
+    value: 'PAID',
+    label: 'Pagados',
+    paymentStatuses: ['PAID'],
+    empty: 'Aún no hay pedidos pagados al 100% de este cliente.',
+  },
+  {
+    value: 'DELIVERED',
+    label: 'Entregados',
+    statuses: ['DELIVERED'],
+    empty: 'Aún no hay pedidos entregados de este cliente.',
+  },
+  {
+    value: 'CANCELLED',
+    label: 'Anulados',
+    statuses: ['CANCELLED'],
+    empty: 'No hay pedidos anulados de este cliente.',
+  },
+];
+
+/** URL param with the phone of the open customer (`?id=…`). */
+export const CUSTOMER_PANEL_PARAM = 'id';

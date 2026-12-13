@@ -5,9 +5,10 @@ import { createOrderCreationService } from './creation/order-creation.service.js
 import { createOrdersController } from './orders.controller.js';
 import { createOrdersRouter } from './orders.routes.js';
 
-export function createOrdersModule() {
-  const orderCreationService = createOrderCreationService(orderCreationRepository);
+/** Shared instance: the WhatsApp bot creates orders through the same rules as the POS. */
+export const orderCreationService = createOrderCreationService(orderCreationRepository);
 
+export function createOrdersModule() {
   return createOrdersRouter(createOrdersController(orderCreationService), {
     authenticate,
     requireView: requirePermission(PERMISSIONS.ordersView),
