@@ -8,7 +8,8 @@ import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { AuthApiError } from '../auth.api';
 import { LOGIN_MESSAGES as M } from '../auth.constants';
-import { authStore, getLandingRoute, useAuthStore } from '../auth.store';
+import { getLandingRoute } from '../../../routes/navigation';
+import { authStore, useAuthStore } from '../auth.store';
 import { resolveDestination } from '../auth.utils';
 import { LoginError } from './LoginError';
 import { HTTP_STATUS } from '../../../lib/http-status';
@@ -35,8 +36,9 @@ export function LoginForm() {
 
     setValidationError(null);
     try {
-      const user = await authStore.login(trimmedUsername, password);
-      void navigate(resolveDestination(location.state, getLandingRoute(user)), { replace: true });
+      await authStore.login(trimmedUsername, password);
+      const landing = getLandingRoute(authStore.getSnapshot());
+      void navigate(resolveDestination(location.state, landing), { replace: true });
     } catch (loginError) {
       // The store already exposes the error; only a wrong password clears the field.
       if (loginError instanceof AuthApiError && loginError.status === HTTP_STATUS.unauthorized) {

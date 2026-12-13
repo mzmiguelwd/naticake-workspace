@@ -2,20 +2,30 @@ import { ArrowLeft, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '../../components/ui/Button';
-import { getLandingRoute, useAuthStore } from '../auth/auth.store';
+import { getLandingRoute } from '../../routes/navigation';
+import { useAuthStore } from '../auth/auth.store';
 import { ERROR_PAGE_MESSAGES } from './error.constants';
+
+interface StatusPageAction {
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
+}
 
 interface StatusPageProps {
   icon: LucideIcon;
   tone: 'primary' | 'error';
-  code: string;
+  /** Big HTTP-style code; left out when the problem has none (an unexpected error). */
+  code?: string;
   title: string;
   description: string;
   /** Full screen outside the app shell; shorter inside it. */
   fullScreen?: boolean;
+  /** Replaces the default button back to the user's home screen. */
+  action?: StatusPageAction;
 }
 
-/** An HTTP-style error page with a button back to the user's home screen. */
+/** An error page with one button: back to the user's home screen unless another action is given. */
 export function StatusPage({
   icon: Icon,
   tone,
@@ -23,9 +33,10 @@ export function StatusPage({
   title,
   description,
   fullScreen = false,
+  action,
 }: Readonly<StatusPageProps>) {
   const navigate = useNavigate();
-  const user = useAuthStore((state) => state.user);
+  const auth = useAuthStore();
 
   return (
     <main
@@ -44,17 +55,23 @@ export function StatusPage({
         />
       </div>
 
-      <h1 className="mb-2 text-4xl font-bold tracking-tight text-on-surface">{code}</h1>
-      <h2 className="mb-2 text-lg font-semibold text-on-surface">{title}</h2>
+      {code && <p className="mb-2 text-4xl font-bold tracking-tight text-on-surface">{code}</p>}
+      <h1 className="mb-2 text-lg font-semibold text-on-surface">{title}</h1>
       <p className="mx-auto mb-8 max-w-xs text-sm text-on-surface-variant">{description}</p>
 
-      <Button
-        icon={ArrowLeft}
-        onClick={() => void navigate(user ? getLandingRoute(user) : '/', { replace: true })}
-        className="h-12 px-6"
-      >
-        {ERROR_PAGE_MESSAGES.goHome}
-      </Button>
+      {action ? (
+        <Button icon={action.icon} onClick={action.onClick} className="h-12 px-6">
+          {action.label}
+        </Button>
+      ) : (
+        <Button
+          icon={ArrowLeft}
+          onClick={() => void navigate(auth.user ? getLandingRoute(auth) : '/', { replace: true })}
+          className="h-12 px-6"
+        >
+          {ERROR_PAGE_MESSAGES.goHome}
+        </Button>
+      )}
     </main>
   );
 }

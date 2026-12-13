@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { visibleNavigation } from '../navigation';
+import { getLandingRoute, visibleNavigation } from '../navigation';
 
 const base = { id: 'u', username: 'staff', email: 'u@naticake.test', name: 'U' };
 const user = (name: string, systemRole: 'ADMIN' | 'DEV' | null = null) => ({
@@ -66,5 +66,37 @@ describe('visibleNavigation', () => {
 
   it('shows nothing without a user', () => {
     expect(visibleNavigation({ user: null, permissions: ['orders:create'] }, 'bottom')).toEqual([]);
+  });
+});
+
+describe('getLandingRoute', () => {
+  const state = (
+    name: string,
+    permissions: string[],
+    systemRole: 'ADMIN' | 'DEV' | null = null,
+  ) => ({ user: user(name, systemRole), permissions, permissionsError: null });
+
+  it('sends Admin to Caja and Dev to its panel', () => {
+    expect(getLandingRoute(state('Admin', [], 'ADMIN'))).toBe('/pos');
+    expect(getLandingRoute(state('Dev', ['orders:create', 'dev:access'], 'DEV'))).toBe('/dev');
+  });
+
+  it('sends the default roles to their screen', () => {
+    expect(getLandingRoute(state('Cashier', ['orders:create', 'kds:view']))).toBe('/pos');
+    expect(getLandingRoute(state('Kitchen', ['kds:view', 'chats:view']))).toBe('/kitchen');
+  });
+
+  it('sends a role created by the Admin to the first screen it can open', () => {
+    expect(getLandingRoute(state('Repartidor', ['chats:view']))).toBe('/chats');
+    expect(getLandingRoute(state('Contador', ['reports:view']))).toBe('/metrics');
+  });
+
+  it('falls back to the profile when the role opens no screen', () => {
+    expect(getLandingRoute(state('Invitado', []))).toBe('/profile');
+  });
+
+  it('keeps Caja when the permissions could not be loaded, so the retry is shown', () => {
+    const failed = { ...state('Cashier', []), permissionsError: new Error('offline') };
+    expect(getLandingRoute(failed)).toBe('/pos');
   });
 });

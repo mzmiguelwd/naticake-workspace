@@ -1,3 +1,4 @@
+import { LANDING_ROUTES } from '../features/auth/auth.constants';
 import { can, type AuthState } from '../features/auth/auth.store';
 
 /**
@@ -178,4 +179,21 @@ export function groupDrawerNavigation(items: NavItem[]): NavGroup[] {
   }
 
   return groups;
+}
+
+/**
+ * Where a user starts after signing in: Admin at Caja, Dev at its panel, anyone else at the
+ * first screen their permissions open, in menu order. So a role the Admin creates never lands
+ * on "no access".
+ */
+export function getLandingRoute(
+  state: Pick<AuthState, 'user' | 'permissions'> & { permissionsError?: unknown },
+): string {
+  const systemRole = state.user?.role.systemRole;
+  if (systemRole === 'ADMIN') return LANDING_ROUTES.admin;
+  if (systemRole === 'DEV') return LANDING_ROUTES.dev;
+  if (state.permissionsError) return LANDING_ROUTES.permissionsUnknown;
+
+  const first = NAV_ITEMS.find((item) => can(state, item.permission));
+  return first?.to ?? LANDING_ROUTES.noScreens;
 }

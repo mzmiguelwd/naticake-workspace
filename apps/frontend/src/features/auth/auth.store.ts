@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { AuthApiError, authApi } from './auth.api';
-import { AUTH_MESSAGES, LANDING_ROUTES, ROLE_NAMES } from './auth.constants';
+import { AUTH_MESSAGES } from './auth.constants';
 import type { AuthUser } from './auth.types';
 import { HTTP_STATUS } from '../../lib/http-status';
 
@@ -206,13 +206,4 @@ export function can(state: Pick<AuthState, 'user' | 'permissions'>, permission: 
 
 export function useCan(permission: string): boolean {
   return useStore((state) => can(state, permission));
-}
-
-export function getLandingRoute(user: AuthUser): string {
-  if (user.role.systemRole === 'ADMIN') return LANDING_ROUTES.admin;
-  if (user.role.systemRole === 'DEV') return LANDING_ROUTES.dev;
-  if (user.role.name === ROLE_NAMES.kitchen) return LANDING_ROUTES.kitchen;
-
-  // Cashier and any other role land on the point of sale.
-  return LANDING_ROUTES.cashier;
 }

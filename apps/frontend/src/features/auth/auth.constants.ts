@@ -8,16 +8,18 @@ export const AUTH_API_PATH = '/api/auth';
 export const LOGIN_ROUTE = '/login';
 export const ROOT_ROUTE = '/';
 
-/** Landing page of each role after signing in. */
+/**
+ * Fixed landing pages. Any other role starts at the first screen its permissions open, in menu
+ * order (routes/navigation.ts, getLandingRoute).
+ */
 export const LANDING_ROUTES = {
   admin: '/pos',
   dev: '/dev',
-  kitchen: '/kitchen',
-  cashier: '/pos',
+  /** GET /auth/me failed: Caja shows the retry instead of claiming there is no access. */
+  permissionsUnknown: '/pos',
+  /** A role without any screen still has its profile. */
+  noScreens: '/profile',
 } as const;
-
-/** Names of the roles that have a landing page of their own. */
-export const ROLE_NAMES = { kitchen: 'Kitchen', cashier: 'Cashier' } as const;
 
 /** Messages shown to the end user (Spanish). */
 export const AUTH_MESSAGES = {
@@ -36,6 +38,7 @@ export const LOGIN_MESSAGES = {
   tagline: 'Sistema de gestión y POS',
   help: { line1: '¿Problemas para acceder?', line2: 'Contacta a un administrador.' },
   footer: (year: number) => `Naticake Pastelería · ${year}`,
+  privacy: 'Política de privacidad',
   username: 'Usuario',
   usernamePlaceholder: 'Ingresa tu usuario',
   password: 'Contraseña',
