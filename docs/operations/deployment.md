@@ -112,5 +112,8 @@ The variables were renamed during the December 2026 audit. Apply this in the sam
 5. **Supabase:** confirm the production bucket `menu-images` is public.
 6. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
    holder). Until she does, the bot says the team will send how to pay.
-7. **Render plan:** move to Starter before real customers use the bot; on the free plan the
+7. **Demo of online payment:** `render.yaml` sets `TEST_PAYMENT_GATEWAY=fake`, so test orders
+   (registered test phones, Dev role) get a simulated checkout while real customers pay by
+   transfer or Wompi. Remove the variable to turn the demo off.
+8. **Render plan:** move to Starter before real customers use the bot; on the free plan the
    first webhook after 15 idle minutes waits about a minute for the service to wake up.

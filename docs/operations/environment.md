@@ -46,6 +46,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`                                  | sandbox 🔒                | —             | ✅ 🔒 with `wompi`           | —                   |
 | `WOMPI_API_URL`                                                             | optional                  | —             | optional                     | —                   |
 | `PUBLIC_API_URL`                                                            | your tunnel               | —             | Render URL                   | —                   |
+| `TEST_PAYMENT_GATEWAY` (test orders only)                                   | —                         | —             | `fake` (demo)                | —                   |
 | `RENDER_DEPLOY_HOOK_URL`                                                    | —                         | —             | —                            | ✅ 🔒 (deploy)      |
 | `API_HEALTH_URL` (variable, not secret)                                     | —                         | —             | —                            | ✅ (deploy)         |
 
@@ -60,7 +61,8 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
   https URL (Meta drops localhost links and the products become unsendable).
 - `PAYMENT_GATEWAY=wompi` requires both `WOMPI_*` keys; Wompi keys without the gateway are an
   error (keys alone never turn payments on). `PAYMENT_GATEWAY=fake` requires `PUBLIC_API_URL` and
-  is refused in production.
+  is refused in production. `TEST_PAYMENT_GATEWAY=fake` (also `PUBLIC_API_URL`) simulates the
+  checkout for test orders only and is allowed in production; real orders never get its links.
 
 ## Rotating a secret
 

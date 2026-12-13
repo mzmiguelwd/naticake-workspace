@@ -21,6 +21,8 @@ export interface OnlinePaymentsServiceDeps {
   orders: OrdersPort;
   notify: OrderCustomerNotifier;
   getLinkTtlMinutes: () => Promise<number>;
+  /** True for the simulated checkout of test orders: real orders never get or settle its links. */
+  testOrdersOnly?: boolean;
   logger: Logger;
   now?: () => Date;
 }
@@ -56,6 +58,10 @@ export function createOnlinePaymentsService(deps: OnlinePaymentsServiceDeps) {
       return 'ignored';
     }
     if (link.status === 'PAID') return 'ignored';
+    if (deps.testOrdersOnly && !link.isTest) {
+      deps.logger.error({ linkId: link.id }, 'Test checkout used for a real order: ignored');
+      return 'ignored';
+    }
 
     if (transaction.amountInCents !== toCents(link.amount)) {
       deps.logger.error(
@@ -119,6 +125,9 @@ export function createOnlinePaymentsService(deps: OnlinePaymentsServiceDeps) {
     async createForOrder(orderId: string): Promise<OrderPaymentLink> {
       const order = await deps.repository.findOrderForPayment(orderId);
       if (!order) throw new Error(`Order ${orderId} not found for payment link`);
+      if (deps.testOrdersOnly && !order.isTest) {
+        throw new Error(`Order ${orderId} is real: the test checkout only serves test orders`);
+      }
 
       const expiresAt = new Date(now().getTime() + (await deps.getLinkTtlMinutes()) * MINUTE_MS);
       const { providerLinkId, url } = await deps.gateway.createPaymentLink({

@@ -29,11 +29,22 @@ export interface OnlinePaymentsRuntime {
 
 export function createOnlinePayments(
   config: OnlinePaymentsConfig | null,
-  { notify, logger }: { notify: OrderCustomerNotifier; logger: Logger },
+  {
+    notify,
+    logger,
+    testOrdersOnly = false,
+  }: {
+    notify: OrderCustomerNotifier;
+    logger: Logger;
+    /** The simulated checkout for test orders only (TEST_PAYMENT_GATEWAY). */
+    testOrdersOnly?: boolean;
+  },
 ): OnlinePaymentsRuntime | null {
   if (!config) return null;
 
-  const paymentsLogger = logger.child({ component: 'online-payments' });
+  const paymentsLogger = logger.child({
+    component: testOrdersOnly ? 'test-payments' : 'online-payments',
+  });
   const gateway: PaymentGateway | FakeGateway =
     config.kind === 'wompi'
       ? createWompiGateway({ privateKey: config.privateKey, apiUrl: config.apiUrl })
@@ -45,6 +56,7 @@ export function createOnlinePayments(
     orders: ordersPort,
     notify,
     getLinkTtlMinutes: async () => (await settingsService.getSettings()).paymentWindowMinutes,
+    testOrdersOnly,
     logger: paymentsLogger,
   });
 

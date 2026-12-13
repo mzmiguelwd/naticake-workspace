@@ -30,3 +30,5 @@ Adding a gateway means implementing `PaymentGateway` and adding its webhook rout
 - A gateway amount different from the link is never recorded (logged as an error for review).
 - Money received for an order that was already cancelled is logged for a manual refund.
 - The fake gateway (`PAYMENT_GATEWAY=fake`, served at `PUBLIC_API_URL`) serves `GET/POST /webhooks/fake-pay/:linkId` and is refused in production by the environment validation.
+- `TEST_PAYMENT_GATEWAY=fake` builds a second runtime with `testOrdersOnly`: test orders (test phones, Dev role) get simulated links, also in production, while real orders keep Wompi or bank transfers. That runtime refuses to create a link for a real order and ignores any approval of one. One expiration job serves every link, whichever checkout created it.
+- Fake links live in memory: a restart forgets them, and paying an old link answers "not found" (the bot can create a new order).

@@ -29,8 +29,7 @@ export const PAYMENT_MESSAGES = {
 /** Development checkout page (fake gateway), shown in the browser (Spanish). */
 export const FAKE_CHECKOUT_COPY = {
   title: (orderNumber: number) => `Pago simulado · Pedido #${orderNumber}`,
-  notice: 'Entorno de desarrollo: aquí iría la página de pago de Wompi.',
-  total: (amount: string) => `Total: ${amount}`,
+  notice: 'Pago simulado para pedidos de prueba: aquí iría la página de pago de Wompi.',
   payButton: 'Simular pago aprobado',
   approvedTitle: '✅ Pago aprobado',
   alreadyProcessedTitle: 'Pago ya procesado',

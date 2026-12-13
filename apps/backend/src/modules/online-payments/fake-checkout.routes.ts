@@ -10,13 +10,32 @@ import type { OnlinePaymentsService } from './online-payments.service.js';
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
+/** Brand colors of the app, so the simulated checkout looks like part of Naticake. */
+const PAGE_STYLE = `
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:#fff8f6;color:#231917;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{width:100%;max-width:400px;background:#fff;border-radius:24px;padding:28px;
+    box-shadow:0 10px 30px rgba(152,68,62,.12);text-align:center}
+  .brand{margin:0 0 4px;color:#98443e;font-weight:800;font-size:22px;letter-spacing:-.01em}
+  h1{margin:0 0 16px;font-size:18px}
+  .notice{margin:0 0 20px;padding:10px 12px;border-radius:12px;background:#fdecea;
+    color:#5c2622;font-size:13px;line-height:1.45}
+  .total{margin:0 0 24px;font-size:30px;font-weight:800;color:#98443e}
+  button{width:100%;border:0;border-radius:14px;padding:15px;background:#98443e;color:#fff;
+    font-size:16px;font-weight:700;cursor:pointer}
+  p{line-height:1.5}
+`;
+
 function page(title: string, body: string): string {
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head><body><main><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>${PAGE_STYLE}</style></head><body><main><p class="brand">Naticake</p><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`;
 }
 
 /**
- * Development-only checkout (fake gateway): GET shows the order and a button; POST simulates
- * an approved payment and runs the same confirmation flow as a Wompi event.
+ * Simulated checkout (fake gateway: local development, or test orders in production with
+ * TEST_PAYMENT_GATEWAY): GET shows the order and a button; POST simulates an approved payment
+ * and runs the same confirmation flow as a Wompi event.
  */
 export function createFakeCheckoutRouter({
   gateway,
@@ -38,7 +57,7 @@ export function createFakeCheckoutRouter({
       .send(
         page(
           FAKE_CHECKOUT_COPY.title(link.orderNumber),
-          `<p>${FAKE_CHECKOUT_COPY.notice}</p><p><strong>${escapeHtml(FAKE_CHECKOUT_COPY.total(amount))}</strong></p><form method="post"><button type="submit">${FAKE_CHECKOUT_COPY.payButton}</button></form>`,
+          `<p class="notice">${FAKE_CHECKOUT_COPY.notice}</p><p class="total">${escapeHtml(amount)}</p><form method="post"><button type="submit">${FAKE_CHECKOUT_COPY.payButton}</button></form>`,
         ),
       );
   });

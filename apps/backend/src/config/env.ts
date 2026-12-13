@@ -40,7 +40,9 @@ const ISSUE_MESSAGES = {
   requiredWithWompi: 'is required when PAYMENT_GATEWAY is wompi',
   requiredWithFakePayments: 'is required when PAYMENT_GATEWAY is fake (the tunnel URL)',
   wompiKeysWithoutGateway: 'is set but PAYMENT_GATEWAY is not wompi',
-  fakePaymentsInProduction: 'the fake payment gateway is not allowed in production',
+  fakePaymentsInProduction:
+    'the fake payment gateway is not allowed in production (use TEST_PAYMENT_GATEWAY for test orders)',
+  testGatewayWithFake: 'is redundant when PAYMENT_GATEWAY is fake',
   supabaseInProduction:
     'must be supabase when NODE_ENV is production (the local disk is ephemeral)',
 } as const;
@@ -142,10 +144,13 @@ const envSchema = z
     GEMINI_THINKING_LEVEL: z.enum(['minimal', 'low', 'medium', 'high']).optional(),
     // Per-attempt timeout in milliseconds.
     GEMINI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(30_000),
-    // --- Online payments. Unset: WhatsApp orders get no payment link.
+    // --- Online payments. Unset: WhatsApp orders are paid by bank transfer with a proof.
     // wompi: real gateway (needs the WOMPI_* keys). fake: simulated checkout page served by this
     // backend at <PUBLIC_API_URL>/webhooks/fake-pay/..., for local development only.
     PAYMENT_GATEWAY: z.enum(PAYMENT_GATEWAYS).optional(),
+    // Simulated checkout for TEST orders only (test phones, Dev role), allowed in production so
+    // the bot can be demonstrated end to end. Real customers never get it. Needs PUBLIC_API_URL.
+    TEST_PAYMENT_GATEWAY: z.enum(['fake']).optional(),
     // Sandbox keys start with prv_test_ / test_events_.
     WOMPI_PRIVATE_KEY: z.string().min(1).optional(),
     WOMPI_EVENTS_SECRET: z.string().min(1).optional(),
@@ -193,6 +198,13 @@ const envSchema = z
     }
     if (env.PAYMENT_GATEWAY === 'fake') {
       if (isProduction) fail('PAYMENT_GATEWAY', ISSUE_MESSAGES.fakePaymentsInProduction);
+      if (!env.PUBLIC_API_URL) fail('PUBLIC_API_URL', ISSUE_MESSAGES.requiredWithFakePayments);
+    }
+    if (env.TEST_PAYMENT_GATEWAY) {
+      // PAYMENT_GATEWAY=fake already simulates every order: two fake checkouts would collide.
+      if (env.PAYMENT_GATEWAY === 'fake') {
+        fail('TEST_PAYMENT_GATEWAY', ISSUE_MESSAGES.testGatewayWithFake);
+      }
       if (!env.PUBLIC_API_URL) fail('PUBLIC_API_URL', ISSUE_MESSAGES.requiredWithFakePayments);
     }
 
@@ -328,6 +340,13 @@ export function paymentsConfigFrom(env: Env): PaymentsConfig | null {
     return { kind: 'fake', publicBaseUrl: env.PUBLIC_API_URL };
   }
   return null;
+}
+
+/** The simulated checkout for test orders only (TEST_PAYMENT_GATEWAY), or null. */
+export function testPaymentsConfigFrom(env: Env): Extract<PaymentsConfig, { kind: 'fake' }> | null {
+  return env.TEST_PAYMENT_GATEWAY === 'fake' && env.PUBLIC_API_URL
+    ? { kind: 'fake', publicBaseUrl: env.PUBLIC_API_URL }
+    : null;
 }
 
 /** Version reported by /health: APP_VERSION, else the commit Render sets, else "dev". */

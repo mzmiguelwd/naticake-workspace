@@ -14,6 +14,7 @@ import {
   env,
   geminiConfig,
   paymentsConfig,
+  testPaymentsConfig,
   whatsappCatalogConfig,
   whatsappConfig,
 } from './config/index.js';
@@ -61,6 +62,13 @@ const onlinePayments = createOnlinePayments(paymentsConfig, {
   notify: (orderId, text) => notifyOrderCustomer(orderId, text),
   logger,
 });
+// Simulated checkout for test orders only (TEST_PAYMENT_GATEWAY): demos the online payment
+// in production without touching real customers, who keep the gateway or bank transfers.
+const testPayments = createOnlinePayments(testPaymentsConfig, {
+  notify: (orderId, text) => notifyOrderCustomer(orderId, text),
+  logger,
+  testOrdersOnly: true,
+});
 const transferPayments = createTransferPayments({
   // Proofs stay in WhatsApp: staff open them through the API, nothing is stored here.
   downloadMedia: whatsappMessenger ? (mediaId) => whatsappMessenger.downloadMedia(mediaId) : null,
@@ -69,12 +77,14 @@ const transferPayments = createTransferPayments({
   logger,
 });
 
-// With a gateway every WhatsApp order gets a link (no transfers in the bot, by the Admin's
-// choice); without one, the bank transfer instructions from Ajustes, if she wrote them.
+// Test orders use the simulated checkout when it is on. Otherwise, with a gateway every
+// WhatsApp order gets a link (no transfers in the bot, by the Admin's choice); without one, the
+// bank transfer instructions from Ajustes, if she wrote them.
 const botPayments: BotPayments = {
   async startForOrder(order) {
-    if (onlinePayments) {
-      const link = await onlinePayments.service.createForOrder(order.id);
+    const linkPayments = order.isTest && testPayments ? testPayments : onlinePayments;
+    if (linkPayments) {
+      const link = await linkPayments.service.createForOrder(order.id);
       return { kind: 'link', paymentUrl: link.paymentUrl, expiresAt: link.expiresAt };
     }
     const transfer = await transferPayments.service.startForOrder(order);
@@ -103,13 +113,18 @@ const botRuntime = createBotRuntime({
 });
 notifyOrderCustomer = botRuntime.notifyOrderCustomer;
 returnToAssistantAfterPayment = (orderId) => botRuntime.returnToAssistantAfterPayment(orderId);
-const stopPaymentExpiration = onlinePayments?.startExpirationJob() ?? (() => undefined);
+// One job expires every overdue link, whichever checkout created it.
+const stopPaymentExpiration =
+  (onlinePayments ?? testPayments)?.startExpirationJob() ?? (() => undefined);
 const stopTransferDueJob = transferPayments.startDueJob();
 
 if (onlinePayments) {
   logger.info({ gateway: onlinePayments.service.gatewayName }, 'Online payments enabled');
 } else {
   logger.warn('No payment gateway configured: WhatsApp orders are paid by bank transfer');
+}
+if (testPayments) {
+  logger.info('Simulated checkout enabled for test orders only');
 }
 
 if (!whatsappConfig) {
@@ -129,7 +144,7 @@ const app = createApp({
   trustProxyHops: env.TRUST_PROXY_HOPS,
   allowedOrigins: env.ALLOWED_ORIGINS,
   whatsapp: { config: whatsappConfig, onInbound: botRuntime.handleInbound },
-  webhookRouters: onlinePayments?.routers ?? [],
+  webhookRouters: [...(onlinePayments?.routers ?? []), ...(testPayments?.routers ?? [])],
   extraRouters: [
     ...(whatsappCatalog
       ? [{ path: ROUTE_SEGMENTS.whatsappCatalog, router: whatsappCatalog.router }]

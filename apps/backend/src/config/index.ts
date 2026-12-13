@@ -4,6 +4,7 @@ import {
   geminiConfigFrom,
   parseEnv,
   paymentsConfigFrom,
+  testPaymentsConfigFrom,
   whatsappCatalogConfigFrom,
   whatsappConfigFrom,
 } from './env.js';
@@ -33,6 +34,9 @@ export const geminiConfig = geminiConfigFrom(env);
 
 /** Online payment gateway (Wompi, or the fake one in development), or null. */
 export const paymentsConfig = paymentsConfigFrom(env);
+
+/** Simulated checkout for test orders only (also in production), or null. */
+export const testPaymentsConfig = testPaymentsConfigFrom(env);
 
 /** Version reported by /health (commit SHA in production, "dev" locally). */
 export const appVersion = appVersionFrom(env);

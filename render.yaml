@@ -70,9 +70,13 @@ services:
       - key: GEMINI_THINKING_LEVEL
         value: low
       # Online payments: set PAYMENT_GATEWAY=wompi together with both keys (the app refuses
-      # wompi without them, and the fake gateway in production). Unset: no payment links.
+      # wompi without them, and the fake gateway in production). Unset: bank transfers.
       - key: PAYMENT_GATEWAY
         sync: false
+      # Simulated checkout for TEST orders only (test phones, Dev role), to demo online payment.
+      # Real customers never get it. Remove it to turn the demo off.
+      - key: TEST_PAYMENT_GATEWAY
+        value: fake
       - key: WOMPI_PRIVATE_KEY
         sync: false
       - key: WOMPI_EVENTS_SECRET

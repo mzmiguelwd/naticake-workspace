@@ -9,6 +9,7 @@ import {
   isPublicHttpsUrl,
   parseEnv,
   paymentsConfigFrom,
+  testPaymentsConfigFrom,
   whatsappCatalogConfigFrom,
   whatsappConfigFrom,
 } from '../env.js';
@@ -249,6 +250,25 @@ describe('parseEnv', () => {
       expect(() =>
         parseEnv({ ...validProduction, PAYMENT_GATEWAY: 'fake', PUBLIC_API_URL: tunnel }),
       ).toThrow(/not allowed in production/);
+    });
+
+    it('allows the test-orders checkout in production, with PUBLIC_API_URL', () => {
+      const api = 'https://naticake-backend.onrender.com';
+      expect(
+        testPaymentsConfigFrom(
+          parseEnv({ ...validProduction, TEST_PAYMENT_GATEWAY: 'fake', PUBLIC_API_URL: api }),
+        ),
+      ).toEqual({ kind: 'fake', publicBaseUrl: api });
+      expect(testPaymentsConfigFrom(parseEnv(valid))).toBeNull();
+      expect(() => parseEnv({ ...valid, TEST_PAYMENT_GATEWAY: 'fake' })).toThrow(/PUBLIC_API_URL/);
+      expect(() =>
+        parseEnv({
+          ...valid,
+          PAYMENT_GATEWAY: 'fake',
+          TEST_PAYMENT_GATEWAY: 'fake',
+          PUBLIC_API_URL: api,
+        }),
+      ).toThrow(/TEST_PAYMENT_GATEWAY/);
     });
   });
 

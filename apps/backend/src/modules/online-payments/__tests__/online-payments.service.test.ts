@@ -31,6 +31,7 @@ function setup(
     transaction?: GatewayTransaction | null;
     link?: StoredPaymentLink | null;
     record?: Awaited<ReturnType<OrdersPort['recordGatewayPayment']>>;
+    testOrdersOnly?: boolean;
   } = {},
 ) {
   const gateway: PaymentGateway = {
@@ -69,6 +70,7 @@ function setup(
     orders,
     notify,
     getLinkTtlMinutes: async () => 60,
+    testOrdersOnly: options.testOrdersOnly,
     logger,
     now: () => NOW,
   });
@@ -91,6 +93,36 @@ describe('createForOrder', () => {
       paymentUrl: 'https://pay.test/LINK1',
       expiresAt: new Date('2026-12-07T19:00:00Z'),
     });
+  });
+});
+
+describe('test-orders checkout (TEST_PAYMENT_GATEWAY)', () => {
+  it('never creates a link for a real order', async () => {
+    const { service, repository, gateway } = setup({ testOrdersOnly: true });
+    vi.mocked(repository.findOrderForPayment).mockResolvedValueOnce({
+      id: 'order-1',
+      orderNumber: 128,
+      total: 16000,
+      isTest: false,
+      status: 'PENDING',
+      paymentStatus: 'UNPAID',
+    });
+
+    await expect(service.createForOrder('order-1')).rejects.toThrow(/test orders/);
+    expect(gateway.createPaymentLink).not.toHaveBeenCalled();
+  });
+
+  it('never settles a real order, even with an approved transaction', async () => {
+    const { service, orders } = setup({ testOrdersOnly: true, link: { ...link, isTest: false } });
+
+    await expect(service.handleTransaction('tx-1')).resolves.toBe('ignored');
+    expect(orders.recordGatewayPayment).not.toHaveBeenCalled();
+  });
+
+  it('works as usual for test orders', async () => {
+    const { service } = setup({ testOrdersOnly: true });
+
+    await expect(service.handleTransaction('tx-1')).resolves.toBe('confirmed');
   });
 });
 
