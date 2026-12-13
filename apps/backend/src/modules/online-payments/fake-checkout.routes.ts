@@ -10,11 +10,15 @@ import type { OnlinePaymentsService } from './online-payments.service.js';
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
-/** Brand colors of the app, so the simulated checkout looks like part of Naticake. */
+/**
+ * Brand colors of the app, so the simulated checkout looks like part of Naticake. 100dvh: on
+ * phones 100vh is taller than the visible area and the page would scroll.
+ */
 const PAGE_STYLE = `
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-    padding:24px;background:#fff8f6;color:#231917;
+  html,body{height:100%}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;
+    justify-content:center;padding:16px;background:#fff8f6;color:#231917;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   main{width:100%;max-width:400px;background:#fff;border-radius:24px;padding:28px;
     box-shadow:0 10px 30px rgba(152,68,62,.12);text-align:center}
