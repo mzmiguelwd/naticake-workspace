@@ -1,6 +1,6 @@
 # Naticake Documentation
 
-Central documentation index for the **Naticake** monorepo.
+Central documentation index for the **Naticake** monorepo (`v1.0.0`, first production release).
 All technical documentation is maintained in English; end-user UI copy and API error messages are in Spanish.
 
 ## Current baseline (first production release, December 2026)
@@ -39,8 +39,8 @@ Start with the [case study](case-study.md) for the context and the main decision
 ### Planning (`docs/planning/`)
 
 - [`roadmap.md`](planning/roadmap.md) — Completed phases, what is left before scaling (Render Starter, `pg-boss`, Meta templates), database/infrastructure backlog, and open decisions.
-- [`backlog.md`](planning/backlog.md) — IEEE 830 + Gherkin specification written for EP-08 (Realtime KDS), EP-09 (WhatsApp AI Bot) and EP-10 (Reports & Operations). Kept as the requirements record; the code and module READMEs are the source of truth where they differ.
-- [`backlog-v1-archive.md`](planning/backlog-v1-archive.md) — Historical record of Epics and Stories delivered in `v1.0.0`.
+- [`backlog.md`](planning/backlog.md) — IEEE 830 + Gherkin specification written for EP-08 (Realtime KDS), EP-09 (WhatsApp AI Bot) and EP-10 (Reports & Operations). Kept as the requirements record (all three shipped in `v1.0.0`); the code and module READMEs are the source of truth where they differ.
+- [`backlog-core-pos-archive.md`](planning/backlog-core-pos-archive.md) — Historical record of the epics and stories delivered in the internal core POS baseline (before `v1.0.0`).
 
 ## Quick Verification Command
 

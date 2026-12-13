@@ -15,7 +15,7 @@ There is **no staging environment**. Supabase is the real production database; t
 
 - `feature/* -> develop`: **Squash merge** after code review and green CI.
 - `develop -> main`: **Merge commit** after green CI; triggers the production deployment workflow.
-- **Releases:** Tag stable production baselines on `main` using annotated tags (e.g. `git tag -a v1.0.0 -m "Release v1.0.0: first stable production version"`).
+- **Releases:** Tag each production release on `main` with an annotated tag following [Semantic Versioning](https://semver.org): `v1.0.0` is the first production release, then `v1.1.0` for features and `v1.0.1` for fixes. Bump `version` in the three `package.json` files in the same pull request.
 
 ---
 
@@ -123,7 +123,7 @@ production held no real data. The production schema is dropped and rebuilt once,
    `GEMINI_API_KEY`. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
    activates Wompi: WhatsApp orders are paid by bank transfer meanwhile. The client pastes the
    Wompi keys in Render herself. `TEST_PAYMENT_GATEWAY=fake` comes from `render.yaml`.
-   If the service still has the `v1.0.0` names, rename them with the same values:
+   If the service still has the old names, rename them with the same values:
    `SUPABASE_URL` → `IMAGE_STORAGE_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` →
    `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` →
    `IMAGE_STORAGE_SUPABASE_BUCKET`. In Vercel, delete `VITE_API_URL` if it is still there.
@@ -140,9 +140,18 @@ production held no real data. The production schema is dropped and rebuilt once,
    pay it in the simulated checkout; confirm it reaches Cocina with the `T-` prefix.
 8. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
    holder) and checks the opening hours. Until then, the bot says the team will send how to pay.
-9. **Headers:** open the live site with the browser console open; with no CSP violations,
-   rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json`.
-10. **Before a demo:** open `/api/health` a minute earlier, because the Free plan sleeps after
+9. **Tag the release** on `main` and publish it on GitHub (Releases -> Draft a new release ->
+   choose the tag) with the highlights:
+
+   ```bash
+   git checkout main && git pull
+   git tag -a v1.0.0 -m "Naticake v1.0.0: first production release"
+   git push origin v1.0.0
+   ```
+
+10. **Headers:** open the live site with the browser console open; with no CSP violations,
+    rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json`.
+11. **Before a demo:** open `/api/health` a minute earlier, because the Free plan sleeps after
     15 idle minutes. Move to Starter before real customers rely on the bot.
 
 From here on the migration safety rule in section 4 applies: every new migration must be

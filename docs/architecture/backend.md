@@ -283,7 +283,7 @@ Paths are backend-internal (frontend prepends `/api`).
 
 ---
 
-## 9. Subsystems Added After `v1.0.0` (Done)
+## 9. Subsystems Added After the Core POS Baseline (Done)
 
 Details, rules and contracts live in each module's `README.md`.
 

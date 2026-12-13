@@ -1,10 +1,10 @@
 # Backend & Platform Roadmap
 
-Task status and open decisions. Architecture details live in [`docs/architecture/backend.md`](../architecture/backend.md). Update this file in the same pull request that completes a task.
+Task status and open decisions. Everything marked done ships in `v1.0.0`, the first production release (December 2026); phases 0–2 were first delivered as the internal core POS baseline. Architecture details live in [`docs/architecture/backend.md`](../architecture/backend.md). Update this file in the same pull request that completes a task.
 
 ---
 
-## Phase 0 — Foundations (Done — `v1.0.0`)
+## Phase 0 — Foundations (Done)
 
 - [x] Monorepo TypeScript (`strict: true`), ESLint, Prettier, scripts, `npm run check`
 - [x] Zod environment validation (`config/env.ts`)
@@ -15,7 +15,7 @@ Task status and open decisions. Architecture details live in [`docs/architecture
 - [x] `health` module reporting `{ status, version }`
 - [x] CI/CD (`v5` actions): format, lint, typecheck, test, build, clean Postgres 17 migrations + `verify_init.sql`, `db:sync-rbac`, Render deploy hook (`&ref=${GITHUB_SHA}`), `/health` version poll
 
-## Phase 1 — Security Core & Sandbox Isolation (Done — `v1.0.0`)
+## Phase 1 — Security Core & Sandbox Isolation (Done)
 
 - [x] HTTP hardening: `trust proxy`, `helmet`, global & route rate limiting, `Origin` validation on cookie routes
 - [x] Auth: Argon2 login, rotated HttpOnly refresh tokens (10 s grace window + reuse detection), logout, `GET /auth/me`
@@ -25,7 +25,7 @@ Task status and open decisions. Architecture details live in [`docs/architecture
 - [x] `TestPhone` registry (`test-phones` module) + `/dev` sandbox UI
 - [x] Isolation, auth, and permission test suites
 
-## Phase 2 — Core Business & POS (Done — `v1.0.0`)
+## Phase 2 — Core Business & POS (Done)
 
 - [x] Catalog (categories, products, `/menu`, local & Supabase Storage image uploads)
 - [x] Customers (`normalizePhone`, `findOrCreate`, search & history)

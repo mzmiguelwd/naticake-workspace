@@ -2,7 +2,7 @@
 
 Historical record of stories and capabilities delivered, tested, and deployed in the **core POS baseline** (M1 and core M2, before the first public release `v1.0.0`) (568 automated tests passing: 518 backend + 50 frontend).
 
-| ID           | Title                                          | Epic  | Implementation Notes                                                                                                                      |
+| ID           | Title                                          | Epic  | Implementation Notes                                                                                                                |
 | ------------ | ---------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **HT-01**    | Project initialization & Zod env validation    | EP-01 | Node 24, strict TypeScript, `/health` returning `{ status, version }`                                                               |
 | **HT-02**    | Initial Prisma migration & SQL integrity rules | EP-01 | CHECKs, `isTest` trigger, partial index, RLS, `verify_init.sql`                                                                     |
