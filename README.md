@@ -78,7 +78,7 @@ flowchart LR
   numbers are stripped from responses when the user may not see them.
 - **Mobile-first UI rules:** a written guide decides page vs panel vs dialog, skeletons, copy and
   16 px inputs ([UI patterns](docs/architecture/ui-patterns.md)).
-- **Quality gate:** 650+ automated tests (Vitest, Supertest); `npm run check` runs format, lint,
+- **Quality gate:** 790+ automated tests (Vitest, Supertest); `npm run check` runs format, lint,
   types, tests and build; CI applies migrations and deploys from `main` only, with actions pinned
   to commit SHAs, CodeQL and Dependabot.
 
@@ -127,14 +127,21 @@ naticake-workspace/
 
 3. **Configure environment variables**
 
-   Copy `.env.example` to `.env` inside `apps/backend/` (and `apps/frontend/` if applicable) and fill in the local values.
+   Copy `apps/backend/.env.example` to `apps/backend/.env` and fill in the values tagged `[local]`.
+   Set `INITIAL_ADMIN_USERNAME` and `INITIAL_ADMIN_PASSWORD` (12+ characters) for the first admin.
+   The frontend needs no `.env`: it calls `/api`, which Vite proxies to the backend.
 
-4. **Generate Prisma client and apply migrations**
+4. **Generate Prisma client, apply migrations and seed**
 
    ```bash
    npm run db:generate
    npm run db:migrate:dev
+   npm run db:seed --workspace=@naticake/backend
    ```
+
+   The seed creates the permissions, the roles and the first admin only where missing, so it is
+   safe to run again. To start over, run
+   `npx prisma migrate reset` in `apps/backend/` (it drops the local data, then migrates and seeds).
 
 5. **Run backend and frontend**
 

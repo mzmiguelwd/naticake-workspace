@@ -69,7 +69,7 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 - `APP_VERSION`, falling back to Render's `RENDER_GIT_COMMIT`, so the app does not depend on the
   host's variable name.
 - `INITIAL_ADMIN_EMAIL` documented; `render.yaml` lists every production variable.
-- Renames apply in Render with the EP-09 release (`docs/operations/deployment.md`, section 7).
+- Renames apply in Render with the first production release (`docs/operations/deployment.md`, section 7).
 
 ## Phase 4–6 changes worth knowing
 
@@ -107,6 +107,29 @@ After the audit: production deployment (new environment matrix) and the Wompi pa
 - **Wording:** one label per action ("Entregar", "Cobrar"), status filters with the badge names.
 - **Tests:** pure rules of every feature, plus a checkout interaction test (counter sale,
   blocked delivery with the section opened, API error, fee focus, free delivery).
+
+## Pre-release changes (after the phases)
+
+Changes made with the client while preparing the first production release:
+
+- **Catalog permission:** the catalog screen and its changes are guarded by `products:manage`
+  instead of an Admin-only check, so it can be given to other roles.
+- **Store-only products:** `availableOnWhatsApp` hides a product from the bot and the WhatsApp
+  cart while the counter keeps selling it; the catalog card says "Tienda y WhatsApp" or
+  "Solo en tienda" and can be filtered by channel.
+- **Bank transfers verified in Chats:** new permission `transfers:verify` (Cashier, Kitchen, Dev).
+  The proof stays in WhatsApp: only its media id is stored and staff open it streamed from Meta
+  without caching. A full confirmation releases the order to the kitchen, tells the customer and
+  returns the chat to the bot. Unpaid orders get one reminder and expire.
+- **Simulated checkout for test orders:** `TEST_PAYMENT_GATEWAY=fake` demos online payment in
+  production for test phones and the Dev role; real orders are refused by that gateway.
+- **Bot:** the delivery fee is announced during the order, not only at the end.
+- **PWA and headers:** a real app icon set and manifest; Vercel sends security headers, the CSP
+  as report-only first, and caching rules for hashed assets and the service worker.
+- **Migrations squashed:** production had no real data, so every migration became one `init`
+  (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
+  the seed and the deploy-time RBAC sync, not in migrations.
+- **Docs:** roadmap, architecture, deployment checklist and test counts brought up to date.
 
 ## Module checklists
 

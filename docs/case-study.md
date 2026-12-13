@@ -30,7 +30,7 @@ The owner sells at the counter, at fairs and through WhatsApp. Before the app:
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Counter (Caja)   | One-hand checkout: products, combos, discounts, customer search, pickup or delivery, now / scheduled / past sale, split payments. "Pedidos del día" shows the next action for every order. |
 | Kitchen (Cocina) | Live queue over Server-Sent Events, today first and upcoming days apart; start, ready, deliver and tell the customer.                                                                      |
-| Customers        | Order from WhatsApp with buttons, lists and the native WhatsApp cart; get a payment link; hear when the order is ready or on its way.                                                      |
+| Customers        | Order from WhatsApp with buttons, lists and the native WhatsApp cart; pay by bank transfer (proof checked by staff from the chat) or by link; hear when the order is ready or on its way.  |
 | Staff            | An inbox to take over any WhatsApp conversation from the bot and hand it back.                                                                                                             |
 | Owner            | Orders history, customers, catalog with images, combos, events and fairs, opening hours, staff and sales metrics.                                                                          |
 

@@ -1,29 +1,29 @@
 # Backend Architecture
 
-Naticake is a POS, KDS, sales events, and AI WhatsApp bot platform for an artisan bakery. This document describes how `apps/backend` is designed, what is live as of `v1.0.0`, and how upcoming subsystems fit into the architecture. Task status lives in [`docs/planning/roadmap.md`](../planning/roadmap.md).
+Naticake is a POS, KDS, sales events, and AI WhatsApp bot platform for an artisan bakery. This document describes how `apps/backend` is designed, what is live in production, and what is still open. Task status lives in [`docs/planning/roadmap.md`](../planning/roadmap.md).
 
-Each capability is marked **Done** (live in `v1.0.0`) or **Planned** (designed, not built yet).
+Each capability is marked **Done** (built and live) or **Planned** (designed, not built yet). Each module also has its own `README.md` with its rules and contracts.
 
 ---
 
 ## 1. Technical Decisions
 
-| Topic           | Decision                                                                          | Status  | Reason                                                                            |
-| --------------- | --------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| Architecture    | Modular monolith in `apps/backend`                                                | Done    | Single process, domain-isolated modules. Simple to operate, easy to split later.  |
-| Runtime         | Node.js 24 (`.nvmrc`), TypeScript (`strict: true`), native ESM (`NodeNext`)       | Done    | End-to-end type safety with Prisma; critical for transactional order logic.       |
-| Framework       | Express 5                                                                         | Done    | Async errors propagate directly to the global error handler without wrappers.     |
-| ORM / DB        | Prisma 7 (`@prisma/adapter-pg`) + PostgreSQL 17 (Supabase)                        | Done    | Client generated into `src/generated/prisma` (gitignored).                        |
-| Validation      | Zod v4 (`z.strictObject`)                                                         | Done    | Validates env and all HTTP inputs; will validate webhooks and LLM tool arguments. |
-| Auth & Crypto   | Argon2 password hashing + HS256 JWT (15 min) + rotated HttpOnly refresh cookie    | Done    | Short-lived in-memory access tokens with reuse detection and 10 s grace window.   |
-| Test Isolation  | `AsyncLocalStorage` request context + `DataScope` (`isTest`)                      | Done    | Guarantees `DEV` sandbox operations never mix with live production data.          |
-| Logging         | Pino JSON logger, internal `requestId`, fail-closed phone masking & key redaction | Done    | Masks phone numbers (`********4567`) and redacts secrets at any depth.            |
-| Image Storage   | Pluggable `IMAGE_STORAGE_DRIVER` (`local` in dev, `supabase` in prod)             | Done    | Render's local disk is ephemeral; production stores images in Supabase Storage.   |
-| Testing         | Vitest + Supertest (518 backend tests passing)                                    | Done    | Covers state machine, `isTest` isolation, RBAC, concurrency, and HTTP contracts.  |
-| Realtime        | Server-Sent Events (SSE) for KDS                                                  | Planned | KDS updates are one-way (server to kitchen display).                              |
-| Background Jobs | `pg-boss` on existing PostgreSQL                                                  | Planned | Durable retries and cron schedules without adding Redis.                          |
-| WhatsApp        | Meta Cloud API                                                                    | Planned | Official API; avoids business number bans from unofficial clients.                |
-| Hosting         | Render Blueprint (`naticake-backend`)                                             | Done    | Persistent Node process required for future SSE streams and background workers.   |
+| Topic           | Decision                                                                          | Status | Reason                                                                           |
+| --------------- | --------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| Architecture    | Modular monolith in `apps/backend`                                                | Done   | Single process, domain-isolated modules. Simple to operate, easy to split later. |
+| Runtime         | Node.js 24 (`.nvmrc`), TypeScript (`strict: true`), native ESM (`NodeNext`)       | Done   | End-to-end type safety with Prisma; critical for transactional order logic.      |
+| Framework       | Express 5                                                                         | Done   | Async errors propagate directly to the global error handler without wrappers.    |
+| ORM / DB        | Prisma 7 (`@prisma/adapter-pg`) + PostgreSQL 17 (Supabase)                        | Done   | Client generated into `src/generated/prisma` (gitignored).                       |
+| Validation      | Zod v4 (`z.strictObject`)                                                         | Done   | Validates env, HTTP inputs, webhooks and LLM tool arguments.                     |
+| Auth & Crypto   | Argon2 password hashing + HS256 JWT (15 min) + rotated HttpOnly refresh cookie    | Done   | Short-lived in-memory access tokens with reuse detection and 10 s grace window.  |
+| Test Isolation  | `AsyncLocalStorage` request context + `DataScope` (`isTest`)                      | Done   | Guarantees `DEV` sandbox operations never mix with live production data.         |
+| Logging         | Pino JSON logger, internal `requestId`, fail-closed phone masking & key redaction | Done   | Masks phone numbers (`********4567`) and redacts secrets at any depth.           |
+| Image Storage   | Pluggable `IMAGE_STORAGE_DRIVER` (`local` in dev, `supabase` in prod)             | Done   | Render's local disk is ephemeral; production stores images in Supabase Storage.  |
+| Testing         | Vitest + Supertest (fakes, no database)                                           | Done   | Covers state machine, `isTest` isolation, RBAC, concurrency, and HTTP contracts. |
+| Realtime        | Server-Sent Events (SSE) for KDS                                                  | Done   | KDS updates are one-way (server to kitchen display).                             |
+| Background Jobs | In-process interval jobs (payment expiry, transfer reminders); `pg-boss` later    | Done   | Enough for one instance; `pg-boss` is planned before scaling out.                |
+| WhatsApp        | Meta Cloud API + Gemini (guided flow first, LLM as fallback)                      | Done   | Official API; avoids business number bans from unofficial clients.               |
+| Hosting         | Render Blueprint (`naticake-backend`)                                             | Done   | Persistent Node process for SSE streams and background jobs.                     |
 
 ---
 
@@ -49,9 +49,10 @@ Each capability is marked **Done** (live in `v1.0.0`) or **Planned** (designed, 
 apps/backend/
 ├── prisma/
 │   ├── schema.prisma
-│   ├── migrations/             # Applied migrations are never edited or renamed
-│   ├── sql/verify_init.sql     # Integrity checks (CHECKs, trigger, partial index, RLS)
-│   ├── seed.ts                 # Idempotent initial permissions & roles (run manually)
+│   ├── migrations/             # One init for the first release; applied migrations are never edited
+│   ├── sql/verify_init.sql     # Integrity checks (CHECKs, triggers, partial indexes, RLS)
+│   ├── sql/manual_sql.sql      # Reference copy of the SQL Prisma cannot express
+│   ├── seed.ts                 # Idempotent permissions, roles and first admin (run manually)
 │   ├── sync-rbac.ts            # Syncs permission catalog & system roles on deploy
 │   └── __tests__/              # Seed logic unit tests
 └── src/
@@ -64,7 +65,16 @@ apps/backend/
     │   ├── test-phones/        # TestPhone registry & phone classification
     │   ├── customers/          # Phone-keyed customer lookup, findOrCreate, history
     │   ├── catalog/            # Categories, products, image storage, active /menu
+    │   ├── combos/             # Product bundles sold as one line
     │   ├── events/             # Sales events management (ACTIVE / CLOSED)
+    │   ├── settings/           # Opening hours, exceptions and business parameters
+    │   ├── kds/                # Kitchen queue + SSE stream
+    │   ├── reports/            # Sales, retention and preparation-time metrics
+    │   ├── whatsapp/           # Meta webhook (signature, parsing) and Graph API client
+    │   ├── whatsapp-catalog/   # Sync of the catalog to the WhatsApp native cart
+    │   ├── bot/                # Guided flow, LLM fallback, tools, inbox and handoff
+    │   ├── online-payments/    # Payment links (Wompi or simulated checkout) and webhook
+    │   ├── transfer-payments/  # Bank transfers verified from the chat
     │   └── orders/             # Core transactional engine
     │       ├── creation/       # Order creation, schedule/prep validation, initial payments
     │       ├── editing/        # Partial order updates + OrderAuditLog
@@ -84,8 +94,7 @@ apps/backend/
     └── server.ts               # Composition root and graceful shutdown
 ```
 
-Planned modules under `src/modules/`: `kds` (SSE stream + queue), `reports`, `chats`, `bot`.
-Planned under `src/shared/`: `queue/` (`pg-boss`), `realtime/` (SSE hub).
+`src/shared/` also holds `meta/` (Meta Graph helpers), `money/` (integer cents) and `time/` (`America/Bogota` dates).
 
 ---
 
@@ -153,22 +162,29 @@ Planned under `src/shared/`: `queue/` (`pg-boss`), `realtime/` (SSE hub).
 
 | Permission               | Scope / Purpose                                                                |
 | ------------------------ | ------------------------------------------------------------------------------ |
-| `orders:view`            | View orders and KDS queue                                                      |
+| `orders:view`            | View orders                                                                    |
 | `orders:create`          | Create orders (POS) and read `/menu`                                           |
 | `orders:edit`            | Edit logistics, customer info, and items on non-terminal orders                |
 | `orders:cancel`          | Cancel orders and inspect cancellation context                                 |
 | `orders:advance_kitchen` | Move orders across kitchen states (`PENDING` <-> `IN_PREPARATION` <-> `READY`) |
 | `orders:deliver`         | Mark `READY` orders as `DELIVERED`                                             |
 | `orders:view_financials` | View monetary totals, delivery fees, payments, and payment audit logs          |
+| `kds:view`               | Open the kitchen screen (Cocina)                                               |
+| `events:view` / `manage` | View / manage sales events and fairs                                           |
+| `combos:view` / `manage` | View / manage combos                                                           |
 | `payments:confirm`       | Record, confirm, or reject payments                                            |
+| `payments:void`          | Void confirmed payments                                                        |
+| `transfers:verify`       | Verify WhatsApp bank transfers from the chat                                   |
 | `products:manage`        | Catalog categories and products CRUD + image uploads                           |
 | `customers:view`         | Search customers and view order history                                        |
-| `chats:view`             | View WhatsApp bot conversations (Planned)                                      |
-| `chats:handoff`          | Take over and release WhatsApp conversations (Planned)                         |
-| `reports:view`           | View sales, retention, and preparation-time metrics (Planned)                  |
+| `customers:manage`       | Edit customer information                                                      |
+| `chats:view`             | View WhatsApp bot conversations                                                |
+| `chats:handoff`          | Take over and release WhatsApp conversations                                   |
+| `reports:view`           | View sales, retention, and preparation-time metrics                            |
+| `settings:manage`        | Opening hours, exceptions and business parameters                              |
 | `users:manage`           | Manage staff users and role assignments                                        |
 | `roles:manage`           | Manage custom roles (Product Phase 2)                                          |
-| `sandbox:access`         | Operate sandbox tools (`TestPhone` registry)                                   |
+| `dev:access`             | Development panel and test tools (`TestPhone` registry)                        |
 
 ---
 
@@ -182,7 +198,7 @@ Planned under `src/shared/`: `queue/` (`pg-boss`), `realtime/` (SSE hub).
 
 ### `TestPhone` Registry (`modules/test-phones`)
 
-- Routes: `GET/POST /test-phones` and `PATCH/DELETE /test-phones/:phone`, protected by `authenticate` and `sandbox:access` (`ADMIN` bypasses). UI lives at `/dev`.
+- Routes: `GET/POST /test-phones` and `PATCH/DELETE /test-phones/:phone`, protected by `authenticate` and `dev:access` (`ADMIN` bypasses). UI lives at `/dev`.
 - **Phone Normalization (`shared/phone/normalizePhone`):** Explicit international format without `+`, 8–15 digits, first digit non-zero, optional leading `+` and ASCII spaces stripped. No country is inferred.
 - Labels are trimmed up to 100 characters; empty string or `null` clears them. `PATCH` requires `label` and rejects unknown fields or phone mutations.
 - **Classification (`classifyPhone(phone)`):** Queries only `Customer.isTest` and returns `ABSENT | REAL | TEST`. Errors propagate (never treated as available).
@@ -259,7 +275,7 @@ Paths are backend-internal (frontend prepends `/api`).
 | `health`      | `GET /health`                                                                                                                          | Public                                                                                             |
 | `auth`        | `POST /auth/login`, `/auth/refresh`, `/auth/logout`; `GET /auth/me`                                                                    | Public / `authenticate`                                                                            |
 | `users`       | `GET/POST /users`, `PATCH /users/:id`, `GET /users/roles`                                                                              | `users:manage`                                                                                     |
-| `test-phones` | `GET/POST /test-phones`, `PATCH/DELETE /test-phones/:phone`                                                                            | `sandbox:access`                                                                                   |
+| `test-phones` | `GET/POST /test-phones`, `PATCH/DELETE /test-phones/:phone`                                                                            | `dev:access`                                                                                       |
 | `customers`   | `GET /customers`, `GET /customers/:phone`                                                                                              | `customers:view`                                                                                   |
 | `catalog`     | `GET /menu`; Categories & Products CRUD + image upload                                                                                 | `orders:create` / `products:manage`                                                                |
 | `events`      | `GET/POST /events`, `GET/PATCH /events/:id`                                                                                            | `orders:view` / events permissions                                                                 |
@@ -267,51 +283,25 @@ Paths are backend-internal (frontend prepends `/api`).
 
 ---
 
-## 9. Planned Subsystems (Next Phases)
+## 9. Subsystems Added After `v1.0.0` (Done)
 
-### Realtime KDS (`modules/kds` + `shared/realtime`) — Planned
+Details, rules and contracts live in each module's `README.md`.
 
-- `POST /kds/stream-ticket` (`orders:view`) issues a single-use 30 s ticket; `GET /kds/stream?ticket=...` streams SSE events (`order.status_changed`, `order.removed`) filtered by `DataScope` and stripped of financials for Kitchen users.
-- 25 s heartbeat + `Cache-Control: no-cache` + `X-Accel-Buffering: no`. Client runs a 30 s fallback refetch if SSE drops.
-- Note: review the partial KDS database index (`orders_kds_idx`) against finalized decoupled `Order.status` queries.
-
-### Background Jobs (`shared/queue` via `pg-boss`) — Planned
-
-Runs on existing Postgres (`pgboss` schema) with 3 exponential retries (5 s, 30 s, 2 min) and `America/Bogota` cron schedules:
-
-| Job                           | Description                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| `bot.process-message`         | Serialized per-phone message processing with 2 s burst grouping                       |
-| `bot.notify-ready`            | Sends "order ready" WhatsApp message (free text inside 24 h or Meta template outside) |
-| `bot.close-stale-sessions`    | Closes inactive chat sessions after 24 h (every 15 min)                               |
-| `maintenance.purge-test-data` | Daily 03:00 cleanup of `isTest = true` records older than `TEST_DATA_RETENTION_DAYS`  |
-
-### WhatsApp Bot (Meta Cloud API + LLM Orchestrator) — Planned
-
-- **Provider:** Meta Cloud API only. Free-text replies are allowed within 24 h of the customer's last message; outside that window, a Meta-approved template (`pedido_listo`) is required.
-- **Webhook Flow (`GET/POST /webhooks/whatsapp`):** Verify `X-Hub-Signature-256` (constant-time HMAC-SHA256) -> respond `200` within 1 s -> store `ChatMessage` deduplicated by `waMessageId` -> enqueue `bot.process-message`.
-- **LLM Orchestrator:** Provider-agnostic (`LlmProvider` for OpenAI or Gemini). The LLM never invents products or calculates prices; every action invokes a Zod-validated backend tool:
-
-| Tool                     | Responsibility                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------------- |
-| `get_menu`               | Returns active catalog via `catalog` service                                                  |
-| `update_cart`            | Mutates `ChatSession.context.cart` and returns server-computed formatted summary              |
-| `set_delivery`           | Validates `PICKUP`/`DELIVERY`, address, and `America/Bogota` schedule within business hours   |
-| `create_order`           | Reuses `orders/creation` (`source: 'WHATSAPP'`) after explicit customer confirmation          |
-| `register_payment_proof` | Downloads Meta media (<= 5 MB), uploads to private Supabase bucket, creates `PENDING` payment |
-| `get_order_status`       | Looks up order status strictly scoped to the sender's phone                                   |
-| `request_human`          | Moves session to `HANDOFF` and silences the bot                                               |
-
-- **Payment Proof Verification (WhatsApp Channel):** Customer sends image/PDF -> stored in private Supabase Storage bucket (delivered via 5 min signed URLs) -> staff confirms or rejects (`payments:confirm`) in POS. Future payment gateways (e.g. Wompi) can plug into the same confirmation flow via webhook.
-- **Hosting Prerequisite:** Move Render `naticake-backend` from Free to **Starter** (always-on) before deploying Phase 4.
+- **Realtime KDS (`kds`):** `POST /kds/stream-ticket` issues a single-use short-lived ticket; `GET /kds/stream?ticket=...` streams `order.status_changed` / `order.removed` filtered by `DataScope` and stripped of financials. Heartbeats plus a client fallback refetch cover dropped connections.
+- **WhatsApp (`whatsapp`, `bot`):** `GET/POST /webhooks/whatsapp` verifies `X-Hub-Signature-256` in constant time, answers fast and deduplicates by `waMessageId`. A guided flow (buttons, lists, native cart) takes most orders; Gemini handles free text through Zod-validated tools and never prices anything itself. Messages from one phone are processed in order.
+- **Inbox and handoff (`bot/inbox`):** staff take over a conversation, reply inside Meta's 24 h window and hand it back.
+- **Online payments (`online-payments`):** payment links through Wompi; the webhook is verified and the transaction is re-read from the gateway before an order is marked paid. A simulated checkout serves local development and, with `TEST_PAYMENT_GATEWAY=fake`, test orders in production (real orders are refused).
+- **Bank transfers (`transfer-payments`):** the customer sends the proof in WhatsApp; only its media id is stored and staff open it streamed from Meta. Confirming a full payment releases the order to the kitchen and returns the chat to the bot. Unpaid orders get one reminder and expire at the end of the payment window.
+- **Background jobs:** in-process interval jobs (link expiry, transfer reminders and expiry). `pg-boss` is planned before running more than one instance.
+- **Hosting note:** the Render Free plan sleeps when idle; move to **Starter** before real customers rely on the bot.
 
 ---
 
 ## 10. Environments, Deployment & Testing
 
 - **Environments:** Local (Docker Postgres 17, see [`local-db.md`](../operations/local-db.md)) and Production (Render + Supabase, see [`deployment.md`](../operations/deployment.md)). No staging environment.
-- **CI/CD:** GitHub Actions (`v5`) runs formatting, linting, typecheck, 568 tests, build, clean Postgres 17 migrations + `verify_init.sql` on PRs, and deploys to `main` via `prisma migrate deploy` -> `db:sync-rbac` -> Render deploy hook -> `/health` SHA poll.
-- **Testing:** Unit and HTTP tests run with fakes without a database (`518` backend tests in `v1.0.0`). Future PostgreSQL integration tests target local `naticake_test`.
+- **CI/CD:** GitHub Actions (`v5`) runs formatting, linting, typecheck, tests, build, clean Postgres 17 migrations + `verify_init.sql` on PRs, and deploys to `main` via `prisma migrate deploy` -> `db:sync-rbac` -> Render deploy hook -> `/health` SHA poll.
+- **Testing:** Unit and HTTP tests run with fakes without a database. PostgreSQL integration tests against a local `naticake_test` are planned.
 
 ---
 

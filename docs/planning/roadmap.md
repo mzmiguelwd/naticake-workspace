@@ -37,37 +37,41 @@ Task status and open decisions. Architecture details live in [`docs/architecture
 
 ---
 
-## Phase 3 — Realtime Kitchen (KDS) (Next)
+## Phase 3 — Realtime Kitchen (KDS) (Done — EP-08)
 
-- [ ] KDS queue endpoint (`GET /kds/queue`) aligned with decoupled `Order.status`
-- [ ] SSE hub (`POST /kds/stream-ticket`, `GET /kds/stream`) with 25 s heartbeat and `DataScope` filtering
-- [ ] Wire post-commit `orders.events.ts` (`order.status_changed`, `order.removed`) to SSE broadcasts
-- [ ] KDS responses strictly stripped of financial data and phone numbers without `orders:view_financials`
-- [ ] Frontend KDS live updates + 30 s fallback refetch + reconnecting banner (`EC-07`)
+- [x] KDS queue endpoint (`GET /kds/queue`) aligned with decoupled `Order.status`
+- [x] SSE hub (`POST /kds/stream-ticket`, `GET /kds/stream`) with heartbeat and `DataScope` filtering
+- [x] Post-commit `orders.events.ts` (`order.status_changed`, `order.removed`) wired to SSE broadcasts
+- [x] KDS responses stripped of financial data and phone numbers; `kds:view` opens Cocina
+- [x] Frontend live updates, fallback refetch and reconnecting banner
 
-## Phase 4 — WhatsApp Bot & Background Jobs
+## Phase 4 — WhatsApp Bot, Payments & Inbox (Done — EP-09)
 
-- [ ] Upgrade Render `naticake-backend` from Free to **Starter** (always-on process)
-- [ ] `pg-boss` job queue & cron scheduler (`pgboss` schema, retries, graceful shutdown)
-- [ ] Meta Cloud API webhook (`GET/POST /webhooks/whatsapp`) with HMAC-SHA256 verification & idempotent `waMessageId`
-- [ ] LLM orchestrator (`LlmProvider`, serialized per-phone lock, 2 s burst grouping, Zod-validated tools)
-- [ ] WhatsApp payment proof upload (private Supabase bucket + 5 min signed URLs) & POS verification (`PENDING -> CONFIRMED / REJECTED`)
-- [ ] `HANDOFF` inbox & human messaging within Meta's 24 h window
-- [ ] Meta-approved `pedido_listo` template and `bot.notify-ready` job
+- [x] Meta Cloud API webhook (`GET/POST /webhooks/whatsapp`) with HMAC-SHA256 verification and idempotent `waMessageId`
+- [x] Guided ordering flow (buttons, lists, native WhatsApp cart) and the LLM fallback (Gemini, Zod-validated tools, per-phone queue, burst grouping)
+- [x] Online payment links (Wompi, webhook re-read from the gateway); simulated checkout for local development and for test orders in production
+- [x] Bank transfers with the proof kept in WhatsApp (only its media id is stored), verified from the chat (`PENDING -> CONFIRMED / REJECTED`), reminders and expiry
+- [x] Products sold only at the store (`availableOnWhatsApp`)
+- [x] `HANDOFF` inbox with staff replies inside Meta's 24 h window
+- [ ] Upgrade Render `naticake-backend` from Free to **Starter** (always-on process) before real customers use the bot
+- [ ] `pg-boss` job queue before running more than one API instance (jobs are in-process today)
+- [ ] Meta-approved templates to message customers outside the 24 h window (ready notice, payment reminders)
 
 ## Phase 5 — Reports, Maintenance & Polish
 
-- [ ] Sales report (`GET /reports/sales`)
-- [ ] Customer retention report (`GET /reports/retention`)
-- [ ] Preparation time metrics (`GET /reports/preparation-times`)
+- [x] Sales report (`GET /reports/sales`)
+- [x] Customer retention report (`GET /reports/retention`)
+- [x] Preparation time metrics (`GET /reports/preparation-times`)
+- [x] Security headers on the frontend (Vercel) and the API (`helmet`)
+- [ ] Enforce the frontend Content Security Policy (shipped report-only)
 - [ ] Scheduled `maintenance.purge-test-data` job
-- [ ] Observability & basic alerts (error tracking, external `/health` monitor, dead-letter queue & webhook abuse alerts)
-- [ ] Security review (production `TRUST_PROXY_HOPS` measurement, rate limits, headers, secrets)
+- [ ] Observability & basic alerts (error tracking, external `/health` monitor, webhook abuse alerts)
+- [ ] Measure the production `TRUST_PROXY_HOPS` behind Vercel + Render
 
 ## Later (Product Phase 2)
 
-- [ ] Role & permission management screen (`roles:manage`)
-- [ ] Automated payment gateway integration (e.g. Wompi webhook)
+- [ ] Role & permission management screen (`roles:manage`; roles are managed by the seed today)
+- [ ] Activate the Wompi account (the integration is built: only the keys are missing)
 
 ---
 
@@ -75,7 +79,7 @@ Task status and open decisions. Architecture details live in [`docs/architecture
 
 - [ ] Integration test suite executing against local `naticake_test` Postgres (real constraint & concurrency verification)
 - [ ] Foreign key for `refresh_tokens.replacedById`
-- [ ] Indexes on `orders.chatSessionId`, `orders.createdById`, `payments.confirmedById`, `order_status_history.changedById`, `chat_messages.sentById`
+- [x] Indexes on `orders.chatSessionId`, `orders.createdById`, `payments.confirmedById`, `order_status_history.changedById`, `chat_messages.sentById`
 - [ ] Configure `pg` connection pool limits (max size, idle/connect timeouts) and pool error handlers in `shared/db`
 - [ ] Review `orders_kds_idx` partial index vs `orders_isTest_status_scheduledFor_idx` once `GET /kds/queue` queries are finalized
 - [ ] Read-only production verification script (structure, RLS, indexes, trigger) safe to run once real orders exist (since `verify_init.sql` refuses to run with live orders)
@@ -86,14 +90,15 @@ Task status and open decisions. Architecture details live in [`docs/architecture
 
 ## Open Decisions
 
-- **Business Parameters (required before Phase 4):** `DELIVERY_FEE_DEFAULT`, `BUSINESS_HOURS`, `PAYMENT_INSTRUCTIONS`, and approved Meta `pedido_listo` template text.
-- **WhatsApp Payment Release Policy:** Whether WhatsApp orders require 100% confirmed payment before appearing in KDS (channel-specific policy on top of decoupled `paymentStatus`).
-- **LLM Provider & Model:** OpenAI vs. Gemini (cost, latency, and Spanish tool-calling reliability).
 - **Retention Policy:** `TEST_DATA_RETENTION_DAYS` (default 30) and chat conversation retention.
 - **Tax / VAT:** Whether prices include VAT or must be itemized in orders and reports.
 - **Refund Policy:** Operational rules for refunds on cancelled paid orders.
-- **Database CHECKs:** Whether to add SQL CHECKs for non-negative `lineTotal`, `unitPrice`, `deliveryFee`, `subtotal`, `payments.amount > 0`, `total = subtotal + deliveryFee`, and E.164 phone format—or keep them in services.
-- **Database Trigger Coverage:** Currently only `orders` triggers on `isTest` mismatch; decide whether to guard `customers.isTest` updates as well.
+- **Database Trigger Coverage:** `orders`, `chat_sessions` and `payment_links` reject an `isTest` mismatch; decide whether to guard `customers.isTest` updates as well.
 - **Runtime `DIRECT_URL`:** Decide whether `DIRECT_URL` should remain required at runtime (only the Prisma CLI needs it).
-- **Error Message Masking:** Decide whether to add a custom error serializer for `err.message` beyond the current post-serialization sanitizer.
-- **Production `TRUST_PROXY_HOPS`:** Measure exact hop count behind Vercel + Render in live traffic before serving real customers.
+
+### Resolved
+
+- **Business parameters:** opening hours, exceptions, delivery message, time to pay and transfer instructions are edited by the Admin in Ajustes.
+- **WhatsApp payment release:** WhatsApp orders reach the kitchen only when fully paid.
+- **LLM provider:** Gemini (`gemini-flash-latest` with fallbacks), behind a provider-agnostic interface.
+- **Database CHECKs:** money, quantities, dates and settings ranges are enforced in SQL as well as in the services.
