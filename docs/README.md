@@ -6,7 +6,7 @@ All technical documentation is maintained in English; end-user UI copy and API e
 ## Current baseline (first production release, December 2026)
 
 - **Monorepo:** Node.js 24 (`.nvmrc`), npm workspaces (`@naticake/backend`, `@naticake/frontend`), strict TypeScript, ESLint (with module boundaries), Prettier.
-- **Tests:** 970+ automated tests (Vitest + Supertest, Testing Library on the frontend).
+- **Tests:** 980+ automated tests (Vitest + Supertest, Testing Library on the frontend).
 - **Backend modules:** `auth`, `users`, `test-phones`, `health`, `customers`, `catalog`, `combos`, `events`, `settings`, `orders` (`creation`, `editing`, `transitions`, `payments`, `queries`), `kds`, `reports`, `bot`, `whatsapp`, `whatsapp-catalog`, `online-payments`, `transfer-payments`. Each has a `README.md`.
 - **Frontend:** React 19 PWA, mobile first, one folder per feature with its `README.md`.
 - **CI/CD:** GitHub Actions (actions pinned to SHAs) with a disposable Postgres for migration checks on pull requests, and `prisma migrate deploy` + RBAC sync + Render deploy on `main`; CodeQL and Dependabot.

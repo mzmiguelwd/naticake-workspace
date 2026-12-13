@@ -67,7 +67,7 @@ Migrations run **before** the new code goes live, so every migration must remain
 2. Populate the environment variables marked `sync: false`. The full list, with what each one
    is and where it lives, is in [`environment.md`](environment.md):
    - `DATABASE_URL` and `DIRECT_URL` (Supabase Session pooler, port 5432)
-   - `ALLOWED_ORIGINS` (exact public frontend origins, comma-separated, no path or trailing slash, e.g. `https://naticake.vercel.app` — never the Render domain; Vercel preview domains are blocked unless explicitly listed)
+   - `ALLOWED_ORIGINS` (exact public frontend origins, comma-separated, no path or trailing slash, e.g. `https://naticake-workspace-frontend-three.vercel.app` — never the Render domain; Vercel preview domains are blocked unless explicitly listed)
    - `IMAGE_STORAGE_SUPABASE_URL` and `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY` (production uses `IMAGE_STORAGE_DRIVER=supabase` and `IMAGE_STORAGE_SUPABASE_BUCKET=menu-images`)
    - WhatsApp, Gemini and payments credentials when those features are turned on
 3. Copy the Deploy Hook URL from **Settings -> Deploy Hook**.

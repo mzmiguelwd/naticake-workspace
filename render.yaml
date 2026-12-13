@@ -65,10 +65,10 @@ services:
       - key: WHATSAPP_CATALOG_ID
         sync: false
       - key: WHATSAPP_CATALOG_PRODUCT_LINK
-        value: https://naticake.vercel.app
+        value: https://naticake-workspace-frontend-three.vercel.app
       # Linked from the bot's greeting (Ley 1581 de 2012).
       - key: PRIVACY_POLICY_URL
-        value: https://naticake.vercel.app/privacidad
+        value: https://naticake-workspace-frontend-three.vercel.app/privacidad
       # Free-text fallback of the bot (Google Gemini).
       - key: GEMINI_API_KEY
         sync: false

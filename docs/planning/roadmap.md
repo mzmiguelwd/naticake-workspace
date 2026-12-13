@@ -75,6 +75,7 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 
 - [ ] Role & permission management screen (`roles:manage`; roles are managed by the seed today)
 - [ ] Activate the Wompi account (the integration is built: only the keys are missing)
+- [ ] Replace the placeholder legal name, NIT and contact details of the privacy policy (`PRIVACY_CONTROLLER`) with the client's
 
 ---
 

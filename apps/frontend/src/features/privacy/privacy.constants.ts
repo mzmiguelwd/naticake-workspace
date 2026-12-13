@@ -2,15 +2,16 @@
 export const PRIVACY_ROUTE = '/privacidad';
 
 /**
- * Who is responsible for the data (Ley 1581 de 2012, art. 17). Filled with the client's
- * business details; review it with her whenever they change.
+ * Who is responsible for the data (Ley 1581 de 2012, art. 17). Replace the placeholders with
+ * the client's real details before real customers use the bot; review them whenever they change.
  */
 export const PRIVACY_CONTROLLER = {
-  name: '[Nombre de la responsable o razón social]',
-  idDocument: '[C.C. o NIT]',
+  // Placeholder values until the client confirms her legal name, NIT and contact details.
+  name: 'Naticake',
+  idDocument: 'NIT 900.000.000-0',
   city: 'Cali, Valle del Cauca, Colombia',
-  email: '[correo de contacto]',
-  whatsapp: '[número de WhatsApp]',
+  email: 'contacto@naticake.test',
+  whatsapp: '+57 300 000 0000',
 } as const;
 
 /** Date this version took effect (shown on the page). */
