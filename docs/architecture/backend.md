@@ -153,7 +153,7 @@ apps/backend/
   - `ADMIN` receives an empty `permissions` array; both backend and frontend treat `systemRole === 'ADMIN'` as full access.
   - `sandbox` is `true` strictly for `SystemRole.DEV` and cannot be toggled by clients.
 - **Authorization & Cache:** `authenticate` loads user, role, and permissions through a 60 s TTL in-memory cache invalidated immediately upon user/role updates (`invalidateUserCache`). Deactivated users receive `401` even with a non-expired JWT. The last active `ADMIN` cannot be deactivated or demoted (`409 LAST_ADMIN`).
-- **HTTP Hardening:** `helmet` (restrictive CSP), `trust proxy` (`TRUST_PROXY_HOPS`), global rate limit (100 req/min/IP, excluding `/health`), and per-route rate limits.
+- **HTTP Hardening:** `helmet` (restrictive CSP), `trust proxy` (`TRUST_PROXY_HOPS`), global rate limit (300 req/min per client IP, excluding `/health` and webhooks, which have their own), and per-route rate limits.
 - **RBAC Seeding & Sync:**
   - `prisma/seed.ts` (manual, idempotent) bootstraps permissions and initial roles (`Admin`, `Dev`, `Cashier`, `Kitchen`) without overwriting later app edits.
   - `prisma/sync-rbac.ts` (`npm run db:sync-rbac --workspace=@naticake/backend`, prefixed with `prisma generate`) runs automatically on production deploys in GitHub Actions to keep permissions and system roles synchronized.

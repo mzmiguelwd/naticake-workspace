@@ -118,9 +118,10 @@ production held no real data. The production schema is dropped and rebuilt once,
    ```
 
 2. **Render, environment** (see [`environment.md`](environment.md)): database, `ALLOWED_ORIGINS`,
-   `TRUST_PROXY_HOPS=1`, image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
+   `TRUST_PROXY_HOPS=2` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
    the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID`, `WHATSAPP_CATALOG_PRODUCT_LINK` and
-   `GEMINI_API_KEY`. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
+   `GEMINI_API_KEY` (from a Google Cloud project with billing enabled, so the paid terms apply to
+   customers' messages). `PRIVACY_POLICY_URL` comes from `render.yaml`. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
    activates Wompi: WhatsApp orders are paid by bank transfer meanwhile. The client pastes the
    Wompi keys in Render herself. `TEST_PAYMENT_GATEWAY=fake` comes from `render.yaml`.
    If the service still has the old names, rename them with the same values:
@@ -133,11 +134,18 @@ production held no real data. The production schema is dropped and rebuilt once,
    `INITIAL_ADMIN_*` values set only in that terminal session (never saved to a file), run
    `npm run db:seed --workspace=@naticake/backend`. It creates the first Admin. Sign in and change
    nothing else until step 7 passes.
-5. **Meta:** point the webhook to `https://naticake-backend.onrender.com/webhooks/whatsapp`
-   with the same `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
+5. **Meta:** register the business number in the app (WhatsApp → API Setup; it leaves the
+   WhatsApp Business app on that phone), create a System User token that does not expire, set
+   the privacy policy URL (`/privacidad` on the web app) in App settings → Basic and switch the
+   app to Live. Then point the webhook to
+   `https://naticake-backend.onrender.com/webhooks/whatsapp` with the same
+   `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
 6. **Supabase Storage:** confirm the bucket `menu-images` exists and is public.
 7. **Smoke test:** sign in, register a test phone in `/dev`, place a WhatsApp order from it and
-   pay it in the simulated checkout; confirm it reaches Cocina with the `T-` prefix.
+   pay it in the simulated checkout; confirm it reaches Cocina with the `T-` prefix. In the
+   Render logs, the `request completed` lines of requests that came through Vercel must show
+   `forwardedHops` equal to `TRUST_PROXY_HOPS` (2); if not, set it to the logged value, or the
+   rate limits would key on a proxy instead of each client.
 8. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
    holder) and checks the opening hours. Until then, the bot says the team will send how to pay.
 9. **Tag the release** on `main` and publish it on GitHub (Releases -> Draft a new release ->

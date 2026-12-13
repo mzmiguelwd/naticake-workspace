@@ -130,6 +130,22 @@ Changes made with the client while preparing the first production release:
 - **Migrations squashed:** production had no real data, so every migration became one `init`
   (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
   the seed and the deploy-time RBAC sync, not in migrations.
+- **Metrics by channel:** sales split into Tienda, WhatsApp and each event (WhatsApp orders were
+  counted as store sales); gateway payments read "Pago en línea".
+- **Client IP behind two proxies:** `TRUST_PROXY_HOPS=2` (Vercel, then Render), so rate limits key
+  on each client instead of on Vercel; logs carry `forwardedHops` (never the addresses) to confirm
+  it. Login is also limited per username from any IP, the global limit is 300 requests per minute
+  for a shop whose devices share one IP, polling pauses in hidden tabs, and the payment webhooks
+  have their own limiter.
+- **App error screen:** a crashed screen shows "Algo salió mal" with a reload button inside the
+  shell; a screen file removed by a new deploy reloads the app once on its own.
+- **Landing by permissions:** after sign-in, roles go to the first screen they can open, so a role
+  created by the Admin never lands on "no access".
+- **Privacy:** public `/privacidad` page (Ley 1581 de 2012), linked from the login page and from
+  the bot's greeting (`PRIVACY_POLICY_URL`).
+- **Database checks:** `verify_init.sql` also covers the chat and payment-link triggers, the
+  one-open-session and one-active-link indexes, the settings ranges and the default data; a
+  duplicated CHECK on `orders.total` was dropped from the init.
 - **Docs:** roadmap, architecture, deployment checklist and test counts brought up to date.
 
 ## Module checklists
