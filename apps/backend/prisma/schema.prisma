@@ -622,6 +622,8 @@ model BusinessSettings {
   deliveryPolicyText   String   @default("El domicilio lo pagas al recibir, según la tarifa de la app de transporte.") @db.VarChar(300)
   // Bank accounts and steps the bot sends for transfers; null: the team sends them by hand.
   transferInstructions String?  @db.VarChar(500)
+  // Notes of the fortune cookie on the public page, next to the suggested product.
+  fortuneNotes         String[] @default(["Hoy la tentación gana.", "Un antojo a tiempo alegra el día.", "Se vale pedir dos.", "Tu yo de mañana te lo agradecerá.", "Compartir es opcional."])
   updatedById          String?
   updatedAt            DateTime @updatedAt
 

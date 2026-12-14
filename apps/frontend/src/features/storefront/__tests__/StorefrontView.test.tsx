@@ -39,6 +39,7 @@ const DATA: StorefrontData = {
     },
   ],
   combos: [{ id: 'c1', name: 'Antojo doble', description: null, discountAmount: 2000 }],
+  fortuneNotes: ['Se vale pedir dos.'],
   hours: {
     isOpenNow: true,
     today: {
@@ -103,11 +104,11 @@ describe('StorefrontView', () => {
     expect(screen.getByRole('tab', { name: 'Bebidas' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('opens the sections menu from the header and closes it with Escape', async () => {
+  it('opens the sections from the dock and closes them with Escape', async () => {
     vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
     renderView();
 
-    const toggle = screen.getByRole('button', { name: 'Abrir el menú de la página' });
+    const toggle = screen.getByRole('button', { name: 'Abrir las secciones de la página' });
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('link', { name: 'La vitrina' }).getAttribute('href')).toBe('#vitrina');
@@ -123,6 +124,7 @@ describe('StorefrontView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir la galleta' }));
     const slip = screen.getByText('Hoy te toca').closest('[aria-live]');
     expect(slip?.textContent).toContain('Kinder');
+    expect(slip?.textContent).toContain('Se vale pedir dos.');
     expect(screen.getByRole('button', { name: 'Abrir otra' })).toBeTruthy();
   });
 

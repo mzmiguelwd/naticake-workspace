@@ -4,7 +4,7 @@ import { useRequest } from '../../hooks/useRequest';
 import { CombosStrip } from './components/CombosStrip';
 import { FortuneCookie } from './components/FortuneCookie';
 import { HowToOrder } from './components/HowToOrder';
-import { OrderOnWhatsAppLink } from './components/OrderOnWhatsAppLink';
+import { StorefrontDock } from './components/StorefrontDock';
 import { StorefrontFooter } from './components/StorefrontFooter';
 import { StorefrontHeader } from './components/StorefrontHeader';
 import { StorefrontHero } from './components/StorefrontHero';
@@ -12,7 +12,7 @@ import { StorefrontVitrine } from './components/StorefrontVitrine';
 import { VisitSection } from './components/VisitSection';
 import { storefrontApi } from './storefront.api';
 import { STOREFRONT_MESSAGES as M } from './storefront.constants';
-import { useScrolledPast, useScrollReveal } from './storefront.hooks';
+import { useScrollReveal } from './storefront.hooks';
 import { pickFeatured } from './storefront.utils';
 
 const SKELETON_CARDS = 2;
@@ -42,9 +42,7 @@ export function StorefrontView() {
   const { data, isLoading, error, retry } = useRequest(load, [load], M.loadFailed);
 
   const pageRef = useRef<HTMLDivElement>(null);
-  const heroRef = useRef<HTMLElement>(null);
   useScrollReveal(pageRef, !!data);
-  const showOrderBar = useScrolledPast(heroRef);
 
   const hasProducts = !!data && data.categories.some((category) => category.products.length > 0);
   const allProducts = data ? data.categories.flatMap((category) => category.products) : [];
@@ -55,7 +53,6 @@ export function StorefrontView() {
       <StorefrontHero
         hours={data?.hours ?? null}
         featured={data ? pickFeatured(data.categories, FEATURED_COUNT) : []}
-        heroRef={heroRef}
       />
 
       <main aria-busy={isLoading}>
@@ -83,24 +80,14 @@ export function StorefrontView() {
         )}
 
         {data && hasProducts && <StorefrontVitrine categories={data.categories} />}
-        {data && <FortuneCookie products={allProducts} />}
+        {data && <FortuneCookie products={allProducts} notes={data.fortuneNotes} />}
         {data && <CombosStrip combos={data.combos} />}
         {data && <VisitSection hours={data.hours} />}
       </main>
 
       <StorefrontFooter />
 
-      {/* On phones the order button rises in once the hero (and its own button) scrolls away. */}
-      <div
-        className={`pb-safe fixed inset-x-0 bottom-0 z-30 px-4 pt-6 transition-all duration-500 ease-out motion-reduce:transition-none md:hidden ${
-          showOrderBar
-            ? 'translate-y-0 opacity-100'
-            : 'pointer-events-none translate-y-full opacity-0'
-        }`}
-        inert={!showOrderBar}
-      >
-        <OrderOnWhatsAppLink className="mb-3 w-full" />
-      </div>
+      <StorefrontDock />
     </div>
   );
 }

@@ -1,5 +1,3 @@
-import type { Ref } from 'react';
-
 import {
   STOREFRONT_ANCHORS as A,
   STOREFRONT_BUSINESS as B,
@@ -14,15 +12,13 @@ interface StorefrontHeroProps {
   hours: StorefrontHours | null;
   /** Products with a photo: the first one on the doily, two more on the plate. */
   featured: StorefrontProduct[];
-  /** Lets the page know when the hero leaves the screen. */
-  heroRef?: Ref<HTMLElement>;
 }
 
 /** On a pink gingham tablecloth: the cake stand, the slogan, open or closed, and the order button. */
-export function StorefrontHero({ hours, featured, heroRef }: Readonly<StorefrontHeroProps>) {
+export function StorefrontHero({ hours, featured }: Readonly<StorefrontHeroProps>) {
   return (
-    <section ref={heroRef} id="top" aria-labelledby="hero-title" className="gingham relative">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-14 pt-8 sm:px-8 md:grid-cols-[1fr_1.05fr] md:gap-12 md:pb-20 md:pt-14">
+    <section id="top" aria-labelledby="hero-title" className="gingham relative">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-14 pt-16 sm:px-8 md:grid-cols-[1fr_1.05fr] md:gap-12 md:pb-20 md:pt-14">
         <div className="order-2 text-center md:order-1 md:text-left">
           {hours && (
             <p className="inline-flex items-center gap-2.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-berry-ink ring-2 ring-berry-ink">

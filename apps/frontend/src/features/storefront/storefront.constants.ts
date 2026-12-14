@@ -23,7 +23,8 @@ export const STOREFRONT_BUSINESS = {
   whatsappNumber: import.meta.env.DEV
     ? STOREFRONT_WHATSAPP_NUMBERS.development
     : STOREFRONT_WHATSAPP_NUMBERS.production,
-  whatsappGreeting: 'Hola Naticake, quiero hacer un pedido 🍪',
+  // No emoji: WhatsApp for Windows turns emoji from a wa.me link into a broken character.
+  whatsappGreeting: 'Hola Naticake, quiero hacer un pedido',
   place: 'Centro Comercial Jardín Plaza',
   placeDetail: 'Plazoleta de H&M, frente al local de Vélez',
   city: 'Cali, Valle del Cauca',
@@ -40,8 +41,11 @@ export const STOREFRONT_ANCHORS = {
   visit: 'visitanos',
 } as const;
 
-/** Little notes inside the fortune cookie, next to the suggestion. */
-export const FORTUNE_NOTES = [
+/**
+ * Notes inside the fortune cookie, next to the suggestion. The Admin writes them in Settings;
+ * these are used only if the page gets none.
+ */
+export const DEFAULT_FORTUNE_NOTES = [
   'Hoy la tentación gana.',
   'Un antojo a tiempo alegra el día.',
   'Se vale pedir dos.',
@@ -56,8 +60,9 @@ export const STOREFRONT_MESSAGES = {
   weekdayName: (weekday: number) => WEEKDAY_NAMES[weekday] ?? '',
   orderOnWhatsApp: 'Pide por WhatsApp',
   orderShort: 'Pedir',
-  openNav: 'Abrir el menú de la página',
-  closeNav: 'Cerrar el menú de la página',
+  openNav: 'Abrir las secciones de la página',
+  closeNav: 'Cerrar las secciones de la página',
+  sections: 'Secciones',
   pageNav: 'Secciones',
   navLinks: {
     howTo: 'Cómo pedir',
@@ -78,7 +83,7 @@ export const STOREFRONT_MESSAGES = {
     },
     {
       title: 'Paga y disfruta',
-      body: 'Paga por transferencia, envíanos el comprobante y listo.',
+      body: 'Paga en efectivo, transferencia, QR o llaves Bre-B, y a disfrutar.',
     },
   ],
   vitrineTitle: 'La vitrina',

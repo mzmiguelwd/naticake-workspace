@@ -5,7 +5,8 @@ combos and the opening hours. It needs no sign-in, so it exposes only what a cus
 
 ## Endpoint
 
-- `GET /api/storefront` (public): `{ categories, combos, hours }`.
+- `GET /api/storefront` (public): `{ categories, combos, hours, fortuneNotes }`. The fortune
+  cookie's notes come from `business_settings.fortuneNotes`, which the Admin edits in Settings.
   - `categories`: active products grouped by category, in catalog order. Each product carries
     name, description, price, image and `availableOnWhatsApp` (false: sold only at the store).
   - `combos`: active combos with name, description and discount.

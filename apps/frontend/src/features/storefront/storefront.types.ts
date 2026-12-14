@@ -42,4 +42,6 @@ export interface StorefrontData {
   categories: StorefrontCategory[];
   combos: StorefrontCombo[];
   hours: StorefrontHours;
+  /** What the fortune cookie says next to the product it suggests (Settings). */
+  fortuneNotes: string[];
 }

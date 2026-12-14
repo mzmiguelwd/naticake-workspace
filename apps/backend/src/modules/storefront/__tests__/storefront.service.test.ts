@@ -128,12 +128,14 @@ describe('storefront service', () => {
         },
       ],
       getSchedule: async () => SCHEDULE,
+      getFortuneNotes: async () => ['Se vale pedir dos.'],
       now: () => MONDAY_3PM,
     });
 
     const view = await service.getView();
 
     expect(view.categories).toHaveLength(1);
+    expect(view.fortuneNotes).toEqual(['Se vale pedir dos.']);
     expect(view.combos).toEqual([
       {
         id: 'c1',

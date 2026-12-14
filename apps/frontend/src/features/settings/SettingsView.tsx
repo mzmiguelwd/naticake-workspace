@@ -3,12 +3,16 @@ import { ErrorState } from '../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { BotSettingsCard } from './components/BotSettingsCard';
 import { ExceptionsCard } from './components/ExceptionsCard';
+import { FortuneNotesCard } from './components/FortuneNotesCard';
 import { UpcomingDaysCard } from './components/UpcomingDaysCard';
 import { WeeklyHoursCard } from './components/WeeklyHoursCard';
 import { useBusinessConfig } from './settings.hooks';
 import { SETTINGS_MESSAGES } from './settings.constants';
 
-/** Opening hours, special days, the resolved schedule and the WhatsApp bot settings. */
+/**
+ * Opening hours, special days, the resolved schedule, the WhatsApp bot settings and the
+ * fortune cookie of the public page.
+ */
 export function SettingsView() {
   const {
     config,
@@ -49,6 +53,11 @@ export function SettingsView() {
           <BotSettingsCard
             key={config.settings.updatedAt}
             settings={config.settings}
+            onSave={saveSettings}
+          />
+          <FortuneNotesCard
+            key={`fortune-${config.settings.updatedAt}`}
+            notes={config.settings.fortuneNotes}
             onSave={saveSettings}
           />
         </div>

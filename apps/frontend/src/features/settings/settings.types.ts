@@ -5,6 +5,8 @@ export interface BusinessSettings {
   deliveryPolicyText: string;
   /** Accounts and steps the bot sends for transfers; null: the team sends them by hand. */
   transferInstructions: string | null;
+  /** What the fortune cookie of the public page says next to its suggestion. */
+  fortuneNotes: string[];
   updatedAt: string;
 }
 
@@ -52,7 +54,11 @@ export interface UpsertExceptionInput {
 export type UpdateBusinessSettingsInput = Partial<
   Pick<
     BusinessSettings,
-    'botEnabled' | 'paymentWindowMinutes' | 'deliveryPolicyText' | 'transferInstructions'
+    | 'botEnabled'
+    | 'paymentWindowMinutes'
+    | 'deliveryPolicyText'
+    | 'transferInstructions'
+    | 'fortuneNotes'
   >
 >;
 

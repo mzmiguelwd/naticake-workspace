@@ -21,6 +21,8 @@ export interface StorefrontDependencies {
   getMenu(): Promise<ProductDto[]>;
   getActiveCombos(): Promise<ComboDto[]>;
   getSchedule(): Promise<BusinessSchedule>;
+  /** The fortune cookie's notes, written by the Admin in Settings. */
+  getFortuneNotes(): Promise<string[]>;
   now?: () => Date;
 }
 
@@ -92,10 +94,11 @@ export function createStorefrontService(deps: StorefrontDependencies) {
   return {
     /** Everything the public page shows, in one answer. */
     async getView(): Promise<StorefrontView> {
-      const [products, combos, schedule] = await Promise.all([
+      const [products, combos, schedule, fortuneNotes] = await Promise.all([
         deps.getMenu(),
         deps.getActiveCombos(),
         deps.getSchedule(),
+        deps.getFortuneNotes(),
       ]);
 
       return {
@@ -107,6 +110,7 @@ export function createStorefrontService(deps: StorefrontDependencies) {
           discountAmount,
         })),
         hours: describeHours(schedule, now()),
+        fortuneNotes,
       };
     },
   };

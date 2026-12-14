@@ -19,8 +19,10 @@ a shared link. No sign-in.
   shadow, like a printed bakery label. Product photos are ordinary square photos, so they are
   framed (round, on a lace doily, or as labels), never cut out. Sections meet with scalloped
   paper edges (`ScallopEdge`, `.scallop-edge`). Top to bottom:
-  - `StorefrontHeader`: a sticky striped awning (`.awning`) with the sections menu, the shop sign
-    and the order button.
+  - `StorefrontHeader`: the striped awning (`.awning`) with the shop sign hanging from it on two
+    strings; it swings once on load.
+  - `StorefrontDock`: floating at the bottom, within reach of the thumb: the sections (they
+    unfold upward) and the order button.
   - `StorefrontHero`: a pink gingham tablecloth (`.gingham`); the featured cookies fall onto a
     lace doily (`DoilyFrame`) on a cake stand, then the slogan, open or closed and the order
     button.
@@ -28,12 +30,13 @@ a shared link. No sign-in.
   - `StorefrontVitrine` ("La vitrina"): categories as paper tags hanging from a string (ARIA
     tabs); the chosen tag swings and its products fill the shelf with their prices.
   - `FortuneCookie` ("¿No sabes qué pedir?"): tapping it cracks it open and a paper slip
-    suggests a product sold on WhatsApp, with a little note (`FORTUNE_NOTES`).
+    suggests a product sold on WhatsApp, with a little note. The Admin writes the notes in Settings
+    (`fortuneNotes` in `GET /api/storefront`); `DEFAULT_FORTUNE_NOTES` covers an empty list.
   - `CombosStrip` (stamp-edged tickets), `VisitSection` and the footer.
 - **Motion (made for phones):** one entrance (the cookies falling on the stand), then soft loops
   (stickers bob, the doily turns, the chosen tag swings) defined as `--animate-*` in
   `index.css`; sections rise in as they scroll into view (`useScrollReveal`, `[data-reveal]`);
   the hero drifts with the scroll (`useScrollParallax`); products pop in when a category is
-  chosen; the order button slides up once the hero scrolls away. With reduced motion nothing
+  chosen; the sign swings once. With reduced motion nothing
   loops or falls (`.motion-loop`).
 - The staff app lives at `/login` and the routes behind it; the footer links there quietly.

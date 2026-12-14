@@ -1,7 +1,7 @@
 import { type CSSProperties, useState } from 'react';
 
 import {
-  FORTUNE_NOTES,
+  DEFAULT_FORTUNE_NOTES,
   STOREFRONT_ANCHORS as A,
   STOREFRONT_MESSAGES as M,
 } from '../storefront.constants';
@@ -21,36 +21,40 @@ function pickAnother(length: number, previous: number | null): number {
   return previous !== null && next >= previous ? next + 1 : next;
 }
 
-/** One half of the fortune cookie: a folded, golden crescent. */
+/**
+ * One half of the fortune cookie, drawn up to the crease in the middle. The right half is the
+ * same drawing mirrored; both hug the crease (xMax), so closed they make one cookie.
+ */
 function CookieHalf({ side }: Readonly<{ side: 'left' | 'right' }>) {
   return (
     <svg
       viewBox="0 0 120 140"
+      preserveAspectRatio="xMaxYMid meet"
       aria-hidden="true"
       focusable="false"
-      className={`h-full w-1/2 ${side === 'right' ? '-scale-x-100' : ''}`}
+      className={`h-full w-full ${side === 'right' ? '-scale-x-100' : ''}`}
     >
       <path
-        d="M118 20C80 2 22 14 8 62c-10 34 14 64 46 70 22 4 44-2 64-16Z"
+        d="M120 14C70 10 14 40 10 86c-2 26 24 42 52 32 20-7 38-14 58-10Z"
         fill="#f2c590"
         stroke={INK}
         strokeWidth="5"
         strokeLinejoin="round"
       />
       <path
-        d="M118 36C88 28 50 40 40 70c-6 20 6 38 26 44"
+        d="M120 46c-28 0-54 20-58 48-2 12 2 20 8 24"
         fill="none"
-        stroke="#d39257"
+        stroke="#c98545"
         strokeWidth="6"
         strokeLinecap="round"
       />
       <path
-        d="M26 48c6-10 16-16 26-18"
+        d="M30 58c8-14 22-24 38-28"
         fill="none"
         stroke="#fff"
         strokeWidth="5"
         strokeLinecap="round"
-        opacity="0.7"
+        opacity="0.75"
       />
     </svg>
   );
@@ -60,8 +64,12 @@ function CookieHalf({ side }: Readonly<{ side: 'left' | 'right' }>) {
  * "¿No sabes qué pedir?": a fortune cookie that cracks open when tapped. The paper slip that
  * slides out suggests a product (photo, name, price) with a little note.
  */
-export function FortuneCookie({ products }: Readonly<{ products: StorefrontProduct[] }>) {
+export function FortuneCookie({
+  products,
+  notes: savedNotes,
+}: Readonly<{ products: StorefrontProduct[]; notes: string[] }>) {
   const choices = products.filter((product) => product.availableOnWhatsApp);
+  const notes: readonly string[] = savedNotes.length > 0 ? savedNotes : DEFAULT_FORTUNE_NOTES;
   const [pick, setPick] = useState<{ product: number; note: number } | null>(null);
   const [round, setRound] = useState(0);
   if (choices.length === 0) return null;
@@ -72,7 +80,7 @@ export function FortuneCookie({ products }: Readonly<{ products: StorefrontProdu
   const crack = () => {
     setPick((current) => ({
       product: pickAnother(choices.length, current?.product ?? null),
-      note: pickAnother(FORTUNE_NOTES.length, current?.note ?? null),
+      note: pickAnother(notes.length, current?.note ?? null),
     }));
     setRound((value) => value + 1);
   };
@@ -116,13 +124,19 @@ export function FortuneCookie({ products }: Readonly<{ products: StorefrontProdu
           >
             <span
               className="flex h-full w-1/2 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
-              style={{ transform: open ? 'translateX(-30%) rotate(-24deg)' : 'none' }}
+              style={{
+                transformOrigin: '100% 80%',
+                transform: open ? 'translateX(-22%) rotate(-28deg)' : 'none',
+              }}
             >
               <CookieHalf side="left" />
             </span>
             <span
               className="-ml-px flex h-full w-1/2 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
-              style={{ transform: open ? 'translateX(30%) rotate(24deg)' : 'none' }}
+              style={{
+                transformOrigin: '0% 80%',
+                transform: open ? 'translateX(22%) rotate(28deg)' : 'none',
+              }}
             >
               <CookieHalf side="right" />
             </span>
@@ -154,7 +168,7 @@ export function FortuneCookie({ products }: Readonly<{ products: StorefrontProdu
                     {formatPrice(product.price)}
                   </span>
                   <span className="mt-0.5 block text-xs italic text-berry-ink/70">
-                    {FORTUNE_NOTES[pick.note]}
+                    {notes[pick.note]}
                   </span>
                 </span>
               </div>

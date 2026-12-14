@@ -123,3 +123,23 @@ export function buildExceptionInput(form: ExceptionFormValues): UpsertExceptionI
     note: form.note.trim() || null,
   };
 }
+
+/**
+ * The fortune notes as the Admin types them: one per line. Blank lines are skipped; `valid`
+ * mirrors the backend rule (1 to 12 notes of 3 to 80 characters).
+ */
+export function parseFortuneNotes(text: string): { notes: string[]; valid: boolean } {
+  const notes = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const valid =
+    notes.length >= 1 &&
+    notes.length <= SETTINGS_LIMITS.fortuneNotesMax &&
+    notes.every(
+      (note) =>
+        note.length >= SETTINGS_LIMITS.fortuneNoteMin &&
+        note.length <= SETTINGS_LIMITS.fortuneNoteMax,
+    );
+  return { notes, valid };
+}

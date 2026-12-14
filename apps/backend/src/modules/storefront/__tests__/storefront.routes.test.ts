@@ -13,6 +13,7 @@ function buildApp() {
       getMenu: async () => [],
       getActiveCombos: async () => [],
       getSchedule: async () => ({ weekly: [], exceptions: [] }),
+      getFortuneNotes: async () => ['Se vale pedir dos.'],
       now: () => new Date('2026-12-14T20:00:00.000Z'),
     }),
   );

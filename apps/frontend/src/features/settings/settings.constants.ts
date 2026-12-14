@@ -8,6 +8,9 @@ export const SETTINGS_LIMITS = {
   paymentWindowMin: 10,
   paymentWindowMax: 1440,
   upcomingDays: 14,
+  fortuneNotesMax: 12,
+  fortuneNoteMin: 3,
+  fortuneNoteMax: 80,
 } as const;
 
 /** Time inputs move in 15-minute steps. */
@@ -89,6 +92,17 @@ export const SETTINGS_MESSAGES = {
     description: 'Así quedará el horario combinando el horario semanal y los especiales.',
     today: 'Hoy',
     special: 'Especial',
+  },
+  fortune: {
+    title: 'Galleta de la suerte',
+    description:
+      'Las frases que salen en la página pública junto al producto que recomienda la galleta.',
+    label: 'Frases',
+    hint: 'Una frase por línea, hasta 12 frases de 3 a 80 caracteres.',
+    invalid: 'Revisa las frases: escribe entre 1 y 12, cada una de 3 a 80 caracteres.',
+    count: (count: number) => (count === 1 ? '1 frase' : `${count} frases`),
+    save: 'Guardar frases',
+    saveFailed: 'No pudimos guardar las frases.',
   },
   bot: {
     title: 'Bot de WhatsApp',
