@@ -31,5 +31,5 @@ them the module stays mounted, answers `publicKey: null` and sends nothing.
 
 ## Data
 
-`push_subscriptions` (migration `20261214190000_push_subscriptions`): endpoint (unique), the two
+`push_subscriptions` (part of the `init` migration): endpoint (unique), the two
 keys, the user agent, deleted with the user (cascade). RLS on, like every table.

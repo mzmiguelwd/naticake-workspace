@@ -128,8 +128,8 @@ Changes made with the client while preparing the first production release:
 - **Bot:** the delivery fee is announced during the order, not only at the end.
 - **PWA and headers:** a real app icon set and manifest; Vercel sends security headers, the CSP
   report-only first and enforced once the live site showed no violations, and caching rules for hashed assets and the service worker.
-- **Migrations squashed:** production had no real data, so every migration became one `init`
-  (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
+- **Migrations squashed:** production had no real data, so every migration (push subscriptions
+  and fortune notes included) became one `init` (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
   the seed and the deploy-time RBAC sync, not in migrations.
 - **Metrics by channel:** sales split into Tienda, WhatsApp and each event (WhatsApp orders were
   counted as store sales); gateway payments read "Pago en línea".
@@ -155,7 +155,14 @@ Changes made with the client while preparing the first production release:
   turned on per device from Perfil and off on sign-out.
 - **Public menu:** the home page (`/`) is a storefront for customers, fed by the public
   `GET /storefront` (only public fields, its own rate limit, a 60-second cache). Staff sign in at
-  `/login`, and the installed app opens there.
+  `/login`, and the installed app opens there. Its look is the shop's own kiosk (striped awning,
+  gingham, a vitrine of paper tags, a fortune cookie whose notes the Admin edits in Settings), and
+  its WhatsApp links go to Meta's test number locally and to the shop's own WhatsApp in
+  production, attended by hand while the bot runs on the test number.
+- **Customer name:** a first order asks who it is for (a WhatsApp profile name can be "." or an
+  emoji), offering the profile name as a button; the answer is saved with an audit entry.
+- **App icon and forms:** a new icon set with the kiosk identity, and one `FormSelect` for every
+  select inside a form.
 - **Docs:** roadmap, architecture, deployment checklist and test counts brought up to date.
 
 ## Module checklists

@@ -54,6 +54,9 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 - [x] Products sold only at the store (`availableOnWhatsApp`)
 - [x] Push notifications for the staff when a transfer proof arrives (Web Push; iPhone needs the installed app)
 - [x] Public menu on the home page (`/`): photos, prices, combos, open now, location and order on WhatsApp
+- [x] Bot asks a first-time customer's name before the summary (saved with an audit entry)
+- [x] Fortune cookie notes of the public page editable in Settings
+- [ ] Move the bot from Meta's test number to the shop's own number (production links point to the shop's WhatsApp, attended by hand, meanwhile)
 - [x] `HANDOFF` inbox with staff replies inside Meta's 24 h window
 - [ ] Upgrade Render `naticake-backend` from Free to **Starter** (always-on process) before real customers use the bot
 - [ ] `pg-boss` job queue before running more than one API instance (jobs are in-process today)
