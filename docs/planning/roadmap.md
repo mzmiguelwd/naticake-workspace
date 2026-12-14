@@ -52,6 +52,11 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 - [x] Online payment links (Wompi, webhook re-read from the gateway); simulated checkout for local development and for test orders in production
 - [x] Bank transfers with the proof kept in WhatsApp (only its media id is stored), verified from the chat (`PENDING -> CONFIRMED / REJECTED`), reminders and expiry
 - [x] Products sold only at the store (`availableOnWhatsApp`)
+- [x] Push notifications for the staff when a transfer proof arrives (Web Push; iPhone needs the installed app)
+- [x] Public menu on the home page (`/`): photos, prices, combos, open now, location and order on WhatsApp
+- [x] Bot asks a first-time customer's name before the summary (saved with an audit entry)
+- [x] Fortune cookie notes of the public page editable in Settings
+- [ ] Move the bot from Meta's test number to the shop's own number (production links point to the shop's WhatsApp, attended by hand, meanwhile)
 - [x] `HANDOFF` inbox with staff replies inside Meta's 24 h window
 - [ ] Upgrade Render `naticake-backend` from Free to **Starter** (always-on process) before real customers use the bot
 - [ ] `pg-boss` job queue before running more than one API instance (jobs are in-process today)
@@ -63,12 +68,13 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 - [x] Customer retention report (`GET /reports/retention`)
 - [x] Preparation time metrics (`GET /reports/preparation-times`)
 - [x] Security headers on the frontend (Vercel) and the API (`helmet`)
-- [ ] Enforce the frontend Content Security Policy (shipped report-only)
+- [x] Enforce the frontend Content Security Policy (report-only first; no violations on the live site)
 - [ ] Scheduled `maintenance.purge-test-data` job
 - [ ] Observability & basic alerts (error tracking, external `/health` monitor, webhook abuse alerts)
-- [x] `TRUST_PROXY_HOPS=2` behind Vercel + Render, confirmed from `forwardedHops` in the request logs on the first deploy
+- [x] `TRUST_PROXY_HOPS=4` behind Vercel + Render, measured from `forwardedHops` in the request logs on the first deploy
 - [x] Login limited per username as well as per IP and username
-- [x] Public privacy policy (`/privacidad`, Ley 1581 de 2012) linked from the bot's greeting
+- [x] Privacy policy at `/privacidad` (Ley 1581 de 2012), reachable by URL and not linked for now; the bot can link it from its greeting (`PRIVACY_POLICY_URL`, off)
+- [ ] Decide where the bot shows the privacy policy (greeting, order confirmation or on request)
 - [x] App error screen that reloads once when a newer version replaced the open one
 
 ## Later (Product Phase 2)

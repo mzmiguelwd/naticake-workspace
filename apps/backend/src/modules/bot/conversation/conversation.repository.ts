@@ -214,6 +214,13 @@ export const botRepository = {
    * Order of the customer who is writing, never anyone else's (RF-HU25-2): a specific order
    * number, or the most recent non-terminal one.
    */
+  /** Orders this customer has placed (cancelled ones do not count): 0 means a first order. */
+  countCustomerOrders(phone: string, isTest: boolean): Promise<number> {
+    return prisma.order.count({
+      where: { customerPhone: phone, isTest, status: { not: 'CANCELLED' } },
+    });
+  },
+
   async findCustomerOrder(phone: string, isTest: boolean, orderNumber: number | null) {
     const order = await prisma.order.findFirst({
       where: {

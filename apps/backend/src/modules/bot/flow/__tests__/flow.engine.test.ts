@@ -28,8 +28,20 @@ const session: ChatSessionSnapshot = {
 };
 
 function setup(
-  options: { catalogId?: string; productListFails?: boolean; privacyPolicyUrl?: string } = {},
+  options: {
+    catalogId?: string;
+    productListFails?: boolean;
+    privacyPolicyUrl?: string;
+    firstOrder?: boolean;
+    profileName?: string | null;
+  } = {},
 ) {
+  const chat: ChatSessionSnapshot =
+    options.profileName === undefined ? session : { ...session, customerName: options.profileName };
+  const customerNames = {
+    needsName: vi.fn(async () => options.firstOrder ?? false),
+    saveName: vi.fn(async (_session: ChatSessionSnapshot, _name: string) => undefined),
+  };
   const outbound = {
     productList: vi.fn(
       async (
@@ -103,16 +115,17 @@ function setup(
     privacyPolicyUrl: options.privacyPolicyUrl ?? null,
     tools,
     getDeliveryPolicy: async () => 'El domicilio lo pagas al recibir.',
+    customerNames,
     logger,
     now: () => NOW,
   });
   const context: ConversationContext = emptyContext();
   const tap = (replyId: string) =>
-    engine(session, context, { text: null, replyId, isNewSession: false });
+    engine(chat, context, { text: null, replyId, isNewSession: false });
   const type = (text: string, extra: Partial<FlowInput> = {}) =>
-    engine(session, context, { text, replyId: null, isNewSession: false, ...extra });
+    engine(chat, context, { text, replyId: null, isNewSession: false, ...extra });
 
-  return { engine, outbound, tools, context, tap, type };
+  return { engine, outbound, tools, context, customerNames, tap, type };
 }
 
 const lastButtons = (outbound: ReturnType<typeof setup>['outbound']) =>
@@ -312,6 +325,77 @@ describe('guided flow with the WhatsApp catalog', () => {
     ]);
     expect(context.flow.step).toBe('cart_review');
     expect(outbound.buttons.mock.calls.at(-1)?.[1]).toContain('quité 1 producto');
+  });
+
+  describe('name for a first order', () => {
+    async function reachSummary(harness: ReturnType<typeof setup>) {
+      await harness.tap(`prod:${SMORE}`);
+      await harness.tap('qty:1');
+      await harness.tap(FLOW_IDS.cartContinue);
+      await harness.tap('method:PICKUP');
+      await harness.tap('day:2026-12-07');
+      await harness.tap('time:17:30');
+    }
+
+    it('does not ask a returning customer', async () => {
+      const harness = setup();
+      await reachSummary(harness);
+
+      expect(harness.context.flow.step).toBe('confirming');
+      expect(harness.customerNames.saveName).not.toHaveBeenCalled();
+    });
+
+    it('offers the WhatsApp profile name and saves it with one tap', async () => {
+      const harness = setup({ firstOrder: true });
+      await reachSummary(harness);
+
+      expect(harness.context.flow.step).toBe('awaiting_name');
+      const [, body, buttons] = harness.outbound.buttons.mock.calls.at(-1)!;
+      expect(body).toContain('¿A nombre de quién');
+      expect(buttons).toEqual([{ id: FLOW_IDS.nameFromProfile, title: 'Usar Miguel Zuluaga' }]);
+
+      await harness.tap(FLOW_IDS.nameFromProfile);
+      expect(harness.customerNames.saveName).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'session-1' }),
+        'Miguel Zuluaga',
+      );
+      expect(harness.context.flow.step).toBe('confirming');
+      expect(harness.outbound.buttons.mock.calls.at(-1)?.[1]).toContain(
+        '*A nombre de:* Miguel Zuluaga',
+      );
+    });
+
+    it('asks plainly when the profile name is not a name and saves the typed one', async () => {
+      const harness = setup({ firstOrder: true, profileName: '🌸.' });
+      await reachSummary(harness);
+
+      expect(harness.outbound.reply.mock.calls.at(-1)?.[1]).toContain('Escribe tu nombre');
+
+      await harness.type('  laura   gómez ');
+      expect(harness.customerNames.saveName).toHaveBeenCalledWith(expect.anything(), 'laura gómez');
+      expect(harness.context.flow.step).toBe('confirming');
+    });
+
+    it('asks again when the typed text has no letters', async () => {
+      const harness = setup({ firstOrder: true, profileName: null });
+      await reachSummary(harness);
+
+      await harness.type('123');
+      expect(harness.customerNames.saveName).not.toHaveBeenCalled();
+      expect(harness.context.flow.step).toBe('awaiting_name');
+      expect(harness.outbound.reply.mock.calls.at(-1)?.[1]).toContain('con letras');
+    });
+
+    it('asks only once per conversation', async () => {
+      const harness = setup({ firstOrder: true });
+      await reachSummary(harness);
+      await harness.tap(FLOW_IDS.nameFromProfile);
+      await harness.tap(FLOW_IDS.confirmYes);
+      await reachSummary(harness);
+
+      expect(harness.context.flow.step).toBe('confirming');
+      expect(harness.customerNames.needsName).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('falls back to the list message when the catalog cannot be sent', async () => {

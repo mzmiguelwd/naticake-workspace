@@ -39,7 +39,8 @@ The owner sells at the counter, at fairs and through WhatsApp. Before the app:
 - **A guided bot first, the LLM second.** Ordering runs on WhatsApp buttons and lists generated
   from the real menu and opening hours, so it is instant, free of tokens and cannot offer a time
   the shop is closed. The LLM (Gemini) only answers free text, through the same server-side tools,
-  and never computes money. If it fails, the guided flow takes over.
+  and never computes money. If it fails, the guided flow takes over. Production runs the guided
+  flow alone for now: the assistant is one environment variable away.
 - **The server owns the money.** Integer cents, current catalog prices on every order,
   `Serializable` transactions for status changes, edits and payments, and a payment confirmed only
   after re-reading the transaction from the gateway.

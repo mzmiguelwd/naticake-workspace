@@ -5,6 +5,7 @@ import type { Logger } from 'pino';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 import { requestContextStore } from '../../shared/context/index.js';
+import { setCustomerNameFromChat } from '../customers/index.js';
 import type { OrderCustomerNotifier } from '../online-payments/index.js';
 import { claimReadyNotice, releaseReadyNotice } from '../orders/index.js';
 import { settingsService } from '../settings/index.js';
@@ -47,7 +48,19 @@ export interface BotProofReceiver {
     phone: string;
     isTest: boolean;
     file: { mediaId: string; mimeType: string | null };
-  }): Promise<{ status: 'received' | 'needs_person'; reply: string }>;
+  }): Promise<
+    | { status: 'received'; orderNumber: number; reply: string }
+    | { status: 'needs_person'; reply: string }
+  >;
+}
+
+/** Tells the staff outside the app (push notifications) that a proof waits for them. */
+export interface BotStaffAlerts {
+  proofReceived(input: {
+    sessionId: string;
+    isTest: boolean;
+    orderNumber: number | null;
+  }): Promise<void>;
 }
 
 export interface BotRuntimeOptions {
@@ -63,6 +76,8 @@ export interface BotRuntimeOptions {
   payments: BotPayments | null;
   /** Null: files are stored in the chat only, for a person to look at. */
   proofs?: BotProofReceiver | null;
+  /** Null: nobody is notified outside the app. */
+  staffAlerts?: BotStaffAlerts | null;
   logger: Logger;
 }
 
@@ -96,6 +111,7 @@ export function createBotRuntime({
   llm,
   payments,
   proofs = null,
+  staffAlerts = null,
   catalogId = null,
   privacyPolicyUrl = null,
   logger,
@@ -155,6 +171,12 @@ export function createBotRuntime({
     privacyPolicyUrl,
     tools: toolDependencies,
     getDeliveryPolicy: async () => (await settingsService.getSettings()).deliveryPolicyText,
+    customerNames: {
+      needsName: async (session) =>
+        (await botRepository.countCustomerOrders(session.customerPhone, session.isTest)) === 0,
+      saveName: (session, name) =>
+        setCustomerNameFromChat({ phone: session.customerPhone, isTest: session.isTest, name }),
+    },
     logger: botLogger,
   });
 
@@ -232,6 +254,12 @@ export function createBotRuntime({
             phone,
             isTest,
             file: { mediaId: media.id, mimeType: media.mimeType },
+          });
+          // Not awaited: the customer's answer never waits on the push services.
+          void staffAlerts?.proofReceived({
+            sessionId,
+            isTest,
+            orderNumber: result.status === 'received' ? result.orderNumber : null,
           });
           if (!canReply) return;
           // The bot cannot read files: a person verifies the proof (or picks the order) in Chats.

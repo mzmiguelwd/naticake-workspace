@@ -8,13 +8,15 @@ import {
   YAxis,
 } from 'recharts';
 
-import type { SalesGroupBy, SalesSeriesPoint } from '../metrics.types';
-import { formatCop, formatShortBucket } from '../metrics.utils';
+import type { DateRange, SalesGroupBy, SalesSeriesPoint } from '../metrics.types';
+import { fillSeriesGaps, formatCop, formatShortBucket } from '../metrics.utils';
 import { METRICS_MESSAGES } from '../metrics.constants';
 
 interface SalesSeriesChartProps {
   series: SalesSeriesPoint[];
   groupBy: SalesGroupBy;
+  /** The period shown: buckets without sales are drawn at zero. */
+  range: DateRange;
 }
 
 interface ChartPoint {
@@ -58,7 +60,7 @@ function formatCompactCop(value: number): string {
   return `$${value}`;
 }
 
-export function SalesSeriesChart({ series, groupBy }: Readonly<SalesSeriesChartProps>) {
+export function SalesSeriesChart({ series, groupBy, range }: Readonly<SalesSeriesChartProps>) {
   if (series.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-surface-variant/40 p-8 text-center text-sm text-on-surface-variant">
@@ -67,7 +69,7 @@ export function SalesSeriesChart({ series, groupBy }: Readonly<SalesSeriesChartP
     );
   }
 
-  const data: ChartPoint[] = series.map((item) => ({
+  const data: ChartPoint[] = fillSeriesGaps(series, range, groupBy).map((item) => ({
     bucket: item.bucket,
     label: formatShortBucket(item.bucket, groupBy),
     netSales: Number(item.netSales) || 0,

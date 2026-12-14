@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Minus, Package, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../../components/ui/Button';
-import { FORM_CONTROL_CLASS } from '../../../../components/ui/FormField';
 import { formatCurrency } from '../../../../utils/currency';
 import { EDIT_ORDER_MESSAGES } from './edit-order.constants';
+import { FormSelect } from '../../../../components/ui/FormSelect';
 
 const M = EDIT_ORDER_MESSAGES.items;
 
@@ -117,12 +117,12 @@ export function EditOrderItemsSection({
 
       {addableProducts.length > 0 && (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <select
+          <FormSelect
             value={productToAdd}
             disabled={disabled}
             onChange={(e) => setProductToAdd(e.target.value)}
             aria-label={M.addLabel}
-            className={`${FORM_CONTROL_CLASS} min-w-0 flex-1`}
+            wrapperClassName="min-w-0 flex-1"
           >
             <option value="">{M.addPlaceholder}</option>
             {addableProducts.map((product) => (
@@ -130,7 +130,7 @@ export function EditOrderItemsSection({
                 {M.addOption(product.name, formatCurrency(product.price))}
               </option>
             ))}
-          </select>
+          </FormSelect>
           <Button
             type="button"
             size="sm"

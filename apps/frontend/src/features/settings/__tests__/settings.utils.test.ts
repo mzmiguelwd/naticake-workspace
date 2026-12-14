@@ -9,6 +9,7 @@ import {
   formatTime12h,
   formatWindow,
   isValidRange,
+  parseFortuneNotes,
   todayInBusinessZone,
 } from '../settings.utils';
 
@@ -50,6 +51,7 @@ describe('botSettingsChanges', () => {
     paymentWindowMinutes: 30,
     deliveryPolicyText: 'Domicilio según la zona.',
     transferInstructions: null,
+    fortuneNotes: ['Se vale pedir dos.'],
     updatedAt: '2026-12-01T00:00:00.000Z',
   };
   const same = {
@@ -98,5 +100,23 @@ describe('buildExceptionInput', () => {
         note: ' ',
       }),
     ).toEqual({ isOpen: false, opensAt: null, closesAt: null, note: null });
+  });
+});
+
+describe('parseFortuneNotes', () => {
+  it('reads one note per line and skips blank lines', () => {
+    expect(parseFortuneNotes('  Se vale pedir dos. \n\nHoy la tentación gana.\n')).toEqual({
+      notes: ['Se vale pedir dos.', 'Hoy la tentación gana.'],
+      valid: true,
+    });
+  });
+
+  it('rejects no notes, a note too short or long, and more than twelve', () => {
+    expect(parseFortuneNotes('   ').valid).toBe(false);
+    expect(parseFortuneNotes('Ok').valid).toBe(false);
+    expect(parseFortuneNotes('x'.repeat(81)).valid).toBe(false);
+    expect(
+      parseFortuneNotes(Array.from({ length: 13 }, () => 'Se vale pedir dos.').join('\n')).valid,
+    ).toBe(false);
   });
 });

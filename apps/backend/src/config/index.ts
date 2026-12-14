@@ -4,6 +4,7 @@ import {
   geminiConfigFrom,
   parseEnv,
   paymentsConfigFrom,
+  pushConfigFrom,
   testPaymentsConfigFrom,
   whatsappCatalogConfigFrom,
   whatsappConfigFrom,
@@ -40,6 +41,9 @@ export const testPaymentsConfig = testPaymentsConfigFrom(env);
 
 /** Version reported by /health (commit SHA in production, "dev" locally). */
 export const appVersion = appVersionFrom(env);
+
+/** Web Push keys for the staff notifications, or null (notifications off). */
+export const pushConfig = pushConfigFrom(env);
 
 /** Meta catalog sync (native WhatsApp cart), or null. */
 export const whatsappCatalogConfig = whatsappCatalogConfigFrom(env);

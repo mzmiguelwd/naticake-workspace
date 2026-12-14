@@ -24,6 +24,7 @@ function buildRepository(overrides: Partial<SettingsRepository> = {}): SettingsR
       paymentWindowMinutes: 60,
       deliveryPolicyText: 'El domicilio lo pagas al recibir.',
       transferInstructions: null,
+      fortuneNotes: ['Se vale pedir dos.'],
       updatedAt: NOW,
     })),
     updateSettings: vi.fn(),

@@ -27,6 +27,7 @@ export const FLOW_STEPS = [
   'awaiting_address',
   'choosing_day',
   'choosing_time',
+  'awaiting_name',
   'confirming',
 ] as const;
 
@@ -53,6 +54,10 @@ export const conversationContextSchema = z.object({
   /** Last order created in this conversation (duplicate-confirmation guard, payment step). */
   pendingOrderId: z.string().nullable().default(null),
   pendingOrderNumber: z.number().int().nullable().default(null),
+  /** The customer already gave (or confirmed) the name for their orders in this conversation. */
+  customerNameConfirmed: z.boolean().default(false),
+  /** Name given in this conversation, shown in the order summary. */
+  orderName: z.string().nullable().default(null),
   /** Set when the LLM failed: a human should look at this conversation. */
   needsHuman: z.boolean().default(false),
 });

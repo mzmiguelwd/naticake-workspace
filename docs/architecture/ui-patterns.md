@@ -69,7 +69,7 @@ Rules:
 ## 6. Shared building blocks
 
 UI (`src/components/ui`): `Button`, `Dialog`, `SidePanel`, `ConfirmDialog`, `ImagePreviewDialog`,
-`FilterPills`, `FilterSelect`, `FormField`, `InlineAlert`, `PageHeader`, `Pagination`,
+`FilterPills`, `FilterSelect`, `FormField`, `FormSelect` (the select of every form, same chevron as `FilterSelect`), `InlineAlert`, `PageHeader`, `Pagination`,
 `SearchInput`, `Toaster`, and the states (`ListSkeleton`, `EmptyState`, `ErrorState`,
 `ConflictState`, `SuccessState`; `LoadingState` only for development tools).
 

@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 
+import { disableNotificationsOnLogout } from '../../features/notifications/notifications.client';
 import { authStore, can, useAuthStore } from '../../features/auth/auth.store';
 import { useWaitingChats } from '../../features/chats/chats.hooks';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
@@ -48,6 +49,7 @@ export function AppLayout() {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
+      await disableNotificationsOnLogout();
       await authStore.logout();
       setIsDrawerOpen(false);
     } finally {

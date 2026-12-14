@@ -107,3 +107,24 @@ export async function updateCustomer(
     changedById,
   });
 }
+
+/** Reason recorded in the customer's history when they name themselves in WhatsApp. */
+const CHAT_NAME_REASON = 'Nombre indicado por el cliente en WhatsApp';
+
+/**
+ * The customer told the bot their name (their WhatsApp profile name may be "." or an emoji).
+ * Recorded in the customer's history like any other change, with no staff member as author.
+ */
+export async function setCustomerNameFromChat(input: {
+  phone: string;
+  isTest: boolean;
+  name: string;
+}): Promise<void> {
+  await customersRepository.updateCustomerProfile({
+    currentPhone: input.phone,
+    nextName: input.name,
+    reason: CHAT_NAME_REASON,
+    scope: { isTest: input.isTest },
+    changedById: null,
+  });
+}

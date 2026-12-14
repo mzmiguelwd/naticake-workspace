@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY } from '../../../shared/time/time.constants.js';
 import { MAX_QUANTITY_PER_PRODUCT, MIN_DELIVERY_ADDRESS_LENGTH } from '../../orders/index.js';
 import { CANCEL_KEYWORDS, MENU_KEYWORDS } from './flow.constants.js';
 import { FLOW_MESSAGES } from './flow.messages.js';
+import { looksLikeNameAnswer } from './flow.names.js';
 import type { FlowInput, FlowRuntime, FlowSteps } from './flow.types.js';
 
 /** A tap on a button or list row (`kind:value`). Always handled. */
@@ -56,6 +57,11 @@ export async function routeReply(rt: FlowRuntime, steps: FlowSteps, replyId: str
         await steps.reprompt();
       } else await steps.chooseTime(value);
       return;
+    case 'name':
+      // The only name button: use the WhatsApp profile name.
+      if (rt.session.customerName) await steps.saveName(rt.session.customerName);
+      else await steps.askName();
+      return;
     case 'confirm':
       if (value === 'yes') await steps.confirmOrder();
       else if (value === 'edit') await steps.showCart(FLOW_MESSAGES.editOrder);
@@ -95,6 +101,10 @@ export async function routeText(
       await steps.addToCart(quantity);
       return true;
     }
+  }
+  if (context.flow.step === 'awaiting_name' && looksLikeNameAnswer(text)) {
+    await steps.saveName(text);
+    return true;
   }
   if (context.flow.step === 'awaiting_address') {
     if (text.length >= MIN_DELIVERY_ADDRESS_LENGTH) {

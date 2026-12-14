@@ -1,6 +1,6 @@
 import { type ComponentType, lazy, type ReactElement, Suspense } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 
 import { AppLayout } from '../components/layout/AppLayout';
 import { PublicLayout } from '../components/layout/PublicLayout';
@@ -13,6 +13,7 @@ import { UI_MESSAGES } from '../components/ui/ui.messages';
 import { LOGIN_ROUTE } from '../features/auth/auth.constants';
 import { AppErrorView } from '../features/error/AppErrorView';
 import { PRIVACY_ROUTE } from '../features/privacy/privacy.constants';
+import { STOREFRONT_ROUTE } from '../features/storefront/storefront.constants';
 
 const RouteFallback = (
   <div className="flex min-h-[40vh] items-center justify-center text-sm text-on-surface-variant">
@@ -61,7 +62,6 @@ export const router = createBrowserRouter([
                 path: LOGIN_ROUTE,
                 element: lazyView(() => import('../features/auth/LoginView'), 'LoginView'),
               },
-              { path: '/', element: <Navigate to="/login" replace /> },
             ],
           },
         ],
@@ -72,7 +72,6 @@ export const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [
           {
-            path: '/',
             element: <AppLayout />,
             children: [
               {
@@ -80,7 +79,6 @@ export const router = createBrowserRouter([
                 // navigation stays available.
                 errorElement: <AppErrorView />,
                 children: [
-                  { index: true, element: <Navigate to="pos" replace /> },
                   guarded(
                     'pos',
                     ROUTE_PERMISSIONS.pos,
@@ -160,7 +158,12 @@ export const router = createBrowserRouter([
         ],
       },
 
-      // Public for everyone, signed in or not: the bot links customers here.
+      // Public for everyone, signed in or not: the storefront (home page) and the privacy policy
+      // (not linked anywhere for now: shared by URL when someone asks for it).
+      {
+        path: STOREFRONT_ROUTE,
+        element: lazyView(() => import('../features/storefront/StorefrontView'), 'StorefrontView'),
+      },
       {
         path: PRIVACY_ROUTE,
         element: lazyView(() => import('../features/privacy/PrivacyView'), 'PrivacyView'),

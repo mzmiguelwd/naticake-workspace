@@ -72,6 +72,14 @@ export const FLOW_MESSAGES = {
   summaryTitle: '🧾 *Resumen de tu pedido*',
   summaryDelivery: (address: string) => `🏠 *Domicilio:* ${address}`,
   summaryPickup: '🛍️ *Recoges en el local*',
+  summaryName: (name: string) => `👤 *A nombre de:* ${name}`,
+
+  // Name for the order (asked once, on a customer's first order)
+  askName: '👤 ¿A nombre de quién dejamos el pedido? Escribe tu nombre.',
+  askNameOrProfile: (name: string) =>
+    `👤 ¿A nombre de quién dejamos el pedido? Toca el botón para usar *${name}* o escribe otro nombre.`,
+  useProfileName: (name: string) => `Usar ${name}`,
+  nameInvalid: 'Escribe tu nombre con letras, por ejemplo: Laura Gómez.',
   summaryDate: (date: string) => `📅 *Fecha:* ${date}`,
   confirmQuestion: '¿Confirmamos?',
   confirmButtons: {

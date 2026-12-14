@@ -23,6 +23,14 @@ export interface FlowEngineDeps {
   privacyPolicyUrl?: string | null;
   tools: ToolDependencies;
   getDeliveryPolicy(): Promise<string>;
+  /**
+   * Asks a customer's name on their first order (a WhatsApp profile name can be "." or an
+   * emoji). Without it the flow never asks.
+   */
+  customerNames?: {
+    needsName(session: ChatSessionSnapshot): Promise<boolean>;
+    saveName(session: ChatSessionSnapshot, name: string): Promise<void>;
+  };
   logger: Logger;
   now?: () => Date;
 }
@@ -63,6 +71,8 @@ export interface FlowSteps {
   showDays(prefix?: string): Promise<void>;
   showTimes(date: string): Promise<void>;
   chooseTime(time: string): Promise<void>;
+  askName(hint?: string): Promise<void>;
+  saveName(name: string): Promise<void>;
   showSummary(): Promise<void>;
   confirmOrder(): Promise<void>;
   cancelOrder(): Promise<void>;

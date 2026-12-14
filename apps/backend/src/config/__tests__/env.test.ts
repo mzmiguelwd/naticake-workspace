@@ -9,6 +9,7 @@ import {
   isPublicHttpsUrl,
   parseEnv,
   paymentsConfigFrom,
+  pushConfigFrom,
   testPaymentsConfigFrom,
   whatsappCatalogConfigFrom,
   whatsappConfigFrom,
@@ -156,6 +157,31 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, WHATSAPP_VERIFY_TOKEN: 'token' })).toThrow(
       /WHATSAPP_APP_SECRET/,
     );
+  });
+
+  it('turns push notifications on only with the three VAPID values', () => {
+    expect(pushConfigFrom(parseEnv(valid))).toBeNull();
+    expect(() => parseEnv({ ...valid, VAPID_PUBLIC_KEY: 'public' })).toThrow(/VAPID_PRIVATE_KEY/);
+    expect(() =>
+      parseEnv({
+        ...valid,
+        VAPID_PUBLIC_KEY: 'public',
+        VAPID_PRIVATE_KEY: 'private',
+        VAPID_SUBJECT: 'naticake.app',
+      }),
+    ).toThrow(/VAPID_SUBJECT/);
+
+    const env = parseEnv({
+      ...valid,
+      VAPID_PUBLIC_KEY: 'public',
+      VAPID_PRIVATE_KEY: 'private',
+      VAPID_SUBJECT: 'mailto:dev@naticake.app',
+    });
+    expect(pushConfigFrom(env)).toEqual({
+      publicKey: 'public',
+      privateKey: 'private',
+      subject: 'mailto:dev@naticake.app',
+    });
   });
 
   it('builds the WhatsApp config with the default Graph API version', () => {

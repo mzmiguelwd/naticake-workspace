@@ -9,6 +9,7 @@ export interface SettingsChanges {
   paymentWindowMinutes?: number;
   deliveryPolicyText?: string;
   transferInstructions?: string | null;
+  fortuneNotes?: string[];
 }
 
 /** DATE columns come back as UTC midnight: the ISO prefix is the local calendar date. */
@@ -20,6 +21,7 @@ const settingsSelect = {
   paymentWindowMinutes: true,
   deliveryPolicyText: true,
   transferInstructions: true,
+  fortuneNotes: true,
   updatedAt: true,
 } as const;
 

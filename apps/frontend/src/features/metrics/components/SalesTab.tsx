@@ -40,7 +40,7 @@ export function SalesTab({ data, groupBy, onGroupByChange }: Readonly<SalesTabPr
             />
           }
         >
-          <SalesSeriesChart series={data.series} groupBy={groupBy} />
+          <SalesSeriesChart series={data.series} groupBy={groupBy} range={range} />
         </MetricSection>
       )}
 

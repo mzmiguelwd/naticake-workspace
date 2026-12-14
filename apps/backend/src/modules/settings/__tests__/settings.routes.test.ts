@@ -206,6 +206,27 @@ describe('settings routes', () => {
     expect(tooShort.status).toBe(422);
   });
 
+  it('trims the fortune notes and rejects an empty list or a note too long', async () => {
+    const service = buildService({ updateSettings: vi.fn(async () => ({})) as never });
+    const app = createApp(service);
+
+    const ok = await request(app)
+      .patch('/settings/business')
+      .send({ fortuneNotes: ['  Se vale pedir dos.  ', 'Hoy la tentación gana.'] });
+    const empty = await request(app).patch('/settings/business').send({ fortuneNotes: [] });
+    const tooLong = await request(app)
+      .patch('/settings/business')
+      .send({ fortuneNotes: ['x'.repeat(81)] });
+
+    expect(ok.status).toBe(200);
+    expect(service.updateSettings).toHaveBeenCalledWith(
+      { fortuneNotes: ['Se vale pedir dos.', 'Hoy la tentación gana.'] },
+      USER_ID,
+    );
+    expect(empty.status).toBe(422);
+    expect(tooLong.status).toBe(422);
+  });
+
   it('rejects an empty settings update', async () => {
     const res = await request(createApp(buildService())).patch('/settings/business').send({});
 

@@ -14,6 +14,7 @@ import {
   env,
   geminiConfig,
   paymentsConfig,
+  pushConfig,
   testPaymentsConfig,
   whatsappCatalogConfig,
   whatsappConfig,
@@ -25,6 +26,7 @@ import {
   createOnlinePayments,
   type OrderCustomerNotifier,
 } from './modules/online-payments/index.js';
+import { createPushNotifications } from './modules/push/index.js';
 import { createTransferPayments } from './modules/transfer-payments/index.js';
 import { createWhatsAppClient } from './modules/whatsapp/index.js';
 import { createWhatsAppCatalog } from './modules/whatsapp-catalog/index.js';
@@ -102,12 +104,17 @@ if (whatsappCatalog) {
   logger.info({ catalogId: whatsappCatalog.catalogId }, 'WhatsApp catalog sync enabled');
 }
 
+// Staff notifications outside the app (a proof to verify). Off without the VAPID keys.
+const pushNotifications = createPushNotifications({ vapid: pushConfig, logger });
+if (!pushConfig) logger.info('Push notifications disabled (no VAPID keys)');
+
 const botRuntime = createBotRuntime({
   messenger: whatsappMessenger,
   llm: llmProvider,
   payments: botPayments,
   // Proofs are always accepted: staff can review a transfer even when links are active.
   proofs: transferPayments.service,
+  staffAlerts: pushNotifications.alerts,
   catalogId: whatsappCatalog?.catalogId ?? null,
   privacyPolicyUrl: env.PRIVACY_POLICY_URL ?? null,
   logger,
@@ -157,6 +164,7 @@ const app = createApp({
       ? [{ path: ROUTE_SEGMENTS.chats, router: botRuntime.inboxRouter }]
       : []),
     { path: ROUTE_SEGMENTS.transferPayments, router: transferPayments.router },
+    { path: ROUTE_SEGMENTS.push, router: pushNotifications.router },
   ],
 });
 
