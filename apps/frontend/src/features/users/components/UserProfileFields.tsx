@@ -6,6 +6,7 @@ import {
   USERS_VIEW_MESSAGES,
 } from '../users.constants';
 import type { AssignableRole, User } from '../users.types';
+import { FormSelect } from '../../../components/ui/FormSelect';
 
 const M = USERS_VIEW_MESSAGES.form;
 const FIELD = `${FORM_CONTROL_CLASS} text-base`;
@@ -70,14 +71,14 @@ export function UserProfileFields({
         error={errors.roleId ?? rolesError ?? undefined}
       >
         {(aria) => (
-          <select
+          <FormSelect
             {...aria}
             id={`${idPrefix}-role`}
             value={roleId}
             onChange={(event) => onChange({ roleId: event.target.value })}
             required
             disabled={rolesLoading || disabled}
-            className={FIELD}
+            className="text-base"
           >
             {currentRole ? (
               showCurrentRole && (
@@ -93,7 +94,7 @@ export function UserProfileFields({
                 {roleLabel(role.name)}
               </option>
             ))}
-          </select>
+          </FormSelect>
         )}
       </FormField>
 
