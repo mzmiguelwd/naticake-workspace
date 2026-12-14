@@ -122,8 +122,9 @@ Changes made with the client while preparing the first production release:
   The proof stays in WhatsApp: only its media id is stored and staff open it streamed from Meta
   without caching. A full confirmation releases the order to the kitchen, tells the customer and
   returns the chat to the bot. Unpaid orders get one reminder and expire.
-- **Simulated checkout for test orders:** `TEST_PAYMENT_GATEWAY=fake` demos online payment in
-  production for test phones and the Dev role; real orders are refused by that gateway.
+- **Simulated checkout for test orders:** `TEST_PAYMENT_GATEWAY=fake` demos online payment for
+  test phones and the Dev role; real orders are refused by that gateway. Production leaves it
+  unset, so test orders follow the real transfer flow.
 - **Bot:** the delivery fee is announced during the order, not only at the end.
 - **PWA and headers:** a real app icon set and manifest; Vercel sends security headers, the CSP
   report-only first and enforced once the live site showed no violations, and caching rules for hashed assets and the service worker.

@@ -125,7 +125,8 @@ production held no real data. The production schema is dropped and rebuilt once,
    customers' messages) and add Google to the privacy policy. Leave `PRIVACY_POLICY_URL` unset: the greeting stays short and the `/privacidad`
    page is shared when a customer asks. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
    activates Wompi: WhatsApp orders are paid by bank transfer meanwhile. The client pastes the
-   Wompi keys in Render herself. `TEST_PAYMENT_GATEWAY=fake` comes from `render.yaml`.
+   Wompi keys in Render herself. Leave `TEST_PAYMENT_GATEWAY` unset too: test orders then follow
+   the same transfer flow as real ones.
    If the service still has the old names, rename them with the same values:
    `SUPABASE_URL` → `IMAGE_STORAGE_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` →
    `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` →
@@ -144,7 +145,8 @@ production held no real data. The production schema is dropped and rebuilt once,
    `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
 6. **Supabase Storage:** confirm the bucket `menu-images` exists and is public.
 7. **Smoke test:** sign in, register a test phone in `/dev`, place a WhatsApp order from it and
-   pay it in the simulated checkout; confirm it reaches Cocina with the `T-` prefix. In the
+   pay it by transfer (send any image as the proof, confirm it from Chats); confirm it reaches
+   Cocina with the `T-` prefix. In the
    Render logs, the `request completed` lines of requests that came through Vercel must show
    `forwardedHops` equal to `TRUST_PROXY_HOPS` (4, measured on the first deploy); if not, set it to the logged value, or the
    rate limits would key on a proxy instead of each client.

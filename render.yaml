@@ -80,10 +80,8 @@ services:
       # wompi without them, and the fake gateway in production). Unset: bank transfers.
       - key: PAYMENT_GATEWAY
         sync: false
-      # Simulated checkout for TEST orders only (test phones, Dev role), to demo online payment.
-      # Real customers never get it. Remove it to turn the demo off.
-      - key: TEST_PAYMENT_GATEWAY
-        value: fake
+      # TEST_PAYMENT_GATEWAY=fake (simulated checkout for test orders) is left unset in production
+      # on purpose: test orders follow the same bank transfer flow as real ones. Local only.
       - key: WOMPI_PRIVATE_KEY
         sync: false
       - key: WOMPI_EVENTS_SECRET
