@@ -33,18 +33,20 @@ export const STOREFRONT_BUSINESS = {
 
 /** Sections the header menu jumps to. */
 export const STOREFRONT_ANCHORS = {
-  menu: 'menu',
-  cookies: 'antojos',
+  howTo: 'como-pedir',
+  menu: 'vitrina',
+  fortune: 'galleta-de-la-suerte',
   combos: 'combos',
   visit: 'visitanos',
 } as const;
 
-/** Words that run along the ribbon between sections. */
-export const STOREFRONT_RIBBON = [
-  'Caigamos en la tentación',
-  'Hechas a mano en Cali',
-  '@naticake___',
-  'Recién salidas del horno',
+/** Little notes inside the fortune cookie, next to the suggestion. */
+export const FORTUNE_NOTES = [
+  'Hoy la tentación gana.',
+  'Un antojo a tiempo alegra el día.',
+  'Se vale pedir dos.',
+  'Tu yo de mañana te lo agradecerá.',
+  'Compartir es opcional.',
 ] as const;
 
 const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -58,23 +60,36 @@ export const STOREFRONT_MESSAGES = {
   closeNav: 'Cerrar el menú de la página',
   pageNav: 'Secciones',
   navLinks: {
-    menu: 'Nuestro menú',
-    cookies: 'Parte tu antojo',
+    howTo: 'Cómo pedir',
+    menu: 'La vitrina',
+    fortune: 'Galleta de la suerte',
     combos: 'Combos',
     visit: 'Visítanos',
   },
-  moodTitle: 'Tu momento dulce empieza aquí',
-  moodBody: 'Porque cada día merece algo rico, hecho a mano y con mucho amor.',
-  menuTitle: 'Nuestro menú',
-  menuIntro: 'Toca una categoría para ver todo lo que hay y sus precios.',
-  seeCategory: 'Ver categoría',
-  hideCategory: 'Ocultar',
-  recommended: 'Recomendado',
+  howToTitle: 'Pedir es facilito',
+  howToSteps: [
+    {
+      title: 'Escríbenos',
+      body: 'Cuéntanos por WhatsApp qué se te antoja.',
+    },
+    {
+      title: 'Recoge o te lo llevamos',
+      body: 'Pasa por el kiosko en Jardín Plaza o pide domicilio.',
+    },
+    {
+      title: 'Paga y disfruta',
+      body: 'Paga por transferencia, envíanos el comprobante y listo.',
+    },
+  ],
+  vitrineTitle: 'La vitrina',
+  vitrineIntro: 'Elige una etiqueta y mira lo que hay, con sus precios.',
+  vitrineTabs: 'Categorías de la vitrina',
   productCount: (count: number) => (count === 1 ? '1 producto' : `${count} productos`),
-  breakTitle: 'Parte tu antojo',
-  breakHint: 'Toca una galleta para ver qué tiene por dentro.',
-  breakOpen: (name: string) => `Partir ${name}`,
-  breakClose: (name: string) => `Volver a juntar ${name}`,
+  fortuneTitle: '¿No sabes qué pedir?',
+  fortuneIntro: 'Abre una galleta de la suerte y te decimos cuál probar hoy.',
+  fortuneOpen: 'Abrir la galleta',
+  fortuneAgain: 'Abrir otra',
+  fortunePick: 'Hoy te toca',
   seeMenu: 'Ver el menú',
   storeOnly: 'Solo en el local',
   combosTitle: 'Combos',

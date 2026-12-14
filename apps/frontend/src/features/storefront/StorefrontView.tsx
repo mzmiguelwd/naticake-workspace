@@ -1,15 +1,14 @@
 import { useCallback, useRef } from 'react';
 
 import { useRequest } from '../../hooks/useRequest';
-import { CategoryShowcase } from './components/CategoryShowcase';
 import { CombosStrip } from './components/CombosStrip';
-import { CookieBreak } from './components/CookieBreak';
-import { MoodBand } from './components/MoodBand';
+import { FortuneCookie } from './components/FortuneCookie';
+import { HowToOrder } from './components/HowToOrder';
 import { OrderOnWhatsAppLink } from './components/OrderOnWhatsAppLink';
 import { StorefrontFooter } from './components/StorefrontFooter';
 import { StorefrontHeader } from './components/StorefrontHeader';
 import { StorefrontHero } from './components/StorefrontHero';
-import { SweetRibbon } from './components/SweetRibbon';
+import { StorefrontVitrine } from './components/StorefrontVitrine';
 import { VisitSection } from './components/VisitSection';
 import { storefrontApi } from './storefront.api';
 import { STOREFRONT_MESSAGES as M } from './storefront.constants';
@@ -35,7 +34,8 @@ function MenuSkeleton() {
 
 /**
  * Public home page: the menu with prices, combos, where to find the shop and how to order.
- * Pastel and playful: stickers that float, a doily that turns, cookies that break open.
+ * Pastel and playful, like the kiosk: a striped awning, a gingham tablecloth, a vitrine of
+ * paper tags and a fortune cookie.
  */
 export function StorefrontView() {
   const load = useCallback(() => storefrontApi.get(), []);
@@ -47,19 +47,19 @@ export function StorefrontView() {
   const showOrderBar = useScrolledPast(heroRef);
 
   const hasProducts = !!data && data.categories.some((category) => category.products.length > 0);
-  // The hero shows the first photos; the cookies to break are the next ones when there are.
-  const featured = data ? pickFeatured(data.categories, FEATURED_COUNT * 2) : [];
-  const heroProducts = featured.slice(0, FEATURED_COUNT);
-  const breakProducts =
-    featured.length > FEATURED_COUNT ? featured.slice(FEATURED_COUNT) : heroProducts;
+  const allProducts = data ? data.categories.flatMap((category) => category.products) : [];
 
   return (
     <div ref={pageRef} className="min-h-dvh bg-cream font-body text-berry-ink">
       <StorefrontHeader />
-      <StorefrontHero hours={data?.hours ?? null} featured={heroProducts} heroRef={heroRef} />
+      <StorefrontHero
+        hours={data?.hours ?? null}
+        featured={data ? pickFeatured(data.categories, FEATURED_COUNT) : []}
+        heroRef={heroRef}
+      />
 
       <main aria-busy={isLoading}>
-        <MoodBand />
+        <HowToOrder />
 
         {isLoading && !data && <MenuSkeleton />}
 
@@ -82,9 +82,8 @@ export function StorefrontView() {
           </p>
         )}
 
-        {data && hasProducts && <CategoryShowcase categories={data.categories} />}
-        {data && <CookieBreak products={breakProducts} />}
-        <SweetRibbon />
+        {data && hasProducts && <StorefrontVitrine categories={data.categories} />}
+        {data && <FortuneCookie products={allProducts} />}
         {data && <CombosStrip combos={data.combos} />}
         {data && <VisitSection hours={data.hours} />}
       </main>

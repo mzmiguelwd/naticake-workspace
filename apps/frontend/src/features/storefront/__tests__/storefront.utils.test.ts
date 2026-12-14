@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import type { StorefrontDay, StorefrontHours } from '../storefront.types';
 import {
-  pickCategoryHighlight,
   describeStatus,
   formatDayHours,
   formatTime,
@@ -80,27 +79,5 @@ describe('storefront utils', () => {
     );
 
     expect(featured.map((item) => item.id)).toEqual(['b', 'c']);
-  });
-
-  it('represents a category by its first product with a photo', () => {
-    const product = (id: string, imageUrl: string | null) => ({
-      id,
-      name: id,
-      description: null,
-      price: 1000,
-      imageUrl,
-      availableOnWhatsApp: true,
-    });
-    expect(
-      pickCategoryHighlight({
-        id: 1,
-        name: 'Galletas',
-        products: [product('a', null), product('b', 'x')],
-      })?.id,
-    ).toBe('b');
-    expect(
-      pickCategoryHighlight({ id: 1, name: 'Galletas', products: [product('a', null)] })?.id,
-    ).toBe('a');
-    expect(pickCategoryHighlight({ id: 1, name: 'Vacía', products: [] })).toBeUndefined();
   });
 });

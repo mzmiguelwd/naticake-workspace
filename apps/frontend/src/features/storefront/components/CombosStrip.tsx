@@ -3,8 +3,9 @@ import { STOREFRONT_ANCHORS as A, STOREFRONT_MESSAGES as M } from '../storefront
 import type { StorefrontCombo } from '../storefront.types';
 import { formatPrice } from '../storefront.utils';
 import { BoxDoodle } from './Doodles';
+import { ScallopEdge } from './ScallopEdge';
 
-/** Combos as tear-off tickets on a buttercream band: what they bundle and how much they save. */
+/** Combos as tear-off tickets: what they bundle and how much they save. */
 export function CombosStrip({ combos }: Readonly<{ combos: StorefrontCombo[] }>) {
   if (combos.length === 0) return null;
 
@@ -12,11 +13,12 @@ export function CombosStrip({ combos }: Readonly<{ combos: StorefrontCombo[] }>)
     <section
       id={A.combos}
       aria-labelledby="combos-title"
-      className="scroll-mt-20 bg-butter pb-16 pt-16 sm:pb-20"
+      className="scroll-mt-24 bg-cream pb-16 sm:pb-20"
     >
+      <ScallopEdge className="text-strawberry" />
       <div
         data-reveal
-        className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 sm:px-8"
+        className="mx-auto mt-12 flex max-w-6xl items-end justify-between gap-6 px-5 sm:px-8"
       >
         <div>
           <h2
@@ -38,8 +40,8 @@ export function CombosStrip({ combos }: Readonly<{ combos: StorefrontCombo[] }>)
             style={revealDelay(index, 3)}
             className="relative w-72 shrink-0 snap-start transition-transform duration-300 hover:-rotate-1"
           >
-            <div className="stamp-edge h-full bg-white p-2 drop-shadow-[0_14px_18px_rgba(74,29,26,0.14)]">
-              <div className="flex h-full flex-col rounded-xl border-2 border-dashed border-strawberry px-6 py-5">
+            <div className="stamp-edge h-full bg-blush p-2">
+              <div className="flex h-full flex-col rounded-xl border-2 border-dashed border-primary/40 px-6 py-5">
                 <h3 className="font-treat text-2xl leading-tight text-primary">{combo.name}</h3>
                 {combo.description && (
                   <p className="mt-2 text-sm leading-relaxed text-berry-ink/75">

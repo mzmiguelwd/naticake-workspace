@@ -7,15 +7,40 @@ import { CookieArt } from './CookieArt';
 import { DoilyFrame } from './DoilyFrame';
 import { HeartDoodle, SparkleDoodle } from './Doodles';
 
-/** The small photos float on both sides of the doily, each at its own pace and tilt. */
+/** The two smaller cookies land on the plate's rim after the big one, each with a tilt. */
 const SIDE_SLOTS = [
-  { className: '-left-2 bottom-[8%] w-[30%]', tilt: '-8deg', delay: '0s' },
-  { className: '-right-1 top-[6%] w-[27%]', tilt: '9deg', delay: '-2.2s' },
+  { className: 'left-[2%] top-[46%] w-[29%]', tilt: '-8deg', delay: '0.45s' },
+  { className: 'right-[2%] top-[40%] w-[26%]', tilt: '9deg', delay: '0.7s' },
 ] as const;
 
+/** A cake stand drawn in two strokes: plate and foot. */
+function CakeStand({ className = '' }: Readonly<{ className?: string }>) {
+  return (
+    <svg viewBox="0 0 300 90" aria-hidden="true" focusable="false" className={className}>
+      <ellipse cx="150" cy="18" rx="146" ry="16" fill="#fff" stroke="#4a1d1a" strokeWidth="4" />
+      <path
+        d="M8 18q142 30 284 0"
+        fill="none"
+        stroke="#ffc8c0"
+        strokeWidth="4"
+        strokeDasharray="2 9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M132 34h36l-6 34h-24Z"
+        fill="#ffc8c0"
+        stroke="#4a1d1a"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+      <ellipse cx="150" cy="76" rx="52" ry="10" fill="#fff" stroke="#4a1d1a" strokeWidth="4" />
+    </svg>
+  );
+}
+
 /**
- * The featured cookie on a turning doily, two more as floating stickers, a price tag and
- * a few sparkles. Without photos, the illustrated cookie takes the plate.
+ * "Caigamos en la tentación", literally: on load the featured cookies fall onto a lace doily
+ * on a cake stand, the big one first. Without photos, the illustrated cookie takes the plate.
  */
 export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduct[] }>) {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,23 +48,26 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
   const [main, ...others] = products;
 
   return (
-    <div
-      ref={ref}
-      className="relative mx-auto aspect-square w-[min(82vw,26rem)]"
-      style={{ transform: 'translateY(calc(var(--scroll-y, 0) * 0.08px))' }}
-    >
-      <div data-reveal className="absolute inset-0">
-        <DoilyFrame className="h-full w-full">
-          {main?.imageUrl ? (
-            <img
-              src={main.imageUrl}
-              alt={main.name}
-              fetchPriority="high"
-              className="h-full w-full scale-105 object-cover"
-            />
-          ) : (
-            <CookieArt className="h-full w-full p-6" />
-          )}
+    <div ref={ref} className="relative mx-auto aspect-[1/1.12] w-[min(84vw,26rem)]">
+      <CakeStand className="absolute inset-x-[4%] bottom-0 w-[92%]" />
+
+      <div
+        className="absolute inset-x-[11%] top-[4%]"
+        style={{ transform: 'translateY(calc(var(--scroll-y, 0) * 0.06px))' }}
+      >
+        <DoilyFrame className="w-full">
+          <div className="motion-loop h-full w-full animate-drop [animation-delay:0.15s]">
+            {main?.imageUrl ? (
+              <img
+                src={main.imageUrl}
+                alt={main.name}
+                fetchPriority="high"
+                className="h-full w-full scale-105 object-cover"
+              />
+            ) : (
+              <CookieArt className="h-full w-full p-6" />
+            )}
+          </div>
         </DoilyFrame>
       </div>
 
@@ -48,13 +76,12 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
         return (
           <div
             key={product.id}
-            data-reveal
-            className={`absolute z-10 ${slot.className}`}
-            style={{ '--reveal-delay': `${200 + index * 160}ms` } as CSSProperties}
+            className={`motion-loop absolute z-10 animate-drop ${slot.className}`}
+            style={{ animationDelay: slot.delay }}
           >
             <div
-              className="motion-loop aspect-square animate-bob overflow-hidden rounded-full border-[5px] border-white bg-blush shadow-[0_16px_30px_-14px_rgba(74,29,26,0.5)]"
-              style={{ '--tilt': slot.tilt, animationDelay: slot.delay } as CSSProperties}
+              className="motion-loop aspect-square animate-bob overflow-hidden rounded-full border-4 border-white bg-blush shadow-[0_4px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink"
+              style={{ '--tilt': slot.tilt, animationDelay: `-${index * 2}s` } as CSSProperties}
             >
               <img
                 src={product.imageUrl ?? undefined}
@@ -67,15 +94,8 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
       })}
 
       {main && (
-        <p
-          data-reveal
-          className="absolute -bottom-1 right-[6%] z-20"
-          style={{ '--reveal-delay': '520ms' } as CSSProperties}
-        >
-          <span
-            data-sticker
-            className="flex flex-col items-center rounded-[1.4rem] bg-white px-4 py-2 text-berry-ink shadow-[0_12px_24px_-12px_rgba(74,29,26,0.55)] ring-2 ring-strawberry"
-          >
+        <p className="motion-loop absolute bottom-[3%] right-[2%] z-20 animate-drop [animation-delay:0.95s]">
+          <span className="flex -rotate-6 flex-col items-center rounded-2xl bg-white px-4 py-2 text-berry-ink shadow-[0_4px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink">
             <span className="max-w-[9rem] truncate text-xs font-semibold">{main.name}</span>
             <span className="font-treat text-xl tabular-nums text-primary">
               {formatPrice(main.price)}
@@ -84,9 +104,8 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
         </p>
       )}
 
-      <SparkleDoodle className="motion-loop absolute left-[4%] top-[2%] w-10 animate-bob [animation-delay:-1s]" />
-      <SparkleDoodle className="motion-loop absolute bottom-[30%] right-[-4%] w-7 animate-bob [animation-delay:-3s]" />
-      <HeartDoodle className="motion-loop absolute left-[18%] top-[-6%] w-9 animate-sway" />
+      <SparkleDoodle className="motion-loop absolute left-[2%] top-[4%] w-9 animate-bob [animation-delay:-1s]" />
+      <HeartDoodle className="motion-loop absolute right-[4%] top-0 w-9 animate-sway" />
     </div>
   );
 }

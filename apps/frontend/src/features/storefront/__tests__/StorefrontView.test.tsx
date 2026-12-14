@@ -77,22 +77,30 @@ describe('StorefrontView', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows the menu by category, the combos, the hours and how to order', async () => {
+  it('shows the vitrine by category, the combos, the hours and how to order', async () => {
     vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
     renderView();
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Galletas' })).toBeTruthy();
-    const openButtons = screen.getAllByRole('button', { name: 'Ver categoría' });
-    expect(openButtons).toHaveLength(2);
-    openButtons.forEach((button) => fireEvent.click(button));
-    expect(
-      screen.getAllByRole('button', { name: 'Ocultar' })[0]?.getAttribute('aria-expanded'),
-    ).toBe('true');
-    expect(screen.getByRole('heading', { level: 3, name: 'Kinder' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'La vitrina' })).toBeTruthy();
+    const cookiesTab = screen.getByRole('tab', { name: 'Galletas' });
+    expect(cookiesTab.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('heading', { level: 4, name: 'Kinder' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Bebidas' }));
+    expect(screen.getByRole('heading', { level: 4, name: 'Granizado' })).toBeTruthy();
     expect(screen.getByText('Solo en el local')).toBeTruthy();
+
     expect(screen.getByRole('heading', { level: 3, name: 'Antojo doble' })).toBeTruthy();
     expect(screen.getByText(/Abierto ahora/)).toBeTruthy();
     expect(screen.getAllByRole('link', { name: /Pide por WhatsApp/ }).length).toBeGreaterThan(0);
+  });
+
+  it('moves between vitrine tabs with the arrow keys', async () => {
+    vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
+    renderView();
+
+    fireEvent.keyDown(await screen.findByRole('tab', { name: 'Galletas' }), { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Bebidas' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('opens the sections menu from the header and closes it with Escape', async () => {
@@ -102,31 +110,20 @@ describe('StorefrontView', () => {
     const toggle = screen.getByRole('button', { name: 'Abrir el menú de la página' });
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('link', { name: 'Combos' }).getAttribute('href')).toBe('#combos');
+    expect(screen.getByRole('link', { name: 'La vitrina' }).getAttribute('href')).toBe('#vitrina');
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('breaks a cookie open to tell what it has inside', async () => {
-    const withPhoto = {
-      ...DATA,
-      categories: [
-        {
-          ...DATA.categories[0]!,
-          products: [
-            { ...DATA.categories[0]!.products[0]!, imageUrl: 'https://img.test/kinder.jpg' },
-          ],
-        },
-      ],
-    };
-    vi.spyOn(storefrontApi, 'get').mockResolvedValue(withPhoto);
+  it('suggests a product sold on WhatsApp from the fortune cookie', async () => {
+    vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
     renderView();
 
-    const cookie = await screen.findByRole('button', { name: 'Partir Kinder' });
-    fireEvent.click(cookie);
-    expect(cookie.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Rellena de chocolate', { selector: '[aria-live] p' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir la galleta' }));
+    const slip = screen.getByText('Hoy te toca').closest('[aria-live]');
+    expect(slip?.textContent).toContain('Kinder');
+    expect(screen.getByRole('button', { name: 'Abrir otra' })).toBeTruthy();
   });
 
   it('offers a retry when the menu cannot load', async () => {

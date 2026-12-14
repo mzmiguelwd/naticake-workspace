@@ -9,6 +9,7 @@ import {
 import type { StorefrontHours } from '../storefront.types';
 import { formatDayHours } from '../storefront.utils';
 import { CookieDoodle } from './Doodles';
+import { ScallopEdge } from './ScallopEdge';
 
 /** Where the kiosk is, on a stamp-edged card, and the opening hours of the coming week. */
 export function VisitSection({ hours }: Readonly<{ hours: StorefrontHours }>) {
@@ -16,9 +17,10 @@ export function VisitSection({ hours }: Readonly<{ hours: StorefrontHours }>) {
     <section
       id={A.visit}
       aria-labelledby="visit-title"
-      className="scroll-mt-20 bg-cream py-16 sm:py-24"
+      className="scroll-mt-24 bg-blush pb-16 sm:pb-24"
     >
-      <div className="mx-auto grid max-w-6xl items-start gap-12 px-5 sm:px-8 md:grid-cols-2">
+      <ScallopEdge className="text-cream" />
+      <div className="mx-auto mt-12 grid max-w-6xl items-start gap-12 px-5 sm:px-8 md:grid-cols-2">
         <div data-reveal className="relative">
           <h2
             id="visit-title"
@@ -26,7 +28,7 @@ export function VisitSection({ hours }: Readonly<{ hours: StorefrontHours }>) {
           >
             {M.visitTitle}
           </h2>
-          <div className="stamp-edge relative mt-6 -rotate-1 bg-blush p-7 [--stamp:12px]">
+          <div className="stamp-edge relative mt-6 -rotate-1 bg-white p-7 [--stamp:12px]">
             <CookieDoodle className="motion-loop absolute -right-2 -top-6 w-16 animate-bob" />
             <address className="not-italic">
               <p className="text-xl font-bold text-berry-ink">{B.place}</p>
@@ -55,7 +57,7 @@ export function VisitSection({ hours }: Readonly<{ hours: StorefrontHours }>) {
                   key={day.date}
                   className={`flex items-baseline justify-between gap-4 rounded-2xl px-4 py-3 ${
                     isToday
-                      ? 'bg-strawberry font-bold text-berry-ink ring-2 ring-white'
+                      ? 'bg-white font-bold text-berry-ink ring-2 ring-berry-ink'
                       : 'text-berry-ink/85'
                   }`}
                 >

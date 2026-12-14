@@ -74,8 +74,3 @@ export function pickFeatured(categories: StorefrontCategory[], count = 3): Store
     .filter((product) => product.imageUrl)
     .slice(0, count);
 }
-
-/** The product that represents a category: the first one with a photo, else the first one. */
-export function pickCategoryHighlight(category: StorefrontCategory): StorefrontProduct | undefined {
-  return category.products.find((product) => product.imageUrl) ?? category.products[0];
-}

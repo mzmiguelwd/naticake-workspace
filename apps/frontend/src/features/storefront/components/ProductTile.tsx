@@ -8,27 +8,19 @@ import { CookieArt } from './CookieArt';
 
 interface ProductTileProps {
   product: StorefrontProduct;
-  /** Position in its list, to stagger the entrance. */
+  /** Position on the shelf, to stagger the entrance when a category is chosen. */
   index: number;
-  /** The category panel is open: the tiles pop in one after the other. */
-  visible: boolean;
 }
 
-/** A product led by its round-cornered photo, with the price as a sticker. */
-export function ProductTile({ product, index, visible }: Readonly<ProductTileProps>) {
+/** A product on the shelf: its photo framed like a label, with the price on a little tag. */
+export function ProductTile({ product, index }: Readonly<ProductTileProps>) {
   return (
     <li
-      className="flex flex-col transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
-      style={
-        {
-          transitionDelay: visible ? `${100 + (index % 8) * 60}ms` : '0ms',
-          opacity: visible ? 1 : 0,
-          transform: visible ? 'none' : 'translateY(16px) scale(0.96)',
-        } as CSSProperties
-      }
+      className="motion-loop flex animate-pop flex-col"
+      style={{ animationDelay: `${(index % 8) * 55}ms` } as CSSProperties}
     >
       <div className="group relative">
-        <div className="aspect-square overflow-hidden rounded-[2rem] bg-white shadow-[0_18px_40px_-24px_rgba(74,29,26,0.45)] ring-1 ring-strawberry/60">
+        <div className="aspect-square overflow-hidden rounded-[1.6rem] bg-white shadow-[0_4px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink">
           {product.imageUrl ? (
             <img
               src={product.imageUrl}
@@ -41,12 +33,12 @@ export function ProductTile({ product, index, visible }: Readonly<ProductTilePro
             <CookieArt className="h-full w-full bg-blush p-8" />
           )}
         </div>
-        <span className="absolute -bottom-3 right-3 -rotate-6 rounded-full bg-strawberry px-3.5 py-1.5 text-sm font-extrabold tabular-nums text-berry-ink shadow-md shadow-berry-ink/20 ring-2 ring-white transition-transform group-hover:rotate-3">
+        <span className="absolute -bottom-3 right-3 -rotate-6 rounded-md bg-strawberry px-3 py-1 text-sm font-extrabold tabular-nums text-berry-ink ring-2 ring-berry-ink transition-transform group-hover:rotate-2">
           {formatPrice(product.price)}
         </span>
       </div>
 
-      <h3 className="mt-6 text-base font-bold leading-snug text-berry-ink">{product.name}</h3>
+      <h4 className="mt-6 text-base font-bold leading-snug text-berry-ink">{product.name}</h4>
       {product.description && (
         <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-berry-ink/70">
           {product.description}

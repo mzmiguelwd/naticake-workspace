@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { LOGIN_ROUTE } from '../../auth/auth.constants';
 import { STOREFRONT_BUSINESS as B, STOREFRONT_MESSAGES as M } from '../storefront.constants';
 import { InstagramGlyph, TikTokGlyph } from './SocialIcons';
-import { WaveEdge } from './WaveEdge';
+import { ScallopEdge } from './ScallopEdge';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -14,7 +14,7 @@ const LINK_CLASS =
 export function StorefrontFooter() {
   return (
     <footer className="bg-strawberry pb-28 text-berry-ink/80 md:pb-14">
-      <WaveEdge flip className="-translate-y-px text-cream" />
+      <ScallopEdge className="text-blush" />
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-10 sm:px-8 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="font-treat text-5xl text-primary">{B.name.toLowerCase()}</p>
