@@ -2,7 +2,6 @@ import { ArrowLeft, LifeBuoy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { LOGIN_MESSAGES as M } from './auth.constants';
-import { PRIVACY_ROUTE } from '../privacy/privacy.constants';
 import { STOREFRONT_ROUTE } from '../storefront/storefront.constants';
 import { LoginForm } from './components/LoginForm';
 
@@ -50,12 +49,6 @@ export function LoginView() {
         {/* Footer */}
         <footer className="mt-8 text-center">
           <p className="text-xs font-medium text-outline">{M.footer(CURRENT_YEAR)}</p>
-          <Link
-            to={PRIVACY_ROUTE}
-            className="mt-1 inline-block text-xs font-medium text-outline underline-offset-2 hover:text-primary hover:underline"
-          >
-            {M.privacy}
-          </Link>
         </footer>
       </div>
     </main>

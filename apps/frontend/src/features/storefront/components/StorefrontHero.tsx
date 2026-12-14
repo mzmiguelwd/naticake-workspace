@@ -69,7 +69,7 @@ export function StorefrontHero({ hours, featured, heroRef }: Readonly<Storefront
               </p>
             )}
 
-            <h1 className="mt-6 max-w-[10ch] font-treat text-[clamp(3.4rem,14vw,7rem)] leading-[0.9] text-white [text-shadow:0_5px_0_rgba(74,29,26,0.28)]">
+            <h1 className="mt-6 max-w-[10ch] font-treat text-[clamp(3.1rem,13vw,6.5rem)] leading-[1.08] text-white [text-shadow:0_5px_0_rgba(74,29,26,0.28)]">
               {B.slogan}
             </h1>
             <p className="mt-5 max-w-sm text-lg leading-relaxed text-white/85">{B.tagline}</p>

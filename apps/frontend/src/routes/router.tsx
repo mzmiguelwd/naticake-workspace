@@ -158,7 +158,8 @@ export const router = createBrowserRouter([
         ],
       },
 
-      // Public for everyone, signed in or not: the storefront (home page) and the privacy policy.
+      // Public for everyone, signed in or not: the storefront (home page) and the privacy policy
+      // (not linked anywhere for now: shared by URL when someone asks for it).
       {
         path: STOREFRONT_ROUTE,
         element: lazyView(() => import('../features/storefront/StorefrontView'), 'StorefrontView'),

@@ -69,7 +69,7 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 - [ ] Observability & basic alerts (error tracking, external `/health` monitor, webhook abuse alerts)
 - [x] `TRUST_PROXY_HOPS=4` behind Vercel + Render, measured from `forwardedHops` in the request logs on the first deploy
 - [x] Login limited per username as well as per IP and username
-- [x] Public privacy policy (`/privacidad`, Ley 1581 de 2012), linked from the login page; the bot can link it from its greeting (`PRIVACY_POLICY_URL`, off for now)
+- [x] Privacy policy at `/privacidad` (Ley 1581 de 2012), reachable by URL and not linked for now; the bot can link it from its greeting (`PRIVACY_POLICY_URL`, off)
 - [ ] Decide where the bot shows the privacy policy (greeting, order confirmation or on request)
 - [x] App error screen that reloads once when a newer version replaced the open one
 

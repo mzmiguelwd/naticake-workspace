@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 
 import { LOGIN_ROUTE } from '../../auth/auth.constants';
-import { PRIVACY_ROUTE } from '../../privacy/privacy.constants';
 import { STOREFRONT_BUSINESS as B, STOREFRONT_MESSAGES as M } from '../storefront.constants';
 import { InstagramGlyph, TikTokGlyph } from './SocialIcons';
 
@@ -10,7 +9,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const LINK_CLASS =
   'rounded underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-container';
 
-/** Brand, social accounts and the quiet links (privacy, staff sign-in). */
+/** Brand, social accounts and the quiet link to the staff sign-in. */
 export function StorefrontFooter() {
   return (
     <footer className="bg-berry-ink pb-28 pt-14 text-white/75 md:pb-14">
@@ -47,9 +46,6 @@ export function StorefrontFooter() {
         <span>
           © {CURRENT_YEAR} {B.name}
         </span>
-        <Link to={PRIVACY_ROUTE} className={LINK_CLASS}>
-          {M.privacy}
-        </Link>
         <Link to={LOGIN_ROUTE} className={LINK_CLASS}>
           {M.staffAccess}
         </Link>

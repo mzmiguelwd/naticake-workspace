@@ -142,9 +142,9 @@ Changes made with the client while preparing the first production release:
   shell; a screen file removed by a new deploy reloads the app once on its own.
 - **Landing by permissions:** after sign-in, roles go to the first screen they can open, so a role
   created by the Admin never lands on "no access".
-- **Privacy:** public `/privacidad` page (Ley 1581 de 2012), linked from the login page. The bot
-  can link it from its greeting with `PRIVACY_POLICY_URL`; it is off for now, to keep ordering
-  short.
+- **Privacy:** `/privacidad` page (Ley 1581 de 2012), reachable by URL and not linked from the
+  app for now. The bot can link it from its greeting with `PRIVACY_POLICY_URL`; it is off, to
+  keep ordering short.
 - **Database checks:** `verify_init.sql` also covers the chat and payment-link triggers, the
   one-open-session and one-active-link indexes, the settings ranges and the default data; a
   duplicated CHECK on `orders.total` was dropped from the init.

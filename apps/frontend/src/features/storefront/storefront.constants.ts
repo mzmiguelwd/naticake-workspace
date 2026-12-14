@@ -8,7 +8,7 @@ export const STOREFRONT_ROUTE = '/';
 export const STOREFRONT_BUSINESS = {
   name: 'Naticake',
   slogan: 'Caigamos en la tentación',
-  tagline: 'Galletas artesanales, recién horneadas, en Cali.',
+  tagline: 'Galletas artesanales en Cali.',
   instagramUrl: 'https://www.instagram.com/naticake___/',
   instagramHandle: '@naticake___',
   tiktokUrl: 'https://www.tiktok.com/@naticake___',
@@ -43,7 +43,6 @@ export const STOREFRONT_MESSAGES = {
   followUs: 'Síguenos',
   instagram: 'Instagram de Naticake',
   tiktok: 'TikTok de Naticake',
-  privacy: 'Política de privacidad',
   staffAccess: 'Acceso del equipo',
   loadFailed: 'No pudimos cargar el menú. Revisa tu conexión y vuelve a intentarlo.',
   retry: 'Reintentar',
