@@ -140,12 +140,15 @@ production held no real data. The production schema is dropped and rebuilt once,
    `INITIAL_ADMIN_*` values set only in that terminal session (never saved to a file), run
    `npm run db:seed --workspace=@naticake/backend`. It creates the first Admin. Sign in and change
    nothing else until step 7 passes.
-5. **Meta:** register the business number in the app (WhatsApp → API Setup; it leaves the
-   WhatsApp Business app on that phone), create a System User token that does not expire, set
-   the privacy policy URL (`/privacidad` on the web app) in App settings → Basic and switch the
-   app to Live. Then point the webhook to
-   `https://naticake-backend.onrender.com/webhooks/whatsapp` with the same
-   `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
+5. **Meta:** for v1.0.0 the bot stays on Meta's test number (only the test phones added in Meta
+   can write to it), and the public page sends customers to the shop's own WhatsApp, attended
+   by hand. Point the webhook to `https://naticake-backend.onrender.com/webhooks/whatsapp` with
+   the same `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`. Moving the bot to the shop's
+   number later means registering it in the app (WhatsApp → API Setup; it leaves the WhatsApp
+   Business app on that phone, unless it goes through Coexistence with a solution provider), a
+   System User token that does not expire, the privacy policy URL (`/privacidad`) in App
+   settings → Basic, switching the app to Live, and the new number in
+   `STOREFRONT_WHATSAPP_NUMBERS` (frontend).
 6. **Supabase Storage:** confirm the bucket `menu-images` exists and is public.
 7. **Smoke test:** sign in, register a test phone in `/dev`, place a WhatsApp order from it and
    pay it by transfer (send any image as the proof, confirm it from Chats); confirm it reaches
@@ -154,7 +157,9 @@ production held no real data. The production schema is dropped and rebuilt once,
    `forwardedHops` equal to `TRUST_PROXY_HOPS` (4, measured on the first deploy); if not, set it to the logged value, or the
    rate limits would key on a proxy instead of each client.
 8. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
-   holder) and checks the opening hours. Until then, the bot says the team will send how to pay.
+   holder), checks the opening hours and the fortune cookie notes, and syncs the WhatsApp
+   catalog. The Dev user is an ordinary user moved to the Dev role with SQL (the UI cannot assign
+   it). Until then, the bot says the team will send how to pay.
 9. **Tag the release** on `main` and publish it on GitHub (Releases -> Draft a new release ->
    choose the tag) with the highlights:
 
