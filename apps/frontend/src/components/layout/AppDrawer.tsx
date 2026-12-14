@@ -34,7 +34,9 @@ export function AppDrawer({
 
       <aside
         aria-label={M.menuLabel}
-        aria-hidden={!isOpen}
+        // inert, not aria-hidden: a closed drawer also drops the focus of the link that closed it,
+        // so nothing focused is ever hidden from screen readers.
+        inert={!isOpen}
         className={`pt-safe pb-safe fixed left-0 top-0 z-70 flex h-dvh w-72 transform flex-col bg-surface shadow-2xl transition-transform duration-300 ease-in-out ${
           isOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
