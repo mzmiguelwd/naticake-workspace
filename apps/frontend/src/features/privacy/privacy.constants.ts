@@ -1,4 +1,4 @@
-/** Public route of the privacy policy. The bot links to it (PRIVACY_POLICY_URL in the backend). */
+/** Public route of the privacy policy. The bot can link to it (PRIVACY_POLICY_URL, optional). */
 export const PRIVACY_ROUTE = '/privacidad';
 
 /**
@@ -69,7 +69,6 @@ export const PRIVACY_MESSAGES = {
       ],
       items: [
         'Meta (WhatsApp), por donde conversamos contigo.',
-        'Google (Gemini), que nos ayuda a entender los mensajes que escribes con tus palabras.',
         'Supabase, Render y Vercel, donde funcionan la aplicación y su base de datos.',
         'Wompi, si pagas en línea.',
       ],

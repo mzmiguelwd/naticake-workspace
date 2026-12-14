@@ -11,12 +11,18 @@ free-form messages. This app replaces that with:
 - **Cocina (KDS):** the kitchen sees today's orders live (Server-Sent Events) and moves them
   through _pendiente → en preparación → listo → entregado_.
 - **WhatsApp bot:** customers order from WhatsApp with buttons, lists and the native WhatsApp
-  cart; an LLM answers free text; staff take over any conversation from an inbox in the app.
+  cart; a first order asks who it is for; an optional LLM assistant (Gemini) answers free text;
+  staff take over any conversation from an inbox in the app and get a push notification when a
+  transfer proof arrives.
 - **Online payments:** a single-use payment link per order (Wompi), confirmed by webhook and
   re-read from the gateway before an order reaches the kitchen.
 - **Bank transfers:** without a gateway, the bot sends the payment instructions, the customer
   sends the receipt, and staff confirm the money in the bank from the chat before the kitchen
   sees it. Receipts stay in WhatsApp: the app keeps no copy.
+- **Public menu:** the home page, drawn like the shop's kiosk, shows the menu with photos and
+  prices, how to order, a fortune cookie that suggests what to try (its notes are edited in
+  Settings), the combos, whether the shop is open and where to find it, with a button to order
+  on WhatsApp. No sign-in needed.
 - **Back office:** orders, customers, catalog, combos, events and fairs, opening hours, staff and
   sales metrics.
 
@@ -78,7 +84,7 @@ flowchart LR
   numbers are stripped from responses when the user may not see them.
 - **Mobile-first UI rules:** a written guide decides page vs panel vs dialog, skeletons, copy and
   16 px inputs ([UI patterns](docs/architecture/ui-patterns.md)).
-- **Quality gate:** 980+ automated tests (Vitest, Supertest); `npm run check` runs format, lint,
+- **Quality gate:** 1,000+ automated tests (Vitest, Supertest); `npm run check` runs format, lint,
   types, tests and build; CI applies migrations and deploys from `main` only, with actions pinned
   to commit SHAs, CodeQL and Dependabot.
 

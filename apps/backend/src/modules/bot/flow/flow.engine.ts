@@ -5,6 +5,7 @@ import type { ToolContext } from '../tools/tools.types.js';
 import { createCartSteps } from './flow.cart.js';
 import { createCheckoutSteps } from './flow.checkout.js';
 import { createMenuSteps } from './flow.menu.js';
+import { isLikelyName } from './flow.names.js';
 import { routeReply, routeText } from './flow.router.js';
 import { createScheduleSteps } from './flow.schedule.js';
 import type { FlowEngineDeps, FlowInput, FlowRuntime, FlowSteps } from './flow.types.js';
@@ -29,7 +30,10 @@ export function createFlowEngine(deps: FlowEngineDeps) {
       flow: context.flow,
       ctx,
       deps,
-      firstName: session.customerName?.split(/\s+/)[0],
+      // A profile name like "." or an emoji is not used to greet.
+      firstName: isLikelyName(session.customerName)
+        ? session.customerName.split(/\s+/)[0]
+        : undefined,
       send: {
         text: (body) => deps.outbound.reply(session, body),
         buttons: (body, buttons) => deps.outbound.buttons(session, body, buttons),

@@ -1,6 +1,6 @@
-import { FORM_CONTROL_CLASS } from '../../../components/ui/FormField';
 import type { EventItem } from '../../events/events.types';
 import { ORDER_FORM_MESSAGES } from './order-form.constants';
+import { FormSelect } from '../../../components/ui/FormSelect';
 
 interface OrderEventFieldProps {
   events: EventItem[];
@@ -23,12 +23,11 @@ export function OrderEventField({
 
   return (
     <div>
-      <select
+      <FormSelect
         id="checkout-event"
         aria-label={ORDER_FORM_MESSAGES.event.label}
         value={selectedEventId}
         onChange={(event) => onChange(event.target.value)}
-        className={FORM_CONTROL_CLASS}
       >
         <option value="">{ORDER_FORM_MESSAGES.event.none}</option>
         {showFallback && <option value={fallbackOption.id}>{fallbackOption.label}</option>}
@@ -37,7 +36,7 @@ export function OrderEventField({
             {item.location ? `${item.name} · ${item.location}` : item.name}
           </option>
         ))}
-      </select>
+      </FormSelect>
       {error && <p className="mt-1 text-xs font-medium text-error">{error}</p>}
     </div>
   );

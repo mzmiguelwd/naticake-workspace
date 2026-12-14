@@ -9,6 +9,11 @@ async function requireCombo(id: string): Promise<ComboDto> {
   return combo;
 }
 
+/** Active combos, for the public storefront. */
+export function listActiveCombos(): Promise<ComboDto[]> {
+  return combosRepository.findMany(true);
+}
+
 export const combosService = {
   list(query: ListCombosQuery): Promise<ComboDto[]> {
     return combosRepository.findMany(query.onlyActive);

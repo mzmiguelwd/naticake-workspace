@@ -392,10 +392,25 @@ CREATE TABLE "business_settings" (
     "paymentWindowMinutes" INTEGER NOT NULL DEFAULT 60,
     "deliveryPolicyText" VARCHAR(300) NOT NULL DEFAULT 'El domicilio lo pagas al recibir, según la tarifa de la app de transporte.',
     "transferInstructions" VARCHAR(500),
+    "fortuneNotes" TEXT[] DEFAULT ARRAY['Hoy la tentación gana.', 'Un antojo a tiempo alegra el día.', 'Se vale pedir dos.', 'Tu yo de mañana te lo agradecerá.', 'Compartir es opcional.']::TEXT[],
     "updatedById" TEXT,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "business_settings_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "push_subscriptions" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "endpoint" TEXT NOT NULL,
+    "p256dh" TEXT NOT NULL,
+    "auth" TEXT NOT NULL,
+    "userAgent" VARCHAR(200),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "push_subscriptions_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -539,6 +554,12 @@ CREATE INDEX "orders_chatSessionId_idx" ON "orders"("chatSessionId");
 -- CreateIndex
 CREATE INDEX "orders_paymentStatus_paymentDueAt_idx" ON "orders"("paymentStatus", "paymentDueAt");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "push_subscriptions_endpoint_key" ON "push_subscriptions"("endpoint");
+
+-- CreateIndex
+CREATE INDEX "push_subscriptions_userId_idx" ON "push_subscriptions"("userId");
+
 -- AddForeignKey
 ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -622,6 +643,9 @@ ALTER TABLE "payment_links" ADD CONSTRAINT "payment_links_orderId_fkey" FOREIGN 
 
 -- AddForeignKey
 ALTER TABLE "business_settings" ADD CONSTRAINT "business_settings_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- ============================================================
 -- Rules Prisma cannot express in schema.prisma. Reference copy: prisma/sql/manual_sql.sql

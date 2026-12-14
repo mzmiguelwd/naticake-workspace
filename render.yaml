@@ -31,10 +31,11 @@ services:
         value: info
       - key: JWT_SECRET
         generateValue: true
-      # Vercel writes the client IP in X-Forwarded-For and Render appends Vercel's: 2 hops.
-      # Confirm with forwardedHops in the request logs (docs/operations/deployment.md).
+      # Measured in production: X-Forwarded-For arrives with 4 addresses. Vercel writes the client
+      # first and the proxies in front of Render append theirs. Re-check forwardedHops in the logs
+      # if the hosting changes (docs/operations/deployment.md).
       - key: TRUST_PROXY_HOPS
-        value: '2'
+        value: '4'
       - key: ALLOWED_ORIGINS
         sync: false
       - key: DATABASE_URL # Supabase: Session pooler (port 5432)
@@ -53,7 +54,8 @@ services:
       # Public URL of this service (catalog images, payment redirects).
       - key: PUBLIC_API_URL
         value: https://naticake-backend.onrender.com
-      # WhatsApp bot (Meta Cloud API). All four credentials or none.
+      # WhatsApp bot (Meta Cloud API). All four credentials or none. For now they belong to Meta's
+      # test number: the public page sends customers to the shop's own WhatsApp, attended by hand.
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
       - key: WHATSAPP_APP_SECRET
@@ -65,11 +67,19 @@ services:
       - key: WHATSAPP_CATALOG_ID
         sync: false
       - key: WHATSAPP_CATALOG_PRODUCT_LINK
-        value: https://naticake-workspace-frontend-three.vercel.app
-      # Linked from the bot's greeting (Ley 1581 de 2012).
-      - key: PRIVACY_POLICY_URL
-        value: https://naticake-workspace-frontend-three.vercel.app/privacidad
-      # Free-text fallback of the bot (Google Gemini).
+        value: https://naticake.app
+      # Staff push notifications (a transfer proof to verify). All three or none.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      # PRIVACY_POLICY_URL (optional) adds a privacy link to the bot's greeting. Left unset on
+      # purpose: the greeting stays short and /privacidad is shared when a customer asks.
+      # Free-text assistant of the bot (Google Gemini). Left unset in production on purpose: the
+      # bot runs the guided menu only, and free text gets the options again. Setting the key turns
+      # the assistant on (then list Google in the privacy policy, features/privacy).
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_THINKING_LEVEL
@@ -78,10 +88,8 @@ services:
       # wompi without them, and the fake gateway in production). Unset: bank transfers.
       - key: PAYMENT_GATEWAY
         sync: false
-      # Simulated checkout for TEST orders only (test phones, Dev role), to demo online payment.
-      # Real customers never get it. Remove it to turn the demo off.
-      - key: TEST_PAYMENT_GATEWAY
-        value: fake
+      # TEST_PAYMENT_GATEWAY=fake (simulated checkout for test orders) is left unset in production
+      # on purpose: test orders follow the same bank transfer flow as real ones. Local only.
       - key: WOMPI_PRIVATE_KEY
         sync: false
       - key: WOMPI_EVENTS_SECRET

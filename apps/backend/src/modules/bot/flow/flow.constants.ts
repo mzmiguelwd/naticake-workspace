@@ -20,6 +20,7 @@ export const FLOW_IDS = {
   cartMore: 'cart:more',
   cartContinue: 'cart:continue',
   cartClear: 'cart:clear',
+  nameFromProfile: 'name:profile',
   confirmYes: 'confirm:yes',
   confirmEdit: 'confirm:edit',
   confirmCancel: 'confirm:cancel',

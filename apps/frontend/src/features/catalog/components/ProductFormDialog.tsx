@@ -23,6 +23,7 @@ import type { Category, Product, ProductPayload } from '../catalog.types';
 import { ProductImageField } from './ProductImageField';
 import { ProductToggleRow } from './ProductToggleRow';
 import { CURRENCY_SYMBOL } from '../../../utils/currency';
+import { FormSelect } from '../../../components/ui/FormSelect';
 
 type ProductFormDialogProps = {
   /** `null` creates a new product. */
@@ -148,13 +149,13 @@ export function ProductFormDialog({
 
         <FormField id="product-category" label={F.category}>
           {(aria) => (
-            <select
+            <FormSelect
               id="product-category"
               {...aria}
               value={form.categoryId}
               onChange={(event) => setField('categoryId', event.target.value)}
               disabled={submitting}
-              className={`${FORM_CONTROL_CLASS} text-base`}
+              className="text-base"
             >
               <option value="">{F.pickCategory}</option>
               {categories.map((category) => (
@@ -162,7 +163,7 @@ export function ProductFormDialog({
                   {category.name}
                 </option>
               ))}
-            </select>
+            </FormSelect>
           )}
         </FormField>
 

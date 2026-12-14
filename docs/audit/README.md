@@ -122,17 +122,18 @@ Changes made with the client while preparing the first production release:
   The proof stays in WhatsApp: only its media id is stored and staff open it streamed from Meta
   without caching. A full confirmation releases the order to the kitchen, tells the customer and
   returns the chat to the bot. Unpaid orders get one reminder and expire.
-- **Simulated checkout for test orders:** `TEST_PAYMENT_GATEWAY=fake` demos online payment in
-  production for test phones and the Dev role; real orders are refused by that gateway.
+- **Simulated checkout for test orders:** `TEST_PAYMENT_GATEWAY=fake` demos online payment for
+  test phones and the Dev role; real orders are refused by that gateway. Production leaves it
+  unset, so test orders follow the real transfer flow.
 - **Bot:** the delivery fee is announced during the order, not only at the end.
 - **PWA and headers:** a real app icon set and manifest; Vercel sends security headers, the CSP
-  as report-only first, and caching rules for hashed assets and the service worker.
-- **Migrations squashed:** production had no real data, so every migration became one `init`
-  (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
+  report-only first and enforced once the live site showed no violations, and caching rules for hashed assets and the service worker.
+- **Migrations squashed:** production had no real data, so every migration (push subscriptions
+  and fortune notes included) became one `init` (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
   the seed and the deploy-time RBAC sync, not in migrations.
 - **Metrics by channel:** sales split into Tienda, WhatsApp and each event (WhatsApp orders were
   counted as store sales); gateway payments read "Pago en línea".
-- **Client IP behind two proxies:** `TRUST_PROXY_HOPS=2` (Vercel, then Render), so rate limits key
+- **Client IP behind two proxies:** `TRUST_PROXY_HOPS=4` (Vercel, then the proxies in front of Render; measured in production), so rate limits key
   on each client instead of on Vercel; logs carry `forwardedHops` (never the addresses) to confirm
   it. Login is also limited per username from any IP, the global limit is 300 requests per minute
   for a shop whose devices share one IP, polling pauses in hidden tabs, and the payment webhooks
@@ -141,11 +142,27 @@ Changes made with the client while preparing the first production release:
   shell; a screen file removed by a new deploy reloads the app once on its own.
 - **Landing by permissions:** after sign-in, roles go to the first screen they can open, so a role
   created by the Admin never lands on "no access".
-- **Privacy:** public `/privacidad` page (Ley 1581 de 2012), linked from the login page and from
-  the bot's greeting (`PRIVACY_POLICY_URL`).
+- **Privacy:** `/privacidad` page (Ley 1581 de 2012), reachable by URL and not linked from the
+  app for now. The bot can link it from its greeting with `PRIVACY_POLICY_URL`; it is off, to
+  keep ordering short.
 - **Database checks:** `verify_init.sql` also covers the chat and payment-link triggers, the
   one-open-session and one-active-link indexes, the settings ranges and the default data; a
   duplicated CHECK on `orders.total` was dropped from the init.
+- **Production scope:** the bot runs the guided menu only (no `GEMINI_API_KEY`) and WhatsApp
+  orders are paid by bank transfer; the Gemini assistant and Wompi are built and shown locally.
+- **Staff notifications:** Web Push alerts when a customer sends a transfer proof, to the roles
+  that verify transfers (test proofs only to Dev), with no customer data on the lock screen;
+  turned on per device from Perfil and off on sign-out.
+- **Public menu:** the home page (`/`) is a storefront for customers, fed by the public
+  `GET /storefront` (only public fields, its own rate limit, a 60-second cache). Staff sign in at
+  `/login`, and the installed app opens there. Its look is the shop's own kiosk (striped awning,
+  gingham, a vitrine of paper tags, a fortune cookie whose notes the Admin edits in Settings), and
+  its WhatsApp links go to Meta's test number locally and to the shop's own WhatsApp in
+  production, attended by hand while the bot runs on the test number.
+- **Customer name:** a first order asks who it is for (a WhatsApp profile name can be "." or an
+  emoji), offering the profile name as a button; the answer is saved with an audit entry.
+- **App icon and forms:** a new icon set with the kiosk identity, and one `FormSelect` for every
+  select inside a form.
 - **Docs:** roadmap, architecture, deployment checklist and test counts brought up to date.
 
 ## Module checklists

@@ -29,7 +29,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `DIRECT_URL`                                                                | Docker                    | dummy         | ✅ 🔒 Supabase pooler         | ✅ 🔒 (migrations)  |
 | `JWT_SECRET`                                                                | ✅ 🔒 your own            | dummy         | auto-generated 🔒             | —                   |
 | `ALLOWED_ORIGINS`                                                           | optional                  | —             | ✅ required (Vercel URL)      | —                   |
-| `TRUST_PROXY_HOPS`                                                          | `0`                       | —             | ✅ required (`2`)             | —                   |
+| `TRUST_PROXY_HOPS`                                                          | `0`                       | —             | ✅ required (`4`)             | —                   |
 | `IMAGE_STORAGE_DRIVER`                                                      | `local` or `supabase`     | —             | `supabase` (required)         | —                   |
 | `IMAGE_STORAGE_LOCAL_DIR`                                                   | optional (`uploads`)      | —             | —                             | —                   |
 | `IMAGE_STORAGE_SUPABASE_URL`                                                | with `supabase`           | —             | ✅                            | —                   |
@@ -40,14 +40,15 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `WHATSAPP_GRAPH_API_VERSION`                                                | optional                  | —             | optional                      | —                   |
 | `WHATSAPP_CATALOG_ID`                                                       | optional                  | —             | ✅                            | —                   |
 | `WHATSAPP_CATALOG_PRODUCT_LINK`                                             | optional (public https)   | —             | ✅                            | —                   |
-| `PRIVACY_POLICY_URL`                                                        | — (public https only)     | —             | ✅ (`/privacidad`)            | —                   |
-| `GEMINI_API_KEY`                                                            | optional 🔒               | —             | ✅ 🔒                         | —                   |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` 🔒, `VAPID_SUBJECT`                 | optional (local pair)     | —             | ✅ (all three or none)        | —                   |
+| `PRIVACY_POLICY_URL`                                                        | — (public https only)     | —             | optional (unset today)        | —                   |
+| `GEMINI_API_KEY`                                                            | optional 🔒               | —             | unset (guided menu only) 🔒   | —                   |
 | `GEMINI_MODEL`, `_FALLBACK_MODELS`, `_THINKING_LEVEL`, `_TIMEOUT_MS`        | optional                  | —             | optional                      | —                   |
 | `PAYMENT_GATEWAY`                                                           | `fake` (or unset)         | —             | `wompi` (when keys exist)     | —                   |
 | `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`                                  | sandbox 🔒                | —             | ✅ 🔒 with `wompi`            | —                   |
 | `WOMPI_API_URL`                                                             | optional                  | —             | optional                      | —                   |
 | `PUBLIC_API_URL`                                                            | your tunnel               | —             | Render URL                    | —                   |
-| `TEST_PAYMENT_GATEWAY` (test orders only)                                   | —                         | —             | `fake` (demo)                 | —                   |
+| `TEST_PAYMENT_GATEWAY` (test orders only)                                   | —                         | —             | unset (local demo only)       | —                   |
 | `RENDER_DEPLOY_HOOK_URL`                                                    | —                         | —             | —                             | ✅ 🔒 (deploy)      |
 | `API_HEALTH_URL` (variable, not secret)                                     | —                         | —             | —                             | ✅ (deploy)         |
 
@@ -63,7 +64,8 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 - `PAYMENT_GATEWAY=wompi` requires both `WOMPI_*` keys; Wompi keys without the gateway are an
   error (keys alone never turn payments on). `PAYMENT_GATEWAY=fake` requires `PUBLIC_API_URL` and
   is refused in production. `TEST_PAYMENT_GATEWAY=fake` (also `PUBLIC_API_URL`) simulates the
-  checkout for test orders only and is allowed in production; real orders never get its links.
+  checkout for test orders only and is allowed in production (real orders never get its links),
+  but production leaves it unset so test orders follow the real transfer flow.
 
 ## Rotating a secret
 

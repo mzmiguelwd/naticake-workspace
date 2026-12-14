@@ -7,6 +7,7 @@ export const HTTP_STATUS = {
   forbidden: 403,
   notFound: 404,
   conflict: 409,
+  gone: 410,
   payloadTooLarge: 413,
   unprocessable: 422,
   tooManyRequests: 429,

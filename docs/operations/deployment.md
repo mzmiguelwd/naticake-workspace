@@ -67,7 +67,7 @@ Migrations run **before** the new code goes live, so every migration must remain
 2. Populate the environment variables marked `sync: false`. The full list, with what each one
    is and where it lives, is in [`environment.md`](environment.md):
    - `DATABASE_URL` and `DIRECT_URL` (Supabase Session pooler, port 5432)
-   - `ALLOWED_ORIGINS` (exact public frontend origins, comma-separated, no path or trailing slash, e.g. `https://naticake-workspace-frontend-three.vercel.app` — never the Render domain; Vercel preview domains are blocked unless explicitly listed)
+   - `ALLOWED_ORIGINS` (exact public frontend origins, comma-separated, no path or trailing slash, e.g. `https://naticake.app` (plus `https://naticake-workspace-frontend-three.vercel.app` while both domains serve the app) — never the Render domain; Vercel preview domains are blocked unless explicitly listed)
    - `IMAGE_STORAGE_SUPABASE_URL` and `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY` (production uses `IMAGE_STORAGE_DRIVER=supabase` and `IMAGE_STORAGE_SUPABASE_BUCKET=menu-images`)
    - WhatsApp, Gemini and payments credentials when those features are turned on
 3. Copy the Deploy Hook URL from **Settings -> Deploy Hook**.
@@ -86,9 +86,9 @@ Migrations run **before** the new code goes live, so every migration must remain
 3. No environment variables (the API path is fixed to `/api`; `vercel.json` rewrites it to Render).
 4. `vercel.json` also sets the security headers (`nosniff`, `X-Frame-Options: DENY`,
    `Referrer-Policy`, `Permissions-Policy`), long-lived caching for the hashed `/assets/*` and
-   no caching for the service worker. The Content Security Policy ships as
-   `Content-Security-Policy-Report-Only`: once the browser console shows no violations on the
-   live site, rename the header to `Content-Security-Policy` to enforce it.
+   no caching for the service worker. The Content Security Policy is enforced. A new external
+   resource (a font, an image host, an API) must be added to it first, or the browser blocks it;
+   to try a change safely, ship it as `Content-Security-Policy-Report-Only` and watch the console.
 
 ---
 
@@ -118,36 +118,48 @@ production held no real data. The production schema is dropped and rebuilt once,
    ```
 
 2. **Render, environment** (see [`environment.md`](environment.md)): database, `ALLOWED_ORIGINS`,
-   `TRUST_PROXY_HOPS=2` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
-   the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID`, `WHATSAPP_CATALOG_PRODUCT_LINK` and
-   `GEMINI_API_KEY` (from a Google Cloud project with billing enabled, so the paid terms apply to
-   customers' messages). `PRIVACY_POLICY_URL` comes from `render.yaml`. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
+   `TRUST_PROXY_HOPS=4` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
+   the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID` and `WHATSAPP_CATALOG_PRODUCT_LINK`.
+   Leave `GEMINI_API_KEY` unset: production runs the guided menu only. To turn the free-text
+   assistant on later, use a key from a Google Cloud project with billing enabled (paid terms for
+   customers' messages) and add Google to the privacy policy. Leave `PRIVACY_POLICY_URL` unset: the greeting stays short and the `/privacidad`
+   page is shared when a customer asks. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
    activates Wompi: WhatsApp orders are paid by bank transfer meanwhile. The client pastes the
-   Wompi keys in Render herself. `TEST_PAYMENT_GATEWAY=fake` comes from `render.yaml`.
+   Wompi keys in Render herself. Leave `TEST_PAYMENT_GATEWAY` unset too: test orders then follow
+   the same transfer flow as real ones.
    If the service still has the old names, rename them with the same values:
    `SUPABASE_URL` → `IMAGE_STORAGE_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` →
    `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` →
    `IMAGE_STORAGE_SUPABASE_BUCKET`. In Vercel, delete `VITE_API_URL` if it is still there.
+   Push notifications: generate the keys once on your machine with
+   `npx web-push generate-vapid-keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+   `VAPID_SUBJECT` (`mailto:` plus a contact email). Without them nobody is notified.
 3. **Merge `develop` into `main`:** the pipeline applies the `init` migration, syncs the RBAC
    catalog, deploys and waits for `/health` to report the new commit.
 4. **Seed once, from your machine:** with the production `DATABASE_URL` / `DIRECT_URL` and the
    `INITIAL_ADMIN_*` values set only in that terminal session (never saved to a file), run
    `npm run db:seed --workspace=@naticake/backend`. It creates the first Admin. Sign in and change
    nothing else until step 7 passes.
-5. **Meta:** register the business number in the app (WhatsApp → API Setup; it leaves the
-   WhatsApp Business app on that phone), create a System User token that does not expire, set
-   the privacy policy URL (`/privacidad` on the web app) in App settings → Basic and switch the
-   app to Live. Then point the webhook to
-   `https://naticake-backend.onrender.com/webhooks/whatsapp` with the same
-   `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
+5. **Meta:** for v1.0.0 the bot stays on Meta's test number (only the test phones added in Meta
+   can write to it), and the public page sends customers to the shop's own WhatsApp, attended
+   by hand. Point the webhook to `https://naticake-backend.onrender.com/webhooks/whatsapp` with
+   the same `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`. Moving the bot to the shop's
+   number later means registering it in the app (WhatsApp → API Setup; it leaves the WhatsApp
+   Business app on that phone, unless it goes through Coexistence with a solution provider), a
+   System User token that does not expire, the privacy policy URL (`/privacidad`) in App
+   settings → Basic, switching the app to Live, and the new number in
+   `STOREFRONT_WHATSAPP_NUMBERS` (frontend).
 6. **Supabase Storage:** confirm the bucket `menu-images` exists and is public.
 7. **Smoke test:** sign in, register a test phone in `/dev`, place a WhatsApp order from it and
-   pay it in the simulated checkout; confirm it reaches Cocina with the `T-` prefix. In the
+   pay it by transfer (send any image as the proof, confirm it from Chats); confirm it reaches
+   Cocina with the `T-` prefix. In the
    Render logs, the `request completed` lines of requests that came through Vercel must show
-   `forwardedHops` equal to `TRUST_PROXY_HOPS` (2); if not, set it to the logged value, or the
+   `forwardedHops` equal to `TRUST_PROXY_HOPS` (4, measured on the first deploy); if not, set it to the logged value, or the
    rate limits would key on a proxy instead of each client.
 8. **Ajustes (app):** the Admin writes the transfer instructions (accounts, Nequi, Bre-B key,
-   holder) and checks the opening hours. Until then, the bot says the team will send how to pay.
+   holder), checks the opening hours and the fortune cookie notes, and syncs the WhatsApp
+   catalog. The Dev user is an ordinary user moved to the Dev role with SQL (the UI cannot assign
+   it). Until then, the bot says the team will send how to pay.
 9. **Tag the release** on `main` and publish it on GitHub (Releases -> Draft a new release ->
    choose the tag) with the highlights:
 
@@ -157,8 +169,8 @@ production held no real data. The production schema is dropped and rebuilt once,
    git push origin v1.0.0
    ```
 
-10. **Headers:** open the live site with the browser console open; with no CSP violations,
-    rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json`.
+10. **Headers:** with the live site open, the browser console must show no Content Security
+    Policy violations (it is enforced since `v1.0.0`).
 11. **Before a demo:** open `/api/health` a minute earlier, because the Free plan sleeps after
     15 idle minutes. Move to Starter before real customers rely on the bot.
 

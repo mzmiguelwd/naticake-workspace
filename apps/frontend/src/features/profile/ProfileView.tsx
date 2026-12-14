@@ -3,6 +3,9 @@ import { BriefcaseBusiness, CalendarDays, Clock3 } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ErrorState } from '../../components/ui/states/ErrorState';
 import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
+import { useCan } from '../auth/auth.store';
+import { NotificationsCard } from '../notifications/NotificationsCard';
+import { TRANSFER_VERIFY_PERMISSION } from '../transfer-payments/transfer-payments.constants';
 import { useProfile } from './profile.hooks';
 import { BOGOTA_TIME_ZONE } from '../../utils/date';
 import { getInitials } from '../../utils/text';
@@ -25,6 +28,8 @@ function formatDate(date: string | null): string {
 /** The signed-in user's account: identity, status, role and activity. */
 export function ProfileView() {
   const { profile, isLoading, error, retry } = useProfile();
+  // Today the only notification is a transfer proof to verify.
+  const canVerifyTransfers = useCan(TRANSFER_VERIFY_PERMISSION);
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-24">
@@ -143,6 +148,8 @@ export function ProfileView() {
               </div>
             </dl>
           </section>
+
+          {canVerifyTransfers && <NotificationsCard />}
         </div>
       )}
     </div>

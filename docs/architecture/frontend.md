@@ -12,7 +12,7 @@
   - Workbox precaches static assets (`js, css, html, ico, png, svg, woff2`) with `navigateFallback: 'index.html'` and `navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//]`.
 - **Routing & Code Splitting:** `react-router-dom` (`createBrowserRouter`). Every route view in `src/routes/router.tsx` is lazy-loaded through a typed `lazyView` wrapper (`React.lazy<ComponentType>` + `<Suspense>`), eliminating oversized bundle warnings and speeding up initial PWA load.
 - **State Management:** Zustand (`auth.store.ts`) kept strictly in memory (no `localStorage` or `sessionStorage` persistence for tokens).
-- **Testing:** Vitest (50 frontend tests passing across hooks, API client, navigation, catalog utils, dev tools, and auth store).
+- **Testing:** Vitest + Testing Library (220+ frontend tests: feature utils, hooks, the API client, navigation, the auth store and screen tests such as Caja, Cocina, Métricas and the public page).
 
 ---
 
@@ -29,16 +29,20 @@ apps/frontend/src/
 │   ├── pos/                 # Caja: checkout, manual entry, today's orders
 │   ├── kitchen/             # Cocina (KDS) with live updates over SSE
 │   ├── chats/               # WhatsApp inbox (human handoff)
+│   ├── transfer-payments/   # Verify a bank transfer proof from the chat
 │   ├── orders/              # Order history, detail panel, dialogs, order-form/ shared with the checkout
 │   ├── customers/           # Customer directory and history
 │   ├── catalog/             # Categories, products, images
 │   ├── combos/              # POS combos
 │   ├── events/              # Fairs and events
 │   ├── metrics/             # Sales analytics
-│   ├── settings/            # Opening hours, exceptions, bot settings
+│   ├── settings/            # Opening hours, exceptions, bot settings, fortune cookie notes
 │   ├── users/               # Staff accounts
 │   ├── dev/                 # Test phones and API status (developer role)
 │   ├── profile/             # The signed-in user
+│   ├── notifications/       # Push notifications per device (Web Push)
+│   ├── storefront/          # Public home page (/): menu, fortune cookie, order on WhatsApp
+│   ├── privacy/             # Privacy policy (/privacidad)
 │   └── error/               # Not found, access denied
 ├── hooks/                   # useRequest, usePolling, useInterval, usePanelParam, useDebounce…
 ├── lib/                     # HTTP client, ApiError, HTTP statuses, toasts, scroll lock

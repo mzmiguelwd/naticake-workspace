@@ -153,8 +153,11 @@ export async function getSalesSeriesRaw(
 ): Promise<SalesSeriesRow[]> {
   return executor.$queryRaw<SalesSeriesRow[]>`
     SELECT
+      -- "createdAt" is a UTC timestamp without time zone: read it as UTC first, then convert
+      -- it to Bogota. A single AT TIME ZONE would treat it as Bogota time and move every
+      -- order made after 7 p.m. to the next day.
       TO_CHAR(
-        DATE_TRUNC(${groupBy}, "createdAt" AT TIME ZONE 'America/Bogota'),
+        DATE_TRUNC(${groupBy}, ("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Bogota'),
         'YYYY-MM-DD'
       ) AS "bucket",
       COUNT(*)::int AS "ordersCount",

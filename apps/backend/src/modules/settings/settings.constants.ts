@@ -10,6 +10,9 @@ export const SETTINGS_LIMITS = {
   deliveryPolicyMax: 300,
   transferInstructionsMin: 10,
   transferInstructionsMax: 500,
+  fortuneNotesMax: 12,
+  fortuneNoteMin: 3,
+  fortuneNoteMax: 80,
   paymentWindowMin: 10,
   paymentWindowMax: 1440,
   /** Days of resolved schedule returned to the settings screen. */

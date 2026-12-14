@@ -1,8 +1,8 @@
-import { LifeBuoy } from 'lucide-react';
+import { ArrowLeft, LifeBuoy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { LOGIN_MESSAGES as M } from './auth.constants';
-import { PRIVACY_ROUTE } from '../privacy/privacy.constants';
+import { STOREFRONT_ROUTE } from '../storefront/storefront.constants';
 import { LoginForm } from './components/LoginForm';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -11,6 +11,14 @@ const CURRENT_YEAR = new Date().getFullYear();
 export function LoginView() {
   return (
     <main className="relative z-10 flex w-full flex-1 flex-col items-center justify-center p-4">
+      {/* Way back to the public menu, also from the installed app (no browser back button). */}
+      <Link
+        to={STOREFRONT_ROUTE}
+        className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {M.storefront}
+      </Link>
       <div className="mx-auto flex w-full max-w-sm flex-col items-center justify-center animate-in fade-in slide-in-from-bottom-4 duration-500">
         {/* Header and brand title */}
         <div className="mb-7 flex w-full flex-col items-center text-center">
@@ -41,12 +49,6 @@ export function LoginView() {
         {/* Footer */}
         <footer className="mt-8 text-center">
           <p className="text-xs font-medium text-outline">{M.footer(CURRENT_YEAR)}</p>
-          <Link
-            to={PRIVACY_ROUTE}
-            className="mt-1 inline-block text-xs font-medium text-outline underline-offset-2 hover:text-primary hover:underline"
-          >
-            {M.privacy}
-          </Link>
         </footer>
       </div>
     </main>

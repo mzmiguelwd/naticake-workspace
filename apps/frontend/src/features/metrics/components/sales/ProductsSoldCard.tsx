@@ -42,8 +42,14 @@ export function ProductsSoldCard({ products }: Readonly<{ products: TopProductMe
           <li key={product.productId} className="flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span className="truncate font-bold text-on-surface">{product.productName}</span>
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-on-surface-variant">
-                {M.line(product.unitsSold, formatCop(product.grossAmount))}
+              {/* The value being sorted by leads, in bold; the other one follows. */}
+              <span className="flex shrink-0 items-baseline gap-2 text-xs tabular-nums text-on-surface-variant">
+                <span className={sort === 'units' ? 'text-sm font-bold text-on-surface' : ''}>
+                  {M.units(product.unitsSold)}
+                </span>
+                <span className={sort === 'revenue' ? 'text-sm font-bold text-on-surface' : ''}>
+                  {formatCop(product.grossAmount)}
+                </span>
               </span>
             </div>
             <MetricBar

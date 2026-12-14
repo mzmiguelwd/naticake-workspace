@@ -6,6 +6,8 @@ export interface BusinessSettingsView {
   deliveryPolicyText: string;
   /** Bank accounts and steps for transfers; null: the team sends them by hand. */
   transferInstructions: string | null;
+  /** What the fortune cookie of the public page says next to its suggestion. */
+  fortuneNotes: string[];
   updatedAt: Date;
 }
 

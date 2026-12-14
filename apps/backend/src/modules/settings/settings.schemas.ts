@@ -17,6 +17,8 @@ const VALIDATION_MESSAGES = {
   policyMin: `Escribe al menos ${SETTINGS_LIMITS.deliveryPolicyMin} caracteres.`,
   policyMax: `Máximo ${SETTINGS_LIMITS.deliveryPolicyMax} caracteres.`,
   instructionsRange: `Las instrucciones de pago deben tener entre ${SETTINGS_LIMITS.transferInstructionsMin} y ${SETTINGS_LIMITS.transferInstructionsMax} caracteres, o quedar vacías.`,
+  fortuneNotesCount: `Escribe entre 1 y ${SETTINGS_LIMITS.fortuneNotesMax} frases.`,
+  fortuneNoteRange: `Cada frase debe tener entre ${SETTINGS_LIMITS.fortuneNoteMin} y ${SETTINGS_LIMITS.fortuneNoteMax} caracteres.`,
   emptyUpdate: 'Debes enviar al menos un campo para actualizar.',
 } as const;
 
@@ -121,6 +123,18 @@ export const updateBusinessSettingsSchema = z
       )
       .transform((text) => text || null)
       .nullable()
+      .optional(),
+    // Public page: what the fortune cookie says next to the suggested product.
+    fortuneNotes: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(SETTINGS_LIMITS.fortuneNoteMin, VALIDATION_MESSAGES.fortuneNoteRange)
+          .max(SETTINGS_LIMITS.fortuneNoteMax, VALIDATION_MESSAGES.fortuneNoteRange),
+      )
+      .min(1, VALIDATION_MESSAGES.fortuneNotesCount)
+      .max(SETTINGS_LIMITS.fortuneNotesMax, VALIDATION_MESSAGES.fortuneNotesCount)
       .optional(),
   })
   .refine((input) => Object.keys(input).length > 0, VALIDATION_MESSAGES.emptyUpdate);

@@ -7,7 +7,7 @@ Business configuration edited by the Admin from the app and read by the WhatsApp
 All routes require authentication and `settings:manage` (Admin bypasses).
 
 - `GET /api/settings/business`: Returns `settings`, the 7 `weeklyHours` rules (`HH:mm`), `exceptions` from today onward, and `upcoming` (the resolved schedule for the next 14 days, exactly what the bot applies).
-- `PATCH /api/settings/business`: Partially updates `botEnabled`, `paymentWindowMinutes` (10–1440: the link's validity or the time to send a transfer proof), `deliveryPolicyText` (5–300 chars) and `transferInstructions` (10–500 chars, blank clears them). Records `updatedById`.
+- `PATCH /api/settings/business`: Partially updates `botEnabled`, `paymentWindowMinutes` (10–1440: the link's validity or the time to send a transfer proof), `deliveryPolicyText` (5–300 chars) `transferInstructions` (10–500 chars, blank clears them) and `fortuneNotes` (1–12 notes of 3–80 chars: what the fortune cookie of the public page says). Records `updatedById`.
 - `PUT /api/settings/business/hours`: Replaces the weekly schedule. Body `{ days: [{ weekday, isOpen, opensAt, closesAt }] }` with exactly 7 unique weekdays (0 = Sunday).
 - `PUT /api/settings/business/exceptions/:date`: Creates or replaces the exception for a local date (`YYYY-MM-DD`). Body `{ isOpen, opensAt?, closesAt?, note? }`; times are required when `isOpen`.
 - `DELETE /api/settings/business/exceptions/:date`: Removes an exception (`404 HOURS_EXCEPTION_NOT_FOUND` if none).

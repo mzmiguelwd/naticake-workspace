@@ -28,7 +28,8 @@ export default defineConfig({
           },
           { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
         ],
-        start_url: '/',
+        // The installed app is for the staff: it opens at sign-in (which skips to their screen).
+        start_url: '/login',
         scope: '/',
         display: 'standalone',
         background_color: '#fff8f6',
@@ -39,6 +40,8 @@ export default defineConfig({
         navigateFallback: 'index.html',
         runtimeCaching: [],
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
+        // Staff push notifications: show them and open the chat when tapped (public/push-sw.js).
+        importScripts: ['push-sw.js'],
       },
       devOptions: {
         enabled: false,

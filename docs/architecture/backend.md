@@ -75,6 +75,8 @@ apps/backend/
     │   ├── bot/                # Guided flow, LLM fallback, tools, inbox and handoff
     │   ├── online-payments/    # Payment links (Wompi or simulated checkout) and webhook
     │   ├── transfer-payments/  # Bank transfers verified from the chat
+    │   ├── storefront/         # Public menu, combos and hours for the home page (no sign-in)
+    │   ├── push/               # Staff push notifications (Web Push): a transfer proof to verify
     │   └── orders/             # Core transactional engine
     │       ├── creation/       # Order creation, schedule/prep validation, initial payments
     │       ├── editing/        # Partial order updates + OrderAuditLog
@@ -273,6 +275,8 @@ Paths are backend-internal (frontend prepends `/api`).
 | Module        | Key Routes                                                                                                                             | Access / Permission                                                                                |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `health`      | `GET /health`                                                                                                                          | Public                                                                                             |
+| `push`        | `GET /push/config`, `POST/DELETE /push/subscriptions`                                                                                  | `authenticate` (any staff member; recipients are filtered on send)                                 |
+| `storefront`  | `GET /storefront`                                                                                                                      | Public (own rate limit, 60 s cache)                                                                |
 | `auth`        | `POST /auth/login`, `/auth/refresh`, `/auth/logout`; `GET /auth/me`                                                                    | Public / `authenticate`                                                                            |
 | `users`       | `GET/POST /users`, `PATCH /users/:id`, `GET /users/roles`                                                                              | `users:manage`                                                                                     |
 | `test-phones` | `GET/POST /test-phones`, `PATCH/DELETE /test-phones/:phone`                                                                            | `dev:access`                                                                                       |

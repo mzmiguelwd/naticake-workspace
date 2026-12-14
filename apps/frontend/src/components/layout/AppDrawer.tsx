@@ -1,6 +1,7 @@
-import { LogOut, X } from 'lucide-react';
+import { LogOut, Store, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
+import { STOREFRONT_ROUTE } from '../../features/storefront/storefront.constants';
 import type { NavGroup } from '../../routes/navigation';
 import { LAYOUT_MESSAGES as M } from './layout.messages';
 import { NAV_ICONS } from './nav-icons';
@@ -34,7 +35,9 @@ export function AppDrawer({
 
       <aside
         aria-label={M.menuLabel}
-        aria-hidden={!isOpen}
+        // inert, not aria-hidden: a closed drawer also drops the focus of the link that closed it,
+        // so nothing focused is ever hidden from screen readers.
+        inert={!isOpen}
         className={`pt-safe pb-safe fixed left-0 top-0 z-70 flex h-dvh w-72 transform flex-col bg-surface shadow-2xl transition-transform duration-300 ease-in-out ${
           isOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
@@ -92,7 +95,15 @@ export function AppDrawer({
             </div>
           ))}
 
-          <div className="mt-auto border-t border-surface-variant/30 pt-4">
+          <div className="mt-auto flex flex-col gap-1 border-t border-surface-variant/30 pt-4">
+            <NavLink
+              to={STOREFRONT_ROUTE}
+              onClick={onClose}
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-high/70 hover:text-on-surface"
+            >
+              <Store className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {M.storefront}
+            </NavLink>
             <button
               type="button"
               onClick={onLogout}
