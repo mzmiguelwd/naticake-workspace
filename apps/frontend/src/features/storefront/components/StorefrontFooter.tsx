@@ -17,7 +17,7 @@ export function StorefrontFooter() {
       <ScallopEdge className="text-blush" />
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-10 sm:px-8 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="font-treat text-5xl text-primary">{B.name.toLowerCase()}</p>
+          <p className="font-treat text-5xl text-primary">{B.name}</p>
           <p className="mt-2 text-berry-ink/80">{B.slogan}</p>
         </div>
 

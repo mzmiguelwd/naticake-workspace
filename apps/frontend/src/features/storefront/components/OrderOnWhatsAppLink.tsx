@@ -9,7 +9,7 @@ const SIZE = {
   regular:
     'h-13 px-7 shadow-[0_5px_0_0_rgba(74,29,26,0.95)] ring-2 ring-berry-ink active:translate-y-1 active:shadow-none',
   /** Inside the dock, which already has the outline. */
-  compact: 'h-12 px-4 active:scale-95',
+  compact: 'h-12 gap-2 whitespace-nowrap px-4 text-[0.95rem] active:scale-95',
 } as const;
 
 export function OrderOnWhatsAppLink({
@@ -21,7 +21,7 @@ export function OrderOnWhatsAppLink({
       href={whatsappOrderUrl()}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center justify-center gap-2.5 rounded-full bg-primary text-base font-bold text-white transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${SIZE[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full bg-primary font-bold text-white transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${SIZE[size]} ${className}`}
     >
       <MessageCircle className="h-5 w-5" aria-hidden="true" />
       {M.orderOnWhatsApp}

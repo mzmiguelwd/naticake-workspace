@@ -115,7 +115,7 @@ export function StorefrontDock() {
             aria-controls="storefront-sections"
             aria-label={open ? M.closeNav : M.openNav}
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full px-4 font-bold text-berry-ink transition-colors hover:bg-blush focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40"
+            className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.95rem] font-bold text-berry-ink transition-colors hover:bg-blush focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40"
           >
             {open ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -124,7 +124,7 @@ export function StorefrontDock() {
             )}
             <span aria-hidden="true">{M.sections}</span>
           </button>
-          <OrderOnWhatsAppLink size="compact" className="flex-1" />
+          <OrderOnWhatsAppLink size="compact" className="min-w-0 flex-1" />
         </div>
       </div>
     </div>

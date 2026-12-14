@@ -19,7 +19,7 @@ export function StorefrontHeader() {
           href="#top"
           className="relative mt-6 block rounded-2xl bg-white px-6 pb-2 pt-1.5 font-treat text-[2rem] leading-none text-primary shadow-[0_5px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50"
         >
-          {B.name.toLowerCase()}
+          {B.name}
           {/* Nails holding the strings */}
           <span
             aria-hidden="true"
