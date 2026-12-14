@@ -1,6 +1,11 @@
 import { formatCurrency } from '../../utils/currency';
 import { STOREFRONT_BUSINESS, STOREFRONT_MESSAGES as M } from './storefront.constants';
-import type { StorefrontDay, StorefrontHours } from './storefront.types';
+import type {
+  StorefrontCategory,
+  StorefrontDay,
+  StorefrontHours,
+  StorefrontProduct,
+} from './storefront.types';
 
 const TIME_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   hour: 'numeric',
@@ -60,4 +65,12 @@ export function formatPrice(amount: number): string {
 /** Anchor of a category section, for the menu navigation. */
 export function categoryAnchor(id: number): string {
   return `categoria-${id}`;
+}
+
+/** The first products with a photo, for the hero (the menu's own order: categories first). */
+export function pickFeatured(categories: StorefrontCategory[], count = 3): StorefrontProduct[] {
+  return categories
+    .flatMap((category) => category.products)
+    .filter((product) => product.imageUrl)
+    .slice(0, count);
 }

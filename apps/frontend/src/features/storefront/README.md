@@ -9,12 +9,15 @@ a shared link. No sign-in.
   accounts, WhatsApp number, location and Maps link). Edit them there when they change.
 - **Order button:** opens WhatsApp with the first message written; the order bot answers.
   Store-only products are listed with "Solo en el local".
-- **Design:** the brand palette. A berry hero with the slogan in Shrikhand (`--font-treat`), a
-  berry glaze dripping into the menu, photo-led products with the price as a pink sticker and
-  combos as tear-off coupons. Deep berry (`--color-berry-ink`) and blush (`--color-blush`) are the
-  only additions to the app's tokens.
-- **Motion (made for phones):** the glaze drips once on load; sections and products rise in as
-  they scroll into view, a row at a time, with the price sticker landing just after its photo
+- **Design:** the brand palette. A berry hero with the slogan in Shrikhand (`--font-treat`) and
+  real product photos served as round cookies on a plate (`HeroShowcase`, the first products with
+  a photo; an illustrated cookie when there are none), ending in a scalloped edge like a cake
+  plate's paper. Below, photo-led products with the price as a pink sticker and combos as
+  tear-off coupons. Deep berry (`--color-berry-ink`) and blush (`--color-blush`) are the only
+  additions to the app's tokens.
+- **Motion (made for phones):** the hero photos pop in one after another and drift at different
+  speeds while scrolling (`useScrollParallax`); sections and products rise in as they scroll
+  into view, a row at a time, with the price sticker landing just after its photo
   (`useScrollReveal`, `[data-reveal]` in `index.css`); the order button slides up once the hero
-  scrolls away. Everything stays still with reduced motion.
+  scrolls away. Nothing moves with reduced motion.
 - The staff app lives at `/login` and the routes behind it; the footer links there quietly.

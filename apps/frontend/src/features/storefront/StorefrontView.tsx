@@ -3,7 +3,6 @@ import { useCallback, useRef } from 'react';
 import { useRequest } from '../../hooks/useRequest';
 import { CategoryNav } from './components/CategoryNav';
 import { CombosStrip } from './components/CombosStrip';
-import { GlazeDrip } from './components/GlazeDrip';
 import { MenuSections } from './components/MenuSections';
 import { OrderOnWhatsAppLink } from './components/OrderOnWhatsAppLink';
 import { StorefrontFooter } from './components/StorefrontFooter';
@@ -12,6 +11,7 @@ import { VisitSection } from './components/VisitSection';
 import { storefrontApi } from './storefront.api';
 import { STOREFRONT_MESSAGES as M } from './storefront.constants';
 import { useScrolledPast, useScrollReveal } from './storefront.hooks';
+import { pickFeatured } from './storefront.utils';
 
 const SKELETON_TILES = 8;
 
@@ -45,8 +45,11 @@ export function StorefrontView() {
 
   return (
     <div ref={pageRef} className="min-h-dvh bg-surface font-body text-on-surface">
-      <StorefrontHero hours={data?.hours ?? null} heroRef={heroRef} />
-      <GlazeDrip />
+      <StorefrontHero
+        hours={data?.hours ?? null}
+        featured={data ? pickFeatured(data.categories) : []}
+        heroRef={heroRef}
+      />
 
       <main id="menu" className="scroll-mt-4" aria-busy={isLoading}>
         {data && <CategoryNav categories={data.categories} />}

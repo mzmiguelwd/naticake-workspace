@@ -10,6 +10,7 @@ export const LAYOUT_MESSAGES = {
   goHome: 'Ir a la vista principal',
   goProfile: 'Ir al perfil de usuario',
   online: 'En línea',
+  storefront: 'Ver el menú público',
   logout: 'Cerrar sesión',
   loggingOut: 'Cerrando sesión…',
   waitingChats: (count: number) => `: ${count} esperando respuesta`,
