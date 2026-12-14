@@ -54,9 +54,8 @@ services:
       # Public URL of this service (catalog images, payment redirects).
       - key: PUBLIC_API_URL
         value: https://naticake-backend.onrender.com
-      # WhatsApp bot (Meta Cloud API). All four credentials or none. Unset in production for now:
-      # the shop attends its own WhatsApp by hand, and the bot is tested locally
-      # (docs/operations/local-whatsapp.md). Without them the bot and catalog sync stay off.
+      # WhatsApp bot (Meta Cloud API). All four credentials or none. For now they belong to Meta's
+      # test number: the public page sends customers to the shop's own WhatsApp, attended by hand.
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
       - key: WHATSAPP_APP_SECRET
@@ -69,8 +68,7 @@ services:
         sync: false
       - key: WHATSAPP_CATALOG_PRODUCT_LINK
         value: https://naticake.app
-      # Staff push notifications (a transfer proof to verify). All three or none. They only fire
-      # for proofs the bot receives, so they are unset in production while the bot is off.
+      # Staff push notifications (a transfer proof to verify). All three or none.
       - key: VAPID_PUBLIC_KEY
         sync: false
       - key: VAPID_PRIVATE_KEY
