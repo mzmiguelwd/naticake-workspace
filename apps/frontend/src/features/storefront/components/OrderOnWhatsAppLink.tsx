@@ -10,7 +10,7 @@ export function OrderOnWhatsAppLink({ className = '' }: Readonly<{ className?: s
       href={whatsappOrderUrl()}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex h-13 items-center justify-center gap-2.5 rounded-full bg-tertiary px-7 text-base font-bold text-on-tertiary shadow-lg shadow-black/20 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-caramel/60 active:translate-y-0 ${className}`}
+      className={`inline-flex h-13 items-center justify-center gap-2.5 rounded-full bg-tertiary px-7 text-base font-bold text-on-tertiary shadow-lg shadow-berry-ink/25 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary-container active:translate-y-0 ${className}`}
     >
       <MessageCircle className="h-5 w-5" aria-hidden="true" />
       {M.orderOnWhatsApp}

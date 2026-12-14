@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { LOGIN_MESSAGES as M } from './auth.constants';
 import { PRIVACY_ROUTE } from '../privacy/privacy.constants';
+import { STOREFRONT_ROUTE } from '../storefront/storefront.constants';
 import { LoginForm } from './components/LoginForm';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -46,6 +47,12 @@ export function LoginView() {
             className="mt-1 inline-block text-xs font-medium text-outline underline-offset-2 hover:text-primary hover:underline"
           >
             {M.privacy}
+          </Link>
+          <Link
+            to={STOREFRONT_ROUTE}
+            className="mt-1 block text-xs font-medium text-outline underline-offset-2 hover:text-primary hover:underline"
+          >
+            {M.storefront}
           </Link>
         </footer>
       </div>

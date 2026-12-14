@@ -1,10 +1,10 @@
-/** Melted chocolate running off the hero into the menu. */
-export function ChocolateDrip() {
+/** Berry glaze running off the hero into the menu. */
+export function GlazeDrip() {
   return (
     <svg
       viewBox="0 0 1440 120"
       preserveAspectRatio="none"
-      className="storefront-drip -mt-px block h-14 w-full text-choco sm:h-20"
+      className="storefront-drip -mt-px block h-14 w-full text-primary sm:h-20"
       aria-hidden="true"
       focusable="false"
     >

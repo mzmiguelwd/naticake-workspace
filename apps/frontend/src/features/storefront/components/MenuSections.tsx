@@ -14,14 +14,15 @@ export function MenuSections({ categories }: Readonly<{ categories: StorefrontCa
           className="scroll-mt-20"
         >
           <h2
+            data-reveal
             id={`${categoryAnchor(category.id)}-title`}
             className="mb-8 font-treat text-4xl text-primary sm:text-5xl"
           >
             {category.name}
           </h2>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-            {category.products.map((product) => (
-              <ProductTile key={product.id} product={product} />
+            {category.products.map((product, index) => (
+              <ProductTile key={product.id} product={product} index={index} />
             ))}
           </ul>
         </section>

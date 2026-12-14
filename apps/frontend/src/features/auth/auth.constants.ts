@@ -39,6 +39,7 @@ export const LOGIN_MESSAGES = {
   help: { line1: '¿Problemas para acceder?', line2: 'Contacta a un administrador.' },
   footer: (year: number) => `Naticake Pastelería · ${year}`,
   privacy: 'Política de privacidad',
+  storefront: 'Ver el menú de Naticake',
   username: 'Usuario',
   usernamePlaceholder: 'Ingresa tu usuario',
   password: 'Contraseña',

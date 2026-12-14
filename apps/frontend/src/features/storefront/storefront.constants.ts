@@ -13,7 +13,8 @@ export const STOREFRONT_BUSINESS = {
   instagramHandle: '@naticake___',
   tiktokUrl: 'https://www.tiktok.com/@naticake___',
   tiktokHandle: '@naticake___',
-  whatsappNumber: '573000000000',
+  // Meta's test number for now; the client's number once it moves to the WhatsApp API.
+  whatsappNumber: '15556436797',
   whatsappGreeting: 'Hola Naticake, quiero hacer un pedido 🍪',
   place: 'Centro Comercial Jardín Plaza',
   placeDetail: 'Plazoleta de H&M, frente al local de Vélez',
