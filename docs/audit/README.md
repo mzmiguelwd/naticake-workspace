@@ -126,7 +126,7 @@ Changes made with the client while preparing the first production release:
   production for test phones and the Dev role; real orders are refused by that gateway.
 - **Bot:** the delivery fee is announced during the order, not only at the end.
 - **PWA and headers:** a real app icon set and manifest; Vercel sends security headers, the CSP
-  as report-only first, and caching rules for hashed assets and the service worker.
+  report-only first and enforced once the live site showed no violations, and caching rules for hashed assets and the service worker.
 - **Migrations squashed:** production had no real data, so every migration became one `init`
   (`20261213000000_init`) and the production schema is rebuilt once. Permission grants live in
   the seed and the deploy-time RBAC sync, not in migrations.

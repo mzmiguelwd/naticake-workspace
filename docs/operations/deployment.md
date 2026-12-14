@@ -86,9 +86,9 @@ Migrations run **before** the new code goes live, so every migration must remain
 3. No environment variables (the API path is fixed to `/api`; `vercel.json` rewrites it to Render).
 4. `vercel.json` also sets the security headers (`nosniff`, `X-Frame-Options: DENY`,
    `Referrer-Policy`, `Permissions-Policy`), long-lived caching for the hashed `/assets/*` and
-   no caching for the service worker. The Content Security Policy ships as
-   `Content-Security-Policy-Report-Only`: once the browser console shows no violations on the
-   live site, rename the header to `Content-Security-Policy` to enforce it.
+   no caching for the service worker. The Content Security Policy is enforced. A new external
+   resource (a font, an image host, an API) must be added to it first, or the browser blocks it;
+   to try a change safely, ship it as `Content-Security-Policy-Report-Only` and watch the console.
 
 ---
 
@@ -159,8 +159,8 @@ production held no real data. The production schema is dropped and rebuilt once,
    git push origin v1.0.0
    ```
 
-10. **Headers:** open the live site with the browser console open; with no CSP violations,
-    rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `vercel.json`.
+10. **Headers:** with the live site open, the browser console must show no Content Security
+    Policy violations (it is enforced since `v1.0.0`).
 11. **Before a demo:** open `/api/health` a minute earlier, because the Free plan sleeps after
     15 idle minutes. Move to Starter before real customers rely on the bot.
 

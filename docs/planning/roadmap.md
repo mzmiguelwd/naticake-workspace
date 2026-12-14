@@ -63,7 +63,7 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 - [x] Customer retention report (`GET /reports/retention`)
 - [x] Preparation time metrics (`GET /reports/preparation-times`)
 - [x] Security headers on the frontend (Vercel) and the API (`helmet`)
-- [ ] Enforce the frontend Content Security Policy (shipped report-only)
+- [x] Enforce the frontend Content Security Policy (report-only first; no violations on the live site)
 - [ ] Scheduled `maintenance.purge-test-data` job
 - [ ] Observability & basic alerts (error tracking, external `/health` monitor, webhook abuse alerts)
 - [x] `TRUST_PROXY_HOPS=4` behind Vercel + Render, measured from `forwardedHops` in the request logs on the first deploy
