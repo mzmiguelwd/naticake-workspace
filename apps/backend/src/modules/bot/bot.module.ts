@@ -5,6 +5,7 @@ import type { Logger } from 'pino';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 import { requestContextStore } from '../../shared/context/index.js';
+import { setCustomerNameFromChat } from '../customers/index.js';
 import type { OrderCustomerNotifier } from '../online-payments/index.js';
 import { claimReadyNotice, releaseReadyNotice } from '../orders/index.js';
 import { settingsService } from '../settings/index.js';
@@ -170,6 +171,12 @@ export function createBotRuntime({
     privacyPolicyUrl,
     tools: toolDependencies,
     getDeliveryPolicy: async () => (await settingsService.getSettings()).deliveryPolicyText,
+    customerNames: {
+      needsName: async (session) =>
+        (await botRepository.countCustomerOrders(session.customerPhone, session.isTest)) === 0,
+      saveName: (session, name) =>
+        setCustomerNameFromChat({ phone: session.customerPhone, isTest: session.isTest, name }),
+    },
     logger: botLogger,
   });
 

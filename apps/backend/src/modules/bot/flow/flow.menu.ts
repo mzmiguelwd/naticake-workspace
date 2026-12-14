@@ -64,6 +64,8 @@ export function createMenuSteps(rt: FlowRuntime, steps: FlowSteps): MenuSteps {
           return steps.showDays(prefix);
         case 'choosing_time':
           return context.flow.day ? steps.showTimes(context.flow.day) : steps.showDays(prefix);
+        case 'awaiting_name':
+          return steps.askName();
         case 'confirming':
           return steps.showSummary();
         case 'idle':

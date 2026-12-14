@@ -20,10 +20,11 @@ All routes require authentication and the `customers:view` permission.
 
 - `findOrCreateCustomer(phone, name?)`: Resolves or registers a customer in its own transaction with retry handling. Used by bots, jobs, and standalone callers.
 - `findOrCreateCustomerInTransaction(tx, phone, name, scope)`: Same resolution logic inside a caller-managed transaction (e.g., order creation).
+- `setCustomerNameFromChat({ phone, isTest, name })`: The name a customer gave the WhatsApp bot on their first order. Written like a staff edit (`PROFILE_UPDATED`, with the reason "Nombre indicado por el cliente en WhatsApp") but with no author.
 - `withPhoneIdentity(phone, operation)`: The lock itself, for modules that resolve customers in their own transaction (the WhatsApp bot).
 
 ## Invariants
 
 - Phone identity resolution runs under a PostgreSQL advisory lock (`lockPhoneIdentityRaw`) shared with `test-phones`, preventing duplicate customers or cross-mode collisions under concurrency.
-- A customer's `name` is only filled when currently `null`; existing names are never overwritten automatically.
+- A customer's `name` is only filled when currently `null`; existing names are never overwritten automatically. The one exception is the name the customer types to the bot themselves (`setCustomerNameFromChat`), which is recorded in the audit log.
 - Cross-mode access is strictly blocked: searches and detail lookups treat customers from the other mode (`isTest`) as non-existent, and `findOrCreateCustomer` throws `CUSTOMER_SCOPE_MISMATCH` (`409`).
