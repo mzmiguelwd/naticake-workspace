@@ -3,24 +3,26 @@ import { Link } from 'react-router-dom';
 import { LOGIN_ROUTE } from '../../auth/auth.constants';
 import { STOREFRONT_BUSINESS as B, STOREFRONT_MESSAGES as M } from '../storefront.constants';
 import { InstagramGlyph, TikTokGlyph } from './SocialIcons';
+import { WaveEdge } from './WaveEdge';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 const LINK_CLASS =
-  'rounded underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-container';
+  'rounded underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 /** Brand, social accounts and the quiet link to the staff sign-in. */
 export function StorefrontFooter() {
   return (
-    <footer className="bg-berry-ink pb-28 pt-14 text-white/75 md:pb-14">
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 sm:px-8 md:flex-row md:items-end md:justify-between">
+    <footer className="bg-strawberry pb-28 text-berry-ink/80 md:pb-14">
+      <WaveEdge flip className="-translate-y-px text-cream" />
+      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-10 sm:px-8 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="font-treat text-4xl text-secondary-container">{B.name}</p>
-          <p className="mt-2 text-white/80">{B.slogan}</p>
+          <p className="font-treat text-5xl text-primary">{B.name.toLowerCase()}</p>
+          <p className="mt-2 text-berry-ink/80">{B.slogan}</p>
         </div>
 
         <div className="flex flex-col gap-3">
-          <p className="text-sm font-bold text-white">{M.followUs}</p>
+          <p className="text-sm font-bold text-berry-ink">{M.followUs}</p>
           <a
             href={B.instagramUrl}
             target="_blank"
@@ -42,7 +44,7 @@ export function StorefrontFooter() {
         </div>
       </div>
 
-      <div className="mx-auto mt-12 flex max-w-6xl flex-wrap gap-x-6 gap-y-2 border-t border-white/10 px-5 pt-6 text-sm sm:px-8">
+      <div className="mx-auto mt-12 flex max-w-6xl flex-wrap gap-x-6 gap-y-2 border-t border-dashed border-berry-ink/20 px-5 pt-6 text-sm sm:px-8">
         <span>
           © {CURRENT_YEAR} {B.name}
         </span>

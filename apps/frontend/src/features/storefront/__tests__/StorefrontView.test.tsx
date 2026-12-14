@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,11 +82,51 @@ describe('StorefrontView', () => {
     renderView();
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Galletas' })).toBeTruthy();
+    const openButtons = screen.getAllByRole('button', { name: 'Ver categoría' });
+    expect(openButtons).toHaveLength(2);
+    openButtons.forEach((button) => fireEvent.click(button));
+    expect(
+      screen.getAllByRole('button', { name: 'Ocultar' })[0]?.getAttribute('aria-expanded'),
+    ).toBe('true');
     expect(screen.getByRole('heading', { level: 3, name: 'Kinder' })).toBeTruthy();
     expect(screen.getByText('Solo en el local')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Antojo doble' })).toBeTruthy();
     expect(screen.getByText(/Abierto ahora/)).toBeTruthy();
     expect(screen.getAllByRole('link', { name: /Pide por WhatsApp/ }).length).toBeGreaterThan(0);
+  });
+
+  it('opens the sections menu from the header and closes it with Escape', async () => {
+    vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
+    renderView();
+
+    const toggle = screen.getByRole('button', { name: 'Abrir el menú de la página' });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('link', { name: 'Combos' }).getAttribute('href')).toBe('#combos');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('breaks a cookie open to tell what it has inside', async () => {
+    const withPhoto = {
+      ...DATA,
+      categories: [
+        {
+          ...DATA.categories[0]!,
+          products: [
+            { ...DATA.categories[0]!.products[0]!, imageUrl: 'https://img.test/kinder.jpg' },
+          ],
+        },
+      ],
+    };
+    vi.spyOn(storefrontApi, 'get').mockResolvedValue(withPhoto);
+    renderView();
+
+    const cookie = await screen.findByRole('button', { name: 'Partir Kinder' });
+    fireEvent.click(cookie);
+    expect(cookie.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Rellena de chocolate', { selector: '[aria-live] p' })).toBeTruthy();
   });
 
   it('offers a retry when the menu cannot load', async () => {

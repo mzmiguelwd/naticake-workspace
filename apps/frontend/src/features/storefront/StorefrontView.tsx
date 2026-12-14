@@ -1,37 +1,42 @@
 import { useCallback, useRef } from 'react';
 
 import { useRequest } from '../../hooks/useRequest';
-import { CategoryNav } from './components/CategoryNav';
+import { CategoryShowcase } from './components/CategoryShowcase';
 import { CombosStrip } from './components/CombosStrip';
-import { MenuSections } from './components/MenuSections';
+import { CookieBreak } from './components/CookieBreak';
+import { MoodBand } from './components/MoodBand';
 import { OrderOnWhatsAppLink } from './components/OrderOnWhatsAppLink';
 import { StorefrontFooter } from './components/StorefrontFooter';
+import { StorefrontHeader } from './components/StorefrontHeader';
 import { StorefrontHero } from './components/StorefrontHero';
+import { SweetRibbon } from './components/SweetRibbon';
 import { VisitSection } from './components/VisitSection';
 import { storefrontApi } from './storefront.api';
 import { STOREFRONT_MESSAGES as M } from './storefront.constants';
 import { useScrolledPast, useScrollReveal } from './storefront.hooks';
 import { pickFeatured } from './storefront.utils';
 
-const SKELETON_TILES = 8;
+const SKELETON_CARDS = 2;
+const FEATURED_COUNT = 3;
 
 function MenuSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8" aria-hidden="true">
-      <div className="mb-8 h-10 w-48 animate-pulse rounded-full bg-blush" />
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: SKELETON_TILES }, (_, index) => (
-          <div key={index}>
-            <div className="aspect-square animate-pulse rounded-[2rem] bg-blush" />
-            <div className="mt-5 h-4 w-2/3 animate-pulse rounded-full bg-blush" />
-          </div>
-        ))}
-      </div>
+    <div className="mx-auto max-w-6xl space-y-16 bg-cream px-5 py-12 sm:px-8" aria-hidden="true">
+      <div className="mx-auto h-12 w-56 animate-pulse rounded-full bg-blush" />
+      {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+        <div
+          key={index}
+          className="mx-auto aspect-[4/4.4] w-[min(80vw,22rem)] animate-pulse rounded-[2.5rem] bg-blush"
+        />
+      ))}
     </div>
   );
 }
 
-/** Public home page: the menu with prices, combos, where to find the shop and how to order. */
+/**
+ * Public home page: the menu with prices, combos, where to find the shop and how to order.
+ * Pastel and playful: stickers that float, a doily that turns, cookies that break open.
+ */
 export function StorefrontView() {
   const load = useCallback(() => storefrontApi.get(), []);
   const { data, isLoading, error, retry } = useRequest(load, [load], M.loadFailed);
@@ -42,17 +47,19 @@ export function StorefrontView() {
   const showOrderBar = useScrolledPast(heroRef);
 
   const hasProducts = !!data && data.categories.some((category) => category.products.length > 0);
+  // The hero shows the first photos; the cookies to break are the next ones when there are.
+  const featured = data ? pickFeatured(data.categories, FEATURED_COUNT * 2) : [];
+  const heroProducts = featured.slice(0, FEATURED_COUNT);
+  const breakProducts =
+    featured.length > FEATURED_COUNT ? featured.slice(FEATURED_COUNT) : heroProducts;
 
   return (
-    <div ref={pageRef} className="min-h-dvh bg-surface font-body text-on-surface">
-      <StorefrontHero
-        hours={data?.hours ?? null}
-        featured={data ? pickFeatured(data.categories) : []}
-        heroRef={heroRef}
-      />
+    <div ref={pageRef} className="min-h-dvh bg-cream font-body text-berry-ink">
+      <StorefrontHeader />
+      <StorefrontHero hours={data?.hours ?? null} featured={heroProducts} heroRef={heroRef} />
 
-      <main id="menu" className="scroll-mt-4" aria-busy={isLoading}>
-        {data && <CategoryNav categories={data.categories} />}
+      <main aria-busy={isLoading}>
+        <MoodBand />
 
         {isLoading && !data && <MenuSkeleton />}
 
@@ -75,7 +82,9 @@ export function StorefrontView() {
           </p>
         )}
 
-        {data && hasProducts && <MenuSections categories={data.categories} />}
+        {data && hasProducts && <CategoryShowcase categories={data.categories} />}
+        {data && <CookieBreak products={breakProducts} />}
+        <SweetRibbon />
         {data && <CombosStrip combos={data.combos} />}
         {data && <VisitSection hours={data.hours} />}
       </main>
