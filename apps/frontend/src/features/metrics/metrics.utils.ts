@@ -4,6 +4,7 @@ import type {
   DateRange,
   MetricsPreset,
   SalesGroupBy,
+  SalesSeriesPoint,
   TopProductMetric,
 } from './metrics.types';
 import { BOGOTA_TIME_ZONE, bogotaDateKey } from '../../utils/date';
@@ -201,4 +202,54 @@ export function salesChannelKind(
 /** Stable React key: one row per channel and event. */
 export function salesChannelKey(row: Pick<ChannelSalesMetric, 'source' | 'eventId'>): string {
   return `${row.source}:${row.eventId ?? 'none'}`;
+}
+
+/** First bucket of `date` for the grouping: the date itself, its Monday or the 1st of its month. */
+function bucketStart(date: string, groupBy: SalesGroupBy): string {
+  if (groupBy === 'month') return `${date.slice(0, 7)}-01`;
+  if (groupBy === 'week') {
+    const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
+    return shiftBogotaDate(date, -weekday);
+  }
+  return date;
+}
+
+function nextBucket(bucket: string, groupBy: SalesGroupBy): string {
+  if (groupBy === 'day') return shiftBogotaDate(bucket, 1);
+  if (groupBy === 'week') return shiftBogotaDate(bucket, 7);
+  const [year = 0, month = 1] = bucket.split('-').map(Number);
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
+  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`;
+}
+
+/**
+ * One point per day, week or month of the range: the API only returns buckets with sales, and a
+ * line drawn straight across a day without sales would hide it.
+ */
+export function fillSeriesGaps(
+  series: SalesSeriesPoint[],
+  range: DateRange,
+  groupBy: SalesGroupBy,
+): SalesSeriesPoint[] {
+  const byBucket = new Map(series.map((point) => [point.bucket, point]));
+  const filled: SalesSeriesPoint[] = [];
+  const last = bucketStart(range.to, groupBy);
+
+  for (
+    let bucket = bucketStart(range.from, groupBy);
+    bucket <= last;
+    bucket = nextBucket(bucket, groupBy)
+  ) {
+    filled.push(
+      byBucket.get(bucket) ?? {
+        bucket,
+        ordersCount: 0,
+        netSales: '0',
+        deliveryFees: '0',
+        totalRevenue: '0',
+      },
+    );
+  }
+  return filled;
 }

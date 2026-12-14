@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canStepForward,
+  fillSeriesGaps,
   formatBogotaDate,
   formatCop,
   formatMinutes,
@@ -100,5 +101,34 @@ describe('breakdown helpers', () => {
     expect(salesChannelKey({ source: 'WHATSAPP', eventId: null })).not.toBe(
       salesChannelKey({ source: 'POS', eventId: null }),
     );
+  });
+
+  it('draws days, weeks and months without sales at zero', () => {
+    const point = (bucket: string, netSales: string) => ({
+      bucket,
+      ordersCount: 1,
+      netSales,
+      deliveryFees: '0',
+      totalRevenue: netSales,
+    });
+
+    const days = fillSeriesGaps(
+      [point('2026-12-01', '10000'), point('2026-12-03', '20000')],
+      { from: '2026-12-01', to: '2026-12-04' },
+      'day',
+    );
+    expect(days.map((item) => [item.bucket, item.netSales])).toEqual([
+      ['2026-12-01', '10000'],
+      ['2026-12-02', '0'],
+      ['2026-12-03', '20000'],
+      ['2026-12-04', '0'],
+    ]);
+
+    // 2026-12-01 is a Tuesday: its week starts on Monday 2026-11-30.
+    const weeks = fillSeriesGaps([], { from: '2026-12-01', to: '2026-12-14' }, 'week');
+    expect(weeks.map((item) => item.bucket)).toEqual(['2026-11-30', '2026-12-07', '2026-12-14']);
+
+    const months = fillSeriesGaps([], { from: '2026-11-15', to: '2027-01-02' }, 'month');
+    expect(months.map((item) => item.bucket)).toEqual(['2026-11-01', '2026-12-01', '2027-01-01']);
   });
 });
