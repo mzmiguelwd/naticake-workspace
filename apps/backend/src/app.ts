@@ -24,6 +24,7 @@ import { createKdsModule } from './modules/kds/index.js';
 import { createOrdersModule } from './modules/orders/index.js';
 import { createReportsModule } from './modules/reports/index.js';
 import { createSettingsModule } from './modules/settings/index.js';
+import { createStorefrontModule } from './modules/storefront/index.js';
 import {
   createTestPhonesModule,
   type TestPhonesModuleOptions,
@@ -54,6 +55,7 @@ export const ROUTE_SEGMENTS = {
   reports: 'reports',
   combos: 'combos',
   settings: 'settings',
+  storefront: 'storefront',
   webhooks: 'webhooks',
   // Optional routers: server.ts mounts them through extraRouters when configured.
   whatsappCatalog: 'whatsapp-catalog',
@@ -158,6 +160,8 @@ export function createApp(deps: AppDependencies): Express {
   app.use(`/${ROUTE_SEGMENTS.kds}`, createKdsModule({ logger: deps.logger }));
   app.use(`/${ROUTE_SEGMENTS.reports}`, createReportsModule());
   app.use(`/${ROUTE_SEGMENTS.settings}`, createSettingsModule());
+  // Public: the menu on the web app's home page.
+  app.use(`/${ROUTE_SEGMENTS.storefront}`, createStorefrontModule());
   app.use(
     `${WEBHOOK_PREFIX}whatsapp`,
     createWhatsAppModule({

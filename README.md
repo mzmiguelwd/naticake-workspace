@@ -17,6 +17,8 @@ free-form messages. This app replaces that with:
 - **Bank transfers:** without a gateway, the bot sends the payment instructions, the customer
   sends the receipt, and staff confirm the money in the bank from the chat before the kitchen
   sees it. Receipts stay in WhatsApp: the app keeps no copy.
+- **Public menu:** the home page shows the menu with photos and prices, the combos, whether the
+  shop is open, where to find it and a button to order on WhatsApp. No sign-in needed.
 - **Back office:** orders, customers, catalog, combos, events and fairs, opening hours, staff and
   sales metrics.
 

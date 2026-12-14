@@ -28,7 +28,8 @@ export default defineConfig({
           },
           { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
         ],
-        start_url: '/',
+        // The installed app is for the staff: it opens at sign-in (which skips to their screen).
+        start_url: '/login',
         scope: '/',
         display: 'standalone',
         background_color: '#fff8f6',

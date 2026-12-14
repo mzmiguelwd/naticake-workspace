@@ -1,0 +1,58 @@
+/** Public home page of the web app. */
+export const STOREFRONT_ROUTE = '/';
+
+/**
+ * The business as customers see it. Edit here when it moves or changes its accounts.
+ * whatsappNumber: international format without "+" or spaces (wa.me links).
+ */
+export const STOREFRONT_BUSINESS = {
+  name: 'Naticake',
+  slogan: 'Caigamos en la tentación',
+  tagline: 'Galletas artesanales, recién horneadas, en Cali.',
+  instagramUrl: 'https://www.instagram.com/naticake___/',
+  instagramHandle: '@naticake___',
+  tiktokUrl: 'https://www.tiktok.com/@naticake___',
+  tiktokHandle: '@naticake___',
+  whatsappNumber: '573000000000',
+  whatsappGreeting: 'Hola Naticake, quiero hacer un pedido 🍪',
+  place: 'Centro Comercial Jardín Plaza',
+  placeDetail: 'Plazoleta de H&M, frente al local de Vélez',
+  city: 'Cali, Valle del Cauca',
+  mapsUrl:
+    'https://www.google.com/maps/search/?api=1&query=Centro+Comercial+Jard%C3%ADn+Plaza+Cali',
+} as const;
+
+const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+/** Page copy (Spanish). */
+export const STOREFRONT_MESSAGES = {
+  weekdayName: (weekday: number) => WEEKDAY_NAMES[weekday] ?? '',
+  orderOnWhatsApp: 'Pide por WhatsApp',
+  seeMenu: 'Ver el menú',
+  menuNav: 'Categorías del menú',
+  storeOnly: 'Solo en el local',
+  combosTitle: 'Combos',
+  combosIntro: 'Arma tu antojo con estos combos y paga menos.',
+  comboSaving: (amount: string) => `Ahorras ${amount}`,
+  visitTitle: 'Ven por tu galleta',
+  hoursTitle: 'Horario',
+  today: 'Hoy',
+  closed: 'Cerrado',
+  directions: 'Cómo llegar',
+  followUs: 'Síguenos',
+  instagram: 'Instagram de Naticake',
+  tiktok: 'TikTok de Naticake',
+  privacy: 'Política de privacidad',
+  staffAccess: 'Acceso del equipo',
+  loadFailed: 'No pudimos cargar el menú. Revisa tu conexión y vuelve a intentarlo.',
+  retry: 'Reintentar',
+  emptyMenu: 'Estamos horneando el menú. Escríbenos por WhatsApp para saber qué hay hoy.',
+  status: {
+    openUntil: (time: string) => `Abierto ahora, hasta las ${time}`,
+    opensToday: (time: string) => `Abrimos hoy a las ${time}`,
+    opensTomorrow: (time: string) => `Cerrado. Abrimos mañana a las ${time}`,
+    opensOn: (weekday: string, time: string) =>
+      `Cerrado. Abrimos el ${weekday.toLowerCase()} a las ${time}`,
+    closedForNow: 'Cerrado por ahora',
+  },
+} as const;

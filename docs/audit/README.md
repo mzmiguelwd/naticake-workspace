@@ -150,6 +150,9 @@ Changes made with the client while preparing the first production release:
   duplicated CHECK on `orders.total` was dropped from the init.
 - **Production scope:** the bot runs the guided menu only (no `GEMINI_API_KEY`) and WhatsApp
   orders are paid by bank transfer; the Gemini assistant and Wompi are built and shown locally.
+- **Public menu:** the home page (`/`) is a storefront for customers, fed by the public
+  `GET /storefront` (only public fields, its own rate limit, a 60-second cache). Staff sign in at
+  `/login`, and the installed app opens there.
 - **Docs:** roadmap, architecture, deployment checklist and test counts brought up to date.
 
 ## Module checklists
