@@ -66,7 +66,7 @@ services:
       - key: WHATSAPP_CATALOG_ID
         sync: false
       - key: WHATSAPP_CATALOG_PRODUCT_LINK
-        value: https://naticake-workspace-frontend-three.vercel.app
+        value: https://naticake.app
       # PRIVACY_POLICY_URL (optional) adds a privacy link to the bot's greeting. Left unset on
       # purpose: the greeting stays short and /privacidad is shared when a customer asks.
       # Free-text assistant of the bot (Google Gemini). Left unset in production on purpose: the

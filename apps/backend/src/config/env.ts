@@ -100,7 +100,7 @@ const envSchema = z
       .pipe(z.number().int().nonnegative().max(MAX_TRUSTED_PROXY_HOPS))
       .optional(),
     // Browser origins allowed to call cookie routes (POST /auth/refresh and /auth/logout).
-    // Comma separated, e.g. "https://naticake-workspace-frontend-three.vercel.app". Optional outside production,
+    // Comma separated, e.g. "https://naticake.app". Optional outside production,
     // where the auth router falls back to the local Vite origins.
     ALLOWED_ORIGINS: originList.optional(),
     // --- WhatsApp Cloud API (Meta). All four credentials or none: without them the
