@@ -2,9 +2,16 @@
 export const STOREFRONT_ROUTE = '/';
 
 /**
- * The business as customers see it. Edit here when it moves or changes its accounts.
- * whatsappNumber: international format without "+" or spaces (wa.me links).
+ * WhatsApp numbers in international format without "+" or spaces (wa.me links).
+ * Local development talks to Meta's test number, where the bot answers. Production sends
+ * customers to the shop's own WhatsApp, attended by hand until it moves to the WhatsApp API.
  */
+export const STOREFRONT_WHATSAPP_NUMBERS = {
+  development: '15556436797',
+  production: '573014223502',
+} as const;
+
+/** The business as customers see it. Edit here when it moves or changes its accounts. */
 export const STOREFRONT_BUSINESS = {
   name: 'Naticake',
   slogan: 'Caigamos en la tentación',
@@ -13,8 +20,9 @@ export const STOREFRONT_BUSINESS = {
   instagramHandle: '@naticake___',
   tiktokUrl: 'https://www.tiktok.com/@naticake___',
   tiktokHandle: '@naticake___',
-  // Meta's test number for now; the client's number once it moves to the WhatsApp API.
-  whatsappNumber: '15556436797',
+  whatsappNumber: import.meta.env.DEV
+    ? STOREFRONT_WHATSAPP_NUMBERS.development
+    : STOREFRONT_WHATSAPP_NUMBERS.production,
   whatsappGreeting: 'Hola Naticake, quiero hacer un pedido 🍪',
   place: 'Centro Comercial Jardín Plaza',
   placeDetail: 'Plazoleta de H&M, frente al local de Vélez',

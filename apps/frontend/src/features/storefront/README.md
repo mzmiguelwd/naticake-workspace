@@ -7,7 +7,10 @@ a shared link. No sign-in.
   category, active combos and the opening hours with "open now".
 - **Business details:** `STOREFRONT_BUSINESS` in `storefront.constants.ts` (slogan, social
   accounts, WhatsApp number, location and Maps link). Edit them there when they change.
-- **Order button:** opens WhatsApp with the first message written; the order bot answers.
+- **Order button:** opens WhatsApp with the first message written. In local development it goes
+  to Meta's test number, where the order bot answers. In production it goes to the shop's own
+  WhatsApp, attended by hand until that number moves to the WhatsApp API
+  (`STOREFRONT_WHATSAPP_NUMBERS`).
   Store-only products are listed with "Solo en el local".
 - **Design:** the brand palette. A berry hero with the slogan in Shrikhand (`--font-treat`) and
   real product photos served as round cookies on a plate (`HeroShowcase`, the first products with
