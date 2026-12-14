@@ -119,9 +119,10 @@ production held no real data. The production schema is dropped and rebuilt once,
 
 2. **Render, environment** (see [`environment.md`](environment.md)): database, `ALLOWED_ORIGINS`,
    `TRUST_PROXY_HOPS=4` (from `render.yaml`), image storage, `PUBLIC_API_URL=https://naticake-backend.onrender.com`,
-   the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID`, `WHATSAPP_CATALOG_PRODUCT_LINK` and
-   `GEMINI_API_KEY` (from a Google Cloud project with billing enabled, so the paid terms apply to
-   customers' messages). Leave `PRIVACY_POLICY_URL` unset: the greeting stays short and the `/privacidad`
+   the four `WHATSAPP_*` credentials, `WHATSAPP_CATALOG_ID` and `WHATSAPP_CATALOG_PRODUCT_LINK`.
+   Leave `GEMINI_API_KEY` unset: production runs the guided menu only. To turn the free-text
+   assistant on later, use a key from a Google Cloud project with billing enabled (paid terms for
+   customers' messages) and add Google to the privacy policy. Leave `PRIVACY_POLICY_URL` unset: the greeting stays short and the `/privacidad`
    page is shared when a customer asks. Leave `PAYMENT_GATEWAY` and both `WOMPI_*` keys unset until the client
    activates Wompi: WhatsApp orders are paid by bank transfer meanwhile. The client pastes the
    Wompi keys in Render herself. `TEST_PAYMENT_GATEWAY=fake` comes from `render.yaml`.

@@ -41,7 +41,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `WHATSAPP_CATALOG_ID`                                                       | optional                  | —             | ✅                            | —                   |
 | `WHATSAPP_CATALOG_PRODUCT_LINK`                                             | optional (public https)   | —             | ✅                            | —                   |
 | `PRIVACY_POLICY_URL`                                                        | — (public https only)     | —             | optional (unset today)        | —                   |
-| `GEMINI_API_KEY`                                                            | optional 🔒               | —             | ✅ 🔒                         | —                   |
+| `GEMINI_API_KEY`                                                            | optional 🔒               | —             | unset (guided menu only) 🔒   | —                   |
 | `GEMINI_MODEL`, `_FALLBACK_MODELS`, `_THINKING_LEVEL`, `_TIMEOUT_MS`        | optional                  | —             | optional                      | —                   |
 | `PAYMENT_GATEWAY`                                                           | `fake` (or unset)         | —             | `wompi` (when keys exist)     | —                   |
 | `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`                                  | sandbox 🔒                | —             | ✅ 🔒 with `wompi`            | —                   |

@@ -69,7 +69,9 @@ services:
         value: https://naticake-workspace-frontend-three.vercel.app
       # PRIVACY_POLICY_URL (optional) adds a privacy link to the bot's greeting. Left unset on
       # purpose: the greeting stays short and /privacidad is shared when a customer asks.
-      # Free-text fallback of the bot (Google Gemini).
+      # Free-text assistant of the bot (Google Gemini). Left unset in production on purpose: the
+      # bot runs the guided menu only, and free text gets the options again. Setting the key turns
+      # the assistant on (then list Google in the privacy policy, features/privacy).
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_THINKING_LEVEL

@@ -11,7 +11,7 @@ free-form messages. This app replaces that with:
 - **Cocina (KDS):** the kitchen sees today's orders live (Server-Sent Events) and moves them
   through _pendiente → en preparación → listo → entregado_.
 - **WhatsApp bot:** customers order from WhatsApp with buttons, lists and the native WhatsApp
-  cart; an LLM answers free text; staff take over any conversation from an inbox in the app.
+  cart; an optional LLM assistant (Gemini) answers free text; staff take over any conversation from an inbox in the app.
 - **Online payments:** a single-use payment link per order (Wompi), confirmed by webhook and
   re-read from the gateway before an order reaches the kitchen.
 - **Bank transfers:** without a gateway, the bot sends the payment instructions, the customer

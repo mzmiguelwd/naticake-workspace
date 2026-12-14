@@ -147,6 +147,8 @@ Changes made with the client while preparing the first production release:
 - **Database checks:** `verify_init.sql` also covers the chat and payment-link triggers, the
   one-open-session and one-active-link indexes, the settings ranges and the default data; a
   duplicated CHECK on `orders.total` was dropped from the init.
+- **Production scope:** the bot runs the guided menu only (no `GEMINI_API_KEY`) and WhatsApp
+  orders are paid by bank transfer; the Gemini assistant and Wompi are built and shown locally.
 - **Docs:** roadmap, architecture, deployment checklist and test counts brought up to date.
 
 ## Module checklists
