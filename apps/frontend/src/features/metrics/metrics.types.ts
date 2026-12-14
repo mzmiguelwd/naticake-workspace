@@ -2,6 +2,7 @@ import type { OrderSource } from '../orders/orders.types';
 
 export type SalesGroupBy = 'day' | 'week' | 'month';
 export type MetricsPreset = 'day' | 'week' | 'month' | 'custom';
+export type MetricsTab = 'sales' | 'retention' | 'prep';
 
 export interface DateRange {
   from: string;

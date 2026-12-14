@@ -7,7 +7,8 @@ Sales analytics (`/metrics`, `reports:view`).
 `MetricsView` with presets (today, week, month, custom range in Bogota days) and
 `MetricsPeriodPicker`. `SalesTab` composes `components/sales/`: `SalesKpis`, the trend
 (`SalesSeriesChart`), products, combos, channels and events, payment methods, categories and
-discount reasons, each in a `MetricSection` card. A single screen, no tabs.
+discount reasons, each in a `MetricSection` card. The tab bar is the shared `SegmentedTabs`: one
+tab ("Ventas") for now, with room for more reports.
 
 Spanish copy in `metrics.constants.ts`; period steps, shares and sorting in `metrics.utils.ts`,
 tested in `__tests__/`.

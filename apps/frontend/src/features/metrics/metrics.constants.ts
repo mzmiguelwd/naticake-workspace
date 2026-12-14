@@ -1,5 +1,12 @@
 import type { MetricsPreset, SalesGroupBy } from './metrics.types';
 
+/** One tab today; the bar keeps room for more reports (customers, kitchen times). */
+export type MetricsTab = 'sales';
+export const METRICS_TAB_IDS: readonly MetricsTab[] = ['sales'];
+export const DEFAULT_METRICS_TAB: MetricsTab = 'sales';
+export const METRICS_TAB_PARAM = 'tab';
+export const METRICS_TAB_LABELS: Record<MetricsTab, string> = { sales: 'Ventas' };
+
 export const PRESET_OPTIONS: { value: MetricsPreset; label: string }[] = [
   { value: 'day', label: 'Día' },
   { value: 'week', label: 'Semana' },
@@ -29,6 +36,7 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 export const METRICS_MESSAGES = {
   title: 'Métricas',
   subtitle: 'Resumen de ventas, recaudo, productos, combos y eventos.',
+  tabsLabel: 'Secciones de métricas',
   loading: 'Cargando métricas',
   loadFailed: 'No pudimos cargar las métricas en este momento.',
   period: {
