@@ -40,6 +40,8 @@ export default defineConfig({
         navigateFallback: 'index.html',
         runtimeCaching: [],
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
+        // Staff push notifications: show them and open the chat when tapped (public/push-sw.js).
+        importScripts: ['push-sw.js'],
       },
       devOptions: {
         enabled: false,

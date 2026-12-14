@@ -4,6 +4,7 @@ export {
   type BotProofReceiver,
   type BotRuntime,
   type BotRuntimeOptions,
+  type BotStaffAlerts,
   createBotRuntime,
 } from './bot.module.js';
 export { createGeminiProvider, type GeminiProviderConfig } from './llm/gemini.provider.js';

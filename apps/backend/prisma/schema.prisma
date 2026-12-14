@@ -173,6 +173,7 @@ model User {
   customerAuditLogs CustomerAuditLog[]  @relation("CustomerAuditChangedBy")
   chatMessagesSent  ChatMessage[]       @relation("ChatMessageSentBy")
   settingsUpdated   BusinessSettings[]  @relation("BusinessSettingsUpdatedBy")
+  pushSubscriptions PushSubscription[]
 
   @@index([roleId])
   @@map("users")
@@ -627,4 +628,22 @@ model BusinessSettings {
   updatedBy User? @relation("BusinessSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("business_settings")
+}
+
+// A staff device that accepted notifications (Web Push). One row per browser subscription;
+// the push service answers 404/410 once it is gone, and the row is deleted.
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?  @db.VarChar(200)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

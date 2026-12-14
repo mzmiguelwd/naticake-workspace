@@ -62,6 +62,7 @@ export const ROUTE_SEGMENTS = {
   orderNotices: 'order-notices',
   chats: 'chats',
   transferPayments: 'transfer-payments',
+  push: 'push',
 } as const;
 
 const WEBHOOK_PREFIX = `/${ROUTE_SEGMENTS.webhooks}/`;

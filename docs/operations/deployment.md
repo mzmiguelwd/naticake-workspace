@@ -131,6 +131,9 @@ production held no real data. The production schema is dropped and rebuilt once,
    `SUPABASE_URL` → `IMAGE_STORAGE_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` →
    `IMAGE_STORAGE_SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` →
    `IMAGE_STORAGE_SUPABASE_BUCKET`. In Vercel, delete `VITE_API_URL` if it is still there.
+   Push notifications: generate the keys once on your machine with
+   `npx web-push generate-vapid-keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+   `VAPID_SUBJECT` (`mailto:` plus a contact email). Without them nobody is notified.
 3. **Merge `develop` into `main`:** the pipeline applies the `init` migration, syncs the RBAC
    catalog, deploys and waits for `/health` to report the new commit.
 4. **Seed once, from your machine:** with the production `DATABASE_URL` / `DIRECT_URL` and the

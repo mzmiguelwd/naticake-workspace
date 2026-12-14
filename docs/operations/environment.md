@@ -40,6 +40,7 @@ Legend: ✅ set it · 🔒 secret (never in git, never in logs) · auto = set by
 | `WHATSAPP_GRAPH_API_VERSION`                                                | optional                  | —             | optional                      | —                   |
 | `WHATSAPP_CATALOG_ID`                                                       | optional                  | —             | ✅                            | —                   |
 | `WHATSAPP_CATALOG_PRODUCT_LINK`                                             | optional (public https)   | —             | ✅                            | —                   |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` 🔒, `VAPID_SUBJECT`                 | optional (local pair)     | —             | ✅ (all three or none)        | —                   |
 | `PRIVACY_POLICY_URL`                                                        | — (public https only)     | —             | optional (unset today)        | —                   |
 | `GEMINI_API_KEY`                                                            | optional 🔒               | —             | unset (guided menu only) 🔒   | —                   |
 | `GEMINI_MODEL`, `_FALLBACK_MODELS`, `_THINKING_LEVEL`, `_TIMEOUT_MS`        | optional                  | —             | optional                      | —                   |

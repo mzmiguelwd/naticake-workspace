@@ -18,6 +18,8 @@ const MAX_PORT = 65_535;
 const MAX_TRUSTED_PROXY_HOPS = 128;
 
 const DEFAULT_WHATSAPP_GRAPH_API_VERSION = 'v27.0';
+const PUSH_KEYS = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'] as const;
+
 const WHATSAPP_REQUIRED_KEYS = [
   'WHATSAPP_VERIFY_TOKEN',
   'WHATSAPP_APP_SECRET',
@@ -37,6 +39,7 @@ const ISSUE_MESSAGES = {
   requiredWithSupabase: 'is required when IMAGE_STORAGE_DRIVER is supabase',
   requiredInProduction: 'is required when NODE_ENV is production',
   whatsappIncomplete: 'is required when any WHATSAPP_* credential is set',
+  pushIncomplete: 'is required when any VAPID_* key is set',
   requiredWithWompi: 'is required when PAYMENT_GATEWAY is wompi',
   requiredWithFakePayments: 'is required when PAYMENT_GATEWAY is fake (the tunnel URL)',
   wompiKeysWithoutGateway: 'is set but PAYMENT_GATEWAY is not wompi',
@@ -121,6 +124,15 @@ const envSchema = z
     WHATSAPP_CATALOG_PRODUCT_LINK: z
       .url()
       .refine(isPublicHttpsUrl, 'must be a public https URL (not localhost or a LAN address)')
+      .optional(),
+    // --- Push notifications (Web Push, VAPID). All three or none: without them the staff gets
+    // no notifications. Generate the pair once: npx web-push generate-vapid-keys.
+    VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+    VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+    // Who runs the server, for the push services: mailto: or https: URL.
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(mailto:|https:\/\/)/, 'must start with mailto: or https://')
       .optional(),
     // Public privacy policy page (the web app's /privacidad). When set, the bot's greeting links to
     // it: Ley 1581 de 2012 asks to inform customers how their data is used.
@@ -214,6 +226,13 @@ const envSchema = z
       if (!env.PUBLIC_API_URL) fail('PUBLIC_API_URL', ISSUE_MESSAGES.requiredWithFakePayments);
     }
 
+    const pushKeysSet = PUSH_KEYS.filter((key) => env[key] !== undefined);
+    if (pushKeysSet.length > 0) {
+      for (const key of PUSH_KEYS) {
+        if (env[key] === undefined) fail(key, ISSUE_MESSAGES.pushIncomplete);
+      }
+    }
+
     const whatsappKeysSet = WHATSAPP_REQUIRED_KEYS.filter((key) => env[key] !== undefined);
     if (whatsappKeysSet.length > 0) {
       for (const key of WHATSAPP_REQUIRED_KEYS) {
@@ -221,6 +240,18 @@ const envSchema = z
       }
     }
   });
+
+/** Web Push keys when the three are set, otherwise null (no staff notifications). */
+export function pushConfigFrom(
+  env: Env,
+): { publicKey: string; privateKey: string; subject: string } | null {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) return null;
+  return {
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+    subject: env.VAPID_SUBJECT,
+  };
+}
 
 /** WhatsApp credentials when all of them are configured, otherwise null (bot disabled). */
 export function whatsappConfigFrom(env: Env): WhatsAppConfig | null {

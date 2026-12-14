@@ -52,6 +52,7 @@ Task status and open decisions. Everything marked done ships in `v1.0.0`, the fi
 - [x] Online payment links (Wompi, webhook re-read from the gateway); simulated checkout for local development and for test orders in production
 - [x] Bank transfers with the proof kept in WhatsApp (only its media id is stored), verified from the chat (`PENDING -> CONFIRMED / REJECTED`), reminders and expiry
 - [x] Products sold only at the store (`availableOnWhatsApp`)
+- [x] Push notifications for the staff when a transfer proof arrives (Web Push; iPhone needs the installed app)
 - [x] Public menu on the home page (`/`): photos, prices, combos, open now, location and order on WhatsApp
 - [x] `HANDOFF` inbox with staff replies inside Meta's 24 h window
 - [ ] Upgrade Render `naticake-backend` from Free to **Starter** (always-on process) before real customers use the bot
