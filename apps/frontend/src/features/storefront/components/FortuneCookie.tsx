@@ -174,7 +174,11 @@ export function FortuneCookie({
               </div>
             )}
           </div>
-          {open && <OrderOnWhatsAppLink className="mx-auto mt-4 flex w-fit" />}
+          {open && (
+            <div className="mt-5 flex justify-center">
+              <OrderOnWhatsAppLink />
+            </div>
+          )}
         </div>
       </div>
     </section>
