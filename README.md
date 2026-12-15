@@ -30,13 +30,25 @@ free-form messages. This app replaces that with:
 
 ## Screenshots
 
-The app is used mostly on a phone, so that is how it is shown. Taken with test data.
+The app is used mostly on a phone, so that is how it is shown. Taken with test data (the Dev
+role), so no real customer appears.
+
+**Public page and staff app**
 
 <p align="center">
-  <img src="docs/screenshots/caja-checkout.jpeg" alt="Caja: checkout on a phone" width="240" />
-  <img src="docs/screenshots/pedidos-del-dia.jpeg" alt="Pedidos del día with the next action per order" width="240" />
-  <img src="docs/screenshots/whatsapp-bot.jpeg" alt="WhatsApp bot with the native cart" width="240" />
-  <img src="docs/screenshots/chats.jpeg" alt="Chats: staff answering a customer" width="240" />
+  <img src="docs/screenshots/landing.jpeg" alt="Public page: the cookies on a cake stand under the kiosk awning" width="200" />
+  <img src="docs/screenshots/vitrina.jpeg" alt="Public page: the vitrine with categories as paper tags and prices" width="200" />
+  <img src="docs/screenshots/caja-checkout.jpeg" alt="Caja: the order summary at the counter" width="200" />
+  <img src="docs/screenshots/cocina.jpeg" alt="Cocina: the live kitchen queue by delivery time" width="200" />
+</p>
+
+**Ordering on WhatsApp and verifying the payment**
+
+<p align="center">
+  <img src="docs/screenshots/whatsapp-bot.jpeg" alt="WhatsApp bot: greeting, main menu and the native catalog" width="200" />
+  <img src="docs/screenshots/whatsapp-pago.jpeg" alt="WhatsApp bot: order registered with the transfer instructions" width="200" />
+  <img src="docs/screenshots/notificacion.jpeg" alt="Push notification to the staff: a transfer proof to verify" width="200" />
+  <img src="docs/screenshots/chats.jpeg" alt="Chats: the proof received and the payment confirmed from the app" width="200" />
 </p>
 
 ## How it is built
