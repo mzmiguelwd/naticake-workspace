@@ -174,5 +174,8 @@ production held no real data. The production schema is dropped and rebuilt once,
 11. **Before a demo:** open `/api/health` a minute earlier, because the Free plan sleeps after
     15 idle minutes. Move to Starter before real customers rely on the bot.
 
+Before handing the app to the client, clear the orders made in tests and demos with
+[`reset-orders.md`](reset-orders.md), so the first real order is `#1`.
+
 From here on the migration safety rule in section 4 applies: every new migration must be
 backward compatible with the code that is running.
