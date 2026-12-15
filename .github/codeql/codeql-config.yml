@@ -1,0 +1,8 @@
+# CodeQL configuration. Tests build small Express apps without the production middleware (rate
+# limits, CSRF checks) on purpose, so they are left out of the analysis: alerts there are not
+# reachable in production and would only hide the real ones.
+name: Naticake CodeQL config
+paths-ignore:
+  - '**/__tests__/**'
+  - '**/*.test.ts'
+  - '**/*.test.tsx'
