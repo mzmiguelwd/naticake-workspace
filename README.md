@@ -119,7 +119,7 @@ naticake-workspace/
 │   ├── backend/          # REST API, Prisma schema/migrations, domain modules
 │   └── frontend/         # React PWA (POS, KDS, Orders, Catalog, Events, Admin)
 ├── docker/               # Postgres init scripts (test database)
-├── .github/workflows/    # CI/CD pipeline (checks, migrations, deploy) and main -> develop sync
+├── .github/workflows/    # CI/CD pipeline (checks, migrations, deploy)
 ├── docker-compose.yaml   # Local PostgreSQL 17 service
 └── render.yaml           # Render Blueprint for production API
 ```
