@@ -24,7 +24,7 @@ export function OrderOnWhatsAppLink({
       href={whatsappOrderUrl()}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-primary font-bold text-white transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${SIZE[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-primary-container font-bold text-on-primary-container transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${SIZE[size]} ${className}`}
     >
       <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
       {M.orderOnWhatsApp}

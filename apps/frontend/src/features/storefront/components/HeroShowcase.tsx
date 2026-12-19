@@ -4,43 +4,20 @@ import { useScrollParallax } from '../storefront.hooks';
 import type { StorefrontProduct } from '../storefront.types';
 import { formatPrice } from '../storefront.utils';
 import { CookieArt } from './CookieArt';
-import { DoilyFrame } from './DoilyFrame';
-import { HeartDoodle, SparkleDoodle } from './Doodles';
 
-/** The two smaller cookies land on the plate's rim after the big one, each with a tilt. */
+/** The two smaller photos sit on the lower corners of the big one, like a cloud. */
 const SIDE_SLOTS = [
-  { className: 'left-[2%] top-[46%] w-[29%]', tilt: '-8deg', delay: '0.45s' },
-  { className: 'right-[2%] top-[40%] w-[26%]', tilt: '9deg', delay: '0.7s' },
+  { className: 'left-0 bottom-[6%] w-[37%]', tilt: '-3deg', delay: '0.45s' },
+  { className: 'right-0 bottom-[8%] w-[34%]', tilt: '3deg', delay: '0.7s' },
 ] as const;
 
-/** A cake stand drawn in two strokes: plate and foot. */
-function CakeStand({ className = '' }: Readonly<{ className?: string }>) {
-  return (
-    <svg viewBox="0 0 300 90" aria-hidden="true" focusable="false" className={className}>
-      <ellipse cx="150" cy="18" rx="146" ry="16" fill="#fff" stroke="#4a1d1a" strokeWidth="4" />
-      <path
-        d="M8 18q142 30 284 0"
-        fill="none"
-        stroke="#ffc8c0"
-        strokeWidth="4"
-        strokeDasharray="2 9"
-        strokeLinecap="round"
-      />
-      <path
-        d="M132 34h36l-6 34h-24Z"
-        fill="#ffc8c0"
-        stroke="#4a1d1a"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <ellipse cx="150" cy="76" rx="52" ry="10" fill="#fff" stroke="#4a1d1a" strokeWidth="4" />
-    </svg>
-  );
-}
+/** A cream rim separates overlapping photos; one soft shadow keeps the group light. */
+const PHOTO = 'overflow-hidden rounded-full border-[5px] border-cream bg-blush';
+const SHADOW = 'shadow-[0_14px_30px_-10px_rgba(74,29,26,0.35)]';
 
 /**
- * "Caigamos en la tentación", literally: on load the featured cookies fall onto a lace doily
- * on a cake stand, the big one first. Without photos, the illustrated cookie takes the plate.
+ * "Caigamos en la tentación", literally: on load the featured cookies fall into a photo collage,
+ * the big one first. Without photos, the illustrated cookie takes its place.
  */
 export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduct[] }>) {
   const ref = useRef<HTMLDivElement>(null);
@@ -48,27 +25,25 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
   const [main, ...others] = products;
 
   return (
-    <div ref={ref} className="relative mx-auto aspect-[1/1.12] w-[min(84vw,26rem)]">
-      <CakeStand className="absolute inset-x-[4%] bottom-0 w-[92%]" />
-
+    <div ref={ref} className="relative mx-auto aspect-[1/0.82] w-[min(86vw,28rem)]">
       <div
-        className="absolute inset-x-[11%] top-[4%]"
+        className="absolute inset-x-[17%] top-0 aspect-square"
         style={{ transform: 'translateY(calc(var(--scroll-y, 0) * 0.06px))' }}
       >
-        <DoilyFrame className="w-full">
-          <div className="motion-loop h-full w-full animate-drop [animation-delay:0.15s]">
-            {main?.imageUrl ? (
-              <img
-                src={main.imageUrl}
-                alt={main.name}
-                fetchPriority="high"
-                className="h-full w-full scale-105 object-cover"
-              />
-            ) : (
-              <CookieArt className="h-full w-full p-6" />
-            )}
-          </div>
-        </DoilyFrame>
+        <div
+          className={`motion-loop h-full w-full animate-drop [animation-delay:0.15s] ${PHOTO} ${SHADOW}`}
+        >
+          {main?.imageUrl ? (
+            <img
+              src={main.imageUrl}
+              alt={main.name}
+              fetchPriority="high"
+              className="h-full w-full scale-105 object-cover"
+            />
+          ) : (
+            <CookieArt className="h-full w-full p-8" />
+          )}
+        </div>
       </div>
 
       {others.slice(0, SIDE_SLOTS.length).map((product, index) => {
@@ -80,7 +55,7 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
             style={{ animationDelay: slot.delay }}
           >
             <div
-              className="motion-loop aspect-square animate-bob overflow-hidden rounded-full border-4 border-white bg-blush shadow-[0_4px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink"
+              className={`motion-loop aspect-square animate-bob ${PHOTO} ${SHADOW}`}
               style={{ '--tilt': slot.tilt, animationDelay: `-${index * 2}s` } as CSSProperties}
             >
               <img
@@ -94,18 +69,15 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
       })}
 
       {main && (
-        <p className="motion-loop absolute bottom-[3%] right-[2%] z-20 animate-drop [animation-delay:0.95s]">
-          <span className="flex -rotate-6 flex-col items-center rounded-2xl bg-white px-4 py-2 text-berry-ink shadow-[0_4px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink">
+        <p className="motion-loop absolute -bottom-[6%] right-[1%] z-20 animate-drop [animation-delay:0.95s]">
+          <span className="flex -rotate-6 flex-col items-center rounded-2xl bg-white px-4 py-1.5 text-berry-ink shadow-[0_4px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink">
             <span className="max-w-[9rem] truncate text-xs font-semibold">{main.name}</span>
-            <span className="font-treat text-xl tabular-nums text-primary">
+            <span className="font-treat text-xl font-bold tabular-nums text-primary">
               {formatPrice(main.price)}
             </span>
           </span>
         </p>
       )}
-
-      <SparkleDoodle className="motion-loop absolute left-[2%] top-[4%] w-9 animate-bob [animation-delay:-1s]" />
-      <HeartDoodle className="motion-loop absolute right-[4%] top-0 w-9 animate-sway" />
     </div>
   );
 }

@@ -34,8 +34,8 @@ function MenuSkeleton() {
 
 /**
  * Public home page: the menu with prices, combos, where to find the shop and how to order.
- * Pastel and playful, like the kiosk: a striped awning, a gingham tablecloth, a vitrine of
- * paper tags and a fortune cookie.
+ * Pink and cream like the brand's packaging: the wordmark, a photo collage, a vitrine of paper
+ * tags and a fortune cookie.
  */
 export function StorefrontView() {
   const load = useCallback(() => storefrontApi.get(), []);

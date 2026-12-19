@@ -14,6 +14,8 @@ export const STOREFRONT_WHATSAPP_NUMBERS = {
 /** The business as customers see it. Edit here when it moves or changes its accounts. */
 export const STOREFRONT_BUSINESS = {
   name: 'Naticake',
+  /** The wordmark as the brand writes it (provisional until the logo files arrive). */
+  logoText: 'NatiCake',
   slogan: 'Caigamos en la tentación',
   tagline: 'Galletas artesanales en Cali.',
   instagramUrl: 'https://www.instagram.com/naticake___/',
