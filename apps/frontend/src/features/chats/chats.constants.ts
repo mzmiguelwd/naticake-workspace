@@ -12,7 +12,7 @@ export const CHATS_MESSAGES = {
   selectConversationTitle: 'Elige una conversación',
   selectConversationHint: 'Abre un chat de la lista para leerlo y responder.',
 
-  description: 'Atiende a los clientes que escriben al WhatsApp de Naticake.',
+  description: 'Atiende a los clientes que escriben al WhatsApp de NatiCake.',
   howItWorks:
     'Abre una conversación para leerla y responder. Puedes responder hasta 24 h después del último mensaje del cliente; WhatsApp no permite iniciar conversaciones desde aquí.',
   readOnly: 'Tu cargo solo puede leer las conversaciones.',

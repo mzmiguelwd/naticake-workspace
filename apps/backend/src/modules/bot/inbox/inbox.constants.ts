@@ -21,11 +21,11 @@ export const INBOX_REPLY_MAX_LENGTH = 1000;
 export const INBOX_MESSAGES = {
   /** Sent to the customer when staff hands the conversation back to the bot. */
   backToBot:
-    '🤖 Listo, te dejo de nuevo con el asistente de Naticake. Escríbeme cuando quieras hacer un pedido 🍪',
+    '🤖 Listo, te dejo de nuevo con el asistente de NatiCake. Escríbeme cuando quieras hacer un pedido 🍪',
   /** Prefix of every staff reply, so the customer knows a person is writing. */
   staffPrefix: (firstName: string) => `💬 *${firstName}*: `,
   /** Used when the staff member has no usable name. */
-  staffFallbackName: 'Naticake',
+  staffFallbackName: 'NatiCake',
 } as const;
 
 /** "💬 *Ana*: " is for the customer; the inbox already shows who wrote it. */

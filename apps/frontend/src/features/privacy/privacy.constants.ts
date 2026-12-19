@@ -7,7 +7,7 @@ export const PRIVACY_ROUTE = '/privacidad';
  */
 export const PRIVACY_CONTROLLER = {
   // Placeholder values until the client confirms her legal name, NIT and contact details.
-  name: 'Naticake',
+  name: 'NatiCake',
   idDocument: 'NIT 900.000.000-0',
   city: 'Cali, Valle del Cauca, Colombia',
   email: 'contacto@naticake.test',
@@ -27,11 +27,11 @@ const C = PRIVACY_CONTROLLER;
 
 /** Page copy (Spanish). Plain language on purpose: customers read it from WhatsApp. */
 export const PRIVACY_MESSAGES = {
-  brand: 'Naticake',
+  brand: 'NatiCake',
   title: 'Política de tratamiento de datos personales',
   effective: `Vigente desde el ${PRIVACY_EFFECTIVE_DATE}.`,
   intro:
-    'En Naticake cuidamos tus datos. Aquí te contamos qué datos usamos cuando haces un pedido en la tienda o por WhatsApp, para qué los usamos y cómo puedes ejercer tus derechos, según la Ley 1581 de 2012 y el Decreto 1377 de 2013.',
+    'En NatiCake cuidamos tus datos. Aquí te contamos qué datos usamos cuando haces un pedido en la tienda o por WhatsApp, para qué los usamos y cómo puedes ejercer tus derechos, según la Ley 1581 de 2012 y el Decreto 1377 de 2013.',
   sections: [
     {
       title: '1. Quién es responsable de tus datos',

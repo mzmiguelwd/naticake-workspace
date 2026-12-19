@@ -13,7 +13,7 @@ export function createStorefrontModule(
     getMenu,
     getActiveCombos: listActiveCombos,
     getSchedule: () => settingsService.getSchedule(),
-    getFortuneNotes: async () => (await settingsService.getSettings()).fortuneNotes,
+    getPageSettings: () => settingsService.getSettings(),
   },
 ): Router {
   return createStorefrontRouter(createStorefrontController(createStorefrontService(deps)));

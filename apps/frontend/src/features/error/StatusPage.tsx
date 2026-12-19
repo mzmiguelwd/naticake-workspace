@@ -19,7 +19,7 @@ interface StatusPageProps {
   code?: string;
   title: string;
   description: string;
-  /** Full screen outside the app shell; shorter inside it. */
+  /** Full screen outside the app shell; inside it, it fills the space left by the bars. */
   fullScreen?: boolean;
   /** Replaces the default button back to the user's home screen. */
   action?: StatusPageAction;
@@ -41,7 +41,7 @@ export function StatusPage({
   return (
     <main
       className={`flex flex-col items-center justify-center bg-surface px-4 text-center ${
-        fullScreen ? 'min-h-screen' : 'min-h-[70vh]'
+        fullScreen ? 'min-h-dvh' : 'flex-1 py-10'
       }`}
     >
       <div

@@ -11,7 +11,7 @@ export function PrivacyView() {
           <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
             <ShieldCheck className="h-7 w-7 text-primary" aria-hidden="true" />
           </span>
-          <p className="font-display text-2xl font-bold tracking-tight text-primary">{M.brand}</p>
+          <p className="font-treat text-3xl font-bold tracking-tight text-primary">{M.brand}</p>
           <h1 className="mt-2 text-xl font-bold text-on-surface">{M.title}</h1>
           <p className="mt-1 text-xs font-medium text-on-surface-variant">{M.effective}</p>
         </header>

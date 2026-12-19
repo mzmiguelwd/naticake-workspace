@@ -1,6 +1,6 @@
 /** App shell copy (Spanish). */
 export const LAYOUT_MESSAGES = {
-  brand: 'Naticake',
+  brand: 'NatiCake',
   menuTitle: 'Opciones',
   openMenu: 'Abrir menú secundario',
   closeMenu: 'Cerrar menú',

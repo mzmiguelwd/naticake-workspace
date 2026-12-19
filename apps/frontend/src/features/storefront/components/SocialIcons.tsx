@@ -38,3 +38,9 @@ export function TikTokGlyph({ className = '' }: Readonly<{ className?: string }>
     </svg>
   );
 }
+
+/** The glyph of each social network the page links to. */
+export const SOCIAL_GLYPHS = {
+  instagram: InstagramGlyph,
+  tiktok: TikTokGlyph,
+} as const;

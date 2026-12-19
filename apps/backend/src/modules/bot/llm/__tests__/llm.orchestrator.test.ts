@@ -127,7 +127,7 @@ describe('LLM processor', () => {
 
     expect(generate).toHaveBeenCalledTimes(1);
     const request = generate.mock.calls[0]?.[0];
-    expect(request?.system).toContain('Naticake');
+    expect(request?.system).toContain('NatiCake');
     expect(request?.tools.map((tool) => tool.name)).toContain('create_order');
     expect(outbound.reply).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'session-1' }),

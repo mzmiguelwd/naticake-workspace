@@ -135,7 +135,7 @@ export function createOnlinePaymentsService(deps: OnlinePaymentsServiceDeps) {
         orderNumber: order.orderNumber,
         amountInCents: toCents(order.total),
         expiresAt,
-        description: `Pedido #${order.orderNumber} de Naticake`,
+        description: `Pedido #${order.orderNumber} de NatiCake`,
       });
 
       await deps.repository.createLink({

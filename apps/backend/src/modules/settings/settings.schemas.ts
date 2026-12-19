@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { timeToMinute } from '../../shared/time/business-calendar.js';
+import { imageField } from '../catalog/index.js';
 import { SETTINGS_LIMITS } from './settings.constants.js';
 
 /** Messages shown to the end user (Spanish). */
@@ -19,11 +20,44 @@ const VALIDATION_MESSAGES = {
   instructionsRange: `Las instrucciones de pago deben tener entre ${SETTINGS_LIMITS.transferInstructionsMin} y ${SETTINGS_LIMITS.transferInstructionsMax} caracteres, o quedar vacías.`,
   fortuneNotesCount: `Escribe entre 1 y ${SETTINGS_LIMITS.fortuneNotesMax} frases.`,
   fortuneNoteRange: `Cada frase debe tener entre ${SETTINGS_LIMITS.fortuneNoteMin} y ${SETTINGS_LIMITS.fortuneNoteMax} caracteres.`,
+  heroTitleRange: `El título debe tener entre ${SETTINGS_LIMITS.heroTitleMin} y ${SETTINGS_LIMITS.heroTitleMax} caracteres.`,
+  heroTaglineRange: `La frase debe tener entre ${SETTINGS_LIMITS.heroTaglineMin} y ${SETTINGS_LIMITS.heroTaglineMax} caracteres.`,
+  storePlaceRange: `El lugar debe tener entre ${SETTINGS_LIMITS.storePlaceMin} y ${SETTINGS_LIMITS.storePlaceMax} caracteres.`,
+  storePlaceDetailMax: `Máximo ${SETTINGS_LIMITS.storePlaceDetailMax} caracteres.`,
+  storeCityRange: `La ciudad debe tener entre ${SETTINGS_LIMITS.storeCityMin} y ${SETTINGS_LIMITS.storeCityMax} caracteres.`,
+  socialHandleInvalid: `Escribe solo el usuario (letras, números, puntos o guiones bajos), máximo ${SETTINGS_LIMITS.socialHandleMax} caracteres.`,
   emptyUpdate: 'Debes enviar al menos un campo para actualizar.',
 } as const;
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const SOCIAL_HANDLE_PATTERN = new RegExp(`^[A-Za-z0-9._]{1,${SETTINGS_LIMITS.socialHandleMax}}$`);
+
+/** A text between `min` and `max` characters once trimmed. */
+const boundedText = (min: number, max: number, message: string) =>
+  z.string().trim().min(min, message).max(max, message);
+
+/** Optional text: blank clears it (null). */
+const optionalText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .transform((text) => text || null)
+    .nullable();
+
+/** A username with or without the leading "@"; blank hides the account (null). */
+const socialHandleSchema = z
+  .string()
+  .trim()
+  .transform((text) => text.replace(/^@/, ''))
+  .refine(
+    (handle) => handle === '' || SOCIAL_HANDLE_PATTERN.test(handle),
+    VALIDATION_MESSAGES.socialHandleInvalid,
+  )
+  .transform((handle) => handle || null)
+  .nullable();
 
 export const timeOfDaySchema = z.string().regex(TIME_PATTERN, VALIDATION_MESSAGES.timeInvalid);
 
@@ -136,6 +170,37 @@ export const updateBusinessSettingsSchema = z
       .min(1, VALIDATION_MESSAGES.fortuneNotesCount)
       .max(SETTINGS_LIMITS.fortuneNotesMax, VALIDATION_MESSAGES.fortuneNotesCount)
       .optional(),
+    // Public page: the hero's texts and photos (an upload, the URL to keep, or null for a
+    // catalog photo), where the shop is and its social accounts.
+    heroTitle: boundedText(
+      SETTINGS_LIMITS.heroTitleMin,
+      SETTINGS_LIMITS.heroTitleMax,
+      VALIDATION_MESSAGES.heroTitleRange,
+    ).optional(),
+    heroTagline: boundedText(
+      SETTINGS_LIMITS.heroTaglineMin,
+      SETTINGS_LIMITS.heroTaglineMax,
+      VALIDATION_MESSAGES.heroTaglineRange,
+    ).optional(),
+    heroMainImage: imageField.optional(),
+    heroLeftImage: imageField.optional(),
+    heroRightImage: imageField.optional(),
+    storePlace: boundedText(
+      SETTINGS_LIMITS.storePlaceMin,
+      SETTINGS_LIMITS.storePlaceMax,
+      VALIDATION_MESSAGES.storePlaceRange,
+    ).optional(),
+    storePlaceDetail: optionalText(
+      SETTINGS_LIMITS.storePlaceDetailMax,
+      VALIDATION_MESSAGES.storePlaceDetailMax,
+    ).optional(),
+    storeCity: boundedText(
+      SETTINGS_LIMITS.storeCityMin,
+      SETTINGS_LIMITS.storeCityMax,
+      VALIDATION_MESSAGES.storeCityRange,
+    ).optional(),
+    instagramHandle: socialHandleSchema.optional(),
+    tiktokHandle: socialHandleSchema.optional(),
   })
   .refine((input) => Object.keys(input).length > 0, VALIDATION_MESSAGES.emptyUpdate);
 

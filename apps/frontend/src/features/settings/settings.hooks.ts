@@ -57,6 +57,20 @@ export function useBusinessConfig() {
     [retry],
   );
 
+  /** Sends the requests one after another (one photo each), then reloads once. */
+  const savePageSettings = useCallback(
+    async (requests: UpdateBusinessSettingsInput[]) => {
+      try {
+        for (const input of requests) await settingsApi.updateBusiness(input);
+        toast.success(SETTINGS_MESSAGES.toasts.pageSaved);
+      } finally {
+        // A request that failed midway still leaves the earlier ones saved: show them.
+        retry();
+      }
+    },
+    [retry],
+  );
+
   return {
     config: data,
     isLoading,
@@ -66,5 +80,6 @@ export function useBusinessConfig() {
     saveException,
     removeException,
     saveSettings,
+    savePageSettings,
   };
 }

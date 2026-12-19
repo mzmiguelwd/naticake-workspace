@@ -227,6 +227,48 @@ describe('settings routes', () => {
     expect(tooLong.status).toBe(422);
   });
 
+  it('cleans the public page fields: trims texts, drops the "@" and blanks become null', async () => {
+    const service = buildService({ updateSettings: vi.fn(async () => ({})) as never });
+
+    const res = await request(createApp(service)).patch('/settings/business').send({
+      heroTitle: '  Caigamos en la tentación  ',
+      storePlaceDetail: '   ',
+      instagramHandle: '@naticake___',
+      tiktokHandle: '',
+      heroMainImage: null,
+      heroLeftImage: 'https://cdn.example.com/kinder.jpg',
+    });
+
+    expect(res.status).toBe(200);
+    expect(service.updateSettings).toHaveBeenCalledWith(
+      {
+        heroTitle: 'Caigamos en la tentación',
+        storePlaceDetail: null,
+        instagramHandle: 'naticake___',
+        tiktokHandle: null,
+        heroMainImage: null,
+        heroLeftImage: { type: 'url', url: 'https://cdn.example.com/kinder.jpg' },
+      },
+      USER_ID,
+    );
+  });
+
+  it('rejects a social account with spaces, a title too short or a photo that is not one', async () => {
+    const app = createApp(buildService());
+
+    const handle = await request(app)
+      .patch('/settings/business')
+      .send({ instagramHandle: 'nati cake' });
+    const title = await request(app).patch('/settings/business').send({ heroTitle: 'Hi' });
+    const photo = await request(app)
+      .patch('/settings/business')
+      .send({ heroRightImage: 'not-a-photo' });
+
+    expect(handle.status).toBe(422);
+    expect(title.status).toBe(422);
+    expect(photo.status).toBe(422);
+  });
+
   it('rejects an empty settings update', async () => {
     const res = await request(createApp(buildService())).patch('/settings/business').send({});
 
