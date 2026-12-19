@@ -72,14 +72,11 @@ export function useScrollParallax(target: RefObject<HTMLElement | null>): void {
  * without IntersectionObserver it reports hidden, so whatever depends on it stays available.
  */
 export function useIsOnScreen(id: string): boolean {
-  const [onScreen, setOnScreen] = useState(true);
+  const [onScreen, setOnScreen] = useState(() => typeof IntersectionObserver !== 'undefined');
 
   useEffect(() => {
     const element = document.getElementById(id);
-    if (!element || typeof IntersectionObserver === 'undefined') {
-      setOnScreen(false);
-      return undefined;
-    }
+    if (!element || typeof IntersectionObserver === 'undefined') return undefined;
 
     const observer = new IntersectionObserver(([entry]) => setOnScreen(!!entry?.isIntersecting));
     observer.observe(element);
