@@ -6,8 +6,8 @@ import { CookieArt } from './CookieArt';
 
 /** The two smaller photos hug the big one at slightly different sizes and heights, like a cloud. */
 const SIDE_SLOTS = [
-  { className: 'left-0 bottom-[2%] w-[37%]', tilt: '-3deg', delay: '0.45s' },
-  { className: 'right-[1%] bottom-[14%] w-[29%]', tilt: '3deg', delay: '0.7s' },
+  { className: 'left-[6%] bottom-[3%] w-[37%]', tilt: '-3deg', delay: '0.45s' },
+  { className: 'right-[7%] bottom-[14%] w-[29%]', tilt: '3deg', delay: '0.7s' },
 ] as const;
 
 /** A cream rim separates overlapping photos; one soft shadow keeps the group light. */
