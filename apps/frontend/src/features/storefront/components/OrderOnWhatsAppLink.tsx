@@ -18,9 +18,11 @@ const SIZE = {
 export function OrderOnWhatsAppLink({
   className = '',
   size = 'regular',
-}: Readonly<{ className?: string; size?: keyof typeof SIZE }>) {
+  id,
+}: Readonly<{ className?: string; size?: keyof typeof SIZE; id?: string }>) {
   return (
     <a
+      id={id}
       href={whatsappOrderUrl()}
       target="_blank"
       rel="noopener noreferrer"

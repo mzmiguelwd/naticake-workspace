@@ -2,10 +2,12 @@ import { LayoutList, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  HERO_ORDER_ID,
   STOREFRONT_ANCHORS as A,
   STOREFRONT_BUSINESS as B,
   STOREFRONT_MESSAGES as M,
 } from '../storefront.constants';
+import { useIsOnScreen } from '../storefront.hooks';
 import { OrderOnWhatsAppLink } from './OrderOnWhatsAppLink';
 import { InstagramGlyph, TikTokGlyph } from './SocialIcons';
 
@@ -23,9 +25,11 @@ const SOCIAL_CLASS =
 /**
  * A dock floating at the bottom, within reach of the thumb: the sections (they unfold upward
  * like a stack of cards) and the order button. Escape, a link or a tap outside close them.
+ * The order button appears only once the hero's scrolls away, so the page never shows two.
  */
 export function StorefrontDock() {
   const [open, setOpen] = useState(false);
+  const showOrder = !useIsOnScreen(HERO_ORDER_ID);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -107,7 +111,9 @@ export function StorefrontDock() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full bg-cream/95 p-1.5 shadow-[0_5px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink backdrop-blur">
+        <div
+          className={`mx-auto flex items-center gap-2 rounded-full bg-cream/95 p-1.5 ${showOrder ? 'w-full' : 'w-fit'} shadow-[0_5px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink backdrop-blur`}
+        >
           <button
             ref={toggleRef}
             type="button"
@@ -124,7 +130,12 @@ export function StorefrontDock() {
             )}
             <span aria-hidden="true">{M.sections}</span>
           </button>
-          <OrderOnWhatsAppLink size="compact" className="min-w-0 flex-1" />
+          {showOrder && (
+            <OrderOnWhatsAppLink
+              size="compact"
+              className="motion-loop min-w-0 flex-1 animate-pop"
+            />
+          )}
         </div>
       </div>
     </div>

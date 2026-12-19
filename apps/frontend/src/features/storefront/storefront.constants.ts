@@ -43,6 +43,9 @@ export const STOREFRONT_ANCHORS = {
   visit: 'visitanos',
 } as const;
 
+/** The hero's order button: the dock shows its own only while this one is off screen. */
+export const HERO_ORDER_ID = 'pedir-por-whatsapp';
+
 /**
  * Notes inside the fortune cookie, next to the suggestion. The Admin writes them in Settings;
  * these are used only if the page gets none.
