@@ -117,27 +117,28 @@ export function MenuProductCard({ product, onAdd }: Readonly<MenuProductCardProp
           {product.name}
         </h3>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-2.5">
-          <p className="text-base font-bold leading-none tabular-nums text-primary">
-            {CURRENCY_SYMBOL}
-            {formatCatalogPrice(product.price)}
-          </p>
+        {/* Price and prep time on the left, a round add button in the corner (no repeated label). */}
+        <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-base font-bold leading-none tabular-nums text-primary">
+              {CURRENCY_SYMBOL}
+              {formatCatalogPrice(product.price)}
+            </p>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-on-surface-variant">
+              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {product.prepTimeMinutes} {POS_MESSAGES.minutesUnit}
+            </span>
+          </div>
 
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-on-surface-variant">
-            <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-            {product.prepTimeMinutes} {POS_MESSAGES.minutesUnit}
-          </span>
+          <button
+            type="button"
+            onClick={() => onAdd(product)}
+            aria-label={CHECKOUT_MESSAGES.product.add(product.name)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container shadow-sm transition-all hover:brightness-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            <Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+          </button>
         </div>
-
-        <Button
-          size="sm"
-          icon={Plus}
-          onClick={() => onAdd(product)}
-          aria-label={CHECKOUT_MESSAGES.product.add(product.name)}
-          className="mt-2.5 w-full"
-        >
-          {POS_MESSAGES.addProduct}
-        </Button>
       </article>
 
       {isDetailOpen && (
