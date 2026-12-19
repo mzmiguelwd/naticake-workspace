@@ -37,7 +37,7 @@ export function StorefrontHero({ hours, featured }: Readonly<StorefrontHeroProps
 
           <h1
             id="hero-title"
-            className="mx-auto mt-6 max-w-[11ch] font-treat text-[2.35rem] leading-[1.1] md:mt-5 md:text-[4.75rem] md:leading-[1.06] font-bold text-berry-ink [text-shadow:0_2px_0_rgb(255_255_255_/_0.9)] md:mx-0"
+            className="mx-auto mt-6 max-w-[11ch] font-treat text-[2.05rem] leading-[1.1] md:mt-5 md:text-[4.25rem] md:leading-[1.06] font-bold text-berry-ink [text-shadow:0_2px_0_rgb(255_255_255_/_0.9)] md:mx-0"
           >
             {B.slogan}
           </h1>
