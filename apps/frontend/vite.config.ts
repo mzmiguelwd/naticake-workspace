@@ -11,12 +11,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       manifest: {
-        name: 'Naticake',
-        short_name: 'Naticake',
-        description: 'Pedidos, cocina, caja y WhatsApp de Naticake.',
+        name: 'NatiCake',
+        short_name: 'NatiCake',
+        description: 'Pedidos, cocina, caja y WhatsApp de NatiCake.',
         lang: 'es',
         // PNGs for installability (Android needs 192 and 512) and a full-bleed maskable icon
-        // whose cookie stays inside the safe zone; the SVG serves every other size.
+        // whose brand bow stays inside the safe zone; the SVG serves every other size.
         icons: [
           { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -32,8 +32,8 @@ export default defineConfig({
         start_url: '/login',
         scope: '/',
         display: 'standalone',
-        background_color: '#fff8f6',
-        theme_color: '#98443e',
+        background_color: '#fff7f0',
+        theme_color: '#f57eb6',
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],

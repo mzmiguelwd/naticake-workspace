@@ -203,7 +203,7 @@ export const ORDERS_MESSAGES = {
   consultedStatus: 'Estado consultado',
   reasonLabel: `Motivo (${CANCEL_REASON_MIN_LENGTH} a ${CANCEL_REASON_MAX_LENGTH} caracteres)`,
   refundWarning:
-    'Debes devolver por fuera de Naticake todos los pagos confirmados. El sistema no transfiere dinero ni verifica la devolución.',
+    'Debes devolver por fuera de NatiCake todos los pagos confirmados. El sistema no transfiere dinero ni verifica la devolución.',
   refundCheckbox: 'Confirmo que ya realicé la devolución externa de todos los pagos confirmados.',
   failureHint:
     'Si ya devolviste dinero y la cancelación falla, revisa el estado y concilia la devolución. Si no recibes respuesta, consulta nuevamente antes de repetir.',

@@ -4,14 +4,15 @@ import { ListSkeleton } from '../../components/ui/states/ListSkeleton';
 import { BotSettingsCard } from './components/BotSettingsCard';
 import { ExceptionsCard } from './components/ExceptionsCard';
 import { FortuneNotesCard } from './components/FortuneNotesCard';
+import { StorefrontPageCard } from './components/StorefrontPageCard';
 import { UpcomingDaysCard } from './components/UpcomingDaysCard';
 import { WeeklyHoursCard } from './components/WeeklyHoursCard';
 import { useBusinessConfig } from './settings.hooks';
 import { SETTINGS_MESSAGES } from './settings.constants';
 
 /**
- * Opening hours, special days, the resolved schedule, the WhatsApp bot settings and the
- * fortune cookie of the public page.
+ * Opening hours, special days, the resolved schedule, the WhatsApp bot settings and, grouped
+ * at the end, what the public page shows (hero, address, social accounts, fortune cookie).
  */
 export function SettingsView() {
   const {
@@ -23,6 +24,7 @@ export function SettingsView() {
     saveException,
     removeException,
     saveSettings,
+    savePageSettings,
   } = useBusinessConfig();
 
   return (
@@ -55,11 +57,27 @@ export function SettingsView() {
             settings={config.settings}
             onSave={saveSettings}
           />
-          <FortuneNotesCard
-            key={`fortune-${config.settings.updatedAt}`}
-            notes={config.settings.fortuneNotes}
-            onSave={saveSettings}
-          />
+
+          <section aria-labelledby="public-page-title" className="space-y-5 pt-3">
+            <header>
+              <h2 id="public-page-title" className="font-display text-xl font-bold text-on-surface">
+                {SETTINGS_MESSAGES.pageGroup.title}
+              </h2>
+              <p className="text-sm text-on-surface-variant">
+                {SETTINGS_MESSAGES.pageGroup.description}
+              </p>
+            </header>
+            <StorefrontPageCard
+              key={`page-${config.settings.updatedAt}`}
+              settings={config.settings}
+              onSave={savePageSettings}
+            />
+            <FortuneNotesCard
+              key={`fortune-${config.settings.updatedAt}`}
+              notes={config.settings.fortuneNotes}
+              onSave={saveSettings}
+            />
+          </section>
         </div>
       )}
     </div>

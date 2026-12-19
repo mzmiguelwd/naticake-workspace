@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import type { StorefrontDay, StorefrontHours } from '../storefront.types';
+import { DEFAULT_STOREFRONT_PAGE } from '../storefront.constants';
+import type { StorefrontDay, StorefrontHours, StorefrontProduct } from '../storefront.types';
 import {
   describeStatus,
   formatDayHours,
   formatTime,
+  heroPhotos,
+  pageSocials,
   pickFeatured,
   whatsappOrderUrl,
 } from '../storefront.utils';
@@ -79,5 +82,41 @@ describe('storefront utils', () => {
     );
 
     expect(featured.map((item) => item.id)).toEqual(['b', 'c']);
+  });
+});
+
+const product = (id: string, imageUrl: string | null): StorefrontProduct => ({
+  id,
+  name: id,
+  description: null,
+  price: 10000,
+  imageUrl,
+  availableOnWhatsApp: true,
+});
+
+describe('heroPhotos', () => {
+  it('keeps the uploaded photos in their slots and fills the rest with catalog photos', () => {
+    const photos = heroPhotos({ main: null, left: '/uploads/left.jpg', right: null }, [
+      product('kinder', '/kinder.jpg'),
+      product('nutella', '/nutella.jpg'),
+    ]);
+
+    expect(photos).toEqual([
+      { src: '/kinder.jpg', alt: 'kinder' },
+      { src: '/uploads/left.jpg', alt: 'Galletas de NatiCake' },
+      { src: '/nutella.jpg', alt: 'nutella' },
+    ]);
+  });
+
+  it('leaves a slot empty when there are no photos left', () => {
+    expect(heroPhotos({ main: null, left: null, right: null }, [])).toEqual([null, null, null]);
+  });
+});
+
+describe('pageSocials', () => {
+  it('lists the accounts in order and leaves out a blank one', () => {
+    const socials = pageSocials({ ...DEFAULT_STOREFRONT_PAGE, instagram: null });
+
+    expect(socials.map((social) => social.network)).toEqual(['tiktok']);
   });
 });

@@ -3,7 +3,7 @@ import { Loader2, type LucideIcon } from 'lucide-react';
 import { UI_MESSAGES } from './ui.messages';
 
 const VARIANT_CLASSES = {
-  primary: 'bg-primary text-on-primary shadow-sm hover:opacity-90',
+  primary: 'bg-primary-container text-on-primary-container shadow-sm hover:brightness-95',
   secondary:
     'border border-surface-variant/40 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low',
   soft: 'border border-primary/20 bg-primary/10 text-primary hover:bg-primary/20',

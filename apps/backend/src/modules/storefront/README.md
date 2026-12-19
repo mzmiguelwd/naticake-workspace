@@ -5,8 +5,11 @@ combos and the opening hours. It needs no sign-in, so it exposes only what a cus
 
 ## Endpoint
 
-- `GET /api/storefront` (public): `{ categories, combos, hours, fortuneNotes }`. The fortune
+- `GET /api/storefront` (public): `{ categories, combos, hours, fortuneNotes, page }`. The fortune
   cookie's notes come from `business_settings.fortuneNotes`, which the Admin edits in Settings.
+  - `page`: the hero's title, tagline and photos (`heroImages`, null: the page uses a catalog
+    photo), the store address with its Google Maps link, and the Instagram/TikTok accounts
+    (null when left blank), all from `business_settings`.
   - `categories`: active products grouped by category, in catalog order. Each product carries
     name, description, price, image and `availableOnWhatsApp` (false: sold only at the store).
   - `combos`: active combos with name, description and discount.

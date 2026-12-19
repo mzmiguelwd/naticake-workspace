@@ -11,7 +11,28 @@ export const SETTINGS_LIMITS = {
   fortuneNotesMax: 12,
   fortuneNoteMin: 3,
   fortuneNoteMax: 80,
+  heroTitleMin: 3,
+  heroTitleMax: 60,
+  heroTaglineMin: 3,
+  heroTaglineMax: 80,
+  storePlaceMin: 3,
+  storePlaceMax: 80,
+  storePlaceDetailMax: 120,
+  storeCityMin: 3,
+  storeCityMax: 80,
+  socialHandleMax: 30,
 } as const;
+
+/** Public page photos: same formats and size as product photos (checked again by the API). */
+export const PAGE_PHOTO = {
+  types: ['image/jpeg', 'image/png', 'image/webp'],
+  maxBytes: 2 * 1024 * 1024,
+} as const;
+
+/** Instagram and TikTok usernames: letters, digits, dots and underscores. */
+export const SOCIAL_HANDLE_PATTERN = new RegExp(
+  `^[A-Za-z0-9._]{1,${SETTINGS_LIMITS.socialHandleMax}}$`,
+);
 
 /** Time inputs move in 15-minute steps. */
 export const TIME_STEP_SECONDS = 900;
@@ -50,6 +71,43 @@ export const SETTINGS_MESSAGES = {
     exceptionSaved: 'Horario especial guardado.',
     exceptionRemoved: 'Horario especial eliminado.',
     settingsSaved: 'Configuración guardada.',
+    pageSaved: 'Página pública actualizada.',
+  },
+  pageGroup: {
+    title: 'Página pública',
+    description:
+      'Lo que ven tus clientes en naticake.app. El menú y los combos salen del catálogo.',
+  },
+  page: {
+    title: 'Portada, dirección y redes',
+    description: 'Las fotos y frases de la portada, dónde queda el kiosko y tus cuentas.',
+    photos: 'Fotos de la portada',
+    photosHint: 'JPG, PNG o WebP de hasta 2 MB. Si dejas una vacía, se usa una foto del catálogo.',
+    slots: { main: 'Grande', left: 'Izquierda', right: 'Derecha' },
+    catalogPhoto: 'Del catálogo',
+    upload: (slot: string) => `Subir foto ${slot.toLowerCase()}`,
+    change: (slot: string) => `Cambiar foto ${slot.toLowerCase()}`,
+    removePhoto: (slot: string) => `Quitar foto ${slot.toLowerCase()}`,
+    photoInvalidType: 'Usa una foto JPG, PNG o WebP.',
+    photoTooLarge: 'La foto debe pesar máximo 2 MB.',
+    photoReadFailed: 'No pudimos leer la foto. Intenta con otra.',
+    heroTitle: 'Título',
+    heroTitleRange: `Escribe entre ${SETTINGS_LIMITS.heroTitleMin} y ${SETTINGS_LIMITS.heroTitleMax} caracteres.`,
+    heroTagline: 'Frase',
+    heroTaglineRange: `Escribe entre ${SETTINGS_LIMITS.heroTaglineMin} y ${SETTINGS_LIMITS.heroTaglineMax} caracteres.`,
+    storePlace: 'Lugar',
+    storePlaceRange: `Escribe entre ${SETTINGS_LIMITS.storePlaceMin} y ${SETTINGS_LIMITS.storePlaceMax} caracteres.`,
+    storePlaceDetail: 'Cómo llegar (opcional)',
+    storePlaceDetailHint: 'Ej.: Plazoleta de H&M, frente al local de Vélez.',
+    storePlaceDetailMax: `Máximo ${SETTINGS_LIMITS.storePlaceDetailMax} caracteres.`,
+    storeCity: 'Ciudad',
+    storeCityRange: `Escribe entre ${SETTINGS_LIMITS.storeCityMin} y ${SETTINGS_LIMITS.storeCityMax} caracteres.`,
+    instagram: 'Instagram',
+    tiktok: 'TikTok',
+    socialHint: 'Solo el usuario. Déjalo vacío para ocultarlo.',
+    socialInvalid: 'Usa solo letras, números, puntos o guiones bajos.',
+    save: 'Guardar página',
+    saveFailed: 'No pudimos guardar la página pública.',
   },
   weekly: {
     title: 'Horario semanal',

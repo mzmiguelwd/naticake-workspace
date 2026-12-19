@@ -9,7 +9,11 @@ import {
   formatTime12h,
   formatWindow,
   isValidRange,
+  pagePhotoError,
+  pageSettingsChanges,
+  pageSettingsValues,
   parseFortuneNotes,
+  photoPreview,
   todayInBusinessZone,
 } from '../settings.utils';
 
@@ -45,15 +49,27 @@ describe('settings utils', () => {
   });
 });
 
+const SAVED: BusinessSettings = {
+  botEnabled: true,
+  paymentWindowMinutes: 30,
+  deliveryPolicyText: 'Domicilio según la zona.',
+  transferInstructions: null,
+  fortuneNotes: ['Se vale pedir dos.'],
+  heroTitle: 'Caigamos en la tentación',
+  heroTagline: 'Galletas artesanales en Cali.',
+  heroMainImageUrl: '/uploads/storefront/main.jpg',
+  heroLeftImageUrl: null,
+  heroRightImageUrl: null,
+  storePlace: 'Centro Comercial Jardín Plaza',
+  storePlaceDetail: null,
+  storeCity: 'Cali, Valle del Cauca',
+  instagramHandle: 'naticake___',
+  tiktokHandle: 'naticake___',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
 describe('botSettingsChanges', () => {
-  const saved: BusinessSettings = {
-    botEnabled: true,
-    paymentWindowMinutes: 30,
-    deliveryPolicyText: 'Domicilio según la zona.',
-    transferInstructions: null,
-    fortuneNotes: ['Se vale pedir dos.'],
-    updatedAt: '2026-12-01T00:00:00.000Z',
-  };
+  const saved = SAVED;
   const same = {
     botEnabled: true,
     ttl: '30',
@@ -118,5 +134,60 @@ describe('parseFortuneNotes', () => {
     expect(
       parseFortuneNotes(Array.from({ length: 13 }, () => 'Se vale pedir dos.').join('\n')).valid,
     ).toBe(false);
+  });
+});
+
+describe('pageSettingsChanges', () => {
+  it('sends nothing while the form matches what is saved', () => {
+    const result = pageSettingsChanges(SAVED, pageSettingsValues(SAVED));
+
+    expect(result.isDirty).toBe(false);
+    expect(result.requests).toEqual([]);
+  });
+
+  it('sends trimmed texts, drops the "@" and turns blanks into null', () => {
+    const values = {
+      ...pageSettingsValues(SAVED),
+      heroTitle: '  Antojos de verdad  ',
+      instagramHandle: '@nati.cake',
+      tiktokHandle: '',
+    };
+
+    expect(pageSettingsChanges(SAVED, values).requests).toEqual([
+      { heroTitle: 'Antojos de verdad', instagramHandle: 'nati.cake', tiktokHandle: null },
+    ]);
+  });
+
+  it('sends removed photos with the texts and each new photo in its own request', () => {
+    const values = pageSettingsValues(SAVED);
+    values.photos.main.change = null;
+    values.photos.left.change = 'data:image/jpeg;base64,AAA';
+    values.photos.right.change = 'data:image/png;base64,BBB';
+
+    expect(pageSettingsChanges(SAVED, values).requests).toEqual([
+      { heroMainImage: null },
+      { heroLeftImage: 'data:image/jpeg;base64,AAA' },
+      { heroRightImage: 'data:image/png;base64,BBB' },
+    ]);
+  });
+
+  it('flags fields out of range or with an invalid username, and does not send them', () => {
+    const values = { ...pageSettingsValues(SAVED), heroTitle: 'Hi', tiktokHandle: 'nati cake' };
+    const result = pageSettingsChanges(SAVED, values);
+
+    expect(Object.keys(result.errors)).toEqual(['heroTitle', 'tiktokHandle']);
+    expect(result.requests).toEqual([]);
+  });
+
+  it('shows the new photo, none, or the saved one', () => {
+    expect(photoPreview({ savedUrl: '/a.jpg' })).toBe('/a.jpg');
+    expect(photoPreview({ savedUrl: '/a.jpg', change: null })).toBeNull();
+    expect(photoPreview({ savedUrl: null, change: 'data:x' })).toBe('data:x');
+  });
+
+  it('accepts JPG, PNG or WebP photos up to 2 MB', () => {
+    expect(pagePhotoError({ type: 'image/webp', size: 1024 })).toBeNull();
+    expect(pagePhotoError({ type: 'image/gif', size: 1024 })).not.toBeNull();
+    expect(pagePhotoError({ type: 'image/jpeg', size: 3 * 1024 * 1024 })).not.toBeNull();
   });
 });

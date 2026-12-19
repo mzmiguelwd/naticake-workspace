@@ -4,6 +4,7 @@ import type {
   HoursExceptionRule,
   WeeklyHoursRule,
 } from '../../../shared/time/business-calendar.js';
+import type { ImageLifecycle } from '../../catalog/index.js';
 import type { SettingsRepository } from '../settings.repository.js';
 import { createSettingsService } from '../settings.service.js';
 
@@ -25,6 +26,16 @@ function buildRepository(overrides: Partial<SettingsRepository> = {}): SettingsR
       deliveryPolicyText: 'El domicilio lo pagas al recibir.',
       transferInstructions: null,
       fortuneNotes: ['Se vale pedir dos.'],
+      heroTitle: 'Caigamos en la tentación',
+      heroTagline: 'Galletas artesanales en Cali.',
+      heroMainImageUrl: '/uploads/storefront/old-main.jpg',
+      heroLeftImageUrl: null,
+      heroRightImageUrl: null,
+      storePlace: 'Centro Comercial Jardín Plaza',
+      storePlaceDetail: null,
+      storeCity: 'Cali, Valle del Cauca',
+      instagramHandle: 'naticake___',
+      tiktokHandle: 'naticake___',
       updatedAt: NOW,
     })),
     updateSettings: vi.fn(),
@@ -47,6 +58,22 @@ function buildRepository(overrides: Partial<SettingsRepository> = {}): SettingsR
 
 const createService = (repository: SettingsRepository) =>
   createSettingsService(repository, { now: () => NOW });
+
+const UPLOAD = { type: 'upload', mimeType: 'image/jpeg', data: Buffer.from('jpg') } as const;
+
+function buildImages(): ImageLifecycle {
+  return {
+    store: vi.fn(async (image) =>
+      image === null
+        ? { url: null, isNew: false }
+        : image.type === 'url'
+          ? { url: image.url, isNew: false }
+          : { url: '/uploads/storefront/new.jpg', isNew: true },
+    ),
+    remove: vi.fn(async () => undefined),
+    discard: vi.fn(async () => undefined),
+  };
+}
 
 describe('settings service', () => {
   it('builds the configuration with HH:mm times and the resolved upcoming days', async () => {
@@ -146,5 +173,57 @@ describe('settings service', () => {
     await expect(createService(repository).removeException('2026-12-20')).rejects.toMatchObject({
       code: 'HOURS_EXCEPTION_NOT_FOUND',
     });
+  });
+
+  it('saves texts without touching the photos when none were sent', async () => {
+    const repository = buildRepository();
+    const images = buildImages();
+
+    await createSettingsService(repository, { images }).updateSettings(
+      { heroTitle: 'Nuevo título' },
+      'user-1',
+    );
+
+    expect(repository.updateSettings).toHaveBeenCalledWith({ heroTitle: 'Nuevo título' }, 'user-1');
+    expect(images.store).not.toHaveBeenCalled();
+  });
+
+  it('stores a new hero photo, saves its URL and removes the photo it replaced', async () => {
+    const repository = buildRepository();
+    const images = buildImages();
+
+    await createSettingsService(repository, { images }).updateSettings(
+      { heroMainImage: UPLOAD, heroLeftImage: null },
+      'user-1',
+    );
+
+    expect(repository.updateSettings).toHaveBeenCalledWith(
+      { heroMainImageUrl: '/uploads/storefront/new.jpg', heroLeftImageUrl: null },
+      'user-1',
+    );
+    expect(images.remove).toHaveBeenCalledWith('/uploads/storefront/old-main.jpg');
+    expect(images.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards the new photo when saving the settings fails', async () => {
+    const repository = buildRepository({
+      updateSettings: vi.fn(async () => {
+        throw new Error('database down');
+      }),
+    });
+    const images = buildImages();
+
+    await expect(
+      createSettingsService(repository, { images }).updateSettings(
+        { heroRightImage: UPLOAD },
+        'user-1',
+      ),
+    ).rejects.toThrow('database down');
+
+    expect(images.discard).toHaveBeenCalledWith({
+      url: '/uploads/storefront/new.jpg',
+      isNew: true,
+    });
+    expect(images.remove).not.toHaveBeenCalled();
   });
 });

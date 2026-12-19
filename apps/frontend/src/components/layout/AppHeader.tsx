@@ -39,7 +39,7 @@ export function AppHeader({
           <Link
             to={homePath}
             aria-label={M.goHome}
-            className="font-display text-xl font-bold leading-none tracking-tight text-primary transition-opacity hover:opacity-80 active:scale-95"
+            className="font-treat text-2xl font-bold leading-none tracking-tight text-primary transition-opacity hover:opacity-80 active:scale-95"
           >
             {M.brand}
           </Link>

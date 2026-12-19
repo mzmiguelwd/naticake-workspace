@@ -1,18 +1,17 @@
 import { MapPin } from 'lucide-react';
 
 import { revealDelay } from '../storefront.hooks';
-import {
-  STOREFRONT_ANCHORS as A,
-  STOREFRONT_BUSINESS as B,
-  STOREFRONT_MESSAGES as M,
-} from '../storefront.constants';
-import type { StorefrontHours } from '../storefront.types';
+import { STOREFRONT_ANCHORS as A, STOREFRONT_MESSAGES as M } from '../storefront.constants';
+import type { StorefrontHours, StorefrontPage } from '../storefront.types';
 import { formatDayHours } from '../storefront.utils';
 import { CookieDoodle } from './Doodles';
 import { ScallopEdge } from './ScallopEdge';
 
 /** Where the kiosk is, on a stamp-edged card, and the opening hours of the coming week. */
-export function VisitSection({ hours }: Readonly<{ hours: StorefrontHours }>) {
+export function VisitSection({
+  hours,
+  store,
+}: Readonly<{ hours: StorefrontHours; store: StorefrontPage['store'] }>) {
   return (
     <section
       id={A.visit}
@@ -31,12 +30,12 @@ export function VisitSection({ hours }: Readonly<{ hours: StorefrontHours }>) {
           <div className="stamp-edge relative mt-6 -rotate-1 bg-white p-7 [--stamp:12px]">
             <CookieDoodle className="motion-loop absolute -right-2 -top-6 w-16 animate-bob" />
             <address className="not-italic">
-              <p className="text-xl font-bold text-berry-ink">{B.place}</p>
-              <p className="mt-1 text-berry-ink/75">{B.placeDetail}</p>
-              <p className="text-berry-ink/75">{B.city}</p>
+              <p className="text-xl font-bold text-berry-ink">{store.place}</p>
+              {store.detail && <p className="mt-1 text-berry-ink/75">{store.detail}</p>}
+              <p className="text-berry-ink/75">{store.city}</p>
             </address>
             <a
-              href={B.mapsUrl}
+              href={store.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-bold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
