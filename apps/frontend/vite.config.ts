@@ -32,8 +32,8 @@ export default defineConfig({
         start_url: '/login',
         scope: '/',
         display: 'standalone',
-        background_color: '#fff8f6',
-        theme_color: '#98443e',
+        background_color: '#fff7f0',
+        theme_color: '#f57eb6',
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],

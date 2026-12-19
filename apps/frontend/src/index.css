@@ -1,12 +1,18 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Naticake Color Palette */
-  --color-primary: #98443e;
-  --color-primary-container: #d9776e;
+  /*
+   * Naticake brand palette: Pantone 211 C pink on cream, with chocolate brown for text.
+   * The brand pink is light, so white text never sits on it: `primary` is a deeper pink that
+   * passes WCAG AA with white text and as text on cream; `primary-container` is the brand pink
+   * itself, used with `on-primary-container` (chocolate) text.
+   */
+  --color-primary: #b8336f;
+  --color-primary-container: #f57eb6;
   --color-on-primary: #ffffff;
-  --color-secondary: #8f4b45;
-  --color-secondary-container: #ffa79f;
+  --color-on-primary-container: #4a1d1a;
+  --color-secondary: #8e3a5e;
+  --color-secondary-container: #ffc2dd;
   --color-tertiary: #006d40;
   --color-tertiary-container: #36a66c;
   --color-on-tertiary: #ffffff;
@@ -20,17 +26,17 @@
   --color-warning-container: #fef3c7;
   --color-on-warning-container: #451a03;
 
-  /* Surfaces and borders */
-  --color-surface: #fff8f6;
-  --color-surface-variant: #9c8480;
+  /* Surfaces and borders: warm creams from the packaging */
+  --color-surface: #fff7f0;
+  --color-surface-variant: #a88a84;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #fff1ed;
-  --color-surface-container: #fbeae5;
-  --color-surface-container-high: #f7e4df;
-  --color-on-surface: #231917;
-  --color-on-surface-variant: #554240;
-  --color-outline: #887270;
-  --color-outline-variant: #dcc6c1;
+  --color-surface-container-low: #fff0e6;
+  --color-surface-container: #ffebdc;
+  --color-surface-container-high: #f8dfd2;
+  --color-on-surface: #3b1f1a;
+  --color-on-surface-variant: #6b4a44;
+  --color-outline: #8a6a64;
+  --color-outline-variant: #e6cfc4;
 
   /* Custom spacing */
   --spacing-gutter-mobile: 0.75rem;
@@ -39,12 +45,12 @@
   --spacing-space-lg: 1.5rem;
   --spacing-space-xl: 2rem;
 
-  /* Storefront (public menu): the brand palette plus a deep berry for text and the footer */
+  /* Storefront (public menu): the brand palette plus a deep chocolate for text and the footer */
   --color-berry-ink: #4a1d1a;
-  --color-blush: #ffe3de;
-  --color-strawberry: #ffc8c0;
-  --color-butter: #fff1dc;
-  --color-cream: #fffaf7;
+  --color-blush: #ffe0ee;
+  --color-strawberry: #ffc2dd;
+  --color-butter: #ffebdc;
+  --color-cream: #fff7f0;
 
   /* Storefront motion: soft loops for stickers, the doily and the ribbon */
   --animate-bob: bob 5s ease-in-out infinite;
@@ -124,9 +130,10 @@
   /* Typography */
   --font-body: 'Plus Jakarta Sans', sans-serif;
   --font-heading: 'Outfit', sans-serif;
-  --font-display: 'Outfit', sans-serif;
-  /* Storefront headlines only: a retro bakery face. */
-  --font-treat: 'Shrikhand', serif;
+  /* Titles: an elegant serif, close to the brand's tagline. */
+  --font-display: 'Playfair Display', serif;
+  /* Storefront headlines and the provisional wordmark: the same serif, always italic. */
+  --font-treat: 'Playfair Display', serif;
 }
 
 @layer base {
@@ -153,6 +160,11 @@
 }
 
 @layer components {
+  /* The italic is part of the brand voice (see --font-treat). */
+  .font-treat {
+    font-style: italic;
+  }
+
   /*
    * iOS Safari gives native date/time inputs an intrinsic minimum width that ignores the
    * container (they overflow narrow cards) and centers their value. Opt in with this class.

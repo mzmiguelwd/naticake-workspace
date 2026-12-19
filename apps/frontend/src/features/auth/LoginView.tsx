@@ -27,7 +27,7 @@ export function LoginView() {
             <span className="text-[10px] font-bold uppercase tracking-widest">{M.internalUse}</span>
           </div>
 
-          <h1 className="font-display text-4xl font-bold tracking-tight text-primary">{M.brand}</h1>
+          <h1 className="font-treat text-5xl font-bold tracking-tight text-primary">{M.brand}</h1>
           <p className="mt-1.5 text-sm font-medium text-on-surface-variant">{M.tagline}</p>
         </div>
 
