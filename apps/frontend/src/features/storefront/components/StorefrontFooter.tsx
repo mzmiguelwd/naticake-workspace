@@ -13,7 +13,7 @@ const LINK_CLASS =
 /** Brand, social accounts and the quiet link to the staff sign-in. */
 export function StorefrontFooter() {
   return (
-    <footer className="bg-strawberry pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] text-berry-ink/80">
+    <footer className="bg-strawberry pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] text-berry-ink/80">
       <ScallopEdge className="text-blush" />
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-10 sm:px-8 md:flex-row md:items-end md:justify-between">
         <div>

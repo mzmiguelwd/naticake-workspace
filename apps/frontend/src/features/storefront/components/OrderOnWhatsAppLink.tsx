@@ -7,8 +7,8 @@ const SIZE = {
   /** The page's call to action: a pressed-label button. */
   regular:
     'h-12 px-6 text-[0.95rem] shadow-[0_4px_0_0_rgba(74,29,26,0.95)] ring-2 ring-berry-ink active:translate-y-1 active:shadow-none md:h-13 md:px-7 md:text-base',
-  /** Inside the dock, which already has the outline. */
-  compact: 'h-12 px-4 text-[0.95rem] active:scale-95',
+  /** Inside the top bar: small and quiet, with the short label. */
+  mini: 'h-9 px-3.5 text-sm ring-[1.5px] ring-berry-ink active:scale-95',
 } as const;
 
 /**
@@ -26,10 +26,15 @@ export function OrderOnWhatsAppLink({
       href={whatsappOrderUrl()}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-primary-container font-bold text-on-primary-container transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${SIZE[size]} ${className}`}
+      aria-label={size === 'mini' ? M.orderOnWhatsApp : undefined}
+      className={`inline-flex items-center justify-center ${size === 'mini' ? 'gap-1.5' : 'gap-2.5'} whitespace-nowrap rounded-full bg-primary-container font-bold text-on-primary-container transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${SIZE[size]} ${className}`}
     >
-      <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-      {M.orderOnWhatsApp}
+      <MessageCircle
+        className={`${size === 'mini' ? 'h-4 w-4' : 'h-5 w-5'} shrink-0`}
+        aria-hidden="true"
+      />
+      {/* The top bar has little room: "Pedir", still announced in full. */}
+      {size === 'mini' ? M.orderShort : M.orderOnWhatsApp}
     </a>
   );
 }

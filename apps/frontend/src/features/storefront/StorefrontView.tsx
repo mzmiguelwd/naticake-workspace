@@ -4,10 +4,10 @@ import { useRequest } from '../../hooks/useRequest';
 import { CombosStrip } from './components/CombosStrip';
 import { FortuneCookie } from './components/FortuneCookie';
 import { HowToOrder } from './components/HowToOrder';
-import { StorefrontDock } from './components/StorefrontDock';
 import { StorefrontFooter } from './components/StorefrontFooter';
 import { StorefrontHeader } from './components/StorefrontHeader';
 import { StorefrontHero } from './components/StorefrontHero';
+import { StorefrontTopBar } from './components/StorefrontTopBar';
 import { StorefrontVitrine } from './components/StorefrontVitrine';
 import { VisitSection } from './components/VisitSection';
 import { storefrontApi } from './storefront.api';
@@ -48,7 +48,11 @@ export function StorefrontView() {
   const allProducts = data ? data.categories.flatMap((category) => category.products) : [];
 
   return (
-    <div ref={pageRef} className="min-h-dvh bg-cream font-body text-berry-ink">
+    <div
+      ref={pageRef}
+      className="min-h-dvh bg-cream font-body text-berry-ink [&_section[id]]:scroll-mt-16"
+    >
+      <StorefrontTopBar />
       <StorefrontHeader />
       <StorefrontHero
         hours={data?.hours ?? null}
@@ -86,8 +90,6 @@ export function StorefrontView() {
       </main>
 
       <StorefrontFooter />
-
-      <StorefrontDock />
     </div>
   );
 }

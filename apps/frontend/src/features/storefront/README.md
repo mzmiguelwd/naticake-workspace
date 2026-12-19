@@ -20,9 +20,11 @@ a shared link. No sign-in.
   are ordinary square photos, so they are framed (a frosting-shaped blob, circles, or labels),
   never cut out. The top stays clean, on plain cream. Sections meet
   with scalloped paper edges (`ScallopEdge`, `.scallop-edge`). Top to bottom:
+  - `StorefrontTopBar`: a slim bar fixed at the top. Over the hero it is only the menu button;
+    once the wordmark scrolls away it turns cream with a small wordmark, and once the hero's
+    order button is off screen it adds a compact one (`useIsOnScreen`), so two never show at
+    once. The sections drop down from it.
   - `StorefrontHeader`: the wordmark ("NatiCake"), in text until the logo files arrive.
-  - `StorefrontDock`: floating at the bottom, within reach of the thumb: the sections (they
-    unfold upward) and the order button.
   - `StorefrontHero`: the featured cookies fall into a photo collage, then open or closed, the
     slogan, the order button and the social accounts.
   - `HowToOrder` ("Pedir es facilito"): the three real steps to order, joined by a dotted trail.

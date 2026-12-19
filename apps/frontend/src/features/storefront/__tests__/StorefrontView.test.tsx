@@ -104,7 +104,7 @@ describe('StorefrontView', () => {
     expect(screen.getByRole('tab', { name: 'Bebidas' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('opens the sections from the dock and closes them with Escape', async () => {
+  it('opens the sections from the top bar and closes them with Escape', async () => {
     vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
     renderView();
 
