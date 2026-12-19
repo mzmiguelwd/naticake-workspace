@@ -33,11 +33,9 @@ export const AUTH_MESSAGES = {
 
 /** Login screen (Spanish copy). */
 export const LOGIN_MESSAGES = {
-  internalUse: 'Uso interno',
-  brand: 'Naticake',
-  tagline: 'Sistema de gestión y POS',
-  help: { line1: '¿Problemas para acceder?', line2: 'Contacta a un administrador.' },
-  footer: (year: number) => `Naticake Pastelería · ${year}`,
+  /** The wordmark as the brand writes it, same as the public page. */
+  brand: 'NatiCake',
+  footer: (year: number) => `NatiCake Pastelería · ${year}`,
   storefront: 'Ver el menú',
   username: 'Usuario',
   usernamePlaceholder: 'Ingresa tu usuario',

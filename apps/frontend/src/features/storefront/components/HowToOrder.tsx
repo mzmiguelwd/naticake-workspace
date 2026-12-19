@@ -39,7 +39,7 @@ export function HowToOrder() {
               >
                 <span className="relative flex h-[4.3rem] w-[4.3rem] shrink-0 items-center justify-center rounded-full bg-white shadow-[0_4px_0_0_rgba(74,29,26,0.9)] ring-2 ring-berry-ink md:h-24 md:w-24">
                   <Art className="h-11 w-11 md:h-16 md:w-16" />
-                  <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary font-treat text-sm text-white ring-2 ring-white">
+                  <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[0.8rem] font-bold leading-none tabular-nums text-white ring-2 ring-white">
                     {index + 1}
                   </span>
                 </span>

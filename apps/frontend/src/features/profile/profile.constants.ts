@@ -8,7 +8,7 @@ export const SYSTEM_ROLE_LABELS: Record<NonNullable<ProfileRole['systemRole']>, 
 /** Mi perfil (Spanish copy). */
 export const PROFILE_MESSAGES = {
   title: 'Mi perfil',
-  description: 'Información de tu cuenta en Naticake.',
+  description: 'Información de tu cuenta en NatiCake.',
   loading: 'Cargando perfil',
   loadFailed: 'No fue posible cargar tu perfil.',
   accountStatus: 'Estado de la cuenta',

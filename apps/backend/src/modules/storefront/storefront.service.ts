@@ -8,11 +8,14 @@ import {
 } from '../../shared/time/business-calendar.js';
 import type { ProductDto } from '../catalog/index.js';
 import type { ComboDto } from '../combos/index.js';
-import { STOREFRONT_DAYS } from './storefront.constants.js';
+import { mapsSearchUrl, SOCIAL_PROFILE_URLS, STOREFRONT_DAYS } from './storefront.constants.js';
 import type {
   StorefrontCategory,
   StorefrontDay,
   StorefrontHours,
+  StorefrontPage,
+  StorefrontPageSettings,
+  StorefrontSocial,
   StorefrontView,
 } from './storefront.types.js';
 
@@ -21,8 +24,8 @@ export interface StorefrontDependencies {
   getMenu(): Promise<ProductDto[]>;
   getActiveCombos(): Promise<ComboDto[]>;
   getSchedule(): Promise<BusinessSchedule>;
-  /** The fortune cookie's notes, written by the Admin in Settings. */
-  getFortuneNotes(): Promise<string[]>;
+  /** What the Admin writes in Settings for the public page (fortune notes included). */
+  getPageSettings(): Promise<StorefrontPageSettings>;
   now?: () => Date;
 }
 
@@ -34,6 +37,34 @@ function toDay(day: DaySchedule): StorefrontDay {
     opensAt: day.opensAtMinute === null ? null : minuteToTime(day.opensAtMinute),
     closesAt: day.closesAtMinute === null ? null : minuteToTime(day.closesAtMinute),
     note: day.note,
+  };
+}
+
+function toSocial(
+  handle: string | null,
+  toUrl: (handle: string) => string,
+): StorefrontSocial | null {
+  return handle ? { handle: `@${handle}`, url: toUrl(handle) } : null;
+}
+
+/** The public page's texts, photos, address and social links, ready to show. */
+export function describePage(settings: StorefrontPageSettings): StorefrontPage {
+  return {
+    heroTitle: settings.heroTitle,
+    heroTagline: settings.heroTagline,
+    heroImages: {
+      main: settings.heroMainImageUrl,
+      left: settings.heroLeftImageUrl,
+      right: settings.heroRightImageUrl,
+    },
+    store: {
+      place: settings.storePlace,
+      detail: settings.storePlaceDetail,
+      city: settings.storeCity,
+      mapsUrl: mapsSearchUrl(`${settings.storePlace} ${settings.storeCity}`),
+    },
+    instagram: toSocial(settings.instagramHandle, SOCIAL_PROFILE_URLS.instagram),
+    tiktok: toSocial(settings.tiktokHandle, SOCIAL_PROFILE_URLS.tiktok),
   };
 }
 
@@ -94,11 +125,11 @@ export function createStorefrontService(deps: StorefrontDependencies) {
   return {
     /** Everything the public page shows, in one answer. */
     async getView(): Promise<StorefrontView> {
-      const [products, combos, schedule, fortuneNotes] = await Promise.all([
+      const [products, combos, schedule, pageSettings] = await Promise.all([
         deps.getMenu(),
         deps.getActiveCombos(),
         deps.getSchedule(),
-        deps.getFortuneNotes(),
+        deps.getPageSettings(),
       ]);
 
       return {
@@ -110,7 +141,8 @@ export function createStorefrontService(deps: StorefrontDependencies) {
           discountAmount,
         })),
         hours: describeHours(schedule, now()),
-        fortuneNotes,
+        fortuneNotes: pageSettings.fortuneNotes,
+        page: describePage(pageSettings),
       };
     },
   };

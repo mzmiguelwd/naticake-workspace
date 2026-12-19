@@ -10,6 +10,16 @@ export interface SettingsChanges {
   deliveryPolicyText?: string;
   transferInstructions?: string | null;
   fortuneNotes?: string[];
+  heroTitle?: string;
+  heroTagline?: string;
+  heroMainImageUrl?: string | null;
+  heroLeftImageUrl?: string | null;
+  heroRightImageUrl?: string | null;
+  storePlace?: string;
+  storePlaceDetail?: string | null;
+  storeCity?: string;
+  instagramHandle?: string | null;
+  tiktokHandle?: string | null;
 }
 
 /** DATE columns come back as UTC midnight: the ISO prefix is the local calendar date. */
@@ -22,6 +32,16 @@ const settingsSelect = {
   deliveryPolicyText: true,
   transferInstructions: true,
   fortuneNotes: true,
+  heroTitle: true,
+  heroTagline: true,
+  heroMainImageUrl: true,
+  heroLeftImageUrl: true,
+  heroRightImageUrl: true,
+  storePlace: true,
+  storePlaceDetail: true,
+  storeCity: true,
+  instagramHandle: true,
+  tiktokHandle: true,
   updatedAt: true,
 } as const;
 

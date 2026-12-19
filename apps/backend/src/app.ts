@@ -23,7 +23,7 @@ import { createHealthModule, type DatabaseCheck } from './modules/health/index.j
 import { createKdsModule } from './modules/kds/index.js';
 import { createOrdersModule } from './modules/orders/index.js';
 import { createReportsModule } from './modules/reports/index.js';
-import { createSettingsModule } from './modules/settings/index.js';
+import { createSettingsModule, isPageSettingsMutation } from './modules/settings/index.js';
 import { createStorefrontModule } from './modules/storefront/index.js';
 import {
   createTestPhonesModule,
@@ -84,7 +84,7 @@ export interface AppDependencies {
   trustProxyHops?: number;
   /** Browser origins allowed to call cookie routes such as POST /auth/refresh. */
   allowedOrigins?: string[];
-  /** Where product and event images are saved. Without it uploads fail (tests). */
+  /** Where product, event and public page images are saved. Without it uploads fail (tests). */
   imageStorage?: ImageStorage;
   /** Directory served at /uploads for the local image driver. */
   localImageDirectory?: string;
@@ -122,14 +122,16 @@ export function createApp(deps: AppDependencies): Express {
   // (login) are mounted inside their routers, after the JSON parser.
   app.use(createGlobalRateLimiter());
 
-  // Product mutations carry a larger body than the rest of the API.
+  // Product mutations and the public page settings carry photos: a larger body than the rest.
   app.use((req, res, next) => {
     // Webhooks verify a signature over the raw bytes: their routers read the body themselves.
     if (req.path.startsWith(WEBHOOK_PREFIX)) {
       next();
       return;
     }
-    const parser = isProductMutation(req.method, req.path) ? productJsonParser : defaultJsonParser;
+    const carriesImages =
+      isProductMutation(req.method, req.path) || isPageSettingsMutation(req.method, req.path);
+    const parser = carriesImages ? productJsonParser : defaultJsonParser;
     parser(req, res, next);
   });
   app.use(cookieParser());
@@ -160,7 +162,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use(`/${ROUTE_SEGMENTS.combos}`, createCombosModule());
   app.use(`/${ROUTE_SEGMENTS.kds}`, createKdsModule({ logger: deps.logger }));
   app.use(`/${ROUTE_SEGMENTS.reports}`, createReportsModule());
-  app.use(`/${ROUTE_SEGMENTS.settings}`, createSettingsModule());
+  app.use(`/${ROUTE_SEGMENTS.settings}`, createSettingsModule({ imageStorage: deps.imageStorage }));
   // Public: the menu on the web app's home page.
   app.use(`/${ROUTE_SEGMENTS.storefront}`, createStorefrontModule());
   app.use(

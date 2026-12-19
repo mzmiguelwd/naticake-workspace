@@ -38,10 +38,38 @@ export interface StorefrontHours {
   nextOpening: { date: string; opensAt: string } | null;
 }
 
+export interface StorefrontSocial {
+  /** As shown on the page, with "@". */
+  handle: string;
+  url: string;
+}
+
+/** Texts, photos, address and social accounts the Admin sets in Settings. */
+export interface StorefrontPage {
+  heroTitle: string;
+  heroTagline: string;
+  /** Uploaded hero photos; a null slot is filled with a catalog photo. */
+  heroImages: { main: string | null; left: string | null; right: string | null };
+  store: { place: string; detail: string | null; city: string; mapsUrl: string };
+  /** null: the Admin left the account blank and the page hides it. */
+  instagram: StorefrontSocial | null;
+  tiktok: StorefrontSocial | null;
+}
+
+export type SocialNetwork = 'instagram' | 'tiktok';
+
+/** A photo of the hero collage, main one first. */
+export interface HeroPhoto {
+  src: string;
+  alt: string;
+}
+
 export interface StorefrontData {
   categories: StorefrontCategory[];
   combos: StorefrontCombo[];
   hours: StorefrontHours;
   /** What the fortune cookie says next to the product it suggests (Settings). */
   fortuneNotes: string[];
+  /** Missing while the API runs an older version: the page falls back to its defaults. */
+  page?: StorefrontPage;
 }

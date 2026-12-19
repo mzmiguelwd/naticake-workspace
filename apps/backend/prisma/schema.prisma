@@ -624,6 +624,19 @@ model BusinessSettings {
   transferInstructions String?  @db.VarChar(500)
   // Notes of the fortune cookie on the public page, next to the suggested product.
   fortuneNotes         String[] @default(["Hoy la tentación gana.", "Un antojo a tiempo alegra el día.", "Se vale pedir dos.", "Tu yo de mañana te lo agradecerá.", "Compartir es opcional."])
+  // Public page: the hero's headline and tagline, and its three photos (null: a catalog photo).
+  heroTitle            String   @default("Caigamos en la tentación") @db.VarChar(60)
+  heroTagline          String   @default("Galletas artesanales en Cali.") @db.VarChar(80)
+  heroMainImageUrl     String?
+  heroLeftImageUrl     String?
+  heroRightImageUrl    String?
+  // Public page: where the shop is (the map link is built from place and city).
+  storePlace           String   @default("Centro Comercial Jardín Plaza") @db.VarChar(80)
+  storePlaceDetail     String?  @default("Plazoleta de H&M, frente al local de Vélez") @db.VarChar(120)
+  storeCity            String   @default("Cali, Valle del Cauca") @db.VarChar(80)
+  // Public page: social usernames without "@" (null hides the link).
+  instagramHandle      String?  @default("naticake___") @db.VarChar(30)
+  tiktokHandle         String?  @default("naticake___") @db.VarChar(30)
   updatedById          String?
   updatedAt            DateTime @updatedAt
 

@@ -1,7 +1,13 @@
 import { bogotaDateKey } from '../../utils/date';
-import { SETTINGS_LIMITS, SETTINGS_MESSAGES as M } from './settings.constants';
+import {
+  PAGE_PHOTO,
+  SETTINGS_LIMITS,
+  SETTINGS_MESSAGES as M,
+  SOCIAL_HANDLE_PATTERN,
+} from './settings.constants';
 import type {
   BusinessSettings,
+  HeroPhotoSlot,
   UpdateBusinessSettingsInput,
   UpsertExceptionInput,
 } from './settings.types';
@@ -142,4 +148,129 @@ export function parseFortuneNotes(text: string): { notes: string[]; valid: boole
         note.length <= SETTINGS_LIMITS.fortuneNoteMax,
     );
   return { notes, valid };
+}
+
+/** A photo slot in the form: the URL saved now, and what the Admin did with it. */
+export interface PagePhotoValue {
+  savedUrl: string | null;
+  /** undefined: unchanged; a data URL: a new photo; null: back to a catalog photo. */
+  change?: string | null;
+}
+
+export interface PageSettingsValues {
+  photos: Record<HeroPhotoSlot, PagePhotoValue>;
+  heroTitle: string;
+  heroTagline: string;
+  storePlace: string;
+  storePlaceDetail: string;
+  storeCity: string;
+  instagramHandle: string;
+  tiktokHandle: string;
+}
+
+export type PageSettingsField = Exclude<keyof PageSettingsValues, 'photos'>;
+
+const PHOTO_INPUTS = {
+  main: 'heroMainImage',
+  left: 'heroLeftImage',
+  right: 'heroRightImage',
+} as const satisfies Record<HeroPhotoSlot, keyof UpdateBusinessSettingsInput>;
+
+const HERO_PHOTO_SLOTS = Object.keys(PHOTO_INPUTS) as HeroPhotoSlot[];
+
+/** The form's starting values, from what is saved. */
+export function pageSettingsValues(saved: BusinessSettings): PageSettingsValues {
+  return {
+    photos: {
+      main: { savedUrl: saved.heroMainImageUrl },
+      left: { savedUrl: saved.heroLeftImageUrl },
+      right: { savedUrl: saved.heroRightImageUrl },
+    },
+    heroTitle: saved.heroTitle,
+    heroTagline: saved.heroTagline,
+    storePlace: saved.storePlace,
+    storePlaceDetail: saved.storePlaceDetail ?? '',
+    storeCity: saved.storeCity,
+    instagramHandle: saved.instagramHandle ?? '',
+    tiktokHandle: saved.tiktokHandle ?? '',
+  };
+}
+
+/** The photo the slot shows now: the new one, none, or the saved one. */
+export const photoPreview = (photo: PagePhotoValue): string | null =>
+  photo.change === undefined ? photo.savedUrl : photo.change;
+
+/** Why a picked file cannot be used, or null when it can. */
+export function pagePhotoError(file: Pick<File, 'type' | 'size'>): string | null {
+  if (!(PAGE_PHOTO.types as readonly string[]).includes(file.type)) return M.page.photoInvalidType;
+  if (file.size > PAGE_PHOTO.maxBytes) return M.page.photoTooLarge;
+  return null;
+}
+
+const L = SETTINGS_LIMITS;
+
+const outOfRange = (text: string, min: number, max: number) =>
+  text.length < min || text.length > max;
+
+/** A username without spaces or the leading "@"; blank is valid (it hides the account). */
+const cleanHandle = (text: string) => text.trim().replace(/^@/, '');
+
+/**
+ * What changed in the public page form, split in requests: texts and removed photos first,
+ * then one request per new photo, so no request carries more than one photo. `errors` names
+ * the fields out of range, which are not sent.
+ */
+export function pageSettingsChanges(saved: BusinessSettings, values: PageSettingsValues) {
+  const text = {
+    heroTitle: values.heroTitle.trim(),
+    heroTagline: values.heroTagline.trim(),
+    storePlace: values.storePlace.trim(),
+    storePlaceDetail: values.storePlaceDetail.trim(),
+    storeCity: values.storeCity.trim(),
+    instagramHandle: cleanHandle(values.instagramHandle),
+    tiktokHandle: cleanHandle(values.tiktokHandle),
+  };
+
+  const errors: Partial<Record<PageSettingsField, string>> = {};
+  if (outOfRange(text.heroTitle, L.heroTitleMin, L.heroTitleMax)) {
+    errors.heroTitle = M.page.heroTitleRange;
+  }
+  if (outOfRange(text.heroTagline, L.heroTaglineMin, L.heroTaglineMax)) {
+    errors.heroTagline = M.page.heroTaglineRange;
+  }
+  if (outOfRange(text.storePlace, L.storePlaceMin, L.storePlaceMax)) {
+    errors.storePlace = M.page.storePlaceRange;
+  }
+  if (text.storePlaceDetail.length > L.storePlaceDetailMax) {
+    errors.storePlaceDetail = M.page.storePlaceDetailMax;
+  }
+  if (outOfRange(text.storeCity, L.storeCityMin, L.storeCityMax)) {
+    errors.storeCity = M.page.storeCityRange;
+  }
+  for (const field of ['instagramHandle', 'tiktokHandle'] as const) {
+    if (text[field] && !SOCIAL_HANDLE_PATTERN.test(text[field])) {
+      errors[field] = M.page.socialInvalid;
+    }
+  }
+
+  const first: UpdateBusinessSettingsInput = {};
+  const required = ['heroTitle', 'heroTagline', 'storePlace', 'storeCity'] as const;
+  for (const field of required) {
+    if (!errors[field] && text[field] !== saved[field]) first[field] = text[field];
+  }
+  const optional = ['storePlaceDetail', 'instagramHandle', 'tiktokHandle'] as const;
+  for (const field of optional) {
+    if (!errors[field] && (text[field] || null) !== saved[field])
+      first[field] = text[field] || null;
+  }
+
+  const uploads: UpdateBusinessSettingsInput[] = [];
+  for (const slot of HERO_PHOTO_SLOTS) {
+    const { change } = values.photos[slot];
+    if (change === null) first[PHOTO_INPUTS[slot]] = null;
+    else if (change !== undefined) uploads.push({ [PHOTO_INPUTS[slot]]: change });
+  }
+
+  const requests = Object.keys(first).length > 0 ? [first, ...uploads] : uploads;
+  return { requests, errors, isDirty: requests.length > 0 };
 }

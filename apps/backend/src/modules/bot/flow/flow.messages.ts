@@ -2,7 +2,7 @@
 export const FLOW_MESSAGES = {
   // Main menu
   greeting: (firstName: string | undefined) =>
-    `¡Hola${firstName ? `, ${firstName}` : ''}! 👋 Bienvenido a *Naticake* 🍪\n\n`,
+    `¡Hola${firstName ? `, ${firstName}` : ''}! 👋 Bienvenido a *NatiCake* 🍪\n\n`,
   mainMenuQuestion: '¿Qué quieres hacer?',
   privacyNotice: (url: string) =>
     `🔒 Usamos tus datos solo para gestionar tus pedidos. Política de privacidad: ${url}\n\n`,
@@ -14,7 +14,7 @@ export const FLOW_MESSAGES = {
   reprompt: 'No te entendí 🙈 Usa las opciones, por favor 👇',
 
   // Products and cart
-  catalogHeader: 'Menú Naticake 🍪',
+  catalogHeader: 'Menú NatiCake 🍪',
   catalogBody: 'Toca *Ver artículos*, agrega lo que quieras con + y − y envía tu carrito 🛒',
   catalogTruncated: (shown: number) => `Mostrando los primeros ${shown} productos`,
   catalogEditHint:

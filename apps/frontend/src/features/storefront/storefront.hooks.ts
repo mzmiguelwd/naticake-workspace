@@ -1,4 +1,4 @@
-import { type CSSProperties, type RefObject, useEffect } from 'react';
+import { type CSSProperties, type RefObject, useEffect, useState } from 'react';
 
 /** Shows each `[data-reveal]` element inside `root` the first time it scrolls into view. */
 export function useScrollReveal(root: RefObject<HTMLElement | null>, ready: boolean): void {
@@ -65,4 +65,23 @@ export function useScrollParallax(target: RefObject<HTMLElement | null>): void {
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [target]);
+}
+
+/**
+ * Whether the element with `id` is on screen. Starts as visible (the page opens at the top);
+ * without IntersectionObserver it reports hidden, so whatever depends on it stays available.
+ */
+export function useIsOnScreen(id: string): boolean {
+  const [onScreen, setOnScreen] = useState(() => typeof IntersectionObserver !== 'undefined');
+
+  useEffect(() => {
+    const element = document.getElementById(id);
+    if (!element || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(!!entry?.isIntersecting));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [id]);
+
+  return onScreen;
 }

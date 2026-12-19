@@ -4,14 +4,14 @@ import { useRequest } from '../../hooks/useRequest';
 import { CombosStrip } from './components/CombosStrip';
 import { FortuneCookie } from './components/FortuneCookie';
 import { HowToOrder } from './components/HowToOrder';
-import { StorefrontDock } from './components/StorefrontDock';
 import { StorefrontFooter } from './components/StorefrontFooter';
 import { StorefrontHeader } from './components/StorefrontHeader';
 import { StorefrontHero } from './components/StorefrontHero';
+import { StorefrontTopBar } from './components/StorefrontTopBar';
 import { StorefrontVitrine } from './components/StorefrontVitrine';
 import { VisitSection } from './components/VisitSection';
 import { storefrontApi } from './storefront.api';
-import { STOREFRONT_MESSAGES as M } from './storefront.constants';
+import { DEFAULT_STOREFRONT_PAGE, STOREFRONT_MESSAGES as M } from './storefront.constants';
 import { useScrollReveal } from './storefront.hooks';
 import { pickFeatured } from './storefront.utils';
 
@@ -34,8 +34,8 @@ function MenuSkeleton() {
 
 /**
  * Public home page: the menu with prices, combos, where to find the shop and how to order.
- * Pastel and playful, like the kiosk: a striped awning, a gingham tablecloth, a vitrine of
- * paper tags and a fortune cookie.
+ * Pink and cream like the brand's packaging: the wordmark, a photo collage, a vitrine of paper
+ * tags and a fortune cookie.
  */
 export function StorefrontView() {
   const load = useCallback(() => storefrontApi.get(), []);
@@ -46,12 +46,18 @@ export function StorefrontView() {
 
   const hasProducts = !!data && data.categories.some((category) => category.products.length > 0);
   const allProducts = data ? data.categories.flatMap((category) => category.products) : [];
+  const page = data?.page ?? DEFAULT_STOREFRONT_PAGE;
 
   return (
-    <div ref={pageRef} className="min-h-dvh bg-cream font-body text-berry-ink">
+    <div
+      ref={pageRef}
+      className="min-h-dvh bg-cream font-body text-berry-ink [&_section[id]]:scroll-mt-16"
+    >
+      <StorefrontTopBar page={page} />
       <StorefrontHeader />
       <StorefrontHero
         hours={data?.hours ?? null}
+        page={page}
         featured={data ? pickFeatured(data.categories, FEATURED_COUNT) : []}
       />
 
@@ -82,12 +88,10 @@ export function StorefrontView() {
         {data && hasProducts && <StorefrontVitrine categories={data.categories} />}
         {data && <FortuneCookie products={allProducts} notes={data.fortuneNotes} />}
         {data && <CombosStrip combos={data.combos} />}
-        {data && <VisitSection hours={data.hours} />}
+        {data && <VisitSection hours={data.hours} store={page.store} />}
       </main>
 
-      <StorefrontFooter />
-
-      <StorefrontDock />
+      <StorefrontFooter page={page} />
     </div>
   );
 }

@@ -3,6 +3,11 @@ import { type RequestHandler, Router } from 'express';
 import { SETTINGS_PATHS } from './settings.constants.js';
 import type { SettingsController } from './settings.controller.js';
 
+/** True for the request that may carry the public page photos (base64), which needs a larger body. */
+export function isPageSettingsMutation(method: string, path: string): boolean {
+  return method === 'PATCH' && path === `/settings${SETTINGS_PATHS.business}`;
+}
+
 export interface SettingsRouteGuards {
   authenticate: RequestHandler;
   /** Reading and changing the business configuration requires `settings:manage`. */

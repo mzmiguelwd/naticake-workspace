@@ -96,6 +96,35 @@ describe('StorefrontView', () => {
     expect(screen.getAllByRole('link', { name: /Pide por WhatsApp/ }).length).toBeGreaterThan(0);
   });
 
+  it('shows the hero texts, the address and only the social accounts set in Settings', async () => {
+    vi.spyOn(storefrontApi, 'get').mockResolvedValue({
+      ...DATA,
+      page: {
+        heroTitle: 'Antojos de verdad',
+        heroTagline: 'Hechas a mano cada mañana.',
+        heroImages: { main: '/uploads/storefront/main.jpg', left: null, right: null },
+        store: {
+          place: 'Kiosko Unicentro',
+          detail: null,
+          city: 'Cali',
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kiosko%20Unicentro%20Cali',
+        },
+        instagram: { handle: '@nati.cake', url: 'https://www.instagram.com/nati.cake/' },
+        tiktok: null,
+      },
+    });
+    renderView();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Antojos de verdad' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Hechas a mano cada mañana.')).toBeTruthy();
+    expect(screen.getByText('Kiosko Unicentro')).toBeTruthy();
+    expect(screen.getAllByText('@nati.cake').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'TikTok de NatiCake' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Galletas de NatiCake' })).toBeTruthy();
+  });
+
   it('moves between vitrine tabs with the arrow keys', async () => {
     vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
     renderView();
@@ -104,7 +133,7 @@ describe('StorefrontView', () => {
     expect(screen.getByRole('tab', { name: 'Bebidas' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('opens the sections from the dock and closes them with Escape', async () => {
+  it('opens the sections from the top bar and closes them with Escape', async () => {
     vi.spyOn(storefrontApi, 'get').mockResolvedValue(DATA);
     renderView();
 

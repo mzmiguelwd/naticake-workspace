@@ -1,10 +1,14 @@
 import { formatCurrency } from '../../utils/currency';
 import { STOREFRONT_BUSINESS, STOREFRONT_MESSAGES as M } from './storefront.constants';
 import type {
+  HeroPhoto,
+  SocialNetwork,
   StorefrontCategory,
   StorefrontDay,
   StorefrontHours,
+  StorefrontPage,
   StorefrontProduct,
+  StorefrontSocial,
 } from './storefront.types';
 
 const TIME_FORMATTER = new Intl.DateTimeFormat('es-CO', {
@@ -73,4 +77,33 @@ export function pickFeatured(categories: StorefrontCategory[], count = 3): Store
     .flatMap((category) => category.products)
     .filter((product) => product.imageUrl)
     .slice(0, count);
+}
+
+/**
+ * The hero collage as [main, left, right]: the photos uploaded in Settings, and catalog photos
+ * (in menu order, none repeated) for the slots left empty. null: no photo for that slot.
+ */
+export function heroPhotos(
+  images: StorefrontPage['heroImages'],
+  featured: StorefrontProduct[],
+): (HeroPhoto | null)[] {
+  const catalog = featured.filter((product) => product.imageUrl);
+  let next = 0;
+
+  return [images.main, images.left, images.right].map((uploaded) => {
+    if (uploaded) return { src: uploaded, alt: M.heroPhotoAlt };
+    const product = catalog[next];
+    next += 1;
+    return product?.imageUrl ? { src: product.imageUrl, alt: product.name } : null;
+  });
+}
+
+/** The social accounts the page shows, in order; a blank one is left out. */
+export function pageSocials(
+  page: StorefrontPage,
+): ({ network: SocialNetwork } & StorefrontSocial)[] {
+  return (['instagram', 'tiktok'] as const).flatMap((network) => {
+    const account = page[network];
+    return account ? [{ network, ...account }] : [];
+  });
 }
