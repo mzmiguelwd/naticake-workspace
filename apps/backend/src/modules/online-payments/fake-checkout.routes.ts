@@ -33,7 +33,7 @@ const PAGE_STYLE = `
 `;
 
 function page(title: string, body: string): string {
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>${PAGE_STYLE}</style></head><body><main><p class="brand">Naticake</p><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>${PAGE_STYLE}</style></head><body><main><p class="brand">NatiCake</p><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`;
 }
 
 /**

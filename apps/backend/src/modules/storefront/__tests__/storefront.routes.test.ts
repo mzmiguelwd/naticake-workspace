@@ -5,6 +5,20 @@ import { describe, expect, it } from 'vitest';
 import { errorHandler } from '../../../shared/errors/error-handler.js';
 import { createStorefrontModule } from '../storefront.module.js';
 
+const PAGE_SETTINGS = {
+  fortuneNotes: ['Se vale pedir dos.'],
+  heroTitle: 'Caigamos en la tentación',
+  heroTagline: 'Galletas artesanales en Cali.',
+  heroMainImageUrl: '/uploads/storefront/main.jpg',
+  heroLeftImageUrl: null,
+  heroRightImageUrl: null,
+  storePlace: 'Centro Comercial Jardín Plaza',
+  storePlaceDetail: 'Plazoleta de H&M',
+  storeCity: 'Cali, Valle del Cauca',
+  instagramHandle: 'naticake___',
+  tiktokHandle: null,
+};
+
 function buildApp() {
   const app = express();
   app.use(
@@ -13,7 +27,7 @@ function buildApp() {
       getMenu: async () => [],
       getActiveCombos: async () => [],
       getSchedule: async () => ({ weekly: [], exceptions: [] }),
-      getFortuneNotes: async () => ['Se vale pedir dos.'],
+      getPageSettings: async () => PAGE_SETTINGS,
       now: () => new Date('2026-12-14T20:00:00.000Z'),
     }),
   );

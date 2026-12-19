@@ -57,7 +57,7 @@ export function toCatalogItem(
   {
     publicBaseUrl,
     productLink,
-    brand = 'Naticake',
+    brand = 'NatiCake',
   }: Pick<CatalogSyncOptions, 'publicBaseUrl' | 'productLink' | 'brand'>,
 ): CatalogItem {
   const image = absoluteImageUrl(product.imageUrl, publicBaseUrl);

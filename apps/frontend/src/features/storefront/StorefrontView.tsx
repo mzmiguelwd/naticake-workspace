@@ -11,7 +11,7 @@ import { StorefrontTopBar } from './components/StorefrontTopBar';
 import { StorefrontVitrine } from './components/StorefrontVitrine';
 import { VisitSection } from './components/VisitSection';
 import { storefrontApi } from './storefront.api';
-import { STOREFRONT_MESSAGES as M } from './storefront.constants';
+import { DEFAULT_STOREFRONT_PAGE, STOREFRONT_MESSAGES as M } from './storefront.constants';
 import { useScrollReveal } from './storefront.hooks';
 import { pickFeatured } from './storefront.utils';
 
@@ -46,16 +46,18 @@ export function StorefrontView() {
 
   const hasProducts = !!data && data.categories.some((category) => category.products.length > 0);
   const allProducts = data ? data.categories.flatMap((category) => category.products) : [];
+  const page = data?.page ?? DEFAULT_STOREFRONT_PAGE;
 
   return (
     <div
       ref={pageRef}
       className="min-h-dvh bg-cream font-body text-berry-ink [&_section[id]]:scroll-mt-16"
     >
-      <StorefrontTopBar />
+      <StorefrontTopBar page={page} />
       <StorefrontHeader />
       <StorefrontHero
         hours={data?.hours ?? null}
+        page={page}
         featured={data ? pickFeatured(data.categories, FEATURED_COUNT) : []}
       />
 
@@ -86,10 +88,10 @@ export function StorefrontView() {
         {data && hasProducts && <StorefrontVitrine categories={data.categories} />}
         {data && <FortuneCookie products={allProducts} notes={data.fortuneNotes} />}
         {data && <CombosStrip combos={data.combos} />}
-        {data && <VisitSection hours={data.hours} />}
+        {data && <VisitSection hours={data.hours} store={page.store} />}
       </main>
 
-      <StorefrontFooter />
+      <StorefrontFooter page={page} />
     </div>
   );
 }

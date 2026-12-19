@@ -1,3 +1,5 @@
+import type { StorefrontPage } from './storefront.types';
+
 /** Public home page of the web app. */
 export const STOREFRONT_ROUTE = '/';
 
@@ -13,26 +15,35 @@ export const STOREFRONT_WHATSAPP_NUMBERS = {
 
 /** The business as customers see it. Edit here when it moves or changes its accounts. */
 export const STOREFRONT_BUSINESS = {
-  name: 'Naticake',
+  name: 'NatiCake',
   /** The wordmark as the brand writes it (provisional until the logo files arrive). */
   logoText: 'NatiCake',
   slogan: 'Caigamos en la tentación',
-  tagline: 'Galletas artesanales en Cali.',
-  instagramUrl: 'https://www.instagram.com/naticake___/',
-  instagramHandle: '@naticake___',
-  tiktokUrl: 'https://www.tiktok.com/@naticake___',
-  tiktokHandle: '@naticake___',
   whatsappNumber: import.meta.env.DEV
     ? STOREFRONT_WHATSAPP_NUMBERS.development
     : STOREFRONT_WHATSAPP_NUMBERS.production,
   // No emoji: WhatsApp for Windows turns emoji from a wa.me link into a broken character.
-  whatsappGreeting: 'Hola Naticake, quiero hacer un pedido',
-  place: 'Centro Comercial Jardín Plaza',
-  placeDetail: 'Plazoleta de H&M, frente al local de Vélez',
-  city: 'Cali, Valle del Cauca',
-  mapsUrl:
-    'https://www.google.com/maps/search/?api=1&query=Centro+Comercial+Jard%C3%ADn+Plaza+Cali',
+  whatsappGreeting: 'Hola NatiCake, quiero hacer un pedido',
 } as const;
+
+/**
+ * What the page shows until the API answers (or if it runs an older version). The Admin
+ * changes these in Settings; the API's defaults are the same texts.
+ */
+export const DEFAULT_STOREFRONT_PAGE: StorefrontPage = {
+  heroTitle: 'Caigamos en la tentación',
+  heroTagline: 'Galletas artesanales en Cali.',
+  heroImages: { main: null, left: null, right: null },
+  store: {
+    place: 'Centro Comercial Jardín Plaza',
+    detail: 'Plazoleta de H&M, frente al local de Vélez',
+    city: 'Cali, Valle del Cauca',
+    mapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Centro%20Comercial%20Jard%C3%ADn%20Plaza%20Cali%2C%20Valle%20del%20Cauca',
+  },
+  instagram: { handle: '@naticake___', url: 'https://www.instagram.com/naticake___/' },
+  tiktok: { handle: '@naticake___', url: 'https://www.tiktok.com/@naticake___' },
+};
 
 /** Sections the header menu jumps to. */
 export const STOREFRONT_ANCHORS = {
@@ -96,7 +107,7 @@ export const STOREFRONT_MESSAGES = {
   vitrineTabs: 'Categorías de la vitrina',
   productCount: (count: number) => (count === 1 ? '1 producto' : `${count} productos`),
   fortuneTitle: '¿No sabes qué pedir?',
-  fortuneIntro: 'Abre una galleta de la suerte y te decimos cuál probar hoy.',
+  fortuneIntro: 'Parte una galleta y te decimos cuál probar hoy.',
   fortuneOpen: 'Abrir la galleta',
   fortuneAgain: 'Abrir otra',
   fortunePick: 'Hoy te toca',
@@ -111,8 +122,9 @@ export const STOREFRONT_MESSAGES = {
   closed: 'Cerrado',
   directions: 'Cómo llegar',
   followUs: 'Síguenos',
-  instagram: 'Instagram de Naticake',
-  tiktok: 'TikTok de Naticake',
+  heroPhotoAlt: 'Galletas de NatiCake',
+  instagram: 'Instagram de NatiCake',
+  tiktok: 'TikTok de NatiCake',
   staffAccess: 'Acceso del equipo',
   loadFailed: 'No pudimos cargar el menú. Revisa tu conexión y vuelve a intentarlo.',
   retry: 'Reintentar',

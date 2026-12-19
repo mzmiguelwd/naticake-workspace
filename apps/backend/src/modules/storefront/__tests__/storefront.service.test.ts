@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { BusinessSchedule } from '../../../shared/time/business-calendar.js';
 import type { ProductDto } from '../../catalog/index.js';
-import { createStorefrontService, describeHours, groupByCategory } from '../storefront.service.js';
+import {
+  createStorefrontService,
+  describeHours,
+  describePage,
+  groupByCategory,
+} from '../storefront.service.js';
 
 // Monday to Saturday 12:00-18:00, Sunday closed.
 const SCHEDULE: BusinessSchedule = {
@@ -112,6 +117,40 @@ describe('describeHours', () => {
   });
 });
 
+const PAGE_SETTINGS = {
+  fortuneNotes: ['Se vale pedir dos.'],
+  heroTitle: 'Caigamos en la tentación',
+  heroTagline: 'Galletas artesanales en Cali.',
+  heroMainImageUrl: '/uploads/storefront/main.jpg',
+  heroLeftImageUrl: null,
+  heroRightImageUrl: null,
+  storePlace: 'Centro Comercial Jardín Plaza',
+  storePlaceDetail: 'Plazoleta de H&M',
+  storeCity: 'Cali, Valle del Cauca',
+  instagramHandle: 'naticake___',
+  tiktokHandle: null,
+};
+
+describe('describePage', () => {
+  it('builds the hero, the map link and hides a blank social account', () => {
+    const page = describePage(PAGE_SETTINGS);
+
+    expect(page.heroImages).toEqual({
+      main: '/uploads/storefront/main.jpg',
+      left: null,
+      right: null,
+    });
+    expect(page.store.mapsUrl).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Centro%20Comercial%20Jard%C3%ADn%20Plaza%20Cali%2C%20Valle%20del%20Cauca',
+    );
+    expect(page.instagram).toEqual({
+      handle: '@naticake___',
+      url: 'https://www.instagram.com/naticake___/',
+    });
+    expect(page.tiktok).toBeNull();
+  });
+});
+
 describe('storefront service', () => {
   it('answers the menu, the combos without internal fields and the hours', async () => {
     const service = createStorefrontService({
@@ -128,7 +167,7 @@ describe('storefront service', () => {
         },
       ],
       getSchedule: async () => SCHEDULE,
-      getFortuneNotes: async () => ['Se vale pedir dos.'],
+      getPageSettings: async () => PAGE_SETTINGS,
       now: () => MONDAY_3PM,
     });
 
@@ -136,6 +175,7 @@ describe('storefront service', () => {
 
     expect(view.categories).toHaveLength(1);
     expect(view.fortuneNotes).toEqual(['Se vale pedir dos.']);
+    expect(view.page.heroTitle).toBe('Caigamos en la tentación');
     expect(view.combos).toEqual([
       {
         id: 'c1',

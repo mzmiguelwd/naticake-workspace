@@ -43,7 +43,7 @@ describe('toCatalogItem', () => {
       price: '11000.00 COP',
       link: 'https://instagram.com/naticake',
       image_link: 'https://tunnel.test/uploads/kinder.jpg',
-      brand: 'Naticake',
+      brand: 'NatiCake',
       product_type: 'Galletas',
     });
   });

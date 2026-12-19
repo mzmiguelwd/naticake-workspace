@@ -10,10 +10,10 @@ export const NOTIFICATIONS_MESSAGES = {
   enabled: 'Activas en este celular.',
   working: 'Un momento…',
   needsInstall:
-    'En iPhone, primero agrega Naticake a la pantalla de inicio (Compartir → Agregar a inicio) y abre la app desde ese ícono.',
+    'En iPhone, primero agrega NatiCake a la pantalla de inicio (Compartir → Agregar a inicio) y abre la app desde ese ícono.',
   unsupported: 'Este navegador no permite notificaciones.',
   denied:
-    'Las notificaciones están bloqueadas para Naticake. Actívalas en los ajustes del celular y vuelve a intentarlo.',
+    'Las notificaciones están bloqueadas para NatiCake. Actívalas en los ajustes del celular y vuelve a intentarlo.',
   notConfigured: 'Las notificaciones aún no están configuradas en el servidor.',
   failed: 'No pudimos activar las notificaciones. Inténtalo de nuevo.',
   enabledToast: 'Notificaciones activadas.',

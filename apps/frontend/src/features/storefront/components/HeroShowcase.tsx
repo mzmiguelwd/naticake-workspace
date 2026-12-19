@@ -1,44 +1,44 @@
-import { type CSSProperties, useRef } from 'react';
+import { useRef } from 'react';
 
 import { useScrollParallax } from '../storefront.hooks';
-import type { StorefrontProduct } from '../storefront.types';
+import type { HeroPhoto } from '../storefront.types';
 import { CookieArt } from './CookieArt';
 
-/** The two smaller photos hug the big one at slightly different sizes and heights, like a cloud. */
+/**
+ * The two smaller photos sit low on each side of the big one, so the three read as one cloud
+ * shape. They are close to symmetric, just a touch different in size and height.
+ */
 const SIDE_SLOTS = [
-  { className: 'left-[6%] bottom-[3%] w-[37%]', tilt: '-3deg', delay: '0.45s' },
-  { className: 'right-[7%] bottom-[14%] w-[29%]', tilt: '3deg', delay: '0.7s' },
+  { className: 'left-0 bottom-[3%] w-[39%]', delay: '0.45s' },
+  { className: 'right-0 bottom-[6%] w-[36%]', delay: '0.7s' },
 ] as const;
 
-/** A cream rim separates overlapping photos; one soft shadow keeps the group light. */
-const PHOTO = 'overflow-hidden rounded-full border-4 border-cream bg-blush';
-const SHADOW = 'shadow-[0_10px_24px_-10px_rgba(74,29,26,0.35)]';
+/** A thin cream seam is all that separates the photos: no rims or shadows, like the mockup. */
+const PHOTO = 'overflow-hidden rounded-full bg-blush';
 
 /**
- * "Caigamos en la tentación", literally: on load the featured cookies fall into a photo collage,
- * the big one first. Without photos, the illustrated cookie takes its place.
+ * "Caigamos en la tentación", literally: on load the cookies fall into a photo collage, the big
+ * one first. Without a main photo, the illustrated cookie takes its place.
  */
-export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduct[] }>) {
+export function HeroShowcase({ photos }: Readonly<{ photos: (HeroPhoto | null)[] }>) {
   const ref = useRef<HTMLDivElement>(null);
   useScrollParallax(ref);
-  const [main, ...others] = products;
+  const [main, ...sides] = photos;
 
   return (
     <div
       ref={ref}
-      className="relative mx-auto aspect-[1/0.84] w-[min(72vw,18rem)] md:w-[min(42vw,27rem)]"
+      className="relative mx-auto aspect-[1/0.86] w-[min(72vw,18rem)] md:w-[min(42vw,27rem)]"
     >
       <div
-        className="absolute inset-x-[20%] top-0 aspect-square"
+        className="absolute inset-x-[9%] top-0 aspect-square"
         style={{ transform: 'translateY(calc(var(--scroll-y, 0) * 0.06px))' }}
       >
-        <div
-          className={`motion-loop h-full w-full animate-drop [animation-delay:0.15s] ${PHOTO} ${SHADOW}`}
-        >
-          {main?.imageUrl ? (
+        <div className={`motion-loop h-full w-full animate-drop [animation-delay:0.15s] ${PHOTO}`}>
+          {main ? (
             <img
-              src={main.imageUrl}
-              alt={main.name}
+              src={main.src}
+              alt={main.alt}
               fetchPriority="high"
               className="h-full w-full scale-105 object-cover"
             />
@@ -48,23 +48,20 @@ export function HeroShowcase({ products }: Readonly<{ products: StorefrontProduc
         </div>
       </div>
 
-      {others.slice(0, SIDE_SLOTS.length).map((product, index) => {
-        const slot = SIDE_SLOTS[index]!;
+      {SIDE_SLOTS.map((slot, index) => {
+        const photo = sides[index];
+        if (!photo) return null;
         return (
           <div
-            key={product.id}
+            key={slot.className}
             className={`motion-loop absolute z-10 animate-drop ${slot.className}`}
             style={{ animationDelay: slot.delay }}
           >
             <div
-              className={`motion-loop aspect-square animate-bob ${PHOTO} ${SHADOW}`}
-              style={{ '--tilt': slot.tilt, animationDelay: `-${index * 2}s` } as CSSProperties}
+              className={`motion-loop aspect-square animate-float border-[3px] border-cream ${PHOTO}`}
+              style={{ animationDelay: `-${index * 3}s` }}
             >
-              <img
-                src={product.imageUrl ?? undefined}
-                alt={product.name}
-                className="h-full w-full object-cover"
-              />
+              <img src={photo.src} alt={photo.alt} className="h-full w-full object-cover" />
             </div>
           </div>
         );

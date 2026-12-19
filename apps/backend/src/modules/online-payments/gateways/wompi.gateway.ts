@@ -87,7 +87,7 @@ export function createWompiGateway({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: `Naticake pedido #${orderNumber}`,
+          name: `NatiCake pedido #${orderNumber}`,
           description,
           single_use: true,
           collect_shipping: false,

@@ -41,10 +41,44 @@ export interface StorefrontHours {
   nextOpening: { date: string; opensAt: string } | null;
 }
 
+/** What the Admin writes in Settings for the public page (read from the settings module). */
+export interface StorefrontPageSettings {
+  fortuneNotes: string[];
+  heroTitle: string;
+  heroTagline: string;
+  heroMainImageUrl: string | null;
+  heroLeftImageUrl: string | null;
+  heroRightImageUrl: string | null;
+  storePlace: string;
+  storePlaceDetail: string | null;
+  storeCity: string;
+  instagramHandle: string | null;
+  tiktokHandle: string | null;
+}
+
+export interface StorefrontSocial {
+  /** As shown on the page, with "@". */
+  handle: string;
+  url: string;
+}
+
+export interface StorefrontPage {
+  heroTitle: string;
+  heroTagline: string;
+  /** Uploaded hero photos; the page fills a null slot with a catalog photo. */
+  heroImages: { main: string | null; left: string | null; right: string | null };
+  store: { place: string; detail: string | null; city: string; mapsUrl: string };
+  /** null when the Admin left the account blank: the page hides the link. */
+  instagram: StorefrontSocial | null;
+  tiktok: StorefrontSocial | null;
+}
+
 export interface StorefrontView {
   categories: StorefrontCategory[];
   combos: StorefrontCombo[];
   hours: StorefrontHours;
   /** What the fortune cookie says next to the product it suggests. */
   fortuneNotes: string[];
+  /** Texts, photos, address and social accounts set in Settings. */
+  page: StorefrontPage;
 }

@@ -14,7 +14,7 @@ self.addEventListener('push', (event) => {
     data = {};
   }
 
-  const title = typeof data.title === 'string' ? data.title : 'Naticake';
+  const title = typeof data.title === 'string' ? data.title : 'NatiCake';
   // Only paths of this app: a notification never opens another site.
   const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : FALLBACK_URL;
 

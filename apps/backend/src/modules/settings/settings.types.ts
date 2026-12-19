@@ -8,6 +8,19 @@ export interface BusinessSettingsView {
   transferInstructions: string | null;
   /** What the fortune cookie of the public page says next to its suggestion. */
   fortuneNotes: string[];
+  /** Public page hero: headline, tagline and photos (null: a catalog photo takes the slot). */
+  heroTitle: string;
+  heroTagline: string;
+  heroMainImageUrl: string | null;
+  heroLeftImageUrl: string | null;
+  heroRightImageUrl: string | null;
+  /** Where the shop is, as the public page shows it. */
+  storePlace: string;
+  storePlaceDetail: string | null;
+  storeCity: string;
+  /** Social usernames without "@"; null hides the link. */
+  instagramHandle: string | null;
+  tiktokHandle: string | null;
   updatedAt: Date;
 }
 

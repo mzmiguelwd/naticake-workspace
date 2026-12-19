@@ -29,10 +29,15 @@ a shared link. No sign-in.
   - `HowToOrder` ("Pedir es facilito"): the three real steps to order, joined by a dotted trail.
   - `StorefrontVitrine` ("La vitrina"): categories as paper tags hanging from a string (ARIA
     tabs); the chosen tag swings and its products fill the shelf with their prices.
-  - `FortuneCookie` ("¿No sabes qué pedir?"): tapping it cracks it open and a paper slip
-    suggests a product sold on WhatsApp, with a little note. The Admin writes the notes in Settings
+  - `FortuneCookie` ("¿No sabes qué pedir?"): tapping the chocolate chip cookie breaks it in two
+    and a card rises suggesting a product sold on WhatsApp, with a little note; the section grows
+    smoothly instead of jumping. The Admin writes the notes in Settings
     (`fortuneNotes` in `GET /api/storefront`); `DEFAULT_FORTUNE_NOTES` covers an empty list.
   - `CombosStrip` (stamp-edged tickets), `VisitSection` and the footer.
+- **Set in Settings (`page` in `GET /api/storefront`):** the hero's title, tagline and three
+  photos, the store address and the Instagram/TikTok accounts. `heroPhotos` fills a photo slot
+  left empty with a catalog photo; `pageSocials` hides a blank account. Until the API answers (or
+  if it runs an older version) the page shows `DEFAULT_STOREFRONT_PAGE`.
 - **Motion (made for phones):** one entrance (the cookies falling into the collage), then soft loops
   (stickers bob, the chosen tag swings) defined as `--animate-*` in
   `index.css`; sections rise in as they scroll into view (`useScrollReveal`, `[data-reveal]`);
