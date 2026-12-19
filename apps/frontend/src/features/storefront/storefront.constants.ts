@@ -43,9 +43,6 @@ export const STOREFRONT_ANCHORS = {
   visit: 'visitanos',
 } as const;
 
-/** The hero's order button: the top bar shows its own only while this one is off screen. */
-export const HERO_ORDER_ID = 'pedir-por-whatsapp';
-
 /** The big wordmark: the top bar shows a small one once this one scrolls away. */
 export const STOREFRONT_LOGO_ID = 'logo';
 

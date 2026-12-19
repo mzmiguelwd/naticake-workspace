@@ -21,9 +21,8 @@ a shared link. No sign-in.
   never cut out. The top stays clean, on plain cream. Sections meet
   with scalloped paper edges (`ScallopEdge`, `.scallop-edge`). Top to bottom:
   - `StorefrontTopBar`: a slim bar fixed at the top. Over the hero it is only the menu button;
-    once the wordmark scrolls away it turns cream with a small wordmark, and once the hero's
-    order button is off screen it adds a compact one (`useIsOnScreen`), so two never show at
-    once. The sections drop down from it.
+    once the wordmark scrolls away it turns cream with a small wordmark (`useIsOnScreen`). Its
+    menu fades down with the sections, the order button and the socials.
   - `StorefrontHeader`: the wordmark ("NatiCake"), in text until the logo files arrive.
   - `StorefrontHero`: the featured cookies fall into a photo collage, then open or closed, the
     slogan, the order button and the social accounts.

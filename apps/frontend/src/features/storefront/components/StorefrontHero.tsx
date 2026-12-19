@@ -1,5 +1,4 @@
 import {
-  HERO_ORDER_ID,
   STOREFRONT_ANCHORS as A,
   STOREFRONT_BUSINESS as B,
   STOREFRONT_MESSAGES as M,
@@ -47,7 +46,7 @@ export function StorefrontHero({ hours, featured }: Readonly<StorefrontHeroProps
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center md:justify-start">
-            <OrderOnWhatsAppLink id={HERO_ORDER_ID} className="w-full max-w-[17.5rem] sm:w-auto" />
+            <OrderOnWhatsAppLink className="w-full max-w-[17.5rem] sm:w-auto" />
             <a
               href={`#${A.menu}`}
               className="rounded-full px-2 py-1 text-sm font-bold text-berry-ink underline md:text-base decoration-primary-container decoration-2 underline-offset-[6px] transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
