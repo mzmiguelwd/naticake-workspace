@@ -39,14 +39,16 @@ The owner sells at the counter, at fairs and through WhatsApp. Before the app:
 - **A guided bot first, the LLM second.** Ordering runs on WhatsApp buttons and lists generated
   from the real menu and opening hours, so it is instant, free of tokens and cannot offer a time
   the shop is closed. The LLM (Gemini) only answers free text, through the same server-side tools,
-  and never computes money. If it fails, the guided flow takes over. Production runs the guided
-  flow alone for now: the assistant is one environment variable away.
+  and never computes money. If it fails, the guided flow takes over. The bot is
+  tested but not in use: it needs another phone line or a change to the WhatsApp number the shop
+  already uses, and the owner decided the benefit did not justify that disruption for now.
 - **The server owns the money.** Integer cents, current catalog prices on every order,
   `Serializable` transactions for status changes, edits and payments, and a payment confirmed only
   after re-reading the transaction from the gateway.
 - **Test in production without touching real data.** Every query is scoped by `isTest`. A
   developer role and registered test phones create test orders, customers and conversations that
-  never appear in real sales or metrics, so the bot could be tried on the real WhatsApp number.
+  never appear in real sales or metrics, so the app can be shown and tested in
+  production, including the bot on Meta's test number.
 - **The operator decides when to notify.** The first version told the customer automatically
   when an order was ready. With the owner we changed it to a button: for a 3 p.m. delivery the
   right moment is when the driver leaves, not when the cookies come out of the oven.
@@ -71,9 +73,9 @@ come back.
 
 ## Results
 
-The app replaces the manual sales log in WhatsApp with a record of every order, its payment and
-its status, and gives the kitchen and the counter the same live view. It is being rolled out with
-the client; usage figures will be added once there is enough real data.
+Version 1.0.0 is live and the owner is trying it step by step, starting with orders and sales
+metrics. The goal is to replace the manual sales log in WhatsApp with a record of every order, its
+payment and its status. Usage figures will be added once there is enough real data.
 
 ## What is next
 
