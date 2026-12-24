@@ -1,6 +1,6 @@
 # 0002 · Publish the existing repository, keeping its history
 
-- **Status:** Accepted, pending consents (2026-12-08)
+- **Status:** Accepted (2026-12-08). Consents confirmed on 2026-12-24.
 
 ## Context
 
