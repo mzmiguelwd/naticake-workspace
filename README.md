@@ -26,6 +26,11 @@ free-form messages. This app replaces that with:
 - **Back office:** orders, customers, catalog, combos, events and fairs, opening hours, staff and
   sales metrics.
 
+> **Status (December 2026):** version 1.0.0 is live and the owner is trying it step by step, starting
+> with orders and sales metrics. The WhatsApp bot is built and tested on Meta's test number, but it
+> is not in use: activating it needs another phone line or a change to the shop's current WhatsApp.
+> Online payments and the LLM assistant are also built and turned off.
+
 > Source-visible for evaluation. All rights reserved: see [License](#license).
 
 ## Screenshots
@@ -91,7 +96,7 @@ flowchart LR
   `Serializable` transactions; the bot never computes prices, the server does.
 - **Test in production safely:** every read and write is scoped by `DataScope` (`isTest`). A
   developer role and registered test phones create test data that never mixes with real sales,
-  so the WhatsApp bot can be tried end to end on the real number.
+  so the WhatsApp bot can be tried end to end without touching real sales.
 - **Permissions, not roles, in code:** fine-grained permissions on every route; money and phone
   numbers are stripped from responses when the user may not see them.
 - **Mobile-first UI rules:** a written guide decides page vs panel vs dialog, skeletons, copy and
